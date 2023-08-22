@@ -3,6 +3,8 @@ use dayan::{BMSConfig, BashicuMatrixSystem, DayanAlpha, DayanError, NAryHydra};
 use rand::{Rng, SeedableRng};
 use std::{io::Write, str::FromStr};
 
+mod hydra;
+
 #[test]
 fn ready() {
     println!("it works!")
@@ -24,9 +26,8 @@ pub fn show(input: &str) -> Result<(), DayanError> {
 
 #[test]
 fn export_beta1() -> Result<(), DayanError> {
-    let beta = NAryHydra::Body { ranks: vec![2], terms: vec![NAryHydra::Head { order: 2 }] };
-    println!("{}", beta);
-    println!("{:#?}", beta);
+    // println!("{}", beta);
+    // println!("{:#?}", beta);
     // let beta = NAryHydra::Beta(1, vec![NAryHydra::Number(1)]);
     // println!("{}", beta.as_expression()?);
     // let beta = NAryHydra::Beta(1, vec![NAryHydra::Number(1), NAryHydra::Number(1)]);
