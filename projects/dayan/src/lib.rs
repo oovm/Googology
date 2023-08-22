@@ -5,20 +5,20 @@
 #![doc(html_favicon_url = "https://raw.githubusercontent.com/oovm/shape-rs/dev/projects/images/Trapezohedron.svg")]
 
 mod alpha;
-mod beta;
 mod bms;
 mod dps;
 mod errors;
 mod expression;
 mod gamma;
+mod n_ary_hydra;
 
 pub(crate) mod utils;
 
 pub use crate::{
     alpha::DayanAlpha,
-    beta::DayanBeta,
     errors::{DayanError, DayanErrorKind},
     expression::ExpressionTree,
+    n_ary_hydra::NAryHydra,
 };
 
 pub use crate::bms::{BMSConfig, BashicuMatrixSystem};
