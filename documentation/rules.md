@@ -80,10 +80,13 @@ closure: `ψ_0(ψ_0(ψ_1(0)))` denotes ε₀ again and is rejected as
 `bocf/non-standard-term` instead of being rewritten. Subscripts too large to
 represent are `bocf/out-of-domain`. The `cnf-to-bocf` and `bocf-to-cnf`
 bridges cover the
-`ψ_0`-only subdomain below ε₀. Together with the Veblen–CNF bridges they decide
-comparisons whose every edge accepts the input, such as
-`veblen φ(0,1)` versus `bocf ψ_0(1)`. A Veblen term at or above ε₀ stays
-`undecided` with `bridge/out-of-domain`.
+`ψ_0`-only subdomain below ε₀. The `veblen-to-bocf` and `bocf-to-veblen`
+bridges add the finite-index identity `φ_k(β) = ψ_0(Ω^k(1+β))` for
+`0 < k < ω` and finite `β`, with `φ_0(β) = ψ_0(β)`. This decides comparisons
+such as `veblen φ(2,0)` versus `bocf ψ_0(ψ_1(ψ_1(0)))` (both ζ₀). A Veblen
+index or second argument outside that finite fragment, or a `ψ_0` argument
+that is neither elementary nor a uniform finite Ω-power sum, stays `undecided`
+with `bridge/out-of-domain`.
 
 Definition source: Buchholz (1986), as summarized at
 <https://googology.fandom.com/wiki/Buchholz%27s_function>; the fundamental
@@ -132,6 +135,8 @@ first column other than 0, or an adjacent jump greater than one are rejected as
 | `bridge/veblen-to-cnf@1` | Veblen terms whose principal indices are all zero. | Ordinal value and order. |
 | `bridge/cnf-to-bocf@1` | Turns `ω^α` into `ψ_0(α)` below ε₀. | Ordinal value and order. |
 | `bridge/bocf-to-cnf@1` | Buchholz terms using only `ψ_0`. | Ordinal value and order. |
+| `bridge/veblen-to-bocf@1` | Veblen principals with a finite index and a finite second argument. | Ordinal value and order on that fragment. |
+| `bridge/bocf-to-veblen@1` | `ψ_0` principals whose argument is below ε₀ or a uniform finite Ω-power sum. | Ordinal value and order on that fragment. |
 
 A comparison between different systems uses registered bridges only. The engine
 tries shortest simple paths (for example `nat -> cnf -> bocf`) and reports the

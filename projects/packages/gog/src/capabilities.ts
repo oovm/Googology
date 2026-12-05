@@ -95,7 +95,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         batch: 'baseline',
         definition: 'Finite sums of φ_index(argument) below the small Veblen ordinal.',
         version: 'veblen@1',
-        scope: 'Binary Veblen normal form. Conversion to CNF accepts phi_0-only terms.',
+        scope: 'Binary Veblen normal form. Conversion to CNF accepts phi_0-only terms; conversion to BOCF accepts a finite index with a finite second argument.',
         operations: {
             parse: { status: 'supported' },
             compare: { status: 'supported' },
@@ -103,7 +103,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             trace: { status: 'supported' },
             diagram: { status: 'supported' },
             tex: { status: 'supported' },
-            convert: { status: 'partial', note: 'CNF bridge only for phi_0-only terms' },
+            convert: { status: 'partial', note: 'CNF for phi_0-only terms; BOCF for finite indices and finite arguments' },
         },
     },
     {
@@ -159,7 +159,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             trace: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
             diagram: { status: 'not-supported' },
             tex: { status: 'supported' },
-            convert: { status: 'partial', note: 'CNF bridge below ε₀ only' },
+            convert: { status: 'partial', note: 'CNF below ε₀; Veblen on the finite-index fragment' },
         },
     },
     {
