@@ -508,3 +508,8 @@ export function fgh(term: AnyTerm, index: bigint, options: GrowthOptions = {}): 
 export function hardy(term: AnyTerm, index: bigint, options: GrowthOptions = {}): GrowthResult {
     return growthWith('hardy', term, index, options);
 }
+
+/** Evaluates the slow-growing hierarchy `G_α(n)`. */
+export function sgh(term: AnyTerm, index: bigint, options: GrowthOptions = {}): GrowthResult {
+    return growthWith('sgh', term, index, options);
+}

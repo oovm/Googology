@@ -91,12 +91,12 @@ declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
 ## Growth layer
 
 `gog-core/src/growth.rs` is a derivation layer over CNF terms below ε₀. It owns
-`fgh/definition@1` and `hardy/definition@1` and uses only the CNF expansion; it
-adds no notation rule. `Engine::growth` converts the operand to CNF through the
-same bridge paths as `convert`, then runs the bounded recursion. The SDK exposes
-`fgh(term, index)` and `hardy(term, index)`; the CLI exposes `gog fgh` and
-`gog hardy`. Value overflow, recursion depth and budget exhaustion are distinct
-outcomes; the layer never truncates a value.
+`fgh/definition@1`, `hardy/definition@1` and `sgh/definition@1` and uses only
+the CNF expansion; it adds no notation rule. `Engine::growth` converts the
+operand to CNF through the same bridge paths as `convert`, then runs the bounded
+recursion. The SDK exposes `fgh`, `hardy` and `sgh`; the CLI exposes `gog fgh`,
+`gog hardy` and `gog sgh`. Value overflow, recursion depth and budget exhaustion
+are distinct outcomes; the layer never truncates a value.
 
 ## Parsed terms
 

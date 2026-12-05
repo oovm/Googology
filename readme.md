@@ -31,9 +31,9 @@ release chain.
 - Reduced two-row pair sequences (`pss`): lexicographic comparison and the
   section 5.3 fundamental sequence on the reduced fragment; no ordinal value
   or cross-system bridge is claimed yet.
-- Derivation hierarchies (`fgh@1`, `hardy@1`): `F_α(n)` and `H_α(n)` evaluated
-  on the CNF value of any bridged term at a finite index, with explicit
-  overflow, depth and budget outcomes.
+- Derivation hierarchies (`fgh@1`, `hardy@1`, `sgh@1`): `F_α(n)`, `H_α(n)` and
+  `G_α(n)` evaluated on the CNF value of any bridged term at a finite index,
+  with explicit overflow, depth and budget outcomes.
 - CNF ↔ Veblen bridges on the shared domain; Veblen → CNF only for
   `φ_0`-only terms.
 - Veblen ↔ BOCF on finite Veblen indices, using `φ_k(β) = ψ_0(Ω^k(1+β))`;
@@ -89,7 +89,7 @@ generated `pkg/` directory is a build artifact.
 ## SDK
 
 ```ts
-import { bms, cnf, compare, fgh, hardy, veblen } from '@sxo/googology';
+import { bms, cnf, compare, fgh, hardy, sgh, veblen } from '@sxo/googology';
 import { expansion, mountain, reduction } from '@sxo/googology/diagram';
 
 const a = cnf.parse('ω^2 + 3');
@@ -103,6 +103,7 @@ compare(a, e); // decided in veblen through cnf-to-veblen@1
 fgh(cnf.parse('2'), 2n); // F_2(2) = 23
 fgh(bms.parse('(0)(1)'), 1n); // F_ω(1) = 7, bridged through bms-to-cnf@1
 hardy(cnf.parse('ω'), 2n); // H_ω(2) = 5
+sgh(cnf.parse('ω'), 2n); // G_ω(2) = 3
 
 const sampling = b.fundamentalSequence().sample({ take: 4 });
 sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));
@@ -152,6 +153,9 @@ pnpm gog fgh bms:"(0)(1)" --index 1
 
 pnpm gog hardy cnf:"ω" --index 2
 # H_ω(2) = 5
+
+pnpm gog sgh cnf:"ω" --index 2
+# G_ω(2) = 3
 
 pnpm gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
 pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 --out samples.svg
