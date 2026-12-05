@@ -21,7 +21,21 @@ fn veblen_tex(term: &veblen::Veblen) -> String {
     if let Some(value) = term.finite_value() {
         return value.to_string();
     }
-    term.terms.iter().map(veblen_principal_tex).collect::<Vec<_>>().join(" + ")
+    let mut parts = Vec::new();
+    let mut position = 0;
+    while position < term.terms.len() {
+        if term.terms[position].is_one() {
+            let start = position;
+            while position < term.terms.len() && term.terms[position].is_one() {
+                position += 1;
+            }
+            parts.push((position - start).to_string());
+        } else {
+            parts.push(veblen_principal_tex(&term.terms[position]));
+            position += 1;
+        }
+    }
+    parts.join(" + ")
 }
 
 fn veblen_principal_tex(term: &veblen::Principal) -> String {
