@@ -349,10 +349,9 @@ cli.command('rank', 'cli.cmd.rank')
             const gog = new Googology();
             const term = positional(options, 0, ctx, 'gog rank <term> [--system <id>] [--kind <kind>]');
             const parsed = await parseInput(gog, term, systemOption(options));
-            const report = await gog.rank(parsed, {
-                scale: scaleOf(kindOption(options)),
-                details: true,
-            });
+            const kind = kindOption(options);
+            const scale = kind === undefined ? (parsed.system === 'nat' ? 'finite-size' : 'ordinal') : scaleOf(kind);
+            const report = await gog.rank(parsed, { scale, details: true });
             return renderRank(report, ctx, flag(options, 'json'));
         }),
     );
