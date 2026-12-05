@@ -314,17 +314,17 @@ pub const RULES: &[RuleMeta] = &[
         id: "bridge/veblen-to-bocf@1",
         system: "bridge",
         version: "1",
-        domain: "Veblen principals with a finite index and a finite second argument",
+        domain: "Veblen principals with a finite index; indices 0 and 1 accept a φ_0-only second argument, higher indices a finite one",
         preserves: "the ordinal value and its order on that fragment",
-        description: "Uses φ_0(β)=ψ_0(β) and φ_{k+1}(β)=ψ_0(Ω^{k+1}(1+β)) for a finite index.",
+        description: "Uses φ_0(β)=ψ_0(β), φ_1(β)=ψ_0(Ω·(1+β)) with ψ_1(γ)=Ω·ω^γ, and φ_{k+1}(β)=ψ_0(Ω^{k+1}(1+β)) for finite indices.",
     },
     RuleMeta {
         id: "bridge/bocf-to-veblen@1",
         system: "bridge",
         version: "1",
-        domain: "ψ_0 principals whose argument is below ε₀ or a finite sum of one Ω-power chain",
+        domain: "ψ_0 principals whose argument is elementary, all-ψ_1 with elementary arguments, or a uniform finite Ω-power chain",
         preserves: "the ordinal value and its order on that fragment",
-        description: "Rewrites an elementary argument as φ_0 and a uniform Ω-power sum as φ_k with a finite second argument.",
+        description: "Rewrites an elementary argument as φ_0, ψ_1 principals as φ_1 with the recovered finite-or-infinite second argument, and a uniform Ω-power sum as φ_k.",
     },
 ];
 
