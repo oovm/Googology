@@ -1354,6 +1354,14 @@ fn growth_ordinal(
     if let Ok((Value::Cnf(term), bridges)) = convert_for_growth(value, system, SystemId::Cnf, rules, reasoning) {
         return Ok((growth::Ordinal::Cnf(term), bridges));
     }
+    // A native Madore term keeps rule versions 4/5/10/11 even when a new
+    // ordinal bridge to another collapsing notation exists.
+    if system == SystemId::Mocf {
+        let Value::Mocf(term) = value else {
+            return Err(Reason::new("internal", "the parsed Madore system carried another value"));
+        };
+        return Ok((growth::Ordinal::Mocf(term.clone()), Vec::new()));
+    }
     match convert_for_growth(value, system, SystemId::Bocf, rules, reasoning) {
         Ok((Value::Bocf(term), bridges)) => return Ok((growth::Ordinal::Bocf(term), bridges)),
         Ok((other, _)) => {
@@ -1361,12 +1369,17 @@ fn growth_ordinal(
         }
         Err(_) => {}
     }
-    match convert_for_growth(value, system, SystemId::Mocf, rules, reasoning) {
-        Ok((Value::Mocf(term), bridges)) => return Ok((growth::Ordinal::Mocf(term), bridges)),
-        Ok((other, _)) => {
-            return Err(Reason::new("internal", format!("a growth conversion to `mocf` returned `{}`", value_display(&other))));
+    if system != SystemId::Mocf {
+        match convert_for_growth(value, system, SystemId::Mocf, rules, reasoning) {
+            Ok((Value::Mocf(term), bridges)) => return Ok((growth::Ordinal::Mocf(term), bridges)),
+            Ok((other, _)) => {
+                return Err(Reason::new(
+                    "internal",
+                    format!("a growth conversion to `mocf` returned `{}`", value_display(&other)),
+                ));
+            }
+            Err(_) => {}
         }
-        Err(_) => {}
     }
     match convert_for_growth(value, system, SystemId::Veblen, rules, reasoning) {
         Ok((Value::Veblen(term), bridges)) => Ok((growth::Ordinal::Veblen(term), bridges)),
@@ -1564,6 +1577,14 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
         (SystemId::Pss, SystemId::Bocf) => match value {
             Value::Pss(value) => Ok(Value::Bocf(bridge::pss_to_bocf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "pss-to-bocf received a non-pss value")),
+        },
+        (SystemId::Veblen, SystemId::Mocf) => match value {
+            Value::Veblen(value) => Ok(Value::Mocf(bridge::veblen_to_mocf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "veblen-to-mocf received a non-veblen value")),
+        },
+        (SystemId::Mocf, SystemId::Veblen) => match value {
+            Value::Mocf(value) => Ok(Value::Veblen(bridge::mocf_to_veblen(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "mocf-to-veblen received a non-mocf value")),
         },
         _ => Err(GogError::new(
             ErrorCode::BridgeUnregistered,

@@ -25,8 +25,11 @@ Acceptance surface:
   PrSS fragment compares with CNF, Veblen and BOCF through the ordinal bridge.
 - `bridge/cnf-to-veblen@1`, `bridge/veblen-to-cnf@1`, `bridge/cnf-to-bocf@1`,
   `bridge/bocf-to-cnf@1`, `bridge/cnf-to-mocf@1`, `bridge/mocf-to-cnf@1`,
-  `bridge/veblen-to-bocf@1` and `bridge/bocf-to-veblen@1`, so all fifteen
-  unordered pairs among the six systems have an executable path.
+  `bridge/veblen-to-bocf@1`, `bridge/bocf-to-veblen@1`,
+  `bridge/veblen-to-mocf@1` and `bridge/mocf-to-veblen@1`, so all fifteen
+  unordered pairs among the six systems have an executable path. The Madore
+  pair also reaches `φ_1` and finite higher-index Veblen fixed points directly,
+  rather than only through the below-`ε₀` CNF path.
 - Cross-system `cmp` and `conv`, including multi-edge paths with the full
   bridge chain in the report.
 - Out-of-domain rejection (`bridge/out-of-domain`).

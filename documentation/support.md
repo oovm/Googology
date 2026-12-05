@@ -30,7 +30,7 @@ supporting expansion.
 | `bm33` | first | planned; separate rule version, not BMS4 |
 | `0y` | first | planned; round-trip with BMS on a declared common domain |
 | `bocf` | first | Buchholz ψ_ν with ν ≤ ω, including the singular Ω_ω: parse, compare, rank, TeX and the six-rule fundamental sequences for terms of cofinality ω; uncountable cofinality reports not-applicable; ψ_0-only terms below ε₀ also bridge to CNF |
-| `mocf` | first | Madore ψ below ε_{Ω+1}: parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11 for terms of cofinality ω; uncountable cofinality reports not-applicable; CNF bridges cover the pure ω^β subdomain below ε₀ |
+| `mocf` | first | Madore ψ below ε_{Ω+1}: parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11 for terms of cofinality ω; uncountable cofinality reports not-applicable; CNF bridges cover pure ω^β terms below ε₀ and direct Veblen bridges cover countable ω/ψ sums plus ψ over uniform finite Ω-power sums |
 | `hydra` | first | Kirby–Paris hydras below ε₀: parse, compare, rank, TeX, the ordinal fundamental sequences, a chop step that strictly decreases the ordinal and a bounded battle trace; the tree bridges to CNF in both directions |
 | `goodstein` | first | Goodstein hereditary base representations below ε₀: parse, compare, rank, TeX, a one-step derivation that strictly decreases the ordinal rank, a bounded sequence trace, and CNF bridges in both directions; there is no fundamental sequence |
 | `pss` | first | Pair Sequence System on the reduced two-row fragment: parse, lexicographic compare, the section 5.3 fundamental sequence and a `pss-to-bocf` translation for terms whose recursive `P` components are reduced and whose image is standard; no ordinal value, so rank is undecided |
@@ -112,7 +112,7 @@ The unordered pairs and the bridges they use:
 | `bms`–`bocf` | via `cnf` | canonical primitive sequences below ε₀ |
 | `bms`–`mocf` | via `cnf` | canonical primitive sequences below ε₀ |
 | `veblen`–`bocf` | `veblen-to-bocf`, `bocf-to-veblen` | finite Veblen index fragment |
-| `veblen`–`mocf` | via `cnf` | `φ_0`-only terms below ε₀ |
+| `veblen`–`mocf` | `veblen-to-mocf`, `mocf-to-veblen` | `φ_0`/`φ_1` with `φ_0`-only arguments below ε₀; `φ_k(n)` for finite `k ≥ 2`; inverse countable sums and uniform Ω-power arguments |
 | `bocf`–`mocf` | via `cnf` | `ψ_0`-only terms below ε₀ |
 | `nat`–`hydra` | via `cnf` | finite ordinals |
 | `cnf`–`hydra` | `cnf-to-hydra`, `hydra-to-cnf` | all ordinals below ε₀ |
@@ -132,8 +132,10 @@ Growth strength stays `undecided` with `rule/unavailable` for every one of the
 sixty-four ordered pairs. Terms outside a bridge's declared domain stay
 `undecided` with `bridge/out-of-domain`; the matrix test
 `ordinal_system_pairs_report_out_of_domain_on_unbridged_fragments` pins
-`bocf ψ_0(Ω + 1)` versus `veblen φ(ω,0)`, `mocf ψ(0)` versus
-`veblen φ(1,0)`, and `mocf ψ(0)` versus `bocf ψ_0(ψ_1(0))`. Pairs that involve
+`bocf ψ_0(Ω + 1)` versus `veblen φ(ω,0)`, `mocf ψ(Ω+1)` versus
+`veblen φ(2,ω)`, and bare `mocf Ω` versus `veblen φ(2,ω)`. The formerly
+out-of-domain pair `mocf ψ(0)` versus `bocf ψ_0(ψ_1(0))` is now decided as
+equal through `veblen`. Pairs that involve
 `nat` cannot produce an out-of-domain sample on the finite side, because every
 finite integer has an embedding; their undecided cases arise on the ordinal
 side and are reported by the same rule.
