@@ -29,7 +29,12 @@
                 The published package target is <code>@wae/gog</code>. Until npm
                 publication is enabled, the same CLI is built from the repository.
             </p>
-<pre><code>git clone https://github.com/nyar-os/OpenGoogology.git<br />cd OpenGoogology<br />pnpm install<br />pnpm exec wae native build<br />pnpm build:ts<br />node projects/packages/gog/dist/cli.js version</code></pre>
+<pre><code>git clone https://github.com/nyar-os/OpenGoogology.git<br />cd OpenGoogology<br />pnpm install<br />pnpm exec wae native build<br />pnpm build:ts<br />pnpm gog version</code></pre>
+                <p class="note">
+                    From the repository, <code>pnpm gog</code> runs the built CLI.
+                    The published package exposes the same command as
+                    <code>gog</code>.
+                </p>
             <p class="note">
                 The native addon is loaded through the WAE platform package. No
                 environment variable is needed after staging.
@@ -48,7 +53,7 @@
             <div class="examples">
                 <div class="example">
                     <h3>1 · finite-integer size</h3>
-<pre><code>$ gog cmp nat:5 nat:100<br />5 &lt; 100<br />kind: finite-size<br />compared in: nat<br />rules: nat/decimal@1, nat/size-order@1</code></pre>
+<pre><code>$ pnpm gog cmp nat:5 nat:100<br />5 &lt; 100<br />kind: finite-size<br />compared in: nat<br />rules: nat/decimal@1, nat/size-order@1</code></pre>
                     <p class="note">
                         Size is a finite-integer comparison, not an ordinal or
                         growth-strength comparison.
@@ -57,7 +62,7 @@
 
                 <div class="example">
                     <h3>2 · observe a fundamental sequence</h3>
-<pre><code>$ gog fs cnf:"ω^2" --index 2<br />ω^2[2] = ω·3<br />budget: 1/8192 units</code></pre>
+<pre><code>$ pnpm gog fs cnf:"ω^2" --index 2<br />ω^2[2] = ω·3<br />budget: 1/8192 units</code></pre>
                     <p class="note">
                         <code>--steps</code>: turn the same call into a bounded,
                         on-demand stream. A successor reports
@@ -68,7 +73,7 @@
 
                 <div class="example">
                     <h3>3 · one registered bridge</h3>
-<pre><code>$ gog cmp nat:5 cnf:ω<br />5 &lt; ω<br />kind: ordinal-order<br />compared in: cnf<br />bridge: nat-to-cnf@1</code></pre>
+<pre><code>$ pnpm gog cmp nat:5 cnf:ω<br />5 &lt; ω<br />kind: ordinal-order<br />compared in: cnf<br />bridge: nat-to-cnf@1</code></pre>
                     <p class="note">
                         Cross-system comparison exists only where a bridge declares
                         its domain and the relation it preserves. BM4 and CNF have

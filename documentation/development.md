@@ -55,10 +55,10 @@ pnpm --filter @wae/gog-homepage run build
 ## CLI smoke test
 
 ```sh
-node projects/packages/gog/dist/cli.js cmp nat:5 cnf:ω
-node projects/packages/gog/dist/cli.js fs cnf:"ω^2" --index 2
-node projects/packages/gog/dist/cli.js rank cnf:"ω^2 + 1" --kind ordinal
-node projects/packages/gog/dist/cli.js fs bms:"(0)(1)(2)" --index 2
+pnpm gog cmp nat:5 cnf:ω
+pnpm gog fs cnf:"ω^2" --index 2
+pnpm gog rank cnf:"ω^2 + 1" --kind ordinal
+pnpm gog fs bms:"(0)(1)(2)" --index 2
 ```
 
 For an unstaged addon, set `GOG_NATIVE` to the built `.node` file.
