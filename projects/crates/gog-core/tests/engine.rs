@@ -50,7 +50,29 @@ fn unbridged_systems_are_undecided_instead_of_guessed() {
     let report = engine().compare(operand("bms", "(0)(1)"), operand("cnf", "ω"), None).unwrap();
     assert_eq!(report.status, "undecided");
     assert_eq!(report.relation, None);
-    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
+
+    let report = engine().compare(operand("veblen", "φ(1,0)"), operand("bms", "(0)(1)(2)"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
+}
+
+#[test]
+fn zero_row_matrices_rank_and_compare_as_finite_ordinals() {
+    let report = engine().rank(operand("bms", "()()()"), Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(report.status, "exact");
+    assert_eq!(report.value.as_deref(), Some("3"));
+    assert!(report.rules.iter().any(|rule| rule.id == "bms/ordinal-value@1"));
+
+    let report = engine().compare(operand("nat", "3"), operand("bms", "()()()"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("eq"));
+    assert_eq!(report.compared_in.as_deref(), Some("bms"));
+
+    let report = engine().compare(operand("bms", "()()"), operand("cnf", "ω"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("lt"));
+    assert_eq!(report.compared_in.as_deref(), Some("cnf"));
 }
 
 #[test]
@@ -201,9 +223,12 @@ fn conversions_are_registered_or_rejected() {
     let error = engine().convert(operand("cnf", "ω"), SystemId::Nat).unwrap_err();
     assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
 
-    let report = engine().convert(operand("bms", "(0)(1)"), SystemId::Cnf).unwrap();
-    assert_eq!(report.status, "undecided");
-    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+    let error = engine().convert(operand("bms", "(0)(1)"), SystemId::Cnf).unwrap_err();
+    assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
+
+    let report = engine().convert(operand("bms", "()()()"), SystemId::Nat).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.result.unwrap().normalized, "3");
 
     let report = engine().convert(operand("cnf", "ω + 1"), SystemId::Cnf).unwrap();
     assert_eq!(report.status, "converted");
