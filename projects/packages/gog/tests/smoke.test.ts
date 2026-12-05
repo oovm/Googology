@@ -235,6 +235,21 @@ test('kirby–paris hydras parse, compare, expand and bridge to cnf', needsNativ
     );
     assert.equal(api.hydra.parse('((()))').step(2n)?.text, '(()()())');
     assert.equal(api.hydra.parse('()').step(), null);
+
+    const battle = api.hydra.parse('((()))').battle();
+    assert.equal(battle.finished, true);
+    assert.equal(battle.reason, 'finished');
+    assert.deepEqual(
+        battle.steps.map((step) => step.text),
+        ['(()())', '(())', '()'],
+    );
+    assert.equal(battle.steps[0]?.ordinalBefore, 'ω');
+    assert.equal(battle.steps[0]?.ordinalAfter, '2');
+    assert.equal(battle.steps.at(-1)?.ordinalAfter, '0');
+    const clipped = api.hydra.parse('((()))').battle({ maxSteps: 1 });
+    assert.equal(clipped.finished, false);
+    assert.equal(clipped.reason, 'step-limit');
+    assert.equal(clipped.steps.length, 1);
     assert.equal(api.hydra.tryParse('(()').ok, false);
 });
 
@@ -257,6 +272,21 @@ test('goodstein hereditary terms parse, compare, bridge and step', needsNative, 
     assert.equal(source.step()?.text, 'g[3](ω^ω + ω)');
     assert.equal(api.goodstein.parse('g[4](3)').step()?.text, 'g[5](2)');
     assert.equal(api.goodstein.parse('g[2](0)').step(), null);
+
+    const sequence = api.goodstein.parse('g[2](ω + 1)').sequence();
+    assert.equal(sequence.finished, true);
+    assert.equal(sequence.reason, 'finished');
+    assert.deepEqual(
+        sequence.steps.map((step) => step.text),
+        ['g[3](ω)', 'g[4](3)', 'g[5](2)', 'g[6](1)', 'g[7](0)'],
+    );
+    assert.equal(sequence.steps[0]?.ordinalBefore, 'ω + 1');
+    assert.equal(sequence.steps[0]?.ordinalAfter, 'ω');
+    assert.equal(sequence.steps.at(-1)?.ordinalAfter, '0');
+    const limited = api.goodstein.parse('g[2](ω + 1)').sequence({ maxSteps: 2 });
+    assert.equal(limited.finished, false);
+    assert.equal(limited.reason, 'step-limit');
+    assert.equal(limited.steps.length, 2);
     assert.equal(api.goodstein.tryParse('g[2](2)').ok, false);
 });
 

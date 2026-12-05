@@ -163,6 +163,8 @@ versions.
   times and inserted immediately after the parent. The literal tree is
   preserved across steps and the ordinal value strictly decreases. The chop is
   not an ω-indexed fundamental sequence, so it is exposed as `step`, not `fs`.
+  The bounded battle trace applies step `n` with `n` copies and stops at the
+  bare root or at the requested step limit.
 - Rules: `hydra/syntax@1`, `hydra/order@1`,
   `hydra/fundamental-sequence@1`, `hydra/ordinal-value@1`,
   `hydra/normalize@1`, `hydra/step@1`. The `hydra-to-cnf` and `cnf-to-hydra`
@@ -190,7 +192,9 @@ Definition source:
   the new base, subtracts one, and rewrites the result in hereditary base
   `b + 1`. The rank of the next term is strictly below the rank of the current
   term, which is the standard termination measure. The step is not an
-  ω-indexed fundamental sequence, so `fs` reports `rule/not-applicable`.
+  ω-indexed fundamental sequence, so `fs` reports `rule/not-applicable`. The
+  bounded Goodstein sequence applies the step until the term denotes zero or
+  the requested step limit is reached.
 - Rules: `goodstein/syntax@1`, `goodstein/order@1`,
   `goodstein/ordinal-value@1`, `goodstein/normalize@1`,
   `goodstein/step@1`. The `goodstein-to-cnf` and `cnf-to-goodstein` bridges are

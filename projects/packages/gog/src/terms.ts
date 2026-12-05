@@ -37,6 +37,31 @@ export interface ExpansionStep {
     readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
 }
 
+/** One observable step of a deterministic derivation. */
+export interface DerivationStep {
+    /** One-based step number. */
+    readonly index: number;
+    /** The term after the step. */
+    readonly text: string;
+    readonly ordinalBefore?: string;
+    readonly ordinalAfter?: string;
+}
+
+/** A bounded deterministic derivation run. */
+export interface DerivationTrace {
+    readonly system: SystemId;
+    readonly start: string;
+    readonly steps: readonly DerivationStep[];
+    readonly finished: boolean;
+    readonly reason: 'finished' | 'step-limit' | 'not-applicable';
+}
+
+/** Options for a bounded derivation run. */
+export interface DerivationOptions {
+    /** Maximum number of steps. Defaults to 100 and is capped at 10000. */
+    readonly maxSteps?: number;
+}
+
 /** Data a reduction figure needs. A plain object with these fields is accepted. */
 export interface ReductionTrace {
     readonly system: SystemId;
@@ -303,6 +328,16 @@ export class HydraTerm extends TermBase<'hydra'> {
         }
         return null;
     }
+
+    /**
+     * Runs the hydra battle for at most `maxSteps` steps.
+     *
+     * Step `n` copies the parent subtree `n` times, matching the usual stage
+     * numbering. The trace stops early when the bare root is reached.
+     */
+    battle(options: DerivationOptions = {}): DerivationTrace {
+        return derive('hydra', this.text, (index) => BigInt(index), options);
+    }
 }
 
 /**
@@ -324,6 +359,16 @@ export class GoodsteinTerm extends TermBase<'goodstein'> {
             return new GoodsteinTerm(this.ruleset, report.result);
         }
         return null;
+    }
+
+    /**
+     * Runs the Goodstein sequence for at most `maxSteps` steps.
+     *
+     * Each step bumps the base, rewrites the digits and subtracts one. The
+     * trace stops early once the representation denotes zero.
+     */
+    sequence(options: DerivationOptions = {}): DerivationTrace {
+        return derive('goodstein', this.text, () => 1n, options);
     }
 }
 
@@ -371,6 +416,51 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
         case 'goodstein':
             return new GoodsteinTerm(ruleset, text);
     }
+}
+
+/** Default number of steps in a bounded derivation run. */
+const DEFAULT_DERIVATION_STEPS = 100;
+
+/** Hard cap on the number of steps in a bounded derivation run. */
+const MAX_DERIVATION_STEPS = 10_000;
+
+function clampDerivationSteps(options: DerivationOptions): number {
+    const requested = options.maxSteps ?? DEFAULT_DERIVATION_STEPS;
+    if (!Number.isFinite(requested) || requested <= 0) {
+        return 0;
+    }
+    return Math.min(Math.floor(requested), MAX_DERIVATION_STEPS);
+}
+
+function derive(
+    system: SystemId,
+    start: string,
+    copiesAt: (index: number) => bigint,
+    options: DerivationOptions,
+): DerivationTrace {
+    const limit = clampDerivationSteps(options);
+    const steps: DerivationStep[] = [];
+    let text = start;
+    for (let index = 1; index <= limit; index += 1) {
+        const report = service.step(system, text, copiesAt(index));
+        if (report.status !== 'stepped' || report.result === undefined) {
+            return {
+                system,
+                start,
+                steps,
+                finished: report.status === 'finished',
+                reason: report.status === 'finished' ? 'finished' : 'not-applicable',
+            };
+        }
+        steps.push({
+            index,
+            text: report.result,
+            ordinalBefore: report.ordinal_before,
+            ordinalAfter: report.ordinal_after,
+        });
+        text = report.result;
+    }
+    return { system, start, steps, finished: false, reason: 'step-limit' };
 }
 
 function checkBudget(value: number, name: string): number {

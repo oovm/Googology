@@ -23,6 +23,9 @@ export {
 export type {
     AnyTerm,
     BmsExpansion,
+    DerivationOptions,
+    DerivationStep,
+    DerivationTrace,
     ExpansionStep,
     FundamentalSequence,
     OrdinalTerm,
