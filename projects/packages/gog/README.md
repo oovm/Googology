@@ -147,6 +147,19 @@ The three-row and four-row records are currently blocked by
 ledger also keeps implementation retractions separate from mathematical claims.
 See `documentation/research.md` in the repository.
 
+## Support matrix
+
+```sh
+gog support
+gog support --json
+```
+
+The matrix lists `parse`, `compare`, expansion, trace, figures, `toTex()` and
+conversion for every notation, with its version and scope. `bms` is BMS4 by
+default and is currently partial at height-one. BM3.3, 0-Y, BOCF, MOCF and the
+later batches are `planned` until their rules and source samples are pinned.
+A parse-only or render-only notation is not counted as supporting expansion.
+
 ## Commands
 
 ```sh
@@ -159,6 +172,7 @@ gog conv nat:42 --to cnf
 gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
 gog example cnf-index-conventions
 gog research
+gog support
 gog systems
 gog rules
 ```

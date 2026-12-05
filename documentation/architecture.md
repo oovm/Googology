@@ -109,6 +109,14 @@ multi-line fragment. A community example is one executable script, one
 independent expected JSON and one `gog example` command; the homepage publishes
 the TeX, figures and explanation from that same run.
 
+## Support matrix
+
+`src/capabilities.ts` is the operation-level contract shared by the CLI and the
+homepage. It lists parse, compare, expansion, trace, figures, TeX and conversion
+for every notation, with a version and scope. A planned row has no executable
+rule; a partial row names its subdomain. The matrix is descriptive, not a
+substitute for rule-level tests.
+
 ## Research ledger
 
 The research ledger is separate from the executable examples. Each record names

@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { createCli, type CommandContext, type ParsedOptions } from '@wae/commander';
 
+import { CAPABILITY_OPERATIONS, capabilityRows } from './capabilities.js';
 import { expansion, mountain, reduction } from './diagram.js';
 import { EXAMPLE_IDS, exampleArtifacts, isExampleId, runExample } from './examples.js';
 import type { ExampleResult } from './examples.js';
@@ -717,6 +718,40 @@ cli.command('example', 'cli.cmd.example')
             return 0;
         }),
     );
+
+function statusMark(status: string): string {
+    return status === 'supported' ? 'yes' : status === 'partial' ? 'part' : status === 'planned' ? 'plan' : 'no';
+}
+
+function renderSupport(ctx: CommandContext): void {
+    const rows = capabilityRows();
+    const head = ['id', 'batch', ...CAPABILITY_OPERATIONS.map((operation) => operation.id)];
+    ctx.stdout(head.join('\t'));
+    for (const row of rows) {
+        const cells = CAPABILITY_OPERATIONS.map((operation) => statusMark(row.operations[operation.id].status));
+        ctx.stdout([row.id, row.batch, ...cells].join('\t'));
+    }
+    ctx.stdout('');
+    for (const row of rows) {
+        ctx.stdout(`${row.id}  ${row.name}`);
+        ctx.stdout(`  version: ${row.version}`);
+        ctx.stdout(`  scope: ${row.scope}`);
+        if (row.source !== undefined) {
+            ctx.stdout(`  source: ${row.source}`);
+        }
+    }
+}
+
+cli.command('support', 'cli.cmd.support').actionCtx((options, _args, ctx) =>
+    guard(ctx, () => {
+        if (flag(options, 'json')) {
+            printJson({ operations: CAPABILITY_OPERATIONS, systems: capabilityRows() });
+        } else {
+            renderSupport(ctx);
+        }
+        return 0;
+    }),
+);
 
 cli.command('systems', 'cli.cmd.systems').actionCtx((options, _args, ctx) =>
     guard(ctx, () => {
