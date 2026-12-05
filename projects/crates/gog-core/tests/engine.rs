@@ -581,6 +581,26 @@ fn growth_evaluates_buchholz_beyond_cnf_and_rejects_uncountable_limits() {
 }
 
 #[test]
+fn growth_evaluates_veblen_without_a_cnf_image() {
+    let report = engine().growth(operand("veblen", "φ(2,0)"), Hierarchy::Fast, 0, 10_000).unwrap();
+    assert_eq!(report.status, "evaluated");
+    assert_eq!(report.ordinal.as_deref(), Some("ψ_0(ψ_1(ψ_1(0)))"));
+    assert_eq!(report.value.as_deref(), Some("1"));
+    assert_eq!(report.bridges.len(), 1);
+}
+
+#[test]
+fn growth_evaluates_veblen_directly_when_all_bridges_reject_the_term() {
+    // The Veblen-to-Buchholz bridge accepts only finite indices. A transfinite
+    // index therefore exercises the direct Veblen backend.
+    let report = engine().growth(operand("veblen", "φ(ω,0)"), Hierarchy::Fast, 0, 10_000).unwrap();
+    assert_eq!(report.status, "evaluated");
+    assert_eq!(report.ordinal.as_deref(), Some("φ_φ_0(1)(0)"));
+    assert_eq!(report.value.as_deref(), Some("1"));
+    assert!(report.bridges.is_empty());
+}
+
+#[test]
 fn growth_reports_unregistered_bridges_budgets_and_overflow() {
     let report = engine().growth(operand("pss", "(0,0)(1,0)"), Hierarchy::Fast, 0, 10_000).unwrap();
     assert_eq!(report.status, "undecided");

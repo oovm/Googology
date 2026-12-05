@@ -93,12 +93,12 @@ declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
 
 ## Growth layer
 
-`gog-core/src/growth.rs` is a derivation layer over standard CNF, Buchholz and
-Madore terms. It owns `fgh/definition@1`, `hardy/definition@1` and
+`gog-core/src/growth.rs` is a derivation layer over standard CNF, Buchholz,
+Madore and Veblen terms. It owns `fgh/definition@1`, `hardy/definition@1` and
 `sgh/definition@1` and uses the term's own fundamental-sequence expansion; it
 adds no notation rule. `Engine::growth` prefers a CNF image below ε₀, then
-tries order-preserving bridge paths to Buchholz and finally Madore, and runs the
-bounded recursion. The SDK exposes `fgh`, `hardy` and `sgh`; the CLI exposes
+tries order-preserving bridge paths to Buchholz and Madore, and finally falls
+back to the direct Veblen expansion, then runs the bounded recursion. The SDK exposes `fgh`, `hardy` and `sgh`; the CLI exposes
 `gog fgh`, `gog hardy` and `gog sgh`. Value overflow, recursion depth, missing
 countable fundamental sequences and budget exhaustion are distinct outcomes;
 the layer never truncates a value.

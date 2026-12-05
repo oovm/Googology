@@ -1344,7 +1344,7 @@ impl Engine {
 ///
 /// CNF is preferred whenever the term has a CNF image, so the established
 /// observation-index convention below epsilon-zero stays stable. Terms beyond
-/// that fragment fall back to their Buchholz or Madore representation.
+/// that fragment fall back to their Buchholz, Madore or Veblen representation.
 fn growth_ordinal(
     value: &Value,
     system: SystemId,
@@ -1362,9 +1362,16 @@ fn growth_ordinal(
         Err(_) => {}
     }
     match convert_for_growth(value, system, SystemId::Mocf, rules, reasoning) {
-        Ok((Value::Mocf(term), bridges)) => Ok((growth::Ordinal::Mocf(term), bridges)),
+        Ok((Value::Mocf(term), bridges)) => return Ok((growth::Ordinal::Mocf(term), bridges)),
         Ok((other, _)) => {
-            Err(Reason::new("internal", format!("a growth conversion to `mocf` returned `{}`", value_display(&other))))
+            return Err(Reason::new("internal", format!("a growth conversion to `mocf` returned `{}`", value_display(&other))));
+        }
+        Err(_) => {}
+    }
+    match convert_for_growth(value, system, SystemId::Veblen, rules, reasoning) {
+        Ok((Value::Veblen(term), bridges)) => Ok((growth::Ordinal::Veblen(term), bridges)),
+        Ok((other, _)) => {
+            Err(Reason::new("internal", format!("a growth conversion to `veblen` returned `{}`", value_display(&other))))
         }
         Err(error) => Err(error),
     }

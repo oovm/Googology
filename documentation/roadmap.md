@@ -77,10 +77,11 @@ reduction map and an order-preserving fragment remain the open parts.
 
 Derivation layer delivered: `fgh@1`, `hardy@1` and `sgh@1` evaluate the
 fast-growing, Hardy and slow-growing hierarchies at a finite index. They prefer
-the CNF image below ε₀ and otherwise run on Buchholz or Madore terms, so every
-bridged system reaches the layer on its order-preserving domain. They are layers
-over the notation systems, not new notations, report uncountable limits without
-a countable fundamental sequence, and do not decide growth-strength comparisons.
+the CNF image below ε₀ and otherwise run on Buchholz, Madore or direct Veblen
+terms, so every bridged system reaches the layer on its order-preserving domain.
+They are layers over the notation systems, not new notations, report uncountable
+limits without a countable fundamental sequence, and do not decide
+growth-strength comparisons.
 
 The gate stays open until the homepage check is satisfied.
 
