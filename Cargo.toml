@@ -15,6 +15,9 @@ version = "0.0.0"
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Deterministic scene model and SVG output from Boost Plotter. Pinned so local
+# builds and CI compose the same primitives.
+plotter-scene = { git = "https://github.com/oovm/boost.rs.git", rev = "1c802108d58b943f1fd40e21ac8a6e3cfe73418d" }
 # Shared host facade for the Node-API surface. The revision is pinned so local
 # builds and CI resolve the same framework commit.
 wae = { git = "https://github.com/doki-land/wae-framework.git", rev = "f92f818fde7174154d77a87b55a5e44b367034c9", default-features = false }

@@ -1,0 +1,5 @@
+# Git dependencies are fetched through the system Git client. The libgit2
+# transport fails its TLS handshake on some Windows hosts, while the Git CLI
+# works with the same remote.
+[net]
+git-fetch-with-cli = true
