@@ -144,7 +144,16 @@ test('buchholz terms parse, compare and expand below epsilon-zero', needsNative,
         'ψ_0(ψ_2(0))',
     );
 
-    const unrelated = compare(epsilonZero, veblen.parse('φ(1,0)'));
+    const epsilonComparison = compare(epsilonZero, veblen.parse('φ(1,0)'));
+    assert.equal(epsilonComparison.status, 'decided');
+    assert.equal(epsilonComparison.order, 'equal');
+    assert.equal(epsilonComparison.bridge?.id, 'bocf-to-veblen');
+
+    const zetaComparison = compare(api.bocf.parse('ψ_0(ψ_1(ψ_1(0)))'), veblen.parse('φ(2,0)'));
+    assert.equal(zetaComparison.status, 'decided');
+    assert.equal(zetaComparison.order, 'equal');
+
+    const unrelated = compare(api.bocf.parse('ψ_0(ψ_1(0)+1)'), veblen.parse('φ(ω,0)'));
     assert.equal(unrelated.status, 'undetermined');
     assert.equal(unrelated.reason?.code, 'bridge/out-of-domain');
 
@@ -158,7 +167,8 @@ test('buchholz terms parse, compare and expand below epsilon-zero', needsNative,
     const veblenToBocf = compare(veblen.parse('φ(0,1)'), api.bocf.parse('ψ_0(1)'));
     assert.equal(veblenToBocf.status, 'decided');
     assert.equal(veblenToBocf.order, 'equal');
-    assert.equal(veblenToBocf.bridges?.length, 2);
+    assert.equal(veblenToBocf.bridges?.length, 1);
+    assert.equal(veblenToBocf.bridge?.id, 'veblen-to-bocf');
 
     const info = api.systems().find((system) => system.id === 'bocf');
     assert.equal(info?.fundamentalSequence, true);
