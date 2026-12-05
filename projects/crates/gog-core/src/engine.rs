@@ -11,7 +11,7 @@ use crate::bridge::{self, BridgeMeta, BridgeReference};
 use crate::budget::{Budget, BudgetReport};
 use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::{self, Reason, ReasoningStep, RuleMeta, RuleReference};
-use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, cnf, nat};
+use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, cnf, nat, veblen};
 
 /// One system-qualified term.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,6 +34,7 @@ enum Value {
     Nat(nat::NatTerm),
     Cnf(cnf::Cnf),
     Bms(bms::Matrix),
+    Veblen(veblen::Veblen),
 }
 
 struct Parsed {
@@ -48,6 +49,7 @@ impl Parsed {
             Value::Nat(value) => value.display(),
             Value::Cnf(value) => value.display(),
             Value::Bms(value) => value.display(),
+            Value::Veblen(value) => value.display(),
         }
     }
 
@@ -56,6 +58,7 @@ impl Parsed {
             SystemId::Nat => "nat/decimal@1",
             SystemId::Cnf => "cnf/syntax@1",
             SystemId::Bms => "bms/syntax@1",
+            SystemId::Veblen => "veblen/syntax@1",
         }
     }
 }
@@ -489,6 +492,12 @@ impl Engine {
                         "no ordinal-value rule or bridge is registered for `bms`; comparison and expansion do not produce a rank",
                     ),
                 )),
+                Value::Veblen(value) => {
+                    let rule = "veblen/ordinal-value@1";
+                    push_rule(&mut rules, rule);
+                    reasoning.push(exact_step(rule, "the normalized term is the exact Veblen ordinal", &value.display()));
+                    Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
+                }
             },
             ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
         }
@@ -537,6 +546,52 @@ impl Engine {
                         bms: None,
                     }),
                     Ok(cnf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                        bms: None,
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        bms: None,
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
+            Value::Veblen(value) => {
+                let fs_rule = "veblen/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match veblen::expand(value, index, &mut budget, &mut reasoning) {
+                    Ok(veblen::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: None,
+                    }),
+                    Ok(veblen::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -696,6 +751,7 @@ fn parse_operand(operand: &Operand) -> Result<Parsed> {
         SystemId::Nat => Value::Nat(nat::NatTerm::parse(&operand.term)?),
         SystemId::Cnf => Value::Cnf(cnf::parse(&operand.term)?),
         SystemId::Bms => Value::Bms(bms::parse(&operand.term)?),
+        SystemId::Veblen => Value::Veblen(veblen::parse(&operand.term)?),
     };
     Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
 }
@@ -717,6 +773,7 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Nat(left), Value::Nat(right)) => Ok(left.compare(right)),
         (Value::Cnf(left), Value::Cnf(right)) => Ok(left.compare(right)),
         (Value::Bms(left), Value::Bms(right)) => Ok(left.compare(right)),
+        (Value::Veblen(left), Value::Veblen(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
 }
@@ -743,6 +800,7 @@ fn value_display(value: &Value) -> String {
         Value::Nat(value) => value.display(),
         Value::Cnf(value) => value.display(),
         Value::Bms(value) => value.display(),
+        Value::Veblen(value) => value.display(),
     }
 }
 
@@ -751,6 +809,7 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Nat => "nat/size-order@1",
         SystemId::Cnf => "cnf/order@1",
         SystemId::Bms => "bms/order@1",
+        SystemId::Veblen => "veblen/order@1",
     }
 }
 
@@ -759,6 +818,7 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Nat => "nat/normalize@1",
         SystemId::Cnf => "cnf/normalize@1",
         SystemId::Bms => "bms/normalize@1",
+        SystemId::Veblen => "veblen/normalize@1",
     }
 }
 

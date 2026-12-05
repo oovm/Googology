@@ -87,6 +87,23 @@ fn fundamental_sequences_have_independent_expectations() {
 }
 
 #[test]
+fn veblen_terms_parse_compare_expand_and_rank() {
+    let report = engine().parse(operand("veblen", "φ(0,φ(1,0))")).unwrap();
+    assert_eq!(report.normalized, "φ_1(0)");
+
+    let report = engine().compare(operand("veblen", "ω"), operand("veblen", "φ(1,0)"), None).unwrap();
+    assert_eq!(report.relation, Some("lt"));
+
+    let report = engine().fs(SystemId::Veblen, "φ(1,0)", 1, 100).unwrap();
+    assert_eq!(report.status, "expanded");
+    assert_eq!(report.result.as_deref(), Some("φ_0(1)"));
+
+    let report = engine().rank(operand("veblen", "φ(1,0)"), Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(report.status, "exact");
+    assert_eq!(report.value.as_deref(), Some("φ_1(0)"));
+}
+
+#[test]
 fn budget_exhaustion_is_a_separate_outcome() {
     let report = engine().fs(SystemId::Cnf, "ω^ω", 0, 0).unwrap();
     assert_eq!(report.status, "budget-exhausted");
