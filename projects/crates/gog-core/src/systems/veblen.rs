@@ -76,11 +76,7 @@ impl Veblen {
 
     /// Returns the finite value when every principal term is one.
     pub fn finite_value(&self) -> Option<u64> {
-        if self.terms.iter().all(Principal::is_one) {
-            u64::try_from(self.terms.len()).ok()
-        } else {
-            None
-        }
+        if self.terms.iter().all(Principal::is_one) { u64::try_from(self.terms.len()).ok() } else { None }
     }
 
     /// Whether this is a limit ordinal.
@@ -250,11 +246,7 @@ impl<'a> Parser<'a> {
     }
 
     fn expect(&mut self, expected: char) -> Result<()> {
-        if self.eat(expected) {
-            Ok(())
-        } else {
-            Err(invalid(format!("expected `{expected}`")))
-        }
+        if self.eat(expected) { Ok(()) } else { Err(invalid(format!("expected `{expected}`"))) }
     }
 
     fn word(&mut self) -> String {

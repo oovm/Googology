@@ -9,18 +9,14 @@ use serde::Serialize;
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
-use gog_core::{
-    ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram,
-    render_tex,
-};
+use gog_core::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
 
 fn argument_error(message: impl Into<String>) -> JsValue {
     JsValue::from_str(&format!("wasm/argument-invalid: {}", message.into()))
 }
 
 fn request(raw: &str) -> Result<Value, JsValue> {
-    serde_json::from_str(raw)
-        .map_err(|error| argument_error(format!("expected a JSON object: {error}")))
+    serde_json::from_str(raw).map_err(|error| argument_error(format!("expected a JSON object: {error}")))
 }
 
 fn respond<T: Serialize + ?Sized>(value: &T) -> Result<String, JsValue> {
@@ -32,34 +28,25 @@ fn fail(error: GogError) -> JsValue {
 }
 
 fn system_field(value: &Value, name: &str) -> Result<SystemId, JsValue> {
-    let raw = value
-        .get(name)
-        .and_then(Value::as_str)
-        .ok_or_else(|| argument_error(format!("`{name}` must be a system id")))?;
+    let raw = value.get(name).and_then(Value::as_str).ok_or_else(|| argument_error(format!("`{name}` must be a system id")))?;
     SystemId::parse(raw).ok_or_else(|| argument_error(format!("unknown system `{raw}`")))
 }
 
 fn term_field(value: &Value) -> Result<String, JsValue> {
-    value
-        .get("term")
-        .and_then(Value::as_str)
-        .map(str::to_string)
-        .ok_or_else(|| argument_error("`term` must be a string"))
+    value.get("term").and_then(Value::as_str).map(str::to_string).ok_or_else(|| argument_error("`term` must be a string"))
 }
 
 fn operand_field(request: &Value, name: &str) -> Result<Operand, JsValue> {
-    let value = request
-        .get(name)
-        .ok_or_else(|| argument_error(format!("`{name}` is required")))?;
+    let value = request.get(name).ok_or_else(|| argument_error(format!("`{name}` is required")))?;
     Ok(Operand::new(system_field(value, "system")?, term_field(value)?))
 }
 
 fn optional_kind(request: &Value) -> Result<Option<ComparisonKind>, JsValue> {
     match request.get("kind") {
         None | Some(Value::Null) => Ok(None),
-        Some(Value::String(raw)) => ComparisonKind::parse(raw)
-            .map(Some)
-            .ok_or_else(|| argument_error(format!("unknown comparison kind `{raw}`"))),
+        Some(Value::String(raw)) => {
+            ComparisonKind::parse(raw).map(Some).ok_or_else(|| argument_error(format!("unknown comparison kind `{raw}`")))
+        }
         Some(_) => Err(argument_error("`kind` must be a string or null")),
     }
 }
@@ -73,11 +60,7 @@ fn optional_u64(request: &Value, name: &str, fallback: u64) -> Result<u64, JsVal
                 .as_str()
                 .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
                 .and_then(|text| text.parse().ok())
-                .ok_or_else(|| {
-                    argument_error(format!(
-                        "`{name}` must be a non-negative integer or decimal string"
-                    ))
-                }),
+                .ok_or_else(|| argument_error(format!("`{name}` must be a non-negative integer or decimal string"))),
         },
     }
 }
@@ -142,9 +125,7 @@ pub fn fs(request_json: &str) -> Result<String, JsValue> {
     let term = term_field(&request)?;
     let index = optional_u64(&request, "index", 0)?;
     let budget = optional_u64(&request, "budget", 8192)?;
-    Engine.fs(system, &term, index, budget)
-        .map_err(fail)
-        .and_then(|report| respond(&report))
+    Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// Converts one operand to a target system.
@@ -152,10 +133,7 @@ pub fn fs(request_json: &str) -> Result<String, JsValue> {
 pub fn convert(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
     let operand = operand_field(&request, "from")?;
-    let target = request
-        .get("to")
-        .and_then(Value::as_str)
-        .ok_or_else(|| argument_error("`to` must be a system id"))?;
+    let target = request.get("to").and_then(Value::as_str).ok_or_else(|| argument_error("`to` must be a system id"))?;
     let to = SystemId::parse(target).ok_or_else(|| argument_error(format!("unknown system `{target}`")))?;
     Engine.convert(operand, to).map_err(fail).and_then(|report| respond(&report))
 }
@@ -198,9 +176,7 @@ pub fn diagram_expansion(request_json: &str) -> Result<String, JsValue> {
                 .map_err(|error| argument_error(format!("invalid `stop`: {error}")))?,
         ),
     };
-    diagram::samples(system, source, &samples, stop)
-        .map_err(fail)
-        .and_then(|report| respond(&report))
+    diagram::samples(system, source, &samples, stop).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// Renders already-recorded continuous expansion steps.
@@ -208,19 +184,9 @@ pub fn diagram_expansion(request_json: &str) -> Result<String, JsValue> {
 pub fn diagram_reduction(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
     let system = system_field(&request, "system")?;
-    let source = request
-        .get("source")
-        .and_then(Value::as_str)
-        .ok_or_else(|| argument_error("`source` must be a string"))?;
-    let steps = request
-        .get("steps")
-        .cloned()
-        .ok_or_else(|| argument_error("`steps` is required"))
-        .and_then(|value| {
-            serde_json::from_value::<Vec<DiagramStep>>(value)
-                .map_err(|error| argument_error(format!("invalid `steps`: {error}")))
-        })?;
-    diagram::reduction(system, source, &steps)
-        .map_err(fail)
-        .and_then(|report| respond(&report))
+    let source = request.get("source").and_then(Value::as_str).ok_or_else(|| argument_error("`source` must be a string"))?;
+    let steps = request.get("steps").cloned().ok_or_else(|| argument_error("`steps` is required")).and_then(|value| {
+        serde_json::from_value::<Vec<DiagramStep>>(value).map_err(|error| argument_error(format!("invalid `steps`: {error}")))
+    })?;
+    diagram::reduction(system, source, &steps).map_err(fail).and_then(|report| respond(&report))
 }
