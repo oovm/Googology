@@ -175,6 +175,14 @@ pub const RULES: &[RuleMeta] = &[
         description: "Reads a zero-row matrix as the finite ordinal given by its column count.",
     },
     RuleMeta {
+        id: "bms/ordinal-value@2",
+        system: "bms",
+        version: "2",
+        domain: "canonical height-one Primitive Sequence forms",
+        preserves: "the ordinal value below epsilon-zero",
+        description: "Converts the canonical primitive sequence to Cantor normal form and reads that value.",
+    },
+    RuleMeta {
         id: "bms/fundamental-sequence@1",
         system: "bms",
         version: "1",
@@ -301,6 +309,14 @@ pub const RULES: &[RuleMeta] = &[
         domain: "zero-row BM4 matrices, whose columns are all empty",
         preserves: "the finite ordinal value and its order",
         description: "Extracts the finite integer column count from a zero-row BM4 matrix.",
+    },
+    RuleMeta {
+        id: "bridge/bms-to-cnf@1",
+        system: "bridge",
+        version: "1",
+        domain: "canonical height-one Primitive Sequence forms, as normalized by Fish's analyzer",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Reads each column as an omega at the nesting depth of its value, following the PrSS isomorphism.",
     },
     RuleMeta {
         id: "bridge/cnf-to-bocf@1",

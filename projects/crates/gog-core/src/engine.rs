@@ -512,6 +512,16 @@ impl Engine {
                         ));
                         return Ok(exact_rank(&parsed, effective, number.to_string(), rules, reasoning));
                     }
+                    if let Ok(ordinal) = bridge::bms_to_cnf(value) {
+                        let rule = "bms/ordinal-value@2";
+                        push_rule(&mut rules, rule);
+                        reasoning.push(exact_step(
+                            rule,
+                            "the canonical primitive sequence reads as the Cantor normal form ordinal",
+                            &ordinal.display(),
+                        ));
+                        return Ok(exact_rank(&parsed, effective, ordinal.display(), rules, reasoning));
+                    }
                     Ok(undecided_rank(
                         &parsed,
                         effective,
@@ -519,7 +529,7 @@ impl Engine {
                         reasoning,
                         Reason::new(
                             "rule/unavailable",
-                            "only zero-row matrices have a registered ordinal value; comparison and expansion do not produce a rank for other matrices",
+                            "the matrix is neither zero-row nor a canonical height-one primitive sequence, so no ordinal value is registered",
                         ),
                     ))
                 }
@@ -933,6 +943,10 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
         (SystemId::Bms, SystemId::Nat) => match value {
             Value::Bms(value) => Ok(Value::Nat(bridge::bms_to_nat(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "bms-to-nat received a non-bms value")),
+        },
+        (SystemId::Bms, SystemId::Cnf) => match value {
+            Value::Bms(value) => Ok(Value::Cnf(bridge::bms_to_cnf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "bms-to-cnf received a non-bms value")),
         },
         _ => Err(GogError::new(
             ErrorCode::BridgeUnregistered,
