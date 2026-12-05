@@ -1,8 +1,9 @@
 /**
- * Stable error surface of `@wae/gog`.
+ * Stable error surface of `@sxo/googology`.
  *
  * Codes are contract. The Rust core derives them from its error variants; the
- * CLI localizes display text around them and never parses the message.
+ * CLI localizes display text around them and never parses the message. Callers
+ * switch on `code` and structured `params`, never on `message`.
  */
 
 /** Every stable code this package may report. */
@@ -13,6 +14,7 @@ export const errorCodes = [
     'input/system-required',
     'input/too-large',
     'system/unknown',
+    'system/disabled',
     'nat/invalid-integer',
     'nat/too-large',
     'cnf/invalid-term',
@@ -28,6 +30,7 @@ export const errorCodes = [
     'rule/not-applicable',
     'rule/unavailable',
     'budget/exhausted',
+    'operation/aborted',
     'native/argument-invalid',
     'native/unavailable',
     'native/error',
@@ -39,38 +42,55 @@ export const errorCodes = [
 ] as const;
 
 /** Union of {@link errorCodes}. */
-export type GogErrorCode = (typeof errorCodes)[number];
+export type GoogologyErrorCode = (typeof errorCodes)[number];
 
-/** Options accepted by {@link GogError}. */
-export interface GogErrorOptions {
+/** Structured, machine-readable detail attached to an error. */
+export type GoogologyErrorParams = Readonly<Record<string, unknown>>;
+
+/** Options accepted by {@link GoogologyError}. */
+export interface GoogologyErrorOptions {
+    readonly params?: GoogologyErrorParams;
     readonly recoverable?: boolean;
     readonly cause?: unknown;
 }
 
 /** Every failure thrown or rejected by this package. */
-export class GogError extends Error {
+export class GoogologyError extends Error {
     /** Stable, comparable code. */
-    readonly code: GogErrorCode;
+    readonly code: GoogologyErrorCode;
+    /** Structured details for programmatic handling. */
+    readonly params: GoogologyErrorParams;
     /** Whether retrying with different input can succeed. */
     readonly recoverable: boolean;
 
-    constructor(code: GogErrorCode, message: string, options: GogErrorOptions = {}) {
+    constructor(code: GoogologyErrorCode, message: string, options: GoogologyErrorOptions = {}) {
         super(message, options.cause === undefined ? undefined : { cause: options.cause });
-        this.name = 'GogError';
+        this.name = 'GoogologyError';
         this.code = code;
+        this.params = options.params ?? {};
         this.recoverable = options.recoverable ?? false;
     }
 }
 
 /** Reported when the optional native addon is absent. */
-export class NotImplementedError extends GogError {
+export class NotImplementedError extends GoogologyError {
     constructor(feature: string, message = `\`${feature}\` needs the native addon, which is not installed`) {
-        super('native/unavailable', message);
+        super('native/unavailable', message, { params: { feature } });
         this.name = 'NotImplementedError';
     }
 }
 
-/** Narrows an unknown thrown value to {@link GogError}. */
-export function isGogError(value: unknown): value is GogError {
-    return value instanceof GogError;
+/** Narrows an unknown thrown value to {@link GoogologyError}. */
+export function isGoogologyError(value: unknown): value is GoogologyError {
+    return value instanceof GoogologyError;
+}
+
+/** Throws `operation/aborted` when the caller has cancelled the operation. */
+export function throwIfAborted(signal: AbortSignal | undefined): void {
+    if (signal?.aborted === true) {
+        throw new GoogologyError('operation/aborted', 'the operation was cancelled', {
+            recoverable: true,
+            params: { reason: signal.reason instanceof Error ? signal.reason.message : String(signal.reason ?? '') },
+        });
+    }
 }

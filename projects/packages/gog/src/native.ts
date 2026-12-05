@@ -16,6 +16,7 @@ export interface NativeBinding {
     systems(): string;
     rules(): string;
     bridges(): string;
+    parse(requestJson: string): string;
     compare(requestJson: string): string;
     rank(requestJson: string): string;
     fs(requestJson: string): string;
