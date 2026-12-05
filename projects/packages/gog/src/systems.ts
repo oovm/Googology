@@ -296,6 +296,7 @@ export function compare(left: AnyTerm, right: AnyTerm, options: CompareOptions =
         order: mapOrder(report.relation),
         comparedIn: report.compared_in === undefined ? undefined : (report.compared_in as SystemId),
         bridge: report.bridge,
+        bridges: report.bridges,
         rules: report.rules,
         reasoning: options.details === true ? report.reasoning : undefined,
         reason: report.reason,

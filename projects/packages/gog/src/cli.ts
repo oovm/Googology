@@ -58,6 +58,7 @@ interface ConvertView {
     readonly status: 'converted' | 'undetermined';
     readonly term?: { readonly system: SystemId; readonly text: string };
     readonly bridge?: { readonly id: string; readonly version: string; readonly preserves: string };
+    readonly bridges?: readonly { readonly id: string; readonly version: string; readonly preserves: string }[];
     readonly rules: readonly { readonly id: string }[];
     readonly reasoning?: readonly { readonly statement: string; readonly detail?: string }[];
     readonly reason?: { readonly code: string; readonly message: string };
@@ -248,12 +249,24 @@ function renderCompare(
     if (report.comparedIn !== undefined) {
         ctx.stdout(`compared in: ${report.comparedIn}`);
     }
-    if (report.bridge !== undefined) {
-        ctx.stdout(`bridge: ${report.bridge.id}@${report.bridge.version} (${report.bridge.preserves})`);
-    }
+    printBridgePath(report.bridges ?? (report.bridge === undefined ? [] : [report.bridge]), ctx);
     printRules(report, ctx);
     printReasoning(report, ctx);
     return 0;
+}
+
+function printBridgePath(
+    bridges: readonly { readonly id: string; readonly version: string; readonly preserves: string }[],
+    ctx: CommandContext,
+): void {
+    if (bridges.length === 1) {
+        const [bridge] = bridges;
+        ctx.stdout(`bridge: ${bridge.id}@${bridge.version} (${bridge.preserves})`);
+        return;
+    }
+    if (bridges.length > 1) {
+        ctx.stdout(`bridge path: ${bridges.map((bridge) => `${bridge.id}@${bridge.version}`).join(' -> ')}`);
+    }
 }
 
 function renderRank(report: RankView, ctx: CommandContext, json: boolean): number {
@@ -316,9 +329,7 @@ function renderConvert(report: ConvertView, term: Term, ctx: CommandContext, jso
         return 1;
     }
     ctx.stdout(`${term.system}:${term.text} -> ${report.term.system}:${report.term.text}`);
-    if (report.bridge !== undefined) {
-        ctx.stdout(`bridge: ${report.bridge.id}@${report.bridge.version} (${report.bridge.preserves})`);
-    }
+    printBridgePath(report.bridges ?? (report.bridge === undefined ? [] : [report.bridge]), ctx);
     printRules(report, ctx);
     printReasoning(report, ctx);
     return 0;
@@ -413,6 +424,7 @@ function mapConvert(term: Term, to: SystemId): ConvertView {
                 ? undefined
                 : { system: report.to_system as SystemId, text: report.result.normalized },
         bridge: report.bridge,
+        bridges: report.bridges,
         rules: report.rules,
         reasoning: report.reasoning,
         reason: report.reason,
