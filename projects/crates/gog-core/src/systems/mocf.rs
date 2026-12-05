@@ -24,12 +24,18 @@
 //! `ψ(β) ∈ C(β)`. The remaining cross-kind comparisons reduce to
 //! `ω^α < Ω^n ⟺ α < Ω·n` and `ω^α < Ω ⟺ α < Ω`.
 //!
-//! This module owns the term layer only. Fundamental sequences, engine
-//! registration and bridges are separate rule versions.
+//! Fundamental sequences are the source's rules 1–8, 10 and 11, indexed by the
+//! source's `η`. Rule 9 expands `ε_{Ω+1}`, which has no finite normal form in
+//! this fragment and therefore never arises. A term of cofinality `Ω`, such as
+//! `Ω` or `Ω^2`, has no ω-indexed sequence; it is reported as not applicable
+//! unless rule 11 supplies an ordinal index below `Ω`. Engine registration and
+//! bridges are separate rule versions.
 
 use std::cmp::Ordering;
 
+use crate::budget::Budget;
 use crate::error::{ErrorCode, GogError, Result};
+use crate::reasoning::{Reason, ReasoningStep};
 
 /// Hard representation limit for finite materialization.
 const FINITE_LIMIT: usize = 100_000;
@@ -455,12 +461,424 @@ impl Parser {
     }
 }
 
+/// Result of one fundamental-sequence observation.
+#[derive(Debug, Clone)]
+pub enum FsOutcome {
+    /// The rule produced a strictly smaller term.
+    Expanded(Mocf),
+    /// The rule does not apply at this term.
+    NotApplicable(Reason),
+}
+
+/// Cofinality class of a standard term below `ε_{Ω+1}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Cof {
+    /// The zero ordinal.
+    Zero,
+    /// A successor ordinal.
+    One,
+    /// A limit ordinal of countable cofinality `ω`.
+    Natural,
+    /// A limit ordinal of cofinality `Ω`.
+    Omega,
+}
+
+/// Cofinality of a standard term.
+///
+/// A sum keeps the cofinality of its last principal, a `ψ` term is always
+/// countable (rules 4, 5, 10 and 11), and `ω^β` has cofinality `ω` when `β` is
+/// a successor and `cof(β)` otherwise.
+fn cofinality(term: &Mocf) -> Cof {
+    let Some(principal) = term.terms.last() else {
+        return Cof::Zero;
+    };
+    match principal {
+        Principal::OmegaExp(exponent) => {
+            if exponent.is_zero() {
+                Cof::One
+            } else if exponent.predecessor().is_some() {
+                Cof::Natural
+            } else {
+                cofinality(exponent)
+            }
+        }
+        Principal::Psi(_) => Cof::Natural,
+        Principal::Omega | Principal::OmegaPower(_) => Cof::Omega,
+    }
+}
+
+fn not_applicable(message: impl Into<String>) -> FsOutcome {
+    FsOutcome::NotApplicable(Reason::new("rule/not-applicable", message))
+}
+
+/// Ordinal addition of two standard terms.
+///
+/// The sum keeps the left terms that are at least the leading term of the right
+/// side and then appends the right side, exactly as in a normal-form sum.
+fn add(left: &Mocf, right: &Mocf) -> Mocf {
+    if right.is_zero() {
+        return left.clone();
+    }
+    if left.is_zero() {
+        return right.clone();
+    }
+    let leading = &right.terms[0];
+    let mut terms: Vec<Principal> =
+        left.terms.iter().take_while(|principal| compare_principal(principal, leading) != Ordering::Less).cloned().collect();
+    terms.extend(right.terms.iter().cloned());
+    Mocf { terms }
+}
+
+/// Whether `term` is left-divisible by `Ω`, i.e. of the form `Ω·γ`.
+///
+/// Every principal below `Ω` is `ω^β` with `β < Ω`; such a term cannot be a
+/// multiple of `Ω`. Conversely, a nonzero sum whose principals are all at least
+/// `Ω` is a multiple of `Ω`, because `Ω·(γ₁+γ₂)=Ω·γ₁+Ω·γ₂`.
+fn is_divisible_by_omega(term: &Mocf) -> bool {
+    !term.terms.is_empty()
+        && term.terms.iter().all(|principal| compare_principal(principal, &Principal::Omega) != Ordering::Less)
+}
+
+/// The ω-exponent of an additively principal term, so that `principal = ω^exp`.
+fn omega_exponent(principal: &Principal) -> Mocf {
+    match principal {
+        Principal::Omega => Mocf::principal(Principal::Omega),
+        Principal::OmegaPower(height) => Mocf::omega_multiple(*height),
+        Principal::OmegaExp(exponent) => (**exponent).clone(),
+        Principal::Psi(_) => Mocf::principal(principal.clone()),
+    }
+}
+
+/// Builds `ω^exponent` in the normal form of this fragment.
+///
+/// `ω^0 = 1` and `ω^(Ω·n) = Ω^n`; every other exponent is a principal `ω^β`.
+fn omega_to(exponent: &Mocf) -> Result<Mocf> {
+    if exponent.is_zero() {
+        return Ok(Mocf::one());
+    }
+    if is_omega_multiple(exponent) {
+        let height = u32::try_from(exponent.terms.len())
+            .map_err(|_| GogError::new(ErrorCode::MocfTooLarge, "the Ω-power height is too large to materialize"))?;
+        return Ok(if height == 1 {
+            Mocf::principal(Principal::Omega)
+        } else {
+            Mocf::principal(Principal::OmegaPower(height))
+        });
+    }
+    Ok(Mocf::principal(Principal::OmegaExp(Box::new(exponent.clone()))))
+}
+
+/// Builds `Ω^exponent` in the normal form of this fragment.
+///
+/// `Ω^0 = 1`, `Ω^1 = Ω`, `Ω^n` is a finite power, and `Ω^β = ω^(Ω·β)` for every
+/// other exponent.
+fn omega_power(exponent: &Mocf) -> Result<Mocf> {
+    if exponent.is_zero() {
+        return Ok(Mocf::one());
+    }
+    if let Some(value) = exponent.finite_value() {
+        if value == 1 {
+            return Ok(Mocf::principal(Principal::Omega));
+        }
+        let height = u32::try_from(value)
+            .ok()
+            .filter(|height| *height as usize <= FINITE_LIMIT)
+            .ok_or_else(|| GogError::new(ErrorCode::MocfTooLarge, "the Ω-power height is too large to materialize"))?;
+        return Ok(Mocf::principal(Principal::OmegaPower(height)));
+    }
+    Ok(Mocf::principal(Principal::OmegaExp(Box::new(mul_omega(exponent)?))))
+}
+
+/// Left multiplication by `Ω`.
+///
+/// `Ω·ω^β = ω^(Ω+β)`, and the sum is distributed term by term.
+fn mul_omega(term: &Mocf) -> Result<Mocf> {
+    let omega = Mocf::principal(Principal::Omega);
+    let mut result = Mocf::zero();
+    for principal in &term.terms {
+        let exponent = add(&omega, &omega_exponent(principal));
+        result = add(&result, &omega_to(&exponent)?);
+    }
+    Ok(result)
+}
+
+/// Left multiplication by an additively principal term.
+///
+/// `ω^a·ω^b = ω^(a+b)`; the right term is distributed over its principals.
+fn mul_by_principal(left: &Mocf, right: &Mocf) -> Result<Mocf> {
+    let Some(left_principal) = left.terms.first() else {
+        return Ok(Mocf::zero());
+    };
+    let left_exponent = omega_exponent(left_principal);
+    let mut result = Mocf::zero();
+    for principal in &right.terms {
+        let exponent = add(&left_exponent, &omega_exponent(principal));
+        result = add(&result, &omega_to(&exponent)?);
+    }
+    Ok(result)
+}
+
+/// The left quotients `γ` with `principal = Ω·γ` for a principal at least `Ω`.
+fn omega_quotient_of_principal(principal: &Principal) -> Result<Mocf> {
+    match principal {
+        Principal::Omega => Ok(Mocf::one()),
+        Principal::OmegaPower(height) => omega_power(&Mocf::finite(u64::from(height.saturating_sub(1)))?),
+        Principal::OmegaExp(exponent) => omega_to(&subtract_omega_left(exponent)),
+        Principal::Psi(_) => Err(GogError::new(ErrorCode::MocfNonStandard, "a ψ term is not divisible by Ω")),
+    }
+}
+
+/// The `β` with `Ω·β = term`, for a term left-divisible by `Ω`.
+fn quotient_by_omega(term: &Mocf) -> Result<Mocf> {
+    let mut quotient = Mocf::zero();
+    for principal in &term.terms {
+        quotient = add(&quotient, &omega_quotient_of_principal(principal)?);
+    }
+    Ok(quotient)
+}
+
+/// The unique `β` with `Ω+β = term`, for a term at least `Ω`.
+///
+/// If the leading principal is above `Ω`, adding `Ω` on the left is absorbed:
+/// `Ω+term = term`. Otherwise one leading `Ω` is removed.
+fn subtract_omega_left(term: &Mocf) -> Mocf {
+    match term.terms.split_first() {
+        Some((Principal::Omega, rest)) => Mocf { terms: rest.to_vec() },
+        _ => term.clone(),
+    }
+}
+
+/// Repeats one principal `count` times, as in rule 3's `ω^γ·n`.
+fn repeat_principal(base: &Mocf, count: u64) -> Result<FsOutcome> {
+    let count = usize::try_from(count)
+        .ok()
+        .filter(|count| *count <= FINITE_LIMIT)
+        .ok_or_else(|| GogError::new(ErrorCode::MocfTooLarge, "the finite coefficient is too large to materialize"))?;
+    let Some(principal) = base.terms.first() else {
+        return Ok(FsOutcome::Expanded(Mocf::zero()));
+    };
+    Ok(FsOutcome::Expanded(Mocf { terms: vec![principal.clone(); count] }))
+}
+
+/// Iterates `x ↦ ω^x` from `start`, used by rules 4 and 5.
+fn iterate_omega_power(start: Mocf, index: u64, budget: &mut Budget) -> Result<FsOutcome> {
+    let mut value = start;
+    for _ in 0..index {
+        budget.spend(1)?;
+        value = omega_to(&value)?;
+    }
+    Ok(FsOutcome::Expanded(value))
+}
+
+/// Expands a limit term at the source's observation index `η`.
+pub fn expand(term: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    budget.spend(1)?;
+    let Some(last) = term.terms.last() else {
+        return Ok(not_applicable("zero has no fundamental sequence at observation index"));
+    };
+    if last.is_one() {
+        return Ok(not_applicable("a successor ordinal has no fundamental sequence at observation index"));
+    }
+    match cofinality(term) {
+        Cof::Omega => Ok(not_applicable("the term has uncountable cofinality Ω, so it has no ω-indexed fundamental sequence")),
+        Cof::One => Ok(not_applicable("a successor ordinal has no fundamental sequence at observation index")),
+        Cof::Zero => Ok(not_applicable("zero has no fundamental sequence at observation index")),
+        Cof::Natural => {
+            let prefix = &term.terms[..term.terms.len() - 1];
+            match expand_principal(last, index, budget, trace)? {
+                FsOutcome::Expanded(expanded) => {
+                    let result = add(&Mocf { terms: prefix.to_vec() }, &expanded);
+                    finish_expansion(term, &index.to_string(), result, trace)
+                }
+                FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+            }
+        }
+    }
+}
+
+/// Expands a term at an ordinal index below its cofinality.
+///
+/// Rule 11 reads `ψ(β[α[n]])`, so it needs `β[γ]` for ordinals `γ` below `Ω`.
+/// Rules 1, 6, 7 and 8 define those observations for terms of cofinality `Ω`.
+fn expand_indexed(term: &Mocf, index: &Mocf, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    budget.spend(1)?;
+    let Some(last) = term.terms.last() else {
+        return Ok(not_applicable("zero has no fundamental sequence at observation index"));
+    };
+    if last.is_one() {
+        if index.is_zero() {
+            let prefix = &term.terms[..term.terms.len() - 1];
+            return Ok(FsOutcome::Expanded(Mocf { terms: prefix.to_vec() }));
+        }
+        return Ok(not_applicable("cofinality one admits only index 0"));
+    }
+    match cofinality(term) {
+        Cof::Natural => match index.finite_value() {
+            Some(value) => expand(term, value, budget, trace),
+            None => Ok(not_applicable("a term of countable cofinality only admits a finite observation index")),
+        },
+        Cof::Omega => {
+            let prefix = &term.terms[..term.terms.len() - 1];
+            match expand_principal_indexed(last, index, budget, trace)? {
+                FsOutcome::Expanded(expanded) => {
+                    let result = add(&Mocf { terms: prefix.to_vec() }, &expanded);
+                    finish_expansion(term, &index.display(), result, trace)
+                }
+                FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+            }
+        }
+        Cof::One | Cof::Zero => Ok(not_applicable("this term has no fundamental sequence at the given index")),
+    }
+}
+
+/// Expands one principal at a natural index.
+fn expand_principal(
+    principal: &Principal,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<FsOutcome> {
+    match principal {
+        Principal::Omega | Principal::OmegaPower(_) => {
+            Ok(not_applicable("the term has uncountable cofinality Ω, so it has no ω-indexed fundamental sequence"))
+        }
+        Principal::OmegaExp(exponent) => expand_omega_exp(exponent, index, budget, trace),
+        Principal::Psi(argument) => expand_psi(argument, index, budget, trace),
+    }
+}
+
+/// Rules 2, 3 and 8 for a principal `ω^β`.
+fn expand_omega_exp(exponent: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    if exponent.is_zero() {
+        return Ok(not_applicable("a successor ordinal has no fundamental sequence at observation index"));
+    }
+    if let Some(predecessor) = exponent.predecessor() {
+        // Rule 3: (ω^(γ+1))[n] = ω^γ·n.
+        return repeat_principal(&omega_to(&predecessor)?, index);
+    }
+    if !is_divisible_by_omega(exponent) {
+        // Rule 2: (ω^β)[n] = ω^(β[n]) for a countable limit β.
+        return match expand(exponent, index, budget, trace)? {
+            FsOutcome::Expanded(value) => Ok(FsOutcome::Expanded(omega_to(&value)?)),
+            FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+        };
+    }
+    // ω^(Ω·β) = Ω^β; rule 8 applies when β is a limit of countable cofinality.
+    let quotient = quotient_by_omega(exponent)?;
+    if quotient.is_one() || quotient.predecessor().is_some() {
+        return Ok(not_applicable("the term has uncountable cofinality Ω, so it has no ω-indexed fundamental sequence"));
+    }
+    match cofinality(&quotient) {
+        Cof::Natural => match expand(&quotient, index, budget, trace)? {
+            FsOutcome::Expanded(value) => Ok(FsOutcome::Expanded(omega_power(&value)?)),
+            FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+        },
+        _ => Ok(not_applicable("the term has uncountable cofinality Ω, so it has no ω-indexed fundamental sequence")),
+    }
+}
+
+/// Rules 4, 5, 10 and 11 for a principal `ψ(β)`.
+fn expand_psi(argument: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    if argument.is_zero() {
+        // Rule 4: ψ(0)[0] = 1 and ψ(0)[n+1] = ω^(ψ(0)[n]).
+        return iterate_omega_power(Mocf::one(), index, budget);
+    }
+    if let Some(predecessor) = argument.predecessor() {
+        // Rule 5: ψ(β+1)[0] = ψ(β)+1 and ψ(β+1)[n+1] = ω^(ψ(β+1)[n]).
+        let start = add(&Mocf::principal(Principal::Psi(Box::new(predecessor))), &Mocf::one());
+        return iterate_omega_power(start, index, budget);
+    }
+    match cofinality(argument) {
+        Cof::Natural => match expand(argument, index, budget, trace)? {
+            // Rule 10: ψ(β)[n] = ψ(β[n]).
+            FsOutcome::Expanded(value) => Ok(FsOutcome::Expanded(Mocf::principal(Principal::Psi(Box::new(value))))),
+            FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+        },
+        Cof::Omega => {
+            // Rule 11: ψ(β)[0] = 1 and ψ(β)[n+1] = ψ(β[ψ(β)[n]]).
+            let mut value = Mocf::one();
+            for _ in 0..index {
+                budget.spend(1)?;
+                value = match expand_indexed(argument, &value, budget, trace)? {
+                    FsOutcome::Expanded(next) => Mocf::principal(Principal::Psi(Box::new(next))),
+                    FsOutcome::NotApplicable(reason) => return Ok(FsOutcome::NotApplicable(reason)),
+                };
+            }
+            Ok(FsOutcome::Expanded(value))
+        }
+        _ => Ok(not_applicable("the ψ argument has no fundamental sequence at this index")),
+    }
+}
+
+/// Expands one principal at an ordinal index below `Ω`, using rules 7 and 8.
+fn expand_principal_indexed(
+    principal: &Principal,
+    index: &Mocf,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<FsOutcome> {
+    match principal {
+        // Rule 7 with β = 0: Ω[η] = η.
+        Principal::Omega => Ok(FsOutcome::Expanded(index.clone())),
+        // Rule 7: Ω^(k)[η] = Ω^(k-1)·η.
+        Principal::OmegaPower(height) => {
+            let base = omega_power(&Mocf::finite(u64::from(height.saturating_sub(1)))?)?;
+            Ok(FsOutcome::Expanded(mul_by_principal(&base, index)?))
+        }
+        Principal::OmegaExp(exponent) => {
+            if !is_divisible_by_omega(exponent) {
+                return Ok(not_applicable("the term has countable cofinality, so it has no Ω-indexed fundamental sequence"));
+            }
+            let quotient = quotient_by_omega(exponent)?;
+            if quotient.is_one() {
+                return Ok(FsOutcome::Expanded(index.clone()));
+            }
+            if let Some(predecessor) = quotient.predecessor() {
+                // Rule 7: Ω^((γ+1))[η] = Ω^γ·η.
+                let base = omega_power(&predecessor)?;
+                return Ok(FsOutcome::Expanded(mul_by_principal(&base, index)?));
+            }
+            match cofinality(&quotient) {
+                // Rule 8: Ω^β[η] = Ω^(β[η]) for a limit β of cofinality Ω.
+                Cof::Omega => match expand_indexed(&quotient, index, budget, trace)? {
+                    FsOutcome::Expanded(value) => Ok(FsOutcome::Expanded(omega_power(&value)?)),
+                    FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+                },
+                _ => Ok(not_applicable("the term has countable cofinality, so it has no Ω-indexed fundamental sequence")),
+            }
+        }
+        Principal::Psi(_) => Ok(not_applicable("ψ has countable cofinality, so it has no Ω-indexed fundamental sequence")),
+    }
+}
+
+/// Records one observation after checking that it stays in the fragment.
+fn finish_expansion(term: &Mocf, index: &str, result: Mocf, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    if !result.is_standard() {
+        return Ok(not_applicable("the constructed observation lies outside the standard fragment"));
+    }
+    trace.push(ReasoningStep {
+        rule: "mocf/fundamental-sequence@1".to_string(),
+        statement: format!("expanded the last principal at index {index}"),
+        detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
+    });
+    Ok(FsOutcome::Expanded(result))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn term(text: &str) -> Mocf {
         parse(text).unwrap()
+    }
+
+    fn expanded(text: &str, index: u64) -> Option<String> {
+        let mut budget = Budget::new(10_000);
+        let mut trace = Vec::new();
+        match expand(&term(text), index, &mut budget, &mut trace).unwrap() {
+            FsOutcome::Expanded(value) => Some(value.display()),
+            FsOutcome::NotApplicable(_) => None,
+        }
     }
 
     #[test]
@@ -581,5 +999,80 @@ mod tests {
         assert_eq!(parse("").unwrap_err().code, ErrorCode::InputEmpty);
         assert_eq!(parse("ω^").unwrap_err().code, ErrorCode::MocfInvalidTerm);
         assert_eq!(parse("Ω^ω").unwrap_err().code, ErrorCode::MocfOutOfDomain);
+    }
+
+    #[test]
+    fn builds_omega_powers_and_quotients() {
+        assert_eq!(omega_to(&Mocf::omega_multiple(1)).unwrap().display(), "Ω");
+        assert_eq!(omega_to(&Mocf::omega_multiple(2)).unwrap().display(), "Ω^2");
+        assert_eq!(omega_to(&term("ω")).unwrap().display(), "ω^(ω)");
+        assert_eq!(omega_power(&term("2")).unwrap().display(), "Ω^2");
+        assert_eq!(omega_power(&term("ω")).unwrap().display(), "ω^(ω^(Ω + 1))");
+        assert_eq!(mul_omega(&Mocf::omega_multiple(2)).unwrap().display(), "Ω^2 + Ω^2");
+        assert_eq!(quotient_by_omega(&Mocf::omega_multiple(3)).unwrap().display(), "3");
+        assert_eq!(quotient_by_omega(&term("Ω^2")).unwrap().display(), "Ω");
+        assert!(is_divisible_by_omega(&Mocf::omega_multiple(2)));
+        assert!(!is_divisible_by_omega(&term("ω")));
+    }
+
+    #[test]
+    fn adds_ordinals_with_normal_form_absorption() {
+        assert_eq!(add(&term("ω"), &term("Ω")).display(), "Ω");
+        assert_eq!(add(&term("Ω"), &term("ω")).display(), "Ω + ω");
+        assert_eq!(add(&term("Ω + ω"), &term("Ω")).display(), "Ω + Ω");
+    }
+
+    #[test]
+    fn expands_omega_powers_by_rules_two_and_three() {
+        // Rule 3: (ω^2)[n] = ω·n.
+        assert_eq!(expanded("ω^2", 0).as_deref(), Some("0"));
+        assert_eq!(expanded("ω^2", 2).as_deref(), Some("ω + ω"));
+        // Rule 2: (ω^ω)[n] = ω^(ω[n]) and ω[n] = n.
+        assert_eq!(expanded("ω^(ω)", 2).as_deref(), Some("ω^(2)"));
+        // Rule 3 at the exponent Ω+1 gives Ω·n.
+        assert_eq!(expanded("ω^(Ω+1)", 2).as_deref(), Some("Ω + Ω"));
+        // Rule 8: Ω^ω[n] = Ω^(ω[n]) = Ω^n.
+        assert_eq!(expanded("ω^(ω^(Ω+1))", 2).as_deref(), Some("Ω^2"));
+    }
+
+    #[test]
+    fn expands_psi_by_rules_four_five_ten_and_eleven() {
+        // Rule 4.
+        assert_eq!(expanded("ψ(0)", 0).as_deref(), Some("1"));
+        assert_eq!(expanded("ψ(0)", 1).as_deref(), Some("ω"));
+        assert_eq!(expanded("ψ(0)", 2).as_deref(), Some("ω^(ω)"));
+        // Rule 5.
+        assert_eq!(expanded("ψ(1)", 0).as_deref(), Some("ψ(0) + 1"));
+        assert_eq!(expanded("ψ(1)", 1).as_deref(), Some("ω^(ψ(0) + 1)"));
+        // Rule 10.
+        assert_eq!(expanded("ψ(ω)", 2).as_deref(), Some("ψ(2)"));
+        // Rule 11; Ω[η] = η.
+        assert_eq!(expanded("ψ(Ω)", 0).as_deref(), Some("1"));
+        assert_eq!(expanded("ψ(Ω)", 1).as_deref(), Some("ψ(1)"));
+        assert_eq!(expanded("ψ(Ω)", 2).as_deref(), Some("ψ(ψ(1))"));
+        // Rule 11 with an argument expanded by rule 7: Ω^2[η] = Ω·η.
+        assert_eq!(expanded("ψ(Ω^2)", 1).as_deref(), Some("ψ(Ω)"));
+    }
+
+    #[test]
+    fn rejects_terms_of_uncountable_cofinality() {
+        assert!(expanded("Ω", 3).is_none());
+        assert!(expanded("Ω^2", 3).is_none());
+        // ω^(Ω^2) = Ω^Ω has cofinality Ω.
+        assert!(expanded("ω^(Ω^2)", 3).is_none());
+        // Rule 11 can still expand an argument of cofinality Ω.
+        assert_eq!(expanded("ψ(ω^(Ω^2))", 1).as_deref(), Some("ψ(Ω)"));
+        assert!(expanded("ω + 1", 0).is_none());
+        // A sum keeps the cofinality of its last principal.
+        assert_eq!(expanded("Ω^2 + ω", 3).as_deref(), Some("Ω^2 + 3"));
+    }
+
+    #[test]
+    fn observations_stay_in_the_standard_fragment() {
+        for (text, index) in [("ψ(Ω)", 2), ("ψ(Ω^2)", 1), ("ω^(ω^(Ω+1))", 2), ("ψ(ω^(Ω^2))", 1), ("Ω^2 + ω", 3), ("ψ(1)", 2)]
+        {
+            let value = expanded(text, index).expect("expected an expansion");
+            assert_eq!(parse(&value).unwrap().display(), value, "observation from {text} is not a normal form");
+        }
     }
 }
