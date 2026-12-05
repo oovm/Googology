@@ -11,6 +11,7 @@ use crate::systems::SystemId;
 use crate::systems::bms;
 use crate::systems::bocf;
 use crate::systems::cnf::Cnf;
+use crate::systems::mocf;
 use crate::systems::nat::NatTerm;
 use crate::systems::veblen;
 
@@ -119,6 +120,24 @@ pub const BRIDGES: &[BridgeMeta] = &[
         domain: "Buchholz terms using only ψ_0",
         preserves: "the ordinal value and its order below epsilon-zero",
         description: "Rewrites each ψ_0 principal as an omega power with the converted exponent.",
+    },
+    BridgeMeta {
+        id: "cnf-to-mocf",
+        version: "1",
+        from: "cnf",
+        to: "mocf",
+        domain: "Cantor normal form terms below epsilon-zero",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Rewrites each omega power as the Madore principal ω^β with the same exponent.",
+    },
+    BridgeMeta {
+        id: "mocf-to-cnf",
+        version: "1",
+        from: "mocf",
+        to: "cnf",
+        domain: "Madore terms whose principals are all ω^β with no Ω, Ω^n or ψ principal",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Reads each Madore ω^β principal as a Cantor normal form omega power with the converted exponent.",
     },
     BridgeMeta {
         id: "veblen-to-bocf",
@@ -646,6 +665,54 @@ pub fn bocf_to_cnf(value: &bocf::Bocf) -> Result<Cnf> {
     Cnf::normalized(terms)
 }
 
+/// Embeds a Cantor normal form term below epsilon-zero into Madore form.
+///
+/// Every Cantor principal `ω^β` is already the Madore principal `ω^β`, so the
+/// rewrite is term-by-term and preserves the ordinal.
+pub fn cnf_to_mocf(value: &Cnf) -> Result<mocf::Mocf> {
+    let mut terms = Vec::new();
+    for term in &value.terms {
+        let exponent = cnf_to_mocf(&term.exp)?;
+        let principal = mocf::Principal::OmegaExp(Box::new(exponent));
+        let count = usize::try_from(term.coeff)
+            .ok()
+            .filter(|count| *count <= 100_000)
+            .ok_or_else(|| GogError::new(ErrorCode::MocfTooLarge, "the Cantor coefficient is too large to embed"))?;
+        for _ in 0..count {
+            terms.push(principal.clone());
+        }
+    }
+    let result = mocf::Mocf::normalized(terms);
+    if !result.is_standard() {
+        return Err(GogError::new(
+            ErrorCode::BridgeOutOfDomain,
+            "the Cantor term has no standard Madore normal form below epsilon-zero",
+        ));
+    }
+    Ok(result)
+}
+
+/// Extracts a Cantor normal form term from the pure `ω^β` fragment of Madore form.
+///
+/// The bridge accepts exactly the terms below epsilon-zero: no `Ω`, no finite
+/// `Ω^n` and no `ψ` principal, at any exponent depth.
+pub fn mocf_to_cnf(value: &mocf::Mocf) -> Result<Cnf> {
+    let mut terms = Vec::new();
+    for principal in &value.terms {
+        let exponent = match principal {
+            mocf::Principal::OmegaExp(exponent) => exponent,
+            mocf::Principal::Omega | mocf::Principal::OmegaPower(_) | mocf::Principal::Psi(_) => {
+                return Err(GogError::new(
+                    ErrorCode::BridgeOutOfDomain,
+                    "the bridge mocf-to-cnf only accepts ω^β principals; Ω, Ω^n and ψ have no Cantor normal form",
+                ));
+            }
+        };
+        terms.push(crate::systems::cnf::Term { exp: Box::new(mocf_to_cnf(exponent)?), coeff: 1 });
+    }
+    Cnf::normalized(terms)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -820,6 +887,27 @@ mod tests {
         let buchholz = cnf_to_bocf(&cnf).unwrap();
         assert_eq!(buchholz.display(), "ψ_0(2) + ψ_0(1) + ψ_0(1) + 7");
         assert_eq!(bocf_to_cnf(&buchholz).unwrap().display(), "ω^2 + ω·2 + 7");
+    }
+
+    #[test]
+    fn cnf_and_mocf_round_trip_below_epsilon_zero() {
+        let cnf = crate::systems::cnf::parse("ω^2 + ω·2 + 7").unwrap();
+        let madore = cnf_to_mocf(&cnf).unwrap();
+        assert_eq!(madore.display(), "ω^(2) + ω + ω + 7");
+        assert_eq!(mocf_to_cnf(&madore).unwrap().display(), "ω^2 + ω·2 + 7");
+        for text in ["0", "1", "ω^(ω^2 + 1) + ω^ω", "ω^(ω + 1)·3"] {
+            let cnf = crate::systems::cnf::parse(text).unwrap();
+            let madore = cnf_to_mocf(&cnf).unwrap();
+            assert_eq!(mocf_to_cnf(&madore).unwrap().display(), cnf.display(), "round trip failed for {text}");
+        }
+    }
+
+    #[test]
+    fn mocf_to_cnf_rejects_principals_above_epsilon_zero() {
+        for text in ["ψ(0)", "Ω", "Ω^2", "ω^(Ω + 1)"] {
+            let value = mocf::parse(text).unwrap();
+            assert_eq!(mocf_to_cnf(&value).unwrap_err().code, ErrorCode::BridgeOutOfDomain, "accepted {text}");
+        }
     }
 
     #[test]

@@ -157,7 +157,7 @@ const mocfLayers = layers({
     expand: 'partial',
     termination: 'evidence-gap',
     ordinal: 'supported',
-    convert: 'not-supported',
+    convert: 'partial',
     diagram: 'not-supported',
     export: 'supported',
 });
@@ -243,7 +243,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                 id: 'mocf',
                 name: 'MOCF (Madore ψ)',
                 version: 'mocf@1, normal forms below ε_{Ω+1}',
-                scope: 'Standard sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β): parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11. Conversion rules are not registered yet.',
+                scope: 'Standard sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β): parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11. CNF bridges cover the pure ω^β subdomain below ε₀.',
                 layers: mocfLayers,
                 sources: [
                     'https://zhuanlan.zhihu.com/p/650729032',

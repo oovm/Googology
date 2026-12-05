@@ -187,6 +187,11 @@ test('madore terms parse, compare and report their capability', needsNative, () 
     assert.equal(api.mocf.compare(zeta, api.mocf.parse('ψ(Ω+1)')), 'less');
     assert.equal(api.mocf.compare(api.mocf.parse('Ω^2'), api.mocf.parse('Ω')), 'greater');
 
+    const cross = compare(api.mocf.parse('ω + 1'), cnf.parse('ω + 1'));
+    assert.equal(cross.status, 'decided');
+    assert.equal(cross.order, 'equal');
+    assert.equal(cross.bridge?.id, 'mocf-to-cnf');
+
     const rejected = api.mocf.tryParse('ψ(ψ(Ω))');
     assert.equal(rejected.ok, false);
     if (!rejected.ok) {

@@ -174,7 +174,8 @@ The matrix lists `parse`, `compare`, expansion, trace, figures, `toTex()` and
 conversion for every notation, with its version and scope. `bms` is BMS4 by
 default and is currently partial at height-one. MOCF expands terms of
 cofinality ω with the source fundamental-sequence rules 1–8, 10 and 11;
-uncountable cofinality is not-applicable. BM3.3, 0-Y and the later batches are
+uncountable cofinality is not-applicable, and CNF bridges cover its pure `ω^β`
+subdomain below ε₀. BM3.3, 0-Y and the later batches are
 `planned` until their rules and source samples are pinned.
 A parse-only or render-only notation is not counted as supporting expansion.
 

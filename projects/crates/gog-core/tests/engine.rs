@@ -237,9 +237,14 @@ fn madore_terms_parse_compare_and_rank() {
     let error = engine().parse(operand("mocf", "ψ(ψ(Ω))")).unwrap_err();
     assert_eq!(error.code, ErrorCode::MocfNonStandard);
 
+    let report = engine().compare(operand("mocf", "ω + 1"), operand("cnf", "ω + 1"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("eq"));
+    assert_eq!(report.bridge.unwrap().id, "mocf-to-cnf");
+
     let report = engine().compare(operand("mocf", "ψ(0)"), operand("bocf", "ψ_0(ψ_1(0))"), None).unwrap();
     assert_eq!(report.status, "undecided");
-    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
 }
 
 #[test]

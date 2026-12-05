@@ -985,6 +985,14 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
             Value::Bocf(value) => Ok(Value::Cnf(bridge::bocf_to_cnf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "bocf-to-cnf received a non-bocf value")),
         },
+        (SystemId::Cnf, SystemId::Mocf) => match value {
+            Value::Cnf(value) => Ok(Value::Mocf(bridge::cnf_to_mocf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-mocf received a non-cnf value")),
+        },
+        (SystemId::Mocf, SystemId::Cnf) => match value {
+            Value::Mocf(value) => Ok(Value::Cnf(bridge::mocf_to_cnf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "mocf-to-cnf received a non-mocf value")),
+        },
         (SystemId::Veblen, SystemId::Bocf) => match value {
             Value::Veblen(value) => Ok(Value::Bocf(bridge::veblen_to_bocf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "veblen-to-bocf received a non-veblen value")),
