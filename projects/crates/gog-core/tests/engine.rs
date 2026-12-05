@@ -212,6 +212,33 @@ fn buchholz_terms_parse_compare_expand_and_rank() {
 }
 
 #[test]
+fn madore_terms_parse_compare_and_rank() {
+    let report = engine().parse(operand("madore", "ψ(Ω+1)")).unwrap();
+    assert_eq!(report.system, "mocf");
+    assert_eq!(report.normalized, "ψ(Ω + 1)");
+
+    let left = operand("mocf", "ψ(Ω)");
+    let right = operand("mocf", "ψ(Ω+1)");
+    assert_eq!(engine().compare(left.clone(), right, None).unwrap().relation, Some("lt"));
+    assert_eq!(engine().compare(operand("mocf", "Ω^2"), operand("mocf", "Ω"), None).unwrap().relation, Some("gt"));
+
+    let report = engine().rank(left, Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(report.status, "exact");
+    assert_eq!(report.value.as_deref(), Some("ψ(Ω)"));
+
+    let report = engine().fs(SystemId::Mocf, "ψ(Ω)", 2, 100).unwrap();
+    assert_eq!(report.status, "not-applicable");
+    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+
+    let error = engine().parse(operand("mocf", "ψ(ψ(Ω))")).unwrap_err();
+    assert_eq!(error.code, ErrorCode::MocfNonStandard);
+
+    let report = engine().compare(operand("mocf", "ψ(0)"), operand("bocf", "ψ_0(ψ_1(0))"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+}
+
+#[test]
 fn bridge_paths_compose_for_cross_system_comparison() {
     let report = engine().compare(operand("nat", "3"), operand("bocf", "3"), None).unwrap();
     assert_eq!(report.status, "decided");
