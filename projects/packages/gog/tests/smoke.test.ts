@@ -136,6 +136,14 @@ test('buchholz terms parse, compare and expand below epsilon-zero', needsNative,
     assert.equal(api.bocf.compare(api.bocf.parse('Ω'), api.bocf.parse('Ω_2')), 'less');
     assert.equal(api.bocf.compare(api.bocf.parse('ψ_2(0)'), api.bocf.parse('ψ_2(0)+1')), 'less');
 
+    assert.equal(api.bocf.parse('Omega_omega').text, 'ψ_ω(0)');
+    assert.equal(api.bocf.compare(api.bocf.parse('ψ_3(0)'), api.bocf.parse('Ω_ω')), 'less');
+    assert.equal(api.bocf.parse('ψ_ω(0)').fundamentalSequence().at(2n).toString(), 'ψ_2(0)');
+    assert.equal(
+        api.bocf.parse('ψ_0(ψ_ω(0))').fundamentalSequence().at(2n).toString(),
+        'ψ_0(ψ_2(0))',
+    );
+
     const unrelated = compare(epsilonZero, veblen.parse('φ(1,0)'));
     assert.equal(unrelated.status, 'undetermined');
     assert.equal(unrelated.reason?.code, 'bridge/out-of-domain');
