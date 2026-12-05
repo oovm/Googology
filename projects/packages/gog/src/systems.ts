@@ -20,7 +20,7 @@ import {
     isTerm,
     makeTerm,
 } from './terms.js';
-import type { AnyTerm } from './terms.js';
+import type { AnyTerm, DerivationOptions, DerivationTrace } from './terms.js';
 import type {
     BridgeInfo,
     CompareOptions,
@@ -316,6 +316,11 @@ export const hydra = {
         assertTermOf('hydra', term);
         return term.step(copies);
     },
+    /** Runs the hydra battle for at most `maxSteps` steps. */
+    battle(term: HydraTerm, options: DerivationOptions = {}): DerivationTrace {
+        assertTermOf('hydra', term);
+        return term.battle(options);
+    },
     /** Installed rule version. */
     version(): string {
         return systemInfo('hydra').version;
@@ -346,6 +351,11 @@ export const goodstein = {
     step(term: GoodsteinTerm): GoodsteinTerm | null {
         assertTermOf('goodstein', term);
         return term.step();
+    },
+    /** Runs the Goodstein sequence for at most `maxSteps` steps. */
+    sequence(term: GoodsteinTerm, options: DerivationOptions = {}): DerivationTrace {
+        assertTermOf('goodstein', term);
+        return term.sequence(options);
     },
     /** Installed rule version. */
     version(): string {
