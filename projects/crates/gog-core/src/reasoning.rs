@@ -319,6 +319,14 @@ pub const RULES: &[RuleMeta] = &[
         description: "Reads each column as an omega at the nesting depth of its value, following the PrSS isomorphism.",
     },
     RuleMeta {
+        id: "bridge/cnf-to-bms@1",
+        system: "bridge",
+        version: "1",
+        domain: "Cantor normal form terms below epsilon-zero",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Builds the canonical primitive sequence from the Cantor normal form by shifting each exponent sequence up one level.",
+    },
+    RuleMeta {
         id: "bridge/cnf-to-bocf@1",
         system: "bridge",
         version: "1",

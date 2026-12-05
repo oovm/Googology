@@ -46,13 +46,13 @@ fn cross_system_comparison_requires_and_records_a_bridge() {
 }
 
 #[test]
-fn non_canonical_matrices_are_undecided_instead_of_guessed() {
-    let report = engine().compare(operand("bms", "(0)(0)(1)"), operand("cnf", "ω"), None).unwrap();
+fn terms_outside_a_bridge_domain_are_undecided_instead_of_guessed() {
+    let report = engine().compare(operand("bocf", "ψ_0(Ω + 1)"), operand("veblen", "φ(ω,0)"), None).unwrap();
     assert_eq!(report.status, "undecided");
     assert_eq!(report.relation, None);
     assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
 
-    let report = engine().compare(operand("veblen", "φ(1,0)"), operand("bms", "(0)(0)(1)"), None).unwrap();
+    let report = engine().compare(operand("veblen", "φ(2,ω)"), operand("bocf", "ψ_0(Ω + 1)"), None).unwrap();
     assert_eq!(report.status, "undecided");
     assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
 }
@@ -74,6 +74,11 @@ fn canonical_primitive_sequences_compare_with_every_ordinal_system() {
     assert_eq!(report.status, "decided");
     assert_eq!(report.relation, Some("gt"));
     assert_eq!(report.compared_in.as_deref(), Some("bocf"));
+
+    let report = engine().compare(operand("cnf", "ω^ω"), operand("bms", "(0)(1)(2)"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("eq"));
+    assert_eq!(report.compared_in.as_deref(), Some("bms"));
 }
 
 #[test]
@@ -115,9 +120,8 @@ fn rank_reports_exact_values_or_refuses() {
     assert_eq!(report.value.as_deref(), Some("ω"));
     assert!(report.rules.iter().any(|rule| rule.id == "bms/ordinal-value@2"));
 
-    let report = engine().rank(operand("bms", "(0)(0)(1)"), Some(ComparisonKind::OrdinalOrder)).unwrap();
-    assert_eq!(report.status, "undecided");
-    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+    let error = engine().rank(operand("bms", "(0)(0)(1)"), Some(ComparisonKind::OrdinalOrder)).unwrap_err();
+    assert_eq!(error.code, ErrorCode::BmsOutOfDomain);
 
     let report = engine().rank(operand("nat", "42"), Some(ComparisonKind::GrowthStrength)).unwrap();
     assert_eq!(report.status, "undecided");
@@ -251,8 +255,12 @@ fn conversions_are_registered_or_rejected() {
     assert_eq!(report.status, "converted");
     assert_eq!(report.result.unwrap().normalized, "ω^ω");
 
+    let report = engine().convert(operand("cnf", "ω^ω + 1"), SystemId::Bms).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.result.unwrap().normalized, "(0)(1)(2)(0)");
+
     let error = engine().convert(operand("bms", "(0)(0)(1)"), SystemId::Cnf).unwrap_err();
-    assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
+    assert_eq!(error.code, ErrorCode::BmsOutOfDomain);
 
     let report = engine().convert(operand("bms", "()()()"), SystemId::Nat).unwrap();
     assert_eq!(report.status, "converted");

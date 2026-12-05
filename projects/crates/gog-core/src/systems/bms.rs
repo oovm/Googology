@@ -209,7 +209,24 @@ pub fn parse(text: &str) -> Result<Matrix> {
             "standard height-one forms start with column 0 and each following entry is at most one greater than the previous entry",
         ));
     }
+    let values: Vec<i64> = matrix.columns.iter().map(|column| i64::from(column.first().copied().unwrap_or(0))).collect();
+    if !values.is_empty() {
+        let standard = standardize_values(&values);
+        if standard != values {
+            return Err(GogError::new(
+                ErrorCode::BmsOutOfDomain,
+                format!(
+                    "the matrix is not the canonical primitive-sequence form; its canonical form is {}",
+                    display_values(&standard)
+                ),
+            ));
+        }
+    }
     Ok(matrix)
+}
+
+fn display_values(values: &[i64]) -> String {
+    values.iter().map(|value| format!("({value})")).collect()
 }
 
 fn column_value(column: &[u32]) -> u32 {
@@ -325,6 +342,130 @@ pub enum FsOutcome {
     NotApplicable(Reason),
 }
 
+/// One pass of the standard-form normalization used by Fish's primitive-sequence analyzer.
+///
+/// Source: <https://github.com/kyodaisuu/primseq>, function `stand`.
+fn standardize_once(sequence: &[i64]) -> Vec<i64> {
+    let mut standard: Vec<i64> = Vec::new();
+    let mut next_offset = sequence[0];
+    let mut previous = 0i64;
+    for index in 0..sequence.len() {
+        let offset = next_offset;
+        let mut value = sequence[index] - offset;
+        if value < 0 {
+            value = 0;
+            next_offset = sequence[index];
+        }
+        if value == previous {
+            if index == 0 {
+                standard.push(0);
+            } else {
+                standard.push(standard[index - 1]);
+            }
+        }
+        if value > previous {
+            standard.push(standard[index - 1] + 1);
+        }
+        if value < previous {
+            for earlier in (0..index).rev() {
+                if value == sequence[earlier] - offset {
+                    standard.push(standard[earlier]);
+                    break;
+                }
+                if value > sequence[earlier] - offset {
+                    standard.push(standard[earlier] + 1);
+                    break;
+                }
+            }
+        }
+        previous = value;
+    }
+    if standard.len() < 2 {
+        return standard;
+    }
+    let mut index = standard.len() - 1;
+    while index > 1 {
+        index -= 1;
+        if standard[index - 1] == standard[index] {
+            for later in index..standard.len() {
+                if standard[later] < standard[index] {
+                    break;
+                }
+                if standard[later] > standard[index] {
+                    standard =
+                        if index == 1 { standard[1..].to_vec() } else { [&standard[..index - 1], &standard[index..]].concat() };
+                    break;
+                }
+            }
+            if index >= standard.len() {
+                break;
+            }
+        }
+        if index < standard.len() && standard[index - 1] > standard[index] {
+            let target = standard[index];
+            let mut split = None;
+            for earlier in (0..index).rev() {
+                if standard[earlier] == target {
+                    split = Some(earlier);
+                    break;
+                }
+            }
+            if let Some(split) = split {
+                let left = standard[split..index].to_vec();
+                let right = standard[index..].to_vec();
+                let padding: Vec<i64> = (0..left[0]).collect();
+                let padded = [padding.clone(), left.clone()].concat();
+                let normalized = standardize_values(&padded);
+                if padded != normalized {
+                    return [&standard[..split], &normalized[left[0] as usize..], &right].concat();
+                }
+                let mut found = false;
+                let mut equal = true;
+                for offset in 0..left.len() {
+                    if right.len() < offset + 1 {
+                        continue;
+                    }
+                    if left[offset] < right[offset] {
+                        found = true;
+                    }
+                    if left[offset] > right[offset] {
+                        equal = false;
+                        break;
+                    }
+                }
+                if equal && !found && left.len() < right.len() && right[left.len()] > right[0] {
+                    found = true;
+                }
+                if found {
+                    if split == 0 {
+                        return right;
+                    }
+                    standard = [&standard[..split], &right].concat();
+                    index = split;
+                }
+            }
+        }
+    }
+    standard
+}
+
+/// Normalizes a height-one value list to the canonical Primitive Sequence form.
+///
+/// The algorithm is Fish's `standard` conversion: redundant zeros and
+/// absorbed sums are rewritten until the length is stable.
+pub(crate) fn standardize_values(sequence: &[i64]) -> Vec<i64> {
+    if sequence.is_empty() {
+        return Vec::new();
+    }
+    let mut current = sequence.to_vec();
+    let mut standard = standardize_once(&current);
+    while standard.len() < current.len() {
+        current = standard;
+        standard = standardize_once(&current);
+    }
+    standard
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -348,14 +489,17 @@ mod tests {
         assert_eq!(parse("(0)(2)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
         assert_eq!(parse("(0)(1)(3)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
         assert!(parse("(0)(1)(2)(1)").is_ok());
-        assert!(parse("(0)(0)(1)").is_ok());
+        let error = parse("(0)(0)(1)").unwrap_err();
+        assert_eq!(error.code, ErrorCode::BmsOutOfDomain);
+        assert!(error.message.contains("canonical"), "{}", error.message);
+        assert_eq!(parse("(0)(1)(1)(0)(1)").unwrap().display(), "(0)(1)(1)(0)(1)");
     }
 
     #[test]
     fn parent_references_follow_the_height_one_rule() {
         let matrix = parse("(0)(1)(2)(1)").unwrap();
         assert_eq!(matrix.parents(), vec![None, Some(0), Some(1), Some(0)]);
-        assert_eq!(parse("(0)(0)(1)").unwrap().parents(), vec![None, None, Some(1)]);
+        assert_eq!(parse("(0)(1)(1)").unwrap().parents(), vec![None, Some(0), Some(0)]);
         assert_eq!(parse("(0)(1)(0)(1)").unwrap().parents(), vec![None, Some(0), None, Some(2)]);
     }
 
@@ -438,6 +582,10 @@ mod tests {
             frontier = next;
         }
         for values in all.into_iter().filter(|values| !values.is_empty() && values.iter().any(|value| *value > 0)) {
+            let numeric: Vec<i64> = values.iter().map(|value| i64::from(*value)).collect();
+            if standardize_values(&numeric) != numeric {
+                continue;
+            }
             let text = values.iter().map(|value| format!("({value})")).collect::<String>();
             let matrix = parse(&text).unwrap();
             assert_eq!(matrix.display(), text);
@@ -456,6 +604,9 @@ mod tests {
                     panic!("expected an expansion for {text} at {index}");
                 };
                 assert!(result.is_standard(), "{text}[{index}] is not standard");
+                let result_values: Vec<i64> =
+                    result.columns.iter().map(|column| i64::from(column.first().copied().unwrap_or(0))).collect();
+                assert_eq!(standardize_values(&result_values), result_values, "{text}[{index}] is not canonical");
                 assert_eq!(matrix.compare(&result), Ordering::Greater, "{text}[{index}] must be smaller");
                 if let Some(previous) = &previous {
                     assert_eq!(previous.compare(&result), Ordering::Less, "{text}[{index}] must increase");

@@ -948,6 +948,10 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
             Value::Bms(value) => Ok(Value::Cnf(bridge::bms_to_cnf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "bms-to-cnf received a non-bms value")),
         },
+        (SystemId::Cnf, SystemId::Bms) => match value {
+            Value::Cnf(value) => Ok(Value::Bms(bridge::cnf_to_bms(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-bms received a non-cnf value")),
+        },
         _ => Err(GogError::new(
             ErrorCode::BridgeUnregistered,
             format!("no conversion from `{}` to `{}` is registered", from.as_str(), to.as_str()),
