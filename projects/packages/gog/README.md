@@ -172,9 +172,10 @@ gog support --json
 
 The matrix lists `parse`, `compare`, expansion, trace, figures, `toTex()` and
 conversion for every notation, with its version and scope. `bms` is BMS4 by
-default and is currently partial at height-one. MOCF is parse, compare and
-rank only until its fundamental-sequence rules land; BM3.3, 0-Y and the later
-batches are `planned` until their rules and source samples are pinned.
+default and is currently partial at height-one. MOCF expands terms of
+cofinality ω with the source fundamental-sequence rules 1–8, 10 and 11;
+uncountable cofinality is not-applicable. BM3.3, 0-Y and the later batches are
+`planned` until their rules and source samples are pinned.
 A parse-only or render-only notation is not counted as supporting expansion.
 
 ## Commands

@@ -140,7 +140,7 @@ pub fn mountain(term: &str) -> Result<DiagramReport> {
 ///
 /// The samples are drawn as recorded; this function never runs an expansion.
 pub fn samples(system: SystemId, source: Option<&str>, samples: &[String], stop: Option<DiagramStop>) -> Result<DiagramReport> {
-    if matches!(system, SystemId::Nat | SystemId::Mocf) {
+    if matches!(system, SystemId::Nat) {
         return Err(GogError::new(
             ErrorCode::DiagramUnsupported,
             format!("the `{}` system has no fundamental-sequence rule; it has no samples to draw", system.as_str()),
@@ -897,7 +897,7 @@ fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
         SystemId::Mocf => "mocf/syntax@1",
     };
     let mut rules = vec![reasoning::reference(syntax)];
-    if !matches!(system, SystemId::Nat | SystemId::Bocf | SystemId::Mocf) {
+    if !matches!(system, SystemId::Nat | SystemId::Bocf) {
         rules.push(reasoning::reference(fundamental_sequence_rule(system)));
     }
     rules
@@ -906,7 +906,7 @@ fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
 fn fundamental_sequence_rule(system: SystemId) -> &'static str {
     match system {
         SystemId::Nat | SystemId::Bocf => "rule/not-applicable",
-        SystemId::Mocf => "rule/not-applicable",
+        SystemId::Mocf => "mocf/fundamental-sequence@1",
         SystemId::Cnf => "cnf/fundamental-sequence@1",
         SystemId::Bms => "bms/fundamental-sequence@1",
         SystemId::Veblen => "veblen/fundamental-sequence@1",

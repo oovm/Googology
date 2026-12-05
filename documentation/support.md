@@ -30,7 +30,7 @@ supporting expansion.
 | `bm33` | first | planned; separate rule version, not BMS4 |
 | `0y` | first | planned; round-trip with BMS on a declared common domain |
 | `bocf` | first | Buchholz ψ_ν with ν ≤ ω, including the singular Ω_ω: parse, compare, rank, TeX and the six-rule fundamental sequences for terms of cofinality ω; uncountable cofinality reports not-applicable; ψ_0-only terms below ε₀ also bridge to CNF |
-| `mocf` | first | Madore ψ below ε_{Ω+1}: parse, compare, rank and TeX; fundamental sequences and bridges are not registered yet |
+| `mocf` | first | Madore ψ below ε_{Ω+1}: parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11 for terms of cofinality ω; uncountable cofinality reports not-applicable; bridges are not registered yet |
 | `1y` | second | planned |
 | `omega-y` | second | planned |
 | `zss-hydra` | second | planned |

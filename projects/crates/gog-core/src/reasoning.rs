@@ -303,6 +303,14 @@ pub const RULES: &[RuleMeta] = &[
         description: "Compares Ω powers by height, ψ terms by the strictly increasing argument on standard forms, and ω powers by exponent; sums compare lexicographically.",
     },
     RuleMeta {
+        id: "mocf/fundamental-sequence@1",
+        system: "mocf",
+        version: "1",
+        domain: "standard Madore ψ terms below ε_{Ω+1}",
+        preserves: "an increasing observation below the term",
+        description: "Expands sums at the last principal, applies rules 2 and 3 to ω^β, rules 4, 5, 10 and 11 to ψ(β), and rules 7 and 8 to Ω^β at ordinal indices. Terms of cofinality Ω have no ω-indexed sequence and report not-applicable.",
+    },
+    RuleMeta {
         id: "mocf/ordinal-value@1",
         system: "mocf",
         version: "1",

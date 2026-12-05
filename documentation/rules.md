@@ -117,9 +117,18 @@ comparison remain planned and are not implied by these rules.
   `β`. For example `ψ(Ω)` is standard but `ψ(ψ(Ω))` is rejected, because
   `ψ(Ω) = ζ₀` and `Ω < ζ₀` fails.
 - Ordinal value: exact under `mocf/ordinal-value@1`.
-- Rules: `mocf/syntax@1`, `mocf/order@1`, `mocf/ordinal-value@1`,
-  `mocf/normalize@1`. Fundamental sequences and bridges are not registered
-  yet and report `rule/unavailable` or `bridge/unregistered`.
+- Fundamental sequences: the source's rules 1–8, 10 and 11 at an observation
+  index `η`. A sum expands its last principal; `ω^β` uses rule 2 for a limit
+  exponent and rule 3 for a successor exponent; `ψ(0)` and `ψ(β+1)` iterate
+  `x ↦ ω^x`; `ψ(β)` for a limit `β` uses rule 10 when `cof(β)=ω` and rule 11
+  (`ψ(β[ψ(β)[n]])`) when `cof(β)=Ω`; `Ω^β` uses rule 7 for a successor
+  exponent and rule 8 for an exponent of cofinality `Ω`. Rule 9 expands
+  `ε_{Ω+1}`, which has no finite normal form in this fragment. Terms of
+  cofinality `Ω`, such as `Ω` and `Ω^2`, have no ω-indexed sequence and report
+  `rule/not-applicable`.
+- Rules: `mocf/syntax@1`, `mocf/order@1`, `mocf/fundamental-sequence@1`,
+  `mocf/ordinal-value@1`, `mocf/normalize@1`. Bridges are not registered yet
+  and report `bridge/unregistered`.
 
 Syntax: `ω^α` or `omega^α`, `Ω` or `Omega`, `Ω^n` with finite `n`, `ψ(α)` or
 `psi(α)`, decimal finite terms and sums with `+`. Examples: `ψ(0)` (ε₀),
@@ -127,9 +136,9 @@ Syntax: `ω^α` or `omega^α`, `Ω` or `Omega`, `Ω^n` with finite `n`, `ψ(α)`
 
 Definition source:
 <https://neugierde.github.io/cantors-attic/Madore%27s_%CF%88_function>.
-Only the term, order and ordinal-value fragment is frozen in this build; the
-fundamental-sequence rules 1–11, the `Ω^β·γ` coefficient clause and bridges
-are separate rule versions.
+The term, order, fundamental-sequence and ordinal-value fragment is frozen in
+this build; the `Ω^β·γ` coefficient clause and bridges are separate rule
+versions.
 
 ### `bms` version 1 (BM4 height-one standard forms)
 
