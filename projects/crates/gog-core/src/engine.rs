@@ -501,16 +501,28 @@ impl Engine {
                     reasoning.push(exact_step(rule, "the normalized term is the exact ordinal value", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
-                Value::Bms(_) => Ok(undecided_rank(
-                    &parsed,
-                    effective,
-                    rules,
-                    reasoning,
-                    Reason::new(
-                        "rule/unavailable",
-                        "no ordinal-value rule or bridge is registered for `bms`; comparison and expansion do not produce a rank",
-                    ),
-                )),
+                Value::Bms(value) => {
+                    if let Some(number) = bridge::bms_finite_value(value) {
+                        let rule = "bms/ordinal-value@1";
+                        push_rule(&mut rules, rule);
+                        reasoning.push(exact_step(
+                            rule,
+                            "a zero-row matrix is the finite ordinal given by its column count",
+                            &number.to_string(),
+                        ));
+                        return Ok(exact_rank(&parsed, effective, number.to_string(), rules, reasoning));
+                    }
+                    Ok(undecided_rank(
+                        &parsed,
+                        effective,
+                        rules,
+                        reasoning,
+                        Reason::new(
+                            "rule/unavailable",
+                            "only zero-row matrices have a registered ordinal value; comparison and expansion do not produce a rank for other matrices",
+                        ),
+                    ))
+                }
                 Value::Veblen(value) => {
                     let rule = "veblen/ordinal-value@1";
                     push_rule(&mut rules, rule);
@@ -913,6 +925,14 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
         (SystemId::Bocf, SystemId::Veblen) => match value {
             Value::Bocf(value) => Ok(Value::Veblen(bridge::bocf_to_veblen(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "bocf-to-veblen received a non-bocf value")),
+        },
+        (SystemId::Nat, SystemId::Bms) => match value {
+            Value::Nat(value) => Ok(Value::Bms(bridge::nat_to_bms(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "nat-to-bms received a non-nat value")),
+        },
+        (SystemId::Bms, SystemId::Nat) => match value {
+            Value::Bms(value) => Ok(Value::Nat(bridge::bms_to_nat(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "bms-to-nat received a non-bms value")),
         },
         _ => Err(GogError::new(
             ErrorCode::BridgeUnregistered,

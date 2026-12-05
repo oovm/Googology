@@ -167,6 +167,14 @@ pub const RULES: &[RuleMeta] = &[
         description: "Compares matrices lexicographically with columns compared lexicographically.",
     },
     RuleMeta {
+        id: "bms/ordinal-value@1",
+        system: "bms",
+        version: "1",
+        domain: "zero-row BM4 matrices, whose columns are all empty",
+        preserves: "the finite ordinal value",
+        description: "Reads a zero-row matrix as the finite ordinal given by its column count.",
+    },
+    RuleMeta {
         id: "bms/fundamental-sequence@1",
         system: "bms",
         version: "1",
@@ -277,6 +285,22 @@ pub const RULES: &[RuleMeta] = &[
         domain: "Cantor normal form terms with no omega power of positive exponent",
         preserves: "the finite ordinal value and its order",
         description: "Extracts a finite integer from a finite Cantor normal form term.",
+    },
+    RuleMeta {
+        id: "bridge/nat-to-bms@1",
+        system: "bridge",
+        version: "1",
+        domain: "non-negative finite integers up to the zero-row column limit",
+        preserves: "the finite ordinal value and its order",
+        description: "Embeds a finite integer as a zero-row BM4 matrix with n empty columns.",
+    },
+    RuleMeta {
+        id: "bridge/bms-to-nat@1",
+        system: "bridge",
+        version: "1",
+        domain: "zero-row BM4 matrices, whose columns are all empty",
+        preserves: "the finite ordinal value and its order",
+        description: "Extracts the finite integer column count from a zero-row BM4 matrix.",
     },
     RuleMeta {
         id: "bridge/cnf-to-bocf@1",

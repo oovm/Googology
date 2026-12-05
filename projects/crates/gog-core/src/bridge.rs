@@ -8,6 +8,7 @@ use serde::Serialize;
 
 use crate::error::{ErrorCode, GogError, Result};
 use crate::systems::SystemId;
+use crate::systems::bms;
 use crate::systems::bocf;
 use crate::systems::cnf::Cnf;
 use crate::systems::nat::NatTerm;
@@ -137,6 +138,24 @@ pub const BRIDGES: &[BridgeMeta] = &[
         preserves: "the ordinal value and its order on that fragment",
         description: "Rewrites an elementary argument as φ_0, ψ_1 principals as φ_1 with the recovered finite-or-infinite second argument, and a uniform Ω-power sum as φ_k.",
     },
+    BridgeMeta {
+        id: "nat-to-bms",
+        version: "1",
+        from: "nat",
+        to: "bms",
+        domain: "non-negative finite integers up to the zero-row column limit",
+        preserves: "the finite ordinal value and its order",
+        description: "Writes n as a BM4 height-one matrix with n empty columns.",
+    },
+    BridgeMeta {
+        id: "bms-to-nat",
+        version: "1",
+        from: "bms",
+        to: "nat",
+        domain: "zero-row BM4 matrices, whose columns are all empty",
+        preserves: "the finite ordinal value and its order",
+        description: "Reads a zero-row matrix as the finite ordinal given by its column count.",
+    },
 ];
 
 /// Finds a directed bridge.
@@ -198,6 +217,44 @@ pub fn cnf_to_nat(value: &Cnf) -> Result<NatTerm> {
         ));
     }
     let number = value.terms.first().map_or(0, |term| term.coeff);
+    NatTerm::parse(&number.to_string())
+}
+
+/// Largest zero-row matrix accepted when embedding a finite integer into BMS.
+pub const MAX_BMS_FINITE_COLUMNS: u64 = 100_000;
+
+/// Exact finite ordinal carried by a zero-row BMS matrix, if there is one.
+pub fn bms_finite_value(value: &bms::Matrix) -> Option<u64> {
+    if value.columns.iter().any(|column| !column.is_empty()) {
+        return None;
+    }
+    u64::try_from(value.columns.len()).ok()
+}
+
+/// Embeds a finite integer as a zero-row BMS matrix with `n` empty columns.
+pub fn nat_to_bms(value: &NatTerm) -> Result<bms::Matrix> {
+    let number = value.to_u64().ok_or_else(|| {
+        GogError::new(ErrorCode::BridgeOutOfDomain, format!("`{}` does not fit the finite BMS ordinal domain", value.as_str()))
+    })?;
+    if number > MAX_BMS_FINITE_COLUMNS {
+        return Err(GogError::new(
+            ErrorCode::BridgeOutOfDomain,
+            format!("`{number}` exceeds the {MAX_BMS_FINITE_COLUMNS}-column limit of the zero-row BMS fragment"),
+        ));
+    }
+    let count = usize::try_from(number)
+        .map_err(|_| GogError::new(ErrorCode::BridgeOutOfDomain, "the column count does not fit the platform index size"))?;
+    Ok(bms::Matrix { columns: vec![Vec::new(); count] })
+}
+
+/// Reads the finite ordinal value of a zero-row BMS matrix.
+pub fn bms_to_nat(value: &bms::Matrix) -> Result<NatTerm> {
+    let number = bms_finite_value(value).ok_or_else(|| {
+        GogError::new(
+            ErrorCode::BridgeOutOfDomain,
+            "the bridge bms-to-nat only accepts zero-row matrices whose columns are all empty",
+        )
+    })?;
     NatTerm::parse(&number.to_string())
 }
 
@@ -447,6 +504,26 @@ mod tests {
     }
 
     #[test]
+    fn nat_and_zero_row_bms_round_trip_finite_values() {
+        for number in [0u64, 1, 2, 7] {
+            let nat = NatTerm::parse(&number.to_string()).unwrap();
+            let matrix = nat_to_bms(&nat).unwrap();
+            assert!(matrix.is_standard());
+            let expected = if number == 0 { "0".to_string() } else { "()".repeat(number as usize) };
+            assert_eq!(matrix.display(), expected);
+            assert_eq!(bms_to_nat(&matrix).unwrap().as_str(), number.to_string());
+            assert_eq!(bms_finite_value(&matrix), Some(number));
+        }
+    }
+
+    #[test]
+    fn bms_to_nat_rejects_non_empty_columns() {
+        let matrix = crate::systems::bms::parse("(0)(1)").unwrap();
+        assert_eq!(bms_to_nat(&matrix).unwrap_err().code, ErrorCode::BridgeOutOfDomain);
+        assert_eq!(bms_finite_value(&matrix), None);
+    }
+
+    #[test]
     fn cnf_and_veblen_round_trip_below_epsilon_zero() {
         let cnf = crate::systems::cnf::parse("ω^2 + ω·2 + 7").unwrap();
         let veblen = cnf_to_veblen(&cnf).unwrap();
@@ -459,7 +536,7 @@ mod tests {
         let found = paths(SystemId::Nat, SystemId::Bocf);
         assert!(found.iter().any(|path| path.len() == 2));
         assert!(found.iter().all(|path| path.last().is_some_and(|edge| edge.to == "bocf")));
-        assert!(paths(SystemId::Bms, SystemId::Cnf).is_empty());
+        assert!(paths(SystemId::Bms, SystemId::Cnf).iter().any(|path| path.len() == 2));
         assert!(paths(SystemId::Nat, SystemId::Nat).is_empty());
     }
 
