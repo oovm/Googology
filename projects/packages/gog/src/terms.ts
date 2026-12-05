@@ -219,11 +219,24 @@ export class VeblenTerm extends TermBase<'veblen'> {
     }
 }
 
+/**
+ * A parsed Buchholz ψ normal form with ν ≤ 1.
+ *
+ * This fragment owns syntax, normalization, comparison and rank. It has no
+ * fundamental-sequence rule in this build, so it deliberately exposes no
+ * `fundamentalSequence` or `reduction` method.
+ */
+export class BocfTerm extends TermBase<'bocf'> {
+    constructor(ruleset: string, text: string) {
+        super('bocf', ruleset, text);
+    }
+}
+
 /** Terms that own a fundamental sequence. */
 export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm;
 
 /** Every parsed term. */
-export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm;
+export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm | BocfTerm;
 
 /** Whether `value` looks like a parsed term. */
 export function isTerm(value: unknown): value is AnyTerm {
@@ -235,7 +248,8 @@ export function isTerm(value: unknown): value is AnyTerm {
         (candidate.system === 'nat' ||
             candidate.system === 'cnf' ||
             candidate.system === 'bms' ||
-            candidate.system === 'veblen') &&
+            candidate.system === 'veblen' ||
+            candidate.system === 'bocf') &&
         typeof candidate.ruleset === 'string' &&
         typeof candidate.text === 'string' &&
         typeof candidate.toString === 'function'
@@ -253,6 +267,8 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new BmsTerm(ruleset, text);
         case 'veblen':
             return new VeblenTerm(ruleset, text);
+        case 'bocf':
+            return new BocfTerm(ruleset, text);
     }
 }
 

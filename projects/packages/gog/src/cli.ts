@@ -198,7 +198,7 @@ function systemOption(options: ParsedOptions): SystemId | undefined {
         return undefined;
     }
     if (!isSystemId(raw)) {
-        throw new GoogologyError('system/unknown', `unknown system \`${raw}\`; use nat, cnf or bms`);
+        throw new GoogologyError('system/unknown', `unknown system \`${raw}\`; use a registered system id`);
     }
     return raw;
 }
@@ -552,10 +552,10 @@ function drawMountain(term: Term) {
 }
 
 function drawExpansion(term: Term, mode: ExpansionMode, take: number, index: number, budget: number) {
-    if (term.system === 'nat') {
+    if (term.system === 'nat' || term.system === 'bocf') {
         throw new GoogologyError(
             'rule/not-applicable',
-            'the `nat` system has no fundamental-sequence rule; finite integers are not limit terms',
+            `the \`${term.system}\` system has no fundamental-sequence rule in this build`,
             { params: { system: term.system } },
         );
     }

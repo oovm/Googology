@@ -29,7 +29,7 @@ supporting expansion.
 | `bms` | first | BMS4 default name; height-one only in this build |
 | `bm33` | first | planned; separate rule version, not BMS4 |
 | `0y` | first | planned; round-trip with BMS on a declared common domain |
-| `bocf` | first | planned; definition must be pinned before the Ω_ω–I_ω comparison |
+| `bocf` | first | Buchholz ψ_ν with ν ≤ 1: parse, compare, rank and TeX; expansion and cross-system bridges are evidence-gaps |
 | `mocf` | first | planned; separate from BOCF |
 | `1y` | second | planned |
 | `omega-y` | second | planned |

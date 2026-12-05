@@ -15,6 +15,8 @@ release chain.
 
 - Finite integers (`nat`), Cantor normal form below ε₀ (`cnf`) and binary
   Veblen normal form below the small Veblen ordinal (`veblen`).
+- Buchholz `ψ_ν` standard forms with `ν ≤ 1` (`bocf`): parse, compare and rank;
+  expansion and cross-system bridges are not registered for this fragment yet.
 - BM4 height-one standard forms (`bms`), the Primitive Sequence subdomain.
 - CNF ↔ Veblen bridges on the shared domain; Veblen → CNF only for
   `φ_0`-only terms.

@@ -47,6 +47,33 @@ fixed points: for example `φ_0(φ_1(0))` normalizes to `φ_1(0)`. Fundamental
 sequences use `φ_α(β[n])` when `β` is a limit, the CNF convention
 `φ_0(β+1)[n] = φ_0(β)·(n+1)`, and fixed-point iteration for successor indices.
 
+### `bocf` version 1 (Buchholz ψ, ν ≤ 1)
+
+- Domain: standard Buchholz `ψ_ν` terms with `Ω_0 = 1`, `Ω_1 = Ω` and
+  `ν ∈ {0, 1}`. A principal `ψ_ν(α)` is accepted only when `α ∈ C_ν(α)`, the
+  standard-form condition of Buchholz's 1986 definition.
+- Native comparison kind: `ordinal-order`.
+- Fundamental sequence: unavailable in this build; no rule is registered.
+- Ordinal value: exact under `bocf/ordinal-value@1`.
+- Rules: `bocf/syntax@1`, `bocf/order@1`, `bocf/ordinal-value@1`,
+  `bocf/normalize@1`.
+
+Syntax: `ψ_ν(α)` or `psi_ν(α)`; `ψ(α)` means `ψ_0(α)`, `Ω` means `ψ_1(0)`,
+`ω` means `ψ_0(1)`; decimal finite terms and sums with `+`. Examples:
+`ψ_0(ψ_1(0))` (ε₀), `ψ_0(ψ_1(0)+1)`, `ψ_0(ψ_1(ψ_1(0)))` (Γ₀), `Ω + 1`.
+
+Comparison orders principal terms by subscript, then by argument, and sums
+lexicographically. A term is canonical only when every argument lies in its own
+closure: `ψ_0(ψ_0(ψ_1(0)))` denotes ε₀ again and is rejected as
+`bocf/non-standard-term` instead of being rewritten. Subscripts above one are
+`bocf/out-of-domain`. No CNF or Veblen bridge is registered for this fragment,
+so cross-system comparison of `bocf` is `undecided`.
+
+Definition source: Buchholz (1986), as summarized at
+<https://googology.fandom.com/wiki/Buchholz%27s_function>. Only the `ν ≤ 1`
+fragment is frozen in this build; the wider `Ω_ω–I_ω` comparison remains
+planned and is not implied by these rules.
+
 ### `bms` version 1 (BM4 height-one standard forms)
 
 - Domain: Bashicu Matrix System, fourth version (BM4), height-one standard
@@ -95,7 +122,7 @@ bridge was used. Out-of-domain input is rejected rather than coerced.
 | Kind | Meaning | Who can decide it |
 | --- | --- | --- |
 | `finite-size` | Size of a finite integer. | `nat` alone. |
-| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, and bridged pairs. |
+| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, and bridged pairs. |
 | `growth-strength` | Strength of a function-growth assignment. | No rule in this build. |
 
 Requesting a kind a system does not have is an error
