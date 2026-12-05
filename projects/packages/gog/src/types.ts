@@ -88,6 +88,36 @@ export interface CompareResult {
     readonly reason?: Reason;
 }
 
+/**
+ * Result of one fast-growing hierarchy evaluation.
+ *
+ * The hierarchy consumes the term's Cantor normal form value, so `ordinal` is
+ * always CNF even when the input used another system.
+ */
+export interface GrowthResult {
+    readonly status: 'evaluated' | 'undetermined' | 'budget_exhausted';
+    readonly system: SystemId;
+    /** Cantor normal form ordinal that the hierarchy consumed. */
+    readonly ordinal?: string;
+    readonly index: bigint;
+    /** u64 value; present only when `status` is `evaluated`. */
+    readonly value?: bigint;
+    readonly bridge?: BridgeReference;
+    readonly bridges?: readonly BridgeReference[];
+    readonly rules: readonly RuleReference[];
+    readonly reasoning?: readonly ReasoningStep[];
+    readonly reason?: Reason;
+}
+
+/** Options accepted by `fgh`. */
+export interface GrowthOptions {
+    /** Work budget. Defaults to 8192. */
+    readonly budget?: number;
+    /** Include the ordered derivation. Defaults to `false`. */
+    readonly details?: boolean;
+    readonly signal?: AbortSignal;
+}
+
 /** Capability declaration of one system. */
 export interface SystemInfo {
     readonly id: SystemId;
@@ -299,6 +329,23 @@ export interface WireFsReport {
     readonly reasoning: readonly ReasoningStep[];
     readonly reason?: Reason;
     readonly bms?: WireBmsExpansion;
+}
+
+/** Wire fast-growing hierarchy report. */
+export interface WireGrowthReport {
+    readonly status: 'evaluated' | 'undecided' | 'budget-exhausted';
+    readonly system: string;
+    readonly input: string;
+    readonly normalized: string;
+    readonly ordinal?: string;
+    readonly index: number;
+    readonly value?: string;
+    readonly bridge?: BridgeReference;
+    readonly bridges?: readonly BridgeReference[];
+    readonly budget: BudgetReport;
+    readonly rules: readonly RuleReference[];
+    readonly reasoning: readonly ReasoningStep[];
+    readonly reason?: Reason;
 }
 
 /** Wire deterministic derivation step report. */

@@ -136,6 +136,17 @@ fn fs(ctx: CallContext) -> Result<JsValue> {
     Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
+/// Evaluates the fast-growing hierarchy on one operand.
+#[function]
+fn growth(ctx: CallContext) -> Result<JsValue> {
+    let request = request(&ctx)?;
+    let system = system_field(&request, "system")?;
+    let term = term_field(&request)?;
+    let index = optional_u64(&request, "index", 0)?;
+    let budget = optional_u64(&request, "budget", 8192)?;
+    Engine.growth(Operand::new(system, term), index, budget).map_err(fail).and_then(|report| respond(&ctx, &report))
+}
+
 /// Renders a mountain figure from a BM4 term.
 #[function]
 fn diagram_mountain(ctx: CallContext) -> Result<JsValue> {
@@ -219,6 +230,7 @@ register_module![
     compare,
     rank,
     fs,
+    growth,
     step,
     convert,
     tex,

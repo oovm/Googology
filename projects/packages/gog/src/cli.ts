@@ -27,9 +27,9 @@ import { RESEARCH_NOTICE, researchCase, researchCases } from './research.js';
 import { researchFigure } from './research-figure.js';
 import type { ResearchCase } from './research.js';
 import * as service from './service.js';
-import { bridges, compare, parseTerm, rules, systems, version } from './systems.js';
+import { bridges, compare, fgh, parseTerm, rules, systems, version } from './systems.js';
 import type { AnyTerm } from './terms.js';
-import type { CompareResult, ComparisonKind, DiagramKind, ExpansionMode, SystemId } from './types.js';
+import type { CompareResult, ComparisonKind, DiagramKind, ExpansionMode, GrowthResult, SystemId } from './types.js';
 
 type Term = AnyTerm;
 type RankScale = 'finite-size' | 'ordinal' | 'fast-growing';
@@ -96,6 +96,8 @@ const errorKeys: Record<string, string> = {
     'rule/not-applicable': 'notApplicable',
     'rule/unavailable': 'unavailable',
     'budget/exhausted': 'budgetExhausted',
+    'growth/value-overflow': 'growthValueOverflow',
+    'growth/too-deep': 'growthTooDeep',
     'operation/aborted': 'aborted',
     'native/unavailable': 'nativeUnavailable',
     'native/argument-invalid': 'nativeArgument',
@@ -415,6 +417,31 @@ function mapRank(term: Term, kind: ComparisonKind): RankView {
     };
 }
 
+function renderGrowth(report: GrowthResult, ctx: CommandContext, json: boolean): number {
+    if (json) {
+        printJson(report);
+        return report.status === 'evaluated' ? 0 : report.status === 'budget_exhausted' ? 3 : 1;
+    }
+    if (report.status === 'evaluated' && report.ordinal !== undefined && report.value !== undefined) {
+        ctx.stdout(`ordinal: ${report.ordinal}`);
+        ctx.stdout(`F_${report.ordinal}(${report.index}) = ${report.value}`);
+        printBridgePath(report.bridges ?? (report.bridge === undefined ? [] : [report.bridge]), ctx);
+        printRules(report, ctx);
+        printReasoning(report, ctx);
+        return 0;
+    }
+    if (report.status === 'budget_exhausted') {
+        ctx.stdout(`F(${report.index}): budget exhausted`);
+        if (report.reason !== undefined) {
+            ctx.stdout(`reason: ${report.reason.message}`);
+        }
+        return 3;
+    }
+    ctx.stdout(`current rules cannot evaluate this term: ${report.reason?.message ?? 'no rule applies'}`);
+    printRules(report, ctx);
+    return 1;
+}
+
 function mapConvert(term: Term, to: SystemId): ConvertView {
     const report = service.convert({ system: term.system, term: term.text }, to);
     return {
@@ -495,6 +522,21 @@ cli.command('fs', 'cli.cmd.fs')
         }),
     );
 
+cli.command('fgh', 'cli.cmd.fgh')
+    .option('--system <system>', 'cli.opt.system')
+    .option('--index <n>', 'cli.opt.index')
+    .option('--budget <n>', 'cli.opt.budget')
+    .actionCtx((options, _args, ctx) =>
+        guard(ctx, () => {
+            const term = positional(options, 0, ctx, 'gog fgh <term> [--system <id>] [--index <n>] [--budget <n>]');
+            const parsed = parseInput(term, systemOption(options));
+            const index = BigInt(integerOption(options, 'index', 0));
+            const budget = integerOption(options, 'budget', 8192);
+            const report = fgh(parsed, index, { budget, details: true });
+            return renderGrowth(report, ctx, flag(options, 'json'));
+        }),
+    );
+
 cli.command('conv', 'cli.cmd.conv')
     .option('--system <system>', 'cli.opt.system')
     .option('--to <system>', 'cli.opt.to')
@@ -503,7 +545,7 @@ cli.command('conv', 'cli.cmd.conv')
             const term = positional(options, 0, ctx, 'gog conv <term> --to <system> [--system <id>]');
             const to = requiredOption(options, ctx, 'to');
             if (!isSystemId(to)) {
-                throw new GoogologyError('system/unknown', `unknown target system \`${to}\`; use nat, cnf or bms`);
+                throw new GoogologyError('system/unknown', `unknown target system \`${to}\`; use a registered system id`);
             }
             const parsed = parseInput(term, systemOption(options));
             return renderConvert(mapConvert(parsed, to), parsed, ctx, flag(options, 'json'));

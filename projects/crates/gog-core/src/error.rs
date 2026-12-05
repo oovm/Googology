@@ -89,6 +89,10 @@ pub enum ErrorCode {
     RuleUnavailable,
     /// The observation budget ran out before a result was produced.
     BudgetExhausted,
+    /// A fast-growing hierarchy value exceeds the u64 range.
+    GrowthValueOverflow,
+    /// A fast-growing hierarchy evaluation exceeded its recursion depth limit.
+    GrowthTooDeep,
     /// The native binding received an invalid request.
     NativeArgumentInvalid,
     /// The native addon is not installed.
@@ -141,6 +145,8 @@ impl ErrorCode {
             ErrorCode::RuleNotApplicable => "rule/not-applicable",
             ErrorCode::RuleUnavailable => "rule/unavailable",
             ErrorCode::BudgetExhausted => "budget/exhausted",
+            ErrorCode::GrowthValueOverflow => "growth/value-overflow",
+            ErrorCode::GrowthTooDeep => "growth/too-deep",
             ErrorCode::NativeArgumentInvalid => "native/argument-invalid",
             ErrorCode::NativeUnavailable => "native/unavailable",
             ErrorCode::Internal => "internal",

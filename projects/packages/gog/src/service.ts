@@ -18,6 +18,7 @@ import type {
     WireDiagramReport,
     WireDiagramStep,
     WireFsReport,
+    WireGrowthReport,
     WireParseReport,
     WireRankReport,
     WireStepReport,
@@ -103,6 +104,12 @@ export function rank(system: SystemId, term: string, kind?: ComparisonKind): Wir
 export function fs(system: SystemId, term: string, index: bigint, budget: number): WireFsReport {
     const request = { system, term, index: index.toString(), budget };
     return decode<WireFsReport>(() => binding('fs').fs(JSON.stringify(request)));
+}
+
+/** Evaluates the fast-growing hierarchy on one operand's CNF value. */
+export function growth(system: SystemId, term: string, index: bigint, budget: number): WireGrowthReport {
+    const request = { system, term, index: index.toString(), budget };
+    return decode<WireGrowthReport>(() => binding('growth').growth(JSON.stringify(request)));
 }
 
 /** Performs one deterministic derivation step. */

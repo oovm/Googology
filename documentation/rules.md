@@ -286,6 +286,23 @@ conditions.
 Definition source: the local formalization "ペア数列の停止性" (2024),
 sections 5.1–5.3 and 6.6.
 
+## Derivation layer: fast-growing hierarchy
+
+`fgh/definition@1` is a derivation rule, not a notation rule. It consumes a
+Cantor normal form term below ε₀ and evaluates
+
+- `F_0(n) = n + 1`;
+- `F_{α+1}(n) = F_α^{n+1}(n)`;
+- `F_λ(n) = F_{λ[n]}(n)`, where `λ[n]` is the CNF expansion at observation
+  index `n`.
+
+A term in another system is first converted to CNF through the registered
+bridges. A system with no CNF path, currently `pss`, reports `undecided` with
+`bridge/unregistered` instead of a guessed value. Values are `u64`:
+`growth/value-overflow` and `growth/too-deep` are explicit outcomes, and an
+exhausted work budget reports `budget-exhausted`. Evaluating one index is not a
+`growth-strength` comparison; that kind remains unavailable.
+
 ## Bridges
 
 | Bridge | Domain | Preserves |

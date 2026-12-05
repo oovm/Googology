@@ -370,6 +370,41 @@ test('generic compare decides only where a rule applies', needsNative, () => {
     assert.equal(starved.status, 'budget_exhausted');
 });
 
+test('the fast-growing hierarchy consumes each term ordinal value', needsNative, () => {
+    const finite = api.fgh(cnf.parse('2'), 2n, { details: true });
+    assert.equal(finite.status, 'evaluated');
+    assert.equal(finite.ordinal, '2');
+    assert.equal(finite.value, 23n);
+    assert.ok((finite.reasoning?.length ?? 0) > 0);
+    assert.ok(finite.rules.some((rule) => rule.id === 'fgh/definition@1'));
+
+    const bridged = api.fgh(nat.parse('1'), 2n);
+    assert.equal(bridged.status, 'evaluated');
+    assert.equal(bridged.value, 5n);
+    assert.equal(bridged.bridge?.id, 'nat-to-cnf');
+
+    const primitive = api.fgh(bms.parse('(0)(1)'), 1n);
+    assert.equal(primitive.status, 'evaluated');
+    assert.equal(primitive.ordinal, 'ω');
+    assert.equal(primitive.value, 7n);
+
+    const hydra = api.fgh(api.hydra.parse('(())'), 1n);
+    assert.equal(hydra.status, 'evaluated');
+    assert.equal(hydra.value, 3n);
+
+    const unbridged = api.fgh(api.pss.parse('(0,0)(1,1)'), 0n);
+    assert.equal(unbridged.status, 'undetermined');
+    assert.equal(unbridged.reason?.code, 'bridge/unregistered');
+
+    const starved = api.fgh(cnf.parse('ω'), 5n, { budget: 2 });
+    assert.equal(starved.status, 'budget_exhausted');
+    assert.equal(starved.reason?.code, 'budget/exhausted');
+
+    const overflow = api.fgh(cnf.parse('0'), 0xffff_ffff_ffff_ffffn);
+    assert.equal(overflow.status, 'undetermined');
+    assert.equal(overflow.reason?.code, 'growth/value-overflow');
+});
+
 test('a fundamental sequence is sampled synchronously', needsNative, () => {
     const term = cnf.parse('ω^2');
     const sequence = term.fundamentalSequence();
