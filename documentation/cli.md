@@ -101,6 +101,34 @@ gog conv cnf:"42" --to nat
 gog conv bms:"(0)(1)" --to cnf   # undecided
 ```
 
+### `draw <term>`
+
+Options: `--system`, `--kind <mountain|expansion>`, `--mode
+<fundamental-sequence|continuous>`, `--take <n>` (default 4), `--index <n>`
+(default 0), `--budget <n>` (default 8192), `--out <path>`, `--json`.
+
+- `mountain` requires `bms`. It draws the declared levels, the parent reference
+  of every column and the last-column boundary. Other systems fail with
+  `diagram/unsupported` and exit 2.
+- `expansion` with `fundamental-sequence` samples the same `α` at indices
+  `0..take-1`. Every edge is labelled with its index.
+- `expansion` with `continuous` feeds each result into the next step at the
+  requested `--index`.
+
+A not-applicable rule or a budget exhaustion is drawn as an explicit stop node
+and reported in `summary.stop`. Truncation is reported separately in
+`summary.truncated`. A rendered figure exits 0 even when it contains a stop
+marker, because the stop is data, not a CLI failure.
+
+Without `--out`, the SVG is written to stdout. With `--out`, the SVG is written
+to the file; `--json` prints the summary instead of the SVG.
+
+```sh
+gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
+gog draw cnf:"ω^2" --kind expansion --take 4 --out samples.svg
+gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
+```
+
 ### `systems`, `rules`, `version`
 
 `systems` prints the versioned capability matrix and bridges. `rules` prints each
