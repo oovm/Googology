@@ -421,6 +421,51 @@ mod tests {
     }
 
     #[test]
+    fn every_small_standard_form_expands_strictly_and_stays_standard() {
+        let mut all = vec![Vec::<u8>::new()];
+        let mut frontier = vec![Vec::<u8>::new()];
+        for _ in 0..6 {
+            let mut next = Vec::new();
+            for sequence in &frontier {
+                let max = sequence.last().map_or(0, |value| value + 1);
+                for value in 0..=max {
+                    let mut candidate = sequence.clone();
+                    candidate.push(value);
+                    next.push(candidate);
+                }
+            }
+            all.extend(next.iter().cloned());
+            frontier = next;
+        }
+        for values in all.into_iter().filter(|values| !values.is_empty() && values.iter().any(|value| *value > 0)) {
+            let text = values.iter().map(|value| format!("({value})")).collect::<String>();
+            let matrix = parse(&text).unwrap();
+            assert_eq!(matrix.display(), text);
+            assert!(matrix.is_standard());
+            let limit = values.last().copied().unwrap_or(0) > 0;
+            let mut previous: Option<Matrix> = None;
+            for index in 0..3 {
+                let mut budget = Budget::new(100_000);
+                let mut trace = Vec::new();
+                let outcome = expand(&matrix, index, &mut budget, &mut trace).unwrap();
+                if !limit {
+                    assert!(matches!(outcome, FsOutcome::NotApplicable(_)), "the successor {text} expanded at {index}");
+                    continue;
+                }
+                let FsOutcome::Expanded(result) = outcome else {
+                    panic!("expected an expansion for {text} at {index}");
+                };
+                assert!(result.is_standard(), "{text}[{index}] is not standard");
+                assert_eq!(matrix.compare(&result), Ordering::Greater, "{text}[{index}] must be smaller");
+                if let Some(previous) = &previous {
+                    assert_eq!(previous.compare(&result), Ordering::Less, "{text}[{index}] must increase");
+                }
+                previous = Some(result);
+            }
+        }
+    }
+
+    #[test]
     fn successors_are_not_applicable() {
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();

@@ -522,6 +522,17 @@ mod tests {
     }
 
     #[test]
+    fn every_bridge_has_a_registered_reasoning_rule() {
+        for bridge in BRIDGES {
+            let id = format!("bridge/{}@{}", bridge.id, bridge.version);
+            assert!(
+                crate::reasoning::RULES.iter().any(|rule| rule.id == id),
+                "the bridge table entry {id} has no reasoning rule"
+            );
+        }
+    }
+
+    #[test]
     fn bocf_to_cnf_rejects_omega_terms() {
         let value = crate::systems::bocf::parse("ψ_0(ψ_1(0))").unwrap();
         assert_eq!(bocf_to_cnf(&value).unwrap_err().code, ErrorCode::BridgeOutOfDomain);
