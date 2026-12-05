@@ -51,9 +51,9 @@ Matrix operations:
    good part and a bad part, and appends `index + 1` copies of the bad part.
    Height-one matrices have no ascending rows above row zero.
 
-Columns with more than one entry, a first column other than 0, or an adjacent
-jump greater than one are rejected as `bms/out-of-domain`; they are not
-approximated by a standard height-one term.
+After all-zero bottom rows are removed, columns with more than one entry, a
+first column other than 0, or an adjacent jump greater than one are rejected as
+`bms/out-of-domain`; they are not approximated by a standard height-one term.
 
 ## Bridges
 
