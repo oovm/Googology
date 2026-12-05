@@ -41,6 +41,10 @@ pub enum ErrorCode {
     BmsTooLarge,
     /// The requested comparison kind does not apply to this system or pair.
     CompareKindNotSupported,
+    /// The requested figure family has no rule for this system.
+    DiagramUnsupported,
+    /// A diagram option is outside its declared range.
+    DiagramInvalidOption,
     /// No registered bridge connects the two systems.
     BridgeUnregistered,
     /// A bridge exists but this input is outside its declared domain.
@@ -79,6 +83,8 @@ impl ErrorCode {
             ErrorCode::BmsValueOutOfRange => "bms/value-out-of-range",
             ErrorCode::BmsTooLarge => "bms/too-large",
             ErrorCode::CompareKindNotSupported => "compare/kind-not-supported",
+            ErrorCode::DiagramUnsupported => "diagram/unsupported",
+            ErrorCode::DiagramInvalidOption => "diagram/invalid-option",
             ErrorCode::BridgeUnregistered => "bridge/unregistered",
             ErrorCode::BridgeOutOfDomain => "bridge/out-of-domain",
             ErrorCode::RuleNotApplicable => "rule/not-applicable",
