@@ -104,7 +104,7 @@ impl SystemId {
                 "veblen/normalize@1",
             ],
             SystemId::Bocf => {
-                &["bocf/syntax@1", "bocf/order@1", "bocf/fundamental-sequence@1", "bocf/ordinal-value@1", "bocf/normalize@1"]
+                &["bocf/syntax@1", "bocf/order@1", "bocf/fundamental-sequence@2", "bocf/ordinal-value@1", "bocf/normalize@1"]
             }
         };
         ids.iter().map(|id| reference(id)).collect()
