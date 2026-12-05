@@ -13,10 +13,10 @@
     },
     "dependencies": {
         "@sxo/googology-wasm": "workspace:*",
-        "@vmz/core": "0.3.17"
+        "@vmz/core": "0.3.19"
     },
     "devDependencies": {
-        "@vmz/vmz": "0.3.17"
+        "@vmz/vmz": "0.3.19"
     },
     "license": "MPL-2.0",
     "repository": "https://github.com/nyar-os/OpenGoogology"
