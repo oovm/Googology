@@ -152,6 +152,11 @@ fn buchholz_terms_parse_compare_expand_and_rank() {
     assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
 
     let report = engine().compare(operand("bocf", "ψ_0(ψ_1(0))"), operand("veblen", "φ(1,0)"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("eq"));
+    assert_eq!(report.bridge.unwrap().id, "bocf-to-veblen");
+
+    let report = engine().compare(operand("bocf", "ψ_0(ψ_1(0)+1)"), operand("veblen", "φ(ω,0)"), None).unwrap();
     assert_eq!(report.status, "undecided");
     assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
 }
@@ -168,7 +173,8 @@ fn bridge_paths_compose_for_cross_system_comparison() {
     let report = engine().compare(operand("veblen", "φ(0,1)"), operand("bocf", "ψ_0(1)"), None).unwrap();
     assert_eq!(report.status, "decided");
     assert_eq!(report.relation, Some("eq"));
-    assert_eq!(report.bridges.len(), 2);
+    assert_eq!(report.bridges.len(), 1);
+    assert_eq!(report.bridge.unwrap().id, "veblen-to-bocf");
 
     let report = engine().convert(operand("nat", "5"), SystemId::Bocf).unwrap();
     assert_eq!(report.status, "converted");

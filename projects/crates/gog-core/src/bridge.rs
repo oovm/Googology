@@ -119,6 +119,24 @@ pub const BRIDGES: &[BridgeMeta] = &[
         preserves: "the ordinal value and its order below epsilon-zero",
         description: "Rewrites each ψ_0 principal as an omega power with the converted exponent.",
     },
+    BridgeMeta {
+        id: "veblen-to-bocf",
+        version: "1",
+        from: "veblen",
+        to: "bocf",
+        domain: "Veblen principals with a finite index and a finite second argument",
+        preserves: "the ordinal value and its order on that fragment",
+        description: "Uses φ_0(β)=ψ_0(β) and φ_{k+1}(β)=ψ_0(Ω^{k+1}(1+β)) for a finite index.",
+    },
+    BridgeMeta {
+        id: "bocf-to-veblen",
+        version: "1",
+        from: "bocf",
+        to: "veblen",
+        domain: "ψ_0 principals whose argument is below ε₀ or a finite sum of one Ω-power chain",
+        preserves: "the ordinal value and its order on that fragment",
+        description: "Rewrites an elementary argument as φ_0 and a uniform Ω-power sum as φ_k with a finite second argument.",
+    },
 ];
 
 /// Finds a directed bridge.
@@ -232,6 +250,123 @@ pub fn cnf_to_bocf(value: &Cnf) -> Result<bocf::Bocf> {
     Ok(bocf::Bocf::normalized(terms))
 }
 
+/// The `Ω^k` principal as a Buchholz term.
+///
+/// `Ω^1 = ψ_1(0)` and `Ω^{k+1} = ψ_1(Ω^k)`, the iterated collapsing form used
+/// by the `φ_k(β) = ψ_0(Ω^k(1+β))` identity.
+fn omega_power(index: u32) -> bocf::Bocf {
+    let mut value = bocf::psi(bocf::Subscript::Finite(1), bocf::Bocf::zero());
+    for _ in 1..index {
+        value = bocf::psi(bocf::Subscript::Finite(1), value);
+    }
+    value
+}
+
+/// Decodes `ψ_1(ψ_1(...0...))` as a finite `Ω`-power index.
+fn omega_power_index(principal: &bocf::Principal) -> Option<u32> {
+    let mut index = 0u32;
+    let mut current = principal;
+    loop {
+        if current.nu != bocf::Subscript::Finite(1) {
+            return None;
+        }
+        index += 1;
+        if current.arg.is_zero() {
+            return Some(index);
+        }
+        if current.arg.terms.len() != 1 {
+            return None;
+        }
+        current = &current.arg.terms[0];
+        if index > 10_000 {
+            return None;
+        }
+    }
+}
+
+/// Embeds a Veblen term with a finite index and a finite second argument into
+/// Buchholz form.
+///
+/// The bridge uses `φ_0(β) = ψ_0(β)` and, for a positive finite index `k`,
+/// `φ_k(β) = ψ_0(Ω^k(1+β))`. Terms outside that fragment are rejected instead
+/// of being approximated.
+pub fn veblen_to_bocf(value: &veblen::Veblen) -> Result<bocf::Bocf> {
+    let mut terms = Vec::new();
+    for principal in &value.terms {
+        let index = principal.index.finite_value().ok_or_else(|| {
+            GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge veblen-to-bocf requires a finite Veblen index")
+        })?;
+        let argument = principal.arg.finite_value().ok_or_else(|| {
+            GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge veblen-to-bocf requires a finite second argument")
+        })?;
+        if index == 0 {
+            let exponent = bocf::Bocf::finite(argument)?;
+            terms.extend(bocf::psi(bocf::Subscript::Finite(0), exponent).terms);
+            continue;
+        }
+        let index = u32::try_from(index)
+            .ok()
+            .filter(|index| *index <= 10_000)
+            .ok_or_else(|| GogError::new(ErrorCode::BocfTooLarge, "the Veblen index is too large to materialize"))?;
+        let copies = argument
+            .checked_add(1)
+            .and_then(|count| usize::try_from(count).ok())
+            .filter(|count| *count <= 100_000)
+            .ok_or_else(|| GogError::new(ErrorCode::BocfTooLarge, "the finite Veblen argument is too large to materialize"))?;
+        let power = omega_power(index);
+        let mut argument_terms = Vec::new();
+        for _ in 0..copies {
+            argument_terms.extend(power.terms.iter().cloned());
+        }
+        terms.extend(bocf::psi(bocf::Subscript::Finite(0), bocf::Bocf::normalized(argument_terms)).terms);
+    }
+    let result = bocf::Bocf::normalized(terms);
+    if !result.is_standard() {
+        return Err(GogError::new(
+            ErrorCode::BridgeOutOfDomain,
+            "the Veblen term has no standard Buchholz image in this fragment",
+        ));
+    }
+    Ok(result)
+}
+
+/// Embeds a `ψ_0` Buchholz term into Veblen form on the declared fragment.
+///
+/// An elementary argument maps through CNF as `φ_0(β)`. A uniform finite sum
+/// of one `Ω`-power chain maps as `ψ_0(Ω^k·m) = φ_k(m-1)`.
+pub fn bocf_to_veblen(value: &bocf::Bocf) -> Result<veblen::Veblen> {
+    let mut terms = Vec::new();
+    for principal in &value.terms {
+        if principal.nu != bocf::Subscript::Finite(0) {
+            return Err(GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge bocf-to-veblen only accepts psi_0 principals"));
+        }
+        let argument = &principal.arg;
+        let converted = if argument.is_elementary() {
+            let beta = cnf_to_veblen(&bocf_to_cnf(argument)?)?;
+            veblen::phi(veblen::Veblen::zero(), beta)
+        } else {
+            if argument.terms.is_empty() || argument.terms.windows(2).any(|pair| pair[0] != pair[1]) {
+                return Err(GogError::new(
+                    ErrorCode::BridgeOutOfDomain,
+                    "the bridge bocf-to-veblen requires a uniform finite sum of one Ω-power chain",
+                ));
+            }
+            let index = omega_power_index(&argument.terms[0]).ok_or_else(|| {
+                GogError::new(
+                    ErrorCode::BridgeOutOfDomain,
+                    "the bridge bocf-to-veblen requires an argument built from one Ω-power chain",
+                )
+            })?;
+            let copies = u64::try_from(argument.terms.len())
+                .map_err(|_| GogError::new(ErrorCode::BocfTooLarge, "the finite Ω-power sum is too large"))?;
+            let beta = veblen::Veblen::finite(copies - 1)?;
+            veblen::phi(veblen::Veblen::finite(u64::from(index))?, beta)
+        };
+        terms.extend(converted.terms);
+    }
+    Ok(veblen::Veblen::normalized(terms))
+}
+
 /// Extracts a Cantor normal form term from a `ψ_0`-only Buchholz term.
 pub fn bocf_to_cnf(value: &bocf::Bocf) -> Result<Cnf> {
     let mut terms = Vec::new();
@@ -283,6 +418,45 @@ mod tests {
         let buchholz = cnf_to_bocf(&cnf).unwrap();
         assert_eq!(buchholz.display(), "ψ_0(2) + ψ_0(1) + ψ_0(1) + 7");
         assert_eq!(bocf_to_cnf(&buchholz).unwrap().display(), "ω^2 + ω·2 + 7");
+    }
+
+    #[test]
+    fn veblen_and_bocf_round_trip_finite_indices() {
+        for text in ["φ(0,2)", "φ(1,0)", "φ(1,3)", "φ(2,0)", "φ(2,1)"] {
+            let veblen = veblen::parse(text).unwrap();
+            let buchholz = veblen_to_bocf(&veblen).unwrap();
+            assert_eq!(bocf_to_veblen(&buchholz).unwrap().display(), veblen.display(), "round trip failed for {text}");
+        }
+        let buchholz = veblen_to_bocf(&veblen::parse("φ(2,1)").unwrap()).unwrap();
+        assert_eq!(buchholz.display(), "ψ_0(ψ_1(ψ_1(0)) + ψ_1(ψ_1(0)))");
+    }
+
+    #[test]
+    fn veblen_to_bocf_preserves_order() {
+        use std::cmp::Ordering;
+        let chain = ["φ(1,0)", "φ(1,1)", "φ(2,0)", "φ(2,1)"];
+        let converted = chain.iter().map(|text| veblen_to_bocf(&veblen::parse(text).unwrap()).unwrap()).collect::<Vec<_>>();
+        for pair in converted.windows(2) {
+            assert_eq!(pair[0].compare(&pair[1]), Ordering::Less);
+        }
+    }
+
+    #[test]
+    fn veblen_bocf_bridges_reject_their_complement() {
+        for text in ["φ(ω,0)", "φ(1,ω)"] {
+            assert_eq!(
+                veblen_to_bocf(&veblen::parse(text).unwrap()).unwrap_err().code,
+                ErrorCode::BridgeOutOfDomain,
+                "{text} should be outside the bridge"
+            );
+        }
+        for text in ["ψ_0(ψ_1(0)+1)", "ψ_1(0)"] {
+            assert_eq!(
+                bocf_to_veblen(&bocf::parse(text).unwrap()).unwrap_err().code,
+                ErrorCode::BridgeOutOfDomain,
+                "{text} should be outside the bridge"
+            );
+        }
     }
 
     #[test]
