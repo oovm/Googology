@@ -95,6 +95,18 @@ test('same-system comparison stays inside its terms', needsNative, () => {
     );
 });
 
+test('a stale ruleset must be re-parsed before comparison', needsNative, () => {
+    const stale = new api.CnfTerm('cnf@2', 'ω');
+    assert.throws(
+        () => cnf.compare(stale, cnf.parse('ω')),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'rule/unavailable' &&
+            error.params.expected === 'cnf@1' &&
+            error.params.actual === 'cnf@2',
+    );
+});
+
 test('generic compare decides only where a rule applies', needsNative, () => {
     const five = nat.parse('5');
     const omega = cnf.parse('ω');

@@ -121,7 +121,20 @@ function mapOrder(relation: 'lt' | 'eq' | 'gt' | undefined): Order | undefined {
     return undefined;
 }
 
+function assertInstalled(term: AnyTerm): void {
+    const expected = `${term.system}@${systemInfo(term.system).version}`;
+    if (term.ruleset !== expected) {
+        throw new GoogologyError(
+            'rule/unavailable',
+            `the term was parsed under \`${term.ruleset}\`, but this build provides \`${expected}\`; re-parse the text`,
+            { params: { expected, actual: term.ruleset } },
+        );
+    }
+}
+
 function compareSame(system: SystemId, left: AnyTerm, right: AnyTerm): Order {
+    assertInstalled(left);
+    assertInstalled(right);
     const report = service.compare({ system, term: left.text }, { system, term: right.text });
     const order = mapOrder(report.relation);
     if (report.status !== 'decided' || order === undefined) {
@@ -206,6 +219,8 @@ export function compare(left: AnyTerm, right: AnyTerm, options: CompareOptions =
     if (!isTerm(left) || !isTerm(right)) {
         throw new GoogologyError('input/out-of-domain', 'expected terms produced by a system `parse`');
     }
+    assertInstalled(left);
+    assertInstalled(right);
     if (options.budget !== undefined) {
         if (!Number.isSafeInteger(options.budget) || options.budget < 0) {
             throw new GoogologyError('input/out-of-domain', '`budget` must be a non-negative safe integer', {
