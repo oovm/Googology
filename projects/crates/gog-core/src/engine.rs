@@ -71,6 +71,21 @@ pub struct OperandReport {
     pub normalized: String,
 }
 
+/// Parse result carrying the system and its rule version.
+#[derive(Debug, Clone, Serialize)]
+pub struct ParseReport {
+    /// Notation system.
+    pub system: String,
+    /// Implemented rule version of that system.
+    pub version: String,
+    /// Surface text as supplied.
+    pub input: String,
+    /// Canonical text in the same system.
+    pub normalized: String,
+    /// Rules used by parsing and normalization.
+    pub rules: Vec<RuleReference>,
+}
+
 /// Comparison report.
 #[derive(Debug, Clone, Serialize)]
 pub struct CompareReport {
@@ -215,6 +230,20 @@ impl Engine {
     /// All bridges.
     pub fn bridges(&self) -> &'static [BridgeMeta] {
         bridge::BRIDGES
+    }
+
+    /// Parses and normalizes one operand.
+    pub fn parse(&self, operand: Operand) -> Result<ParseReport> {
+        let parsed = parse_operand(&operand)?;
+        let mut rules = Vec::new();
+        push_rule(&mut rules, parsed.rule_id());
+        Ok(ParseReport {
+            system: parsed.system.as_str().to_string(),
+            version: parsed.system.version().to_string(),
+            input: parsed.input.clone(),
+            normalized: parsed.normalized(),
+            rules,
+        })
     }
 
     /// Compares two operands, optionally under an explicit comparison kind.

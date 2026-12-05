@@ -19,7 +19,7 @@ pub mod systems;
 
 pub use bridge::{BRIDGES, BridgeMeta, BridgeReference};
 pub use budget::{Budget, BudgetReport};
-pub use engine::{Bound, CompareReport, ConvertReport, Engine, FsReport, Operand, OperandReport, RankReport};
+pub use engine::{Bound, CompareReport, ConvertReport, Engine, FsReport, Operand, OperandReport, ParseReport, RankReport};
 pub use error::{ErrorCode, GogError, Result};
 pub use reasoning::{RULES, Reason, ReasoningStep, RuleMeta, RuleReference};
 pub use systems::{ComparisonKind, SystemId, SystemInfo};
