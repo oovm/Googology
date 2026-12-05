@@ -29,6 +29,8 @@ pub enum SystemId {
     Veblen,
     /// Buchholz ψ_ν normal forms with ν ≤ ω.
     Bocf,
+    /// Madore ψ normal forms below `ε_{Ω+1}`.
+    Mocf,
 }
 
 impl SystemId {
@@ -40,6 +42,7 @@ impl SystemId {
             "bms" | "bm4" | "bm4-h1" | "prss" => Some(SystemId::Bms),
             "veblen" | "phi" | "veblen-normal-form" | "vnf" => Some(SystemId::Veblen),
             "bocf" | "buchholz" | "buchholz-psi" | "psi" => Some(SystemId::Bocf),
+            "mocf" | "madore" | "madore-psi" => Some(SystemId::Mocf),
             _ => None,
         }
     }
@@ -52,6 +55,7 @@ impl SystemId {
             SystemId::Bms => "bms",
             SystemId::Veblen => "veblen",
             SystemId::Bocf => "bocf",
+            SystemId::Mocf => "mocf",
         }
     }
 
@@ -70,6 +74,7 @@ impl SystemId {
             }
             SystemId::Veblen => "binary Veblen normal form below the small Veblen ordinal",
             SystemId::Bocf => "Buchholz ψ_ν normal forms with ν ≤ ω and arguments closed under α ∈ C_ν(α)",
+            SystemId::Mocf => "Madore ψ normal forms: non-increasing sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β)",
         }
     }
 
@@ -77,14 +82,14 @@ impl SystemId {
     pub const fn native_kind(self) -> ComparisonKind {
         match self {
             SystemId::Nat => ComparisonKind::FiniteSize,
-            SystemId::Cnf | SystemId::Bms | SystemId::Veblen | SystemId::Bocf => ComparisonKind::OrdinalOrder,
+            SystemId::Cnf | SystemId::Bms | SystemId::Veblen | SystemId::Bocf | SystemId::Mocf => ComparisonKind::OrdinalOrder,
         }
     }
 
     /// Whether the system has an exact ordinal-value rule in this build.
     pub const fn ordinal_value(self) -> &'static str {
         match self {
-            SystemId::Nat | SystemId::Cnf | SystemId::Veblen | SystemId::Bocf => "exact",
+            SystemId::Nat | SystemId::Cnf | SystemId::Veblen | SystemId::Bocf | SystemId::Mocf => "exact",
             SystemId::Bms => "unavailable",
         }
     }
@@ -107,6 +112,7 @@ impl SystemId {
             SystemId::Bocf => {
                 &["bocf/syntax@1", "bocf/order@1", "bocf/fundamental-sequence@2", "bocf/ordinal-value@1", "bocf/normalize@1"]
             }
+            SystemId::Mocf => &["mocf/syntax@1", "mocf/order@1", "mocf/ordinal-value@1", "mocf/normalize@1"],
         };
         ids.iter().map(|id| reference(id)).collect()
     }
@@ -217,6 +223,16 @@ pub fn systems() -> Vec<SystemInfo> {
             fundamental_sequence: true,
             ordinal_value: SystemId::Bocf.ordinal_value(),
             rules: SystemId::Bocf.rules(),
+        },
+        SystemInfo {
+            id: "mocf",
+            version: SystemId::Mocf.version(),
+            domain: SystemId::Mocf.domain(),
+            comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
+            operations: vec!["cmp", "rank"],
+            fundamental_sequence: false,
+            ordinal_value: SystemId::Mocf.ordinal_value(),
+            rules: SystemId::Mocf.rules(),
         },
     ]
 }

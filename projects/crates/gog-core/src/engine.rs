@@ -11,7 +11,7 @@ use crate::bridge::{self, BridgeMeta, BridgeReference};
 use crate::budget::{Budget, BudgetReport};
 use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::{self, Reason, ReasoningStep, RuleMeta, RuleReference};
-use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, nat, veblen};
+use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, mocf, nat, veblen};
 
 /// One system-qualified term.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,6 +36,7 @@ enum Value {
     Bms(bms::Matrix),
     Veblen(veblen::Veblen),
     Bocf(bocf::Bocf),
+    Mocf(mocf::Mocf),
 }
 
 struct Parsed {
@@ -52,6 +53,7 @@ impl Parsed {
             Value::Bms(value) => value.display(),
             Value::Veblen(value) => value.display(),
             Value::Bocf(value) => value.display(),
+            Value::Mocf(value) => value.display(),
         }
     }
 
@@ -62,6 +64,7 @@ impl Parsed {
             SystemId::Bms => "bms/syntax@1",
             SystemId::Veblen => "veblen/syntax@1",
             SystemId::Bocf => "bocf/syntax@1",
+            SystemId::Mocf => "mocf/syntax@1",
         }
     }
 }
@@ -545,6 +548,12 @@ impl Engine {
                     reasoning.push(exact_step(rule, "the standard term is the exact Buchholz ordinal", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
+                Value::Mocf(value) => {
+                    let rule = "mocf/ordinal-value@1";
+                    push_rule(&mut rules, rule);
+                    reasoning.push(exact_step(rule, "the standard term is the exact Madore ordinal", &value.display()));
+                    Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
+                }
             },
             ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
         }
@@ -559,6 +568,22 @@ impl Engine {
         let mut budget = Budget::new(budget_limit);
 
         match &parsed.value {
+            Value::Mocf(_) => Ok(FsReport {
+                status: "not-applicable",
+                system: system.as_str().to_string(),
+                input: parsed.input.clone(),
+                normalized: parsed.normalized(),
+                index,
+                result: None,
+                budget: budget.report(),
+                rules,
+                reasoning,
+                reason: Some(Reason::new(
+                    "rule/unavailable",
+                    "the `mocf` fragment registers comparison and order only; fundamental sequences are a later rule version",
+                )),
+                bms: None,
+            }),
             Value::Nat(_) => Ok(FsReport {
                 status: "not-applicable",
                 system: system.as_str().to_string(),
@@ -863,6 +888,7 @@ fn parse_operand(operand: &Operand) -> Result<Parsed> {
         SystemId::Bms => Value::Bms(bms::parse(&operand.term)?),
         SystemId::Veblen => Value::Veblen(veblen::parse(&operand.term)?),
         SystemId::Bocf => Value::Bocf(bocf::parse(&operand.term)?),
+        SystemId::Mocf => Value::Mocf(mocf::parse(&operand.term)?),
     };
     Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
 }
@@ -886,6 +912,7 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Bms(left), Value::Bms(right)) => Ok(left.compare(right)),
         (Value::Veblen(left), Value::Veblen(right)) => Ok(left.compare(right)),
         (Value::Bocf(left), Value::Bocf(right)) => Ok(left.compare(right)),
+        (Value::Mocf(left), Value::Mocf(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
 }
@@ -966,6 +993,7 @@ fn value_display(value: &Value) -> String {
         Value::Bms(value) => value.display(),
         Value::Veblen(value) => value.display(),
         Value::Bocf(value) => value.display(),
+        Value::Mocf(value) => value.display(),
     }
 }
 
@@ -976,6 +1004,7 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Bms => "bms/order@1",
         SystemId::Veblen => "veblen/order@1",
         SystemId::Bocf => "bocf/order@1",
+        SystemId::Mocf => "mocf/order@1",
     }
 }
 
@@ -986,6 +1015,7 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Bms => "bms/normalize@1",
         SystemId::Veblen => "veblen/normalize@1",
         SystemId::Bocf => "bocf/normalize@1",
+        SystemId::Mocf => "mocf/normalize@1",
     }
 }
 

@@ -5,7 +5,7 @@
 //! still run through the same system rules as the rest of the core.
 
 use crate::error::Result;
-use crate::systems::{SystemId, bms, bocf, cnf, nat, veblen};
+use crate::systems::{SystemId, bms, bocf, cnf, mocf, nat, veblen};
 
 /// Renders one parsed term as a TeX fragment.
 pub fn render(system: SystemId, term: &str) -> Result<String> {
@@ -15,6 +15,7 @@ pub fn render(system: SystemId, term: &str) -> Result<String> {
         SystemId::Bms => Ok(bms_tex(&bms::parse(term)?)),
         SystemId::Veblen => Ok(veblen_tex(&veblen::parse(term)?)),
         SystemId::Bocf => Ok(bocf_tex(&bocf::parse(term)?)),
+        SystemId::Mocf => Ok(mocf_tex(&mocf::parse(term)?)),
     }
 }
 
@@ -44,6 +45,44 @@ fn bocf_principal_tex(term: &bocf::Principal) -> String {
         return "1".to_string();
     }
     format!("\\psi_{{{}}}({})", term.nu.tex(), bocf_tex(&term.arg))
+}
+
+fn mocf_tex(term: &mocf::Mocf) -> String {
+    if let Some(value) = term.finite_value() {
+        return value.to_string();
+    }
+    let mut parts = Vec::new();
+    let mut position = 0;
+    while position < term.terms.len() {
+        if term.terms[position].is_one() {
+            let start = position;
+            while position < term.terms.len() && term.terms[position].is_one() {
+                position += 1;
+            }
+            parts.push((position - start).to_string());
+        } else {
+            parts.push(mocf_principal_tex(&term.terms[position]));
+            position += 1;
+        }
+    }
+    parts.join(" + ")
+}
+
+fn mocf_principal_tex(term: &mocf::Principal) -> String {
+    match term {
+        mocf::Principal::Omega => "\\Omega".to_string(),
+        mocf::Principal::OmegaPower(height) => format!("\\Omega^{{{height}}}"),
+        mocf::Principal::OmegaExp(exp) => {
+            if exp.is_zero() {
+                "1".to_string()
+            } else if exp.is_one() {
+                "\\omega".to_string()
+            } else {
+                format!("\\omega^{{{}}}", mocf_tex(exp))
+            }
+        }
+        mocf::Principal::Psi(argument) => format!("\\psi({})", mocf_tex(argument)),
+    }
 }
 
 fn veblen_tex(term: &veblen::Veblen) -> String {
@@ -138,5 +177,13 @@ mod tests {
         assert_eq!(render(SystemId::Bocf, "ψ_0(ψ_1(0))").unwrap(), "\\psi_{0}(\\psi_{1}(0))");
         assert_eq!(render(SystemId::Bocf, "Omega + 1").unwrap(), "\\psi_{1}(0) + 1");
         assert_eq!(render(SystemId::Bocf, "psi_1(psi_1(0))").unwrap(), "\\psi_{1}(\\psi_{1}(0))");
+    }
+
+    #[test]
+    fn renders_madore_terms() {
+        assert_eq!(render(SystemId::Mocf, "ψ(Ω)").unwrap(), "\\psi(\\Omega)");
+        assert_eq!(render(SystemId::Mocf, "Ω^2 + ω + 1").unwrap(), "\\Omega^{2} + \\omega + 1");
+        assert_eq!(render(SystemId::Mocf, "ψ(Ω+1)").unwrap(), "\\psi(\\Omega + 1)");
+        assert_eq!(render(SystemId::Mocf, "omega^(Omega+1)").unwrap(), "\\omega^{\\Omega + 1}");
     }
 }
