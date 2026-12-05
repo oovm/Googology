@@ -1,0 +1,332 @@
+//! Bashicu Matrix System, fourth official version (BM4), height-one subdomain.
+//!
+//! The matrix representation, all-zero bottom-row removal, lexicographic order
+//! and expansion follow Definition 1.1 of the BM4 formalization. Taller arrays
+//! are rejected explicitly instead of being approximated.
+
+use std::cmp::Ordering;
+
+use crate::budget::Budget;
+use crate::error::{ErrorCode, GogError, Result};
+use crate::reasoning::{Reason, ReasoningStep};
+
+/// A matrix term: equal-height columns.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Matrix {
+    /// Columns in order. Every column has the same height.
+    pub columns: Vec<Vec<u32>>,
+}
+
+impl Matrix {
+    /// Zero matrix.
+    pub fn zero() -> Self {
+        Self::default()
+    }
+
+    /// Whether this is the zero matrix.
+    pub fn is_zero(&self) -> bool {
+        self.columns.is_empty()
+    }
+
+    /// Height of the matrix.
+    pub fn height(&self) -> usize {
+        self.columns.first().map_or(0, Vec::len)
+    }
+
+    /// Removes all-zero bottom rows.
+    pub fn normalize(&mut self) {
+        loop {
+            let Some(height) = self.columns.first().map(Vec::len) else {
+                return;
+            };
+            if height == 0 {
+                return;
+            }
+            if self.columns.iter().all(|column| column[height - 1] == 0) {
+                for column in &mut self.columns {
+                    column.pop();
+                }
+            } else {
+                return;
+            }
+        }
+    }
+
+    /// Whether this term is a standard height-one form.
+    ///
+    /// The declared subdomain is the Primitive Sequence standard form: a
+    /// height-one matrix starts with column 0 and each following entry is at
+    /// most one greater than its predecessor. Height-zero matrices are finite
+    /// ordinal terms produced by expansion and are always standard.
+    pub fn is_standard(&self) -> bool {
+        if self.columns.is_empty() {
+            return true;
+        }
+        if self.height() == 0 {
+            return true;
+        }
+        if self.height() != 1 || self.columns[0][0] != 0 {
+            return false;
+        }
+        self.columns.windows(2).all(|pair| pair[1][0] <= pair[0][0].saturating_add(1))
+    }
+
+    /// Compares matrices lexicographically, columns compared lexicographically.
+    pub fn compare(&self, other: &Self) -> Ordering {
+        for (left, right) in self.columns.iter().zip(other.columns.iter()) {
+            match left.cmp(right) {
+                Ordering::Equal => continue,
+                ordering => return ordering,
+            }
+        }
+        self.columns.len().cmp(&other.columns.len())
+    }
+
+    /// Canonical parenthesized text.
+    pub fn display(&self) -> String {
+        if self.columns.is_empty() {
+            return "0".to_string();
+        }
+        let mut text = String::new();
+        for column in &self.columns {
+            text.push('(');
+            for (index, value) in column.iter().enumerate() {
+                if index > 0 {
+                    text.push(',');
+                }
+                text.push_str(&value.to_string());
+            }
+            text.push(')');
+        }
+        text
+    }
+}
+
+/// Parses a BM4 height-one matrix.
+pub fn parse(text: &str) -> Result<Matrix> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err(GogError::new(ErrorCode::InputEmpty, "a matrix term is required"));
+    }
+    if trimmed == "0" {
+        return Ok(Matrix::zero());
+    }
+
+    let chars: Vec<char> = trimmed.chars().collect();
+    let mut pos = 0;
+    let mut columns: Vec<Vec<u32>> = Vec::new();
+    while pos < chars.len() {
+        while pos < chars.len() && (chars[pos].is_whitespace() || chars[pos] == ',') {
+            pos += 1;
+        }
+        if pos >= chars.len() {
+            break;
+        }
+        if chars[pos] != '(' {
+            return Err(GogError::new(ErrorCode::BmsInvalidTerm, format!("expected `(` at character {}", pos + 1)));
+        }
+        pos += 1;
+        let mut values: Vec<u32> = Vec::new();
+        loop {
+            while pos < chars.len() && chars[pos].is_whitespace() {
+                pos += 1;
+            }
+            if pos >= chars.len() {
+                return Err(GogError::new(ErrorCode::BmsInvalidTerm, "unclosed column"));
+            }
+            if chars[pos] == ')' {
+                pos += 1;
+                break;
+            }
+            let start = pos;
+            while pos < chars.len() && chars[pos].is_ascii_digit() {
+                pos += 1;
+            }
+            if start == pos {
+                return Err(GogError::new(
+                    ErrorCode::BmsInvalidTerm,
+                    format!("expected a column entry at character {}", pos + 1),
+                ));
+            }
+            let raw: String = chars[start..pos].iter().collect();
+            let value = raw
+                .parse::<u32>()
+                .map_err(|_| GogError::new(ErrorCode::BmsValueOutOfRange, format!("matrix entry `{raw}` does not fit u32")))?;
+            values.push(value);
+            while pos < chars.len() && chars[pos].is_whitespace() {
+                pos += 1;
+            }
+            if pos < chars.len() && chars[pos] == ',' {
+                pos += 1;
+                continue;
+            }
+            if pos < chars.len() && chars[pos] == ')' {
+                pos += 1;
+                break;
+            }
+            return Err(GogError::new(ErrorCode::BmsInvalidTerm, format!("expected `,` or `)` at character {}", pos + 1)));
+        }
+        if values.len() > 1 {
+            return Err(GogError::new(
+                ErrorCode::BmsOutOfDomain,
+                "this build implements the BM4 height-one subdomain; columns with more than one entry are rejected",
+            ));
+        }
+        columns.push(values);
+    }
+
+    if columns.is_empty() {
+        return Err(GogError::new(ErrorCode::BmsInvalidTerm, "a matrix needs at least one column or the literal `0`"));
+    }
+    let height = columns[0].len();
+    if columns.iter().any(|column| column.len() != height) {
+        return Err(GogError::new(ErrorCode::BmsHeightMismatch, "all columns in a matrix must have the same height"));
+    }
+    let mut matrix = Matrix { columns };
+    matrix.normalize();
+    if !matrix.is_standard() {
+        return Err(GogError::new(
+            ErrorCode::BmsOutOfDomain,
+            "standard height-one forms start with column 0 and each following entry is at most one greater than the previous entry",
+        ));
+    }
+    Ok(matrix)
+}
+
+/// Expands a BM4 height-one matrix at observation index `index`.
+pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    budget.spend(1)?;
+    let Some(last_index) = matrix.columns.len().checked_sub(1) else {
+        return Ok(FsOutcome::NotApplicable(Reason::new(
+            "rule/not-applicable",
+            "the zero matrix has no fundamental sequence at observation index",
+        )));
+    };
+    let last = &matrix.columns[last_index];
+    if last.is_empty() {
+        return Ok(FsOutcome::NotApplicable(Reason::new(
+            "rule/not-applicable",
+            "a finite ordinal matrix has no fundamental sequence at observation index",
+        )));
+    }
+    let Some(parent) = (0..last_index).rev().find(|&candidate| matrix.columns[candidate][0] < last[0]) else {
+        return Ok(FsOutcome::NotApplicable(Reason::new(
+            "rule/not-applicable",
+            "the last column has no 0-parent, so this matrix is a successor or a non-limit term",
+        )));
+    };
+
+    let good = matrix.columns[..parent].to_vec();
+    let bad = matrix.columns[parent..last_index].to_vec();
+    let copies = index.checked_add(1).ok_or_else(|| {
+        GogError::new(ErrorCode::BudgetExhausted, "observation index is too large for the expansion copy count")
+    })?;
+    let cost = copies
+        .checked_mul(bad.len() as u64)
+        .ok_or_else(|| GogError::new(ErrorCode::BudgetExhausted, "expansion size exceeds u64 units"))?;
+    budget.spend(cost)?;
+
+    let mut columns = good;
+    for _ in 0..copies {
+        columns.extend(bad.iter().cloned());
+    }
+    let mut result = Matrix { columns };
+    result.normalize();
+    trace.push(ReasoningStep {
+        rule: "bms/fundamental-sequence@1".to_string(),
+        statement: format!("expanded the last column at index {index}"),
+        detail: Some(format!(
+            "0-parent column {parent}; good part {} columns; bad part {} columns; {copies} copies; {}[{}] = {}",
+            parent,
+            bad.len(),
+            matrix.display(),
+            index,
+            result.display()
+        )),
+    });
+    Ok(FsOutcome::Expanded(result))
+}
+
+/// Result of one BM4 expansion.
+#[derive(Debug, Clone)]
+pub enum FsOutcome {
+    /// The expansion produced a smaller matrix.
+    Expanded(Matrix),
+    /// The rule does not apply to this matrix.
+    NotApplicable(Reason),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_and_normalizes_height_one_matrices() {
+        assert_eq!(parse("(0)(1)(2)").unwrap().display(), "(0)(1)(2)");
+        assert_eq!(parse("(0)").unwrap().display(), "()");
+        assert_eq!(parse("(0)(0)").unwrap().display(), "()()");
+        assert_eq!(parse("0").unwrap().display(), "0");
+    }
+
+    #[test]
+    fn rejects_taller_matrices() {
+        assert_eq!(parse("(0,1)(1,1)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
+    }
+
+    #[test]
+    fn rejects_nonstandard_forms() {
+        assert_eq!(parse("(1)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
+        assert_eq!(parse("(0)(2)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
+        assert_eq!(parse("(0)(1)(3)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
+        assert!(parse("(0)(1)(2)(1)").is_ok());
+        assert!(parse("(0)(0)(1)").is_ok());
+    }
+
+    #[test]
+    fn compares_lexicographically() {
+        assert_eq!(parse("(0)(1)").unwrap().compare(&parse("(0)(1)(1)").unwrap()), Ordering::Less);
+        assert_eq!(parse("(0)(1)(2)").unwrap().compare(&parse("(0)(1)(1)").unwrap()), Ordering::Greater);
+        assert_eq!(parse("(0)(1)").unwrap().compare(&parse("(0)(1)").unwrap()), Ordering::Equal);
+    }
+
+    #[test]
+    fn expands_to_expected_samples() {
+        let mut budget = Budget::new(100);
+        let mut trace = Vec::new();
+        let FsOutcome::Expanded(first) = expand(&parse("(0)(1)").unwrap(), 0, &mut budget, &mut trace).unwrap() else {
+            panic!("expected an expansion");
+        };
+        assert_eq!(first.display(), "()");
+
+        let FsOutcome::Expanded(second) = expand(&parse("(0)(1)").unwrap(), 1, &mut budget, &mut trace).unwrap() else {
+            panic!("expected an expansion");
+        };
+        assert_eq!(second.display(), "()()");
+
+        let FsOutcome::Expanded(third) = expand(&parse("(0)(1)(2)").unwrap(), 2, &mut budget, &mut trace).unwrap() else {
+            panic!("expected an expansion");
+        };
+        assert_eq!(third.display(), "(0)(1)(1)(1)");
+    }
+
+    #[test]
+    fn successors_are_not_applicable() {
+        let mut budget = Budget::new(100);
+        let mut trace = Vec::new();
+        assert!(matches!(expand(&parse("(0)(0)").unwrap(), 0, &mut budget, &mut trace).unwrap(), FsOutcome::NotApplicable(_)));
+        assert!(matches!(
+            expand(&parse("(0)(1)(0)").unwrap(), 0, &mut budget, &mut trace).unwrap(),
+            FsOutcome::NotApplicable(_)
+        ));
+    }
+
+    #[test]
+    fn budget_caps_large_expansions() {
+        let mut budget = Budget::new(4);
+        let mut trace = Vec::new();
+        assert_eq!(
+            expand(&parse("(0)(1)").unwrap(), 10, &mut budget, &mut trace).unwrap_err().code,
+            ErrorCode::BudgetExhausted
+        );
+    }
+}

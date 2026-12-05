@@ -1,0 +1,10 @@
+[package]
+name = "gog-core"
+version.workspace = true
+edition = "2021"
+publish = false
+description = "Notation systems, fundamental sequences and reasoning records for OpenGoogology"
+license = "MPL-2.0"
+
+[dependencies]
+serde = { workspace = true }

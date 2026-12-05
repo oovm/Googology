@@ -1,0 +1,810 @@
+//! Dispatcher: budgets, comparison kinds, bridges and reasoning records.
+//!
+//! The engine routes to systems, but it does not flatten their terms into one
+//! AST. A `Value` is an enum of opaque system values, used only for dispatch.
+
+use std::cmp::Ordering;
+
+use serde::Serialize;
+
+use crate::bridge::{self, BridgeMeta, BridgeReference};
+use crate::budget::{Budget, BudgetReport};
+use crate::error::{ErrorCode, GogError, Result};
+use crate::reasoning::{self, Reason, ReasoningStep, RuleMeta, RuleReference};
+use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, cnf, nat};
+
+/// One system-qualified term.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Operand {
+    /// Notation system.
+    pub system: SystemId,
+    /// Surface text.
+    pub term: String,
+}
+
+impl Operand {
+    /// Creates an operand.
+    pub fn new(system: SystemId, term: impl Into<String>) -> Self {
+        Self { system, term: term.into() }
+    }
+}
+
+#[derive(Clone)]
+enum Value {
+    Nat(nat::NatTerm),
+    Cnf(cnf::Cnf),
+    Bms(bms::Matrix),
+}
+
+struct Parsed {
+    system: SystemId,
+    input: String,
+    value: Value,
+}
+
+impl Parsed {
+    fn normalized(&self) -> String {
+        match &self.value {
+            Value::Nat(value) => value.display(),
+            Value::Cnf(value) => value.display(),
+            Value::Bms(value) => value.display(),
+        }
+    }
+
+    fn rule_id(&self) -> &'static str {
+        match self.system {
+            SystemId::Nat => "nat/decimal@1",
+            SystemId::Cnf => "cnf/syntax@1",
+            SystemId::Bms => "bms/syntax@1",
+        }
+    }
+}
+
+/// One operand after parsing.
+#[derive(Debug, Clone, Serialize)]
+pub struct OperandReport {
+    /// Notation system.
+    pub system: String,
+    /// Surface text as supplied.
+    pub input: String,
+    /// Canonical text in the same system.
+    pub normalized: String,
+}
+
+/// Comparison report.
+#[derive(Debug, Clone, Serialize)]
+pub struct CompareReport {
+    /// `decided` or `undecided`.
+    pub status: &'static str,
+    /// Comparison kind that was requested or applied.
+    pub kind: &'static str,
+    /// Left operand.
+    pub left: OperandReport,
+    /// Right operand.
+    pub right: OperandReport,
+    /// `lt`, `eq` or `gt`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relation: Option<&'static str>,
+    /// System in which the decisive comparison ran.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub compared_in: Option<String>,
+    /// Bridge-normalized left text, when a bridge was used.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub converted_left: Option<String>,
+    /// Bridge-normalized right text, when a bridge was used.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub converted_right: Option<String>,
+    /// Bridge that licensed the comparison.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bridge: Option<BridgeReference>,
+    /// Rules used by this conclusion.
+    pub rules: Vec<RuleReference>,
+    /// Ordered derivation.
+    pub reasoning: Vec<ReasoningStep>,
+    /// Present when the judgement is undecided.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<Reason>,
+}
+
+/// One justified bound.
+#[derive(Debug, Clone, Serialize)]
+pub struct Bound {
+    /// Bound value.
+    pub value: String,
+    /// Rule that justifies this bound.
+    pub rule: RuleReference,
+}
+
+/// Rank report.
+#[derive(Debug, Clone, Serialize)]
+pub struct RankReport {
+    /// `exact`, `interval` or `undecided`.
+    pub status: &'static str,
+    /// Requested or native kind.
+    pub kind: &'static str,
+    /// Notation system.
+    pub system: String,
+    /// Surface text as supplied.
+    pub input: String,
+    /// Canonical text.
+    pub normalized: String,
+    /// Exact value when the status is `exact`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    /// Lower bound when the status is `interval`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lower: Option<Bound>,
+    /// Upper bound when the status is `interval`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub upper: Option<Bound>,
+    /// Rules used by this conclusion.
+    pub rules: Vec<RuleReference>,
+    /// Ordered derivation.
+    pub reasoning: Vec<ReasoningStep>,
+    /// Present when the judgement is undecided.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<Reason>,
+}
+
+/// One fundamental-sequence observation.
+#[derive(Debug, Clone, Serialize)]
+pub struct FsReport {
+    /// `expanded`, `not-applicable` or `budget-exhausted`.
+    pub status: &'static str,
+    /// Notation system.
+    pub system: String,
+    /// Surface text as supplied.
+    pub input: String,
+    /// Canonical text.
+    pub normalized: String,
+    /// Requested observation index.
+    pub index: u64,
+    /// Expanded term when the status is `expanded`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<String>,
+    /// Budget snapshot.
+    pub budget: BudgetReport,
+    /// Rules used by this observation.
+    pub rules: Vec<RuleReference>,
+    /// Ordered derivation.
+    pub reasoning: Vec<ReasoningStep>,
+    /// Present when no expansion happened.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<Reason>,
+}
+
+/// Conversion report.
+#[derive(Debug, Clone, Serialize)]
+pub struct ConvertReport {
+    /// `converted` or `undecided`.
+    pub status: &'static str,
+    /// Source operand.
+    pub from: OperandReport,
+    /// Target system.
+    pub to_system: String,
+    /// Converted operand when the status is `converted`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<OperandReport>,
+    /// Bridge that licensed the conversion.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bridge: Option<BridgeReference>,
+    /// Rules used by this conclusion.
+    pub rules: Vec<RuleReference>,
+    /// Ordered derivation.
+    pub reasoning: Vec<ReasoningStep>,
+    /// Present when no registered conversion applies.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<Reason>,
+}
+
+/// Stateless dispatcher.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Engine;
+
+impl Engine {
+    /// Capability matrix.
+    pub fn systems(&self) -> Vec<SystemInfo> {
+        systems::systems()
+    }
+
+    /// All rules.
+    pub fn rules(&self) -> &'static [RuleMeta] {
+        reasoning::RULES
+    }
+
+    /// All bridges.
+    pub fn bridges(&self) -> &'static [BridgeMeta] {
+        bridge::BRIDGES
+    }
+
+    /// Compares two operands, optionally under an explicit comparison kind.
+    pub fn compare(&self, left: Operand, right: Operand, kind: Option<ComparisonKind>) -> Result<CompareReport> {
+        let left = parse_operand(&left)?;
+        let right = parse_operand(&right)?;
+        let mut rules = Vec::new();
+        push_rule(&mut rules, left.rule_id());
+        push_rule(&mut rules, right.rule_id());
+        let mut reasoning = vec![parsed_step(&left), parsed_step(&right)];
+        let left_report = operand_report(&left);
+        let right_report = operand_report(&right);
+
+        if left.system == right.system {
+            if kind == Some(ComparisonKind::GrowthStrength) {
+                return Ok(undecided_compare(
+                    "growth-strength",
+                    left_report,
+                    right_report,
+                    rules,
+                    reasoning,
+                    Reason::new(
+                        "rule/unavailable",
+                        "no function-growth rules are registered; an ordinal order or a finite size does not establish growth strength",
+                    ),
+                ));
+            }
+            let effective = kind.unwrap_or_else(|| left.system.native_kind());
+            if effective != left.system.native_kind() {
+                return Err(GogError::new(
+                    ErrorCode::CompareKindNotSupported,
+                    format!(
+                        "`{}` is not a comparison kind of the `{}` system; use `{}`",
+                        effective.as_str(),
+                        left.system.as_str(),
+                        left.system.native_kind().as_str()
+                    ),
+                ));
+            }
+            let ordering = compare_values(&left.value, &right.value)?;
+            let rule = comparison_rule(left.system);
+            push_rule(&mut rules, rule);
+            reasoning.push(ReasoningStep {
+                rule: rule.to_string(),
+                statement: format!("compared in `{}` semantics", left.system.as_str()),
+                detail: Some(format!("{} vs {} -> {}", left.normalized(), right.normalized(), relation(ordering))),
+            });
+            return Ok(CompareReport {
+                status: "decided",
+                kind: effective.as_str(),
+                left: left_report,
+                right: right_report,
+                relation: Some(relation(ordering)),
+                compared_in: Some(left.system.as_str().to_string()),
+                converted_left: None,
+                converted_right: None,
+                bridge: None,
+                rules,
+                reasoning,
+                reason: None,
+            });
+        }
+
+        if kind == Some(ComparisonKind::FiniteSize) {
+            return Err(GogError::new(
+                ErrorCode::CompareKindNotSupported,
+                "finite-size comparison is only defined inside the `nat` system; cross-system comparison uses an ordinal bridge",
+            ));
+        }
+        if kind == Some(ComparisonKind::GrowthStrength) {
+            return Ok(undecided_compare(
+                "growth-strength",
+                left_report,
+                right_report,
+                rules,
+                reasoning,
+                Reason::new("rule/unavailable", "no cross-system growth-strength rules are registered in this build"),
+            ));
+        }
+
+        let mut candidates: Vec<&'static BridgeMeta> = Vec::new();
+        for candidate in
+            [bridge::find(left.system, right.system), bridge::find(right.system, left.system)].into_iter().flatten()
+        {
+            if !candidates.iter().any(|known| known.id == candidate.id) {
+                candidates.push(candidate);
+            }
+        }
+        if candidates.is_empty() {
+            return Ok(undecided_compare(
+                "ordinal-order",
+                left_report,
+                right_report,
+                rules,
+                reasoning,
+                Reason::new(
+                    "bridge/unregistered",
+                    format!(
+                        "no registered bridge connects `{}` and `{}`; parsing and expansion do not imply cross-system comparison",
+                        left.system.as_str(),
+                        right.system.as_str()
+                    ),
+                ),
+            ));
+        }
+
+        let effective = kind.unwrap_or(ComparisonKind::OrdinalOrder);
+        if effective != ComparisonKind::OrdinalOrder {
+            return Err(GogError::new(
+                ErrorCode::CompareKindNotSupported,
+                format!("the registered bridge only preserves ordinal order, not `{}`", effective.as_str()),
+            ));
+        }
+
+        let mut selected = None;
+        let mut last_error = None;
+        for bridge in candidates {
+            let attempt = if bridge.from == left.system.as_str() {
+                SystemId::parse(bridge.to)
+                    .ok_or_else(|| {
+                        GogError::new(ErrorCode::Internal, format!("bridge `{}` names an unknown target", bridge.id))
+                    })
+                    .and_then(|target| {
+                        let converted = convert_value(&left.value, left.system, target)?;
+                        let text = value_display(&converted);
+                        Ok((bridge, converted, right.value.clone(), Some(text), None, target.as_str()))
+                    })
+            } else {
+                SystemId::parse(bridge.to)
+                    .ok_or_else(|| {
+                        GogError::new(ErrorCode::Internal, format!("bridge `{}` names an unknown target", bridge.id))
+                    })
+                    .and_then(|target| {
+                        let converted = convert_value(&right.value, right.system, target)?;
+                        let text = value_display(&converted);
+                        Ok((bridge, left.value.clone(), converted, None, Some(text), target.as_str()))
+                    })
+            };
+            match attempt {
+                Ok(values) => {
+                    selected = Some(values);
+                    break;
+                }
+                Err(error) => last_error = Some(error),
+            }
+        }
+        let Some((bridge, left_value, right_value, converted_left, converted_right, compared_in)) = selected else {
+            return Err(last_error
+                .unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no registered bridge accepted this input")));
+        };
+
+        let ordering = compare_values(&left_value, &right_value)?;
+        let bridge_id = format!("bridge/{}@{}", bridge.id, bridge.version);
+        push_rule(&mut rules, &bridge_id);
+        push_rule(&mut rules, comparison_rule(SystemId::parse(compared_in).unwrap_or(left.system)));
+        reasoning.push(ReasoningStep {
+            rule: bridge_id,
+            statement: format!("{} preserved the relation across `{}` and `{}`", bridge.preserves, bridge.from, bridge.to),
+            detail: Some(format!("domain: {}", bridge.domain)),
+        });
+        reasoning.push(ReasoningStep {
+            rule: comparison_rule(SystemId::parse(compared_in).unwrap_or(left.system)).to_string(),
+            statement: format!("compared after the bridge in `{compared_in}` semantics"),
+            detail: Some(format!("relation: {}", relation(ordering))),
+        });
+        Ok(CompareReport {
+            status: "decided",
+            kind: effective.as_str(),
+            left: left_report,
+            right: right_report,
+            relation: Some(relation(ordering)),
+            compared_in: Some(compared_in.to_string()),
+            converted_left,
+            converted_right,
+            bridge: Some(bridge.reference()),
+            rules,
+            reasoning,
+            reason: None,
+        })
+    }
+
+    /// Derives an exact rank or reports that no rule can decide it.
+    pub fn rank(&self, operand: Operand, kind: Option<ComparisonKind>) -> Result<RankReport> {
+        let parsed = parse_operand(&operand)?;
+        let effective = kind.unwrap_or_else(|| parsed.system.native_kind());
+        let mut rules = Vec::new();
+        push_rule(&mut rules, parsed.rule_id());
+        let mut reasoning = vec![parsed_step(&parsed)];
+
+        if effective == ComparisonKind::GrowthStrength {
+            return Ok(undecided_rank(
+                &parsed,
+                effective,
+                rules,
+                reasoning,
+                Reason::new(
+                    "rule/unavailable",
+                    "no function-growth rules are registered; finite observation cannot establish growth strength",
+                ),
+            ));
+        }
+
+        match effective {
+            ComparisonKind::FiniteSize => match &parsed.value {
+                Value::Nat(value) => {
+                    let rule = "nat/decimal@1";
+                    push_rule(&mut rules, rule);
+                    reasoning.push(exact_step(
+                        rule,
+                        "the canonical decimal integer is its exact finite size",
+                        &value.display(),
+                    ));
+                    Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
+                }
+                _ => Err(GogError::new(
+                    ErrorCode::CompareKindNotSupported,
+                    format!("`{}` is not a finite integer, so it has no finite-size rank", parsed.system.as_str()),
+                )),
+            },
+            ComparisonKind::OrdinalOrder => match &parsed.value {
+                Value::Nat(value) => {
+                    let rule = "nat/finite-ordinal@1";
+                    push_rule(&mut rules, rule);
+                    reasoning.push(exact_step(rule, "a finite integer is the corresponding finite ordinal", &value.display()));
+                    Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
+                }
+                Value::Cnf(value) => {
+                    let rule = "cnf/ordinal-value@1";
+                    push_rule(&mut rules, rule);
+                    reasoning.push(exact_step(rule, "the normalized term is the exact ordinal value", &value.display()));
+                    Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
+                }
+                Value::Bms(_) => Ok(undecided_rank(
+                    &parsed,
+                    effective,
+                    rules,
+                    reasoning,
+                    Reason::new(
+                        "rule/unavailable",
+                        "no ordinal-value rule or bridge is registered for `bms`; comparison and expansion do not produce a rank",
+                    ),
+                )),
+            },
+            ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
+        }
+    }
+
+    /// Observes one fundamental-sequence step.
+    pub fn fs(&self, system: SystemId, term: &str, index: u64, budget_limit: u64) -> Result<FsReport> {
+        let parsed = parse_operand(&Operand::new(system, term))?;
+        let mut rules = Vec::new();
+        push_rule(&mut rules, parsed.rule_id());
+        let mut reasoning = vec![parsed_step(&parsed)];
+        let mut budget = Budget::new(budget_limit);
+
+        match &parsed.value {
+            Value::Nat(_) => Ok(FsReport {
+                status: "not-applicable",
+                system: system.as_str().to_string(),
+                input: parsed.input.clone(),
+                normalized: parsed.normalized(),
+                index,
+                result: None,
+                budget: budget.report(),
+                rules,
+                reasoning,
+                reason: Some(Reason::new(
+                    "rule/not-applicable",
+                    "the `nat` system has no fundamental-sequence rule; finite integers are not limit terms",
+                )),
+            }),
+            Value::Cnf(value) => {
+                let fs_rule = "cnf/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match cnf::expand(value, index, &mut budget, &mut reasoning) {
+                    Ok(cnf::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                    }),
+                    Ok(cnf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
+            Value::Bms(value) => {
+                let fs_rule = "bms/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match bms::expand(value, index, &mut budget, &mut reasoning) {
+                    Ok(bms::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                    }),
+                    Ok(bms::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
+        }
+    }
+
+    /// Executes a registered conversion, including same-system normalization.
+    pub fn convert(&self, operand: Operand, to: SystemId) -> Result<ConvertReport> {
+        let parsed = parse_operand(&operand)?;
+        let from = operand_report(&parsed);
+        let mut rules = Vec::new();
+        push_rule(&mut rules, parsed.rule_id());
+        let mut reasoning = vec![parsed_step(&parsed)];
+
+        if parsed.system == to {
+            let rule = normalize_rule(parsed.system);
+            push_rule(&mut rules, rule);
+            reasoning.push(ReasoningStep {
+                rule: rule.to_string(),
+                statement: "normalized the term in its own system".to_string(),
+                detail: Some(format!("{} -> {}", parsed.input, parsed.normalized())),
+            });
+            return Ok(ConvertReport {
+                status: "converted",
+                from: from.clone(),
+                to_system: to.as_str().to_string(),
+                result: Some(from),
+                bridge: None,
+                rules,
+                reasoning,
+                reason: None,
+            });
+        }
+
+        let Some(bridge) = bridge::find(parsed.system, to) else {
+            return Ok(ConvertReport {
+                status: "undecided",
+                from,
+                to_system: to.as_str().to_string(),
+                result: None,
+                bridge: None,
+                rules,
+                reasoning,
+                reason: Some(Reason::new(
+                    "bridge/unregistered",
+                    format!(
+                        "no registered bridge converts `{}` to `{}`; normalization is not a cross-system conversion",
+                        parsed.system.as_str(),
+                        to.as_str()
+                    ),
+                )),
+            });
+        };
+
+        let converted = convert_value(&parsed.value, parsed.system, to)?;
+        let result = OperandReport {
+            system: to.as_str().to_string(),
+            input: parsed.input.clone(),
+            normalized: value_display(&converted),
+        };
+        let bridge_id = format!("bridge/{}@{}", bridge.id, bridge.version);
+        push_rule(&mut rules, &bridge_id);
+        reasoning.push(ReasoningStep {
+            rule: bridge_id,
+            statement: format!("{} across `{}` and `{}`", bridge.preserves, bridge.from, bridge.to),
+            detail: Some(format!("domain: {}; result: {}", bridge.domain, result.normalized)),
+        });
+        Ok(ConvertReport {
+            status: "converted",
+            from,
+            to_system: to.as_str().to_string(),
+            result: Some(result),
+            bridge: Some(bridge.reference()),
+            rules,
+            reasoning,
+            reason: None,
+        })
+    }
+}
+
+fn parse_operand(operand: &Operand) -> Result<Parsed> {
+    let value = match operand.system {
+        SystemId::Nat => Value::Nat(nat::NatTerm::parse(&operand.term)?),
+        SystemId::Cnf => Value::Cnf(cnf::parse(&operand.term)?),
+        SystemId::Bms => Value::Bms(bms::parse(&operand.term)?),
+    };
+    Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
+}
+
+fn operand_report(parsed: &Parsed) -> OperandReport {
+    OperandReport { system: parsed.system.as_str().to_string(), input: parsed.input.clone(), normalized: parsed.normalized() }
+}
+
+fn parsed_step(parsed: &Parsed) -> ReasoningStep {
+    ReasoningStep {
+        rule: parsed.rule_id().to_string(),
+        statement: format!("parsed and normalized the `{}` term", parsed.system.as_str()),
+        detail: Some(format!("{} -> {}", parsed.input, parsed.normalized())),
+    }
+}
+
+fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
+    match (left, right) {
+        (Value::Nat(left), Value::Nat(right)) => Ok(left.compare(right)),
+        (Value::Cnf(left), Value::Cnf(right)) => Ok(left.compare(right)),
+        (Value::Bms(left), Value::Bms(right)) => Ok(left.compare(right)),
+        _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
+    }
+}
+
+fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
+    match (from, to) {
+        (SystemId::Nat, SystemId::Cnf) => match value {
+            Value::Nat(value) => Ok(Value::Cnf(bridge::nat_to_cnf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "nat-to-cnf received a non-nat value")),
+        },
+        (SystemId::Cnf, SystemId::Nat) => match value {
+            Value::Cnf(value) => Ok(Value::Nat(bridge::cnf_to_nat(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-nat received a non-cnf value")),
+        },
+        _ => Err(GogError::new(
+            ErrorCode::BridgeUnregistered,
+            format!("no conversion from `{}` to `{}` is registered", from.as_str(), to.as_str()),
+        )),
+    }
+}
+
+fn value_display(value: &Value) -> String {
+    match value {
+        Value::Nat(value) => value.display(),
+        Value::Cnf(value) => value.display(),
+        Value::Bms(value) => value.display(),
+    }
+}
+
+fn comparison_rule(system: SystemId) -> &'static str {
+    match system {
+        SystemId::Nat => "nat/size-order@1",
+        SystemId::Cnf => "cnf/order@1",
+        SystemId::Bms => "bms/order@1",
+    }
+}
+
+fn normalize_rule(system: SystemId) -> &'static str {
+    match system {
+        SystemId::Nat => "nat/normalize@1",
+        SystemId::Cnf => "cnf/normalize@1",
+        SystemId::Bms => "bms/normalize@1",
+    }
+}
+
+fn relation(ordering: Ordering) -> &'static str {
+    match ordering {
+        Ordering::Less => "lt",
+        Ordering::Equal => "eq",
+        Ordering::Greater => "gt",
+    }
+}
+
+fn push_rule(rules: &mut Vec<RuleReference>, id: &str) {
+    if rules.iter().any(|rule| rule.id == id) {
+        return;
+    }
+    if let Some(meta) = reasoning::rule(id) {
+        rules.push(meta.reference());
+    }
+}
+
+fn exact_step(rule: &str, statement: &str, value: &str) -> ReasoningStep {
+    ReasoningStep { rule: rule.to_string(), statement: statement.to_string(), detail: Some(format!("value: {value}")) }
+}
+
+fn exact_rank(
+    parsed: &Parsed,
+    kind: ComparisonKind,
+    value: String,
+    rules: Vec<RuleReference>,
+    reasoning: Vec<ReasoningStep>,
+) -> RankReport {
+    RankReport {
+        status: "exact",
+        kind: kind.as_str(),
+        system: parsed.system.as_str().to_string(),
+        input: parsed.input.clone(),
+        normalized: parsed.normalized(),
+        value: Some(value),
+        lower: None,
+        upper: None,
+        rules,
+        reasoning,
+        reason: None,
+    }
+}
+
+fn undecided_rank(
+    parsed: &Parsed,
+    kind: ComparisonKind,
+    rules: Vec<RuleReference>,
+    reasoning: Vec<ReasoningStep>,
+    reason: Reason,
+) -> RankReport {
+    RankReport {
+        status: "undecided",
+        kind: kind.as_str(),
+        system: parsed.system.as_str().to_string(),
+        input: parsed.input.clone(),
+        normalized: parsed.normalized(),
+        value: None,
+        lower: None,
+        upper: None,
+        rules,
+        reasoning,
+        reason: Some(reason),
+    }
+}
+
+fn undecided_compare(
+    kind: &'static str,
+    left: OperandReport,
+    right: OperandReport,
+    rules: Vec<RuleReference>,
+    reasoning: Vec<ReasoningStep>,
+    reason: Reason,
+) -> CompareReport {
+    CompareReport {
+        status: "undecided",
+        kind,
+        left,
+        right,
+        relation: None,
+        compared_in: None,
+        converted_left: None,
+        converted_right: None,
+        bridge: None,
+        rules,
+        reasoning,
+        reason: Some(reason),
+    }
+}

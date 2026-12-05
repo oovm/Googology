@@ -1,0 +1,211 @@
+//! Rule metadata and reasoning records.
+//!
+//! Every conclusion names the rules that produced it. A rule is versioned and
+//! declares its domain and the relation it preserves. Parsing or expanding a
+//! notation never implies that a cross-system rule exists.
+
+use serde::Serialize;
+
+/// A rule as exposed to callers.
+#[derive(Debug, Clone, Serialize)]
+pub struct RuleReference {
+    /// Stable rule id, including the version suffix.
+    pub id: String,
+    /// Version of the rule.
+    pub version: String,
+    /// Declared applicability domain.
+    pub domain: String,
+    /// Relation or value the rule preserves.
+    pub preserves: String,
+}
+
+/// One step in a derivation.
+#[derive(Debug, Clone, Serialize)]
+pub struct ReasoningStep {
+    /// Rule id used by this step.
+    pub rule: String,
+    /// Short statement of what happened.
+    pub statement: String,
+    /// Optional detail, such as the compared exponents.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+/// Why a judgement is undecided or not applicable.
+#[derive(Debug, Clone, Serialize)]
+pub struct Reason {
+    /// Stable reason code, usually a failure code.
+    pub code: String,
+    /// Technical explanation.
+    pub message: String,
+}
+
+impl Reason {
+    /// Creates a reason from an error code and message.
+    pub fn new(code: &str, message: impl Into<String>) -> Self {
+        Self { code: code.to_string(), message: message.into() }
+    }
+}
+
+/// Static rule metadata.
+#[derive(Debug, Clone, Serialize)]
+pub struct RuleMeta {
+    /// Stable rule id.
+    pub id: &'static str,
+    /// Notation system or bridge that owns the rule.
+    pub system: &'static str,
+    /// Rule version.
+    pub version: &'static str,
+    /// Applicability domain.
+    pub domain: &'static str,
+    /// Preserved relation or value.
+    pub preserves: &'static str,
+    /// One-sentence description.
+    pub description: &'static str,
+}
+
+impl RuleMeta {
+    /// Converts metadata into a reference embedded in reports.
+    pub fn reference(&self) -> RuleReference {
+        RuleReference {
+            id: self.id.to_string(),
+            version: self.version.to_string(),
+            domain: self.domain.to_string(),
+            preserves: self.preserves.to_string(),
+        }
+    }
+}
+
+/// All rules implemented by this build.
+pub const RULES: &[RuleMeta] = &[
+    RuleMeta {
+        id: "nat/decimal@1",
+        system: "nat",
+        version: "1",
+        domain: "non-negative finite integers written in decimal",
+        preserves: "the finite integer value",
+        description: "Parses and normalizes decimal integers without a magnitude limit below the representation cap.",
+    },
+    RuleMeta {
+        id: "nat/size-order@1",
+        system: "nat",
+        version: "1",
+        domain: "non-negative finite integers",
+        preserves: "the natural-number order",
+        description: "Compares finite integers by digit count and lexicographic magnitude.",
+    },
+    RuleMeta {
+        id: "nat/finite-ordinal@1",
+        system: "nat",
+        version: "1",
+        domain: "non-negative finite integers",
+        preserves: "the finite ordinal value",
+        description: "Interprets a finite integer as the corresponding finite ordinal.",
+    },
+    RuleMeta {
+        id: "nat/normalize@1",
+        system: "nat",
+        version: "1",
+        domain: "decimal finite integers",
+        preserves: "the finite integer value",
+        description: "Strips leading zeroes and prints the canonical decimal form.",
+    },
+    RuleMeta {
+        id: "cnf/syntax@1",
+        system: "cnf",
+        version: "1",
+        domain: "Cantor normal form expressions below epsilon-zero",
+        preserves: "the denoted ordinal",
+        description: "Parses sums of omega powers with finite coefficients and normalizes them into descending exponent order.",
+    },
+    RuleMeta {
+        id: "cnf/order@1",
+        system: "cnf",
+        version: "1",
+        domain: "Cantor normal form terms below epsilon-zero",
+        preserves: "the ordinal order below epsilon-zero",
+        description: "Compares exponents first, then coefficients, in descending Cantor normal form.",
+    },
+    RuleMeta {
+        id: "cnf/fundamental-sequence@1",
+        system: "cnf",
+        version: "1",
+        domain: "limit ordinals in Cantor normal form below epsilon-zero",
+        preserves: "cofinality of the fundamental sequence",
+        description: "Uses the standard fundamental sequences for successor and limit exponents below epsilon-zero.",
+    },
+    RuleMeta {
+        id: "cnf/ordinal-value@1",
+        system: "cnf",
+        version: "1",
+        domain: "Cantor normal form terms below epsilon-zero",
+        preserves: "the denoted ordinal",
+        description: "Reports the normalized term itself as the exact ordinal value.",
+    },
+    RuleMeta {
+        id: "cnf/normalize@1",
+        system: "cnf",
+        version: "1",
+        domain: "Cantor normal form expressions below epsilon-zero",
+        preserves: "the denoted ordinal",
+        description: "Drops zero terms, merges equal exponents and sorts exponents downwards.",
+    },
+    RuleMeta {
+        id: "bms/syntax@1",
+        system: "bms",
+        version: "1",
+        domain: "BM4 height-one standard forms",
+        preserves: "the matrix term",
+        description: "Parses parenthesized columns, enforces the 0-prefixed step-at-most-one standard form, removes all-zero bottom rows and rejects taller matrices.",
+    },
+    RuleMeta {
+        id: "bms/order@1",
+        system: "bms",
+        version: "1",
+        domain: "BM4 height-one standard forms",
+        preserves: "the BM4 lexicographic notation order on the declared subdomain",
+        description: "Compares matrices lexicographically with columns compared lexicographically.",
+    },
+    RuleMeta {
+        id: "bms/fundamental-sequence@1",
+        system: "bms",
+        version: "1",
+        domain: "BM4 height-one standard forms with a 0-parent on the last column",
+        preserves: "the BM4 expansion relation A[n] <= A",
+        description: "Applies Definition 1.1 of the BM4 formalization, restricted to height one.",
+    },
+    RuleMeta {
+        id: "bms/normalize@1",
+        system: "bms",
+        version: "1",
+        domain: "BM4 height-one standard forms",
+        preserves: "the matrix term",
+        description: "Removes all-zero bottom rows and prints the canonical parenthesized form.",
+    },
+    RuleMeta {
+        id: "bridge/nat-to-cnf@1",
+        system: "bridge",
+        version: "1",
+        domain: "non-negative finite integers",
+        preserves: "the finite ordinal value and its order",
+        description: "Embeds a finite integer into Cantor normal form as a finite ordinal.",
+    },
+    RuleMeta {
+        id: "bridge/cnf-to-nat@1",
+        system: "bridge",
+        version: "1",
+        domain: "Cantor normal form terms with no omega power of positive exponent",
+        preserves: "the finite ordinal value and its order",
+        description: "Extracts a finite integer from a finite Cantor normal form term.",
+    },
+];
+
+/// Looks up a rule by id.
+pub fn rule(id: &str) -> Option<&'static RuleMeta> {
+    RULES.iter().find(|rule| rule.id == id)
+}
+
+/// Builds a reference, panicking only if the static registry is inconsistent.
+pub fn reference(id: &str) -> RuleReference {
+    rule(id).unwrap_or_else(|| panic!("unknown static rule id {id}")).reference()
+}

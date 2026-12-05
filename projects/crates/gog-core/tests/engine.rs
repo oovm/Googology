@@ -1,0 +1,112 @@
+use gog_core::{ComparisonKind, Engine, ErrorCode, Operand, SystemId};
+
+fn engine() -> Engine {
+    Engine
+}
+
+fn operand(system: &str, term: &str) -> Operand {
+    Operand::new(SystemId::parse(system).unwrap(), term)
+}
+
+#[test]
+fn same_system_comparison_keeps_the_three_kinds_separate() {
+    let report = engine().compare(operand("nat", "5"), operand("nat", "100"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.kind, "finite-size");
+    assert_eq!(report.relation, Some("lt"));
+
+    let report = engine().compare(operand("cnf", "ω^2"), operand("cnf", "ω·3 + 50"), None).unwrap();
+    assert_eq!(report.kind, "ordinal-order");
+    assert_eq!(report.relation, Some("gt"));
+
+    let report = engine().compare(operand("bms", "(0)(1)"), operand("bms", "(0)(1)(1)"), None).unwrap();
+    assert_eq!(report.kind, "ordinal-order");
+    assert_eq!(report.relation, Some("lt"));
+}
+
+#[test]
+fn cross_system_comparison_requires_and_records_a_bridge() {
+    let report = engine().compare(operand("nat", "5"), operand("cnf", "ω"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("lt"));
+    assert_eq!(report.compared_in.as_deref(), Some("cnf"));
+    assert_eq!(report.converted_left.as_deref(), Some("5"));
+    assert!(report.bridge.as_ref().unwrap().id.contains("nat-to-cnf"));
+
+    let report = engine().compare(operand("cnf", "ω"), operand("nat", "5"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("gt"));
+    assert_eq!(report.converted_right.as_deref(), Some("5"));
+}
+
+#[test]
+fn unbridged_systems_are_undecided_instead_of_guessed() {
+    let report = engine().compare(operand("bms", "(0)(1)"), operand("cnf", "ω"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.relation, None);
+    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+}
+
+#[test]
+fn comparison_kind_mismatches_are_explicit() {
+    let error = engine().compare(operand("cnf", "ω"), operand("cnf", "ω + 1"), Some(ComparisonKind::FiniteSize)).unwrap_err();
+    assert_eq!(error.code, ErrorCode::CompareKindNotSupported);
+
+    let report = engine().compare(operand("cnf", "ω"), operand("cnf", "ω + 1"), Some(ComparisonKind::GrowthStrength)).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+}
+
+#[test]
+fn rank_reports_exact_values_or_refuses() {
+    let report = engine().rank(operand("cnf", "ω^2 + 1"), Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(report.status, "exact");
+    assert_eq!(report.value.as_deref(), Some("ω^2 + 1"));
+
+    let report = engine().rank(operand("bms", "(0)(1)"), Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+
+    let report = engine().rank(operand("nat", "42"), Some(ComparisonKind::GrowthStrength)).unwrap();
+    assert_eq!(report.status, "undecided");
+}
+
+#[test]
+fn fundamental_sequences_have_independent_expectations() {
+    let report = engine().fs(SystemId::Cnf, "ω^2", 2, 100).unwrap();
+    assert_eq!(report.status, "expanded");
+    assert_eq!(report.result.as_deref(), Some("ω·3"));
+
+    let report = engine().fs(SystemId::Bms, "(0)(1)(2)", 2, 100).unwrap();
+    assert_eq!(report.status, "expanded");
+    assert_eq!(report.result.as_deref(), Some("(0)(1)(1)(1)"));
+
+    let report = engine().fs(SystemId::Cnf, "ω^2 + 1", 0, 100).unwrap();
+    assert_eq!(report.status, "not-applicable");
+    assert_eq!(report.reason.unwrap().code, "rule/not-applicable");
+}
+
+#[test]
+fn budget_exhaustion_is_a_separate_outcome() {
+    let report = engine().fs(SystemId::Cnf, "ω^ω", 0, 0).unwrap();
+    assert_eq!(report.status, "budget-exhausted");
+    assert_eq!(report.reason.unwrap().code, "budget/exhausted");
+}
+
+#[test]
+fn conversions_are_registered_or_rejected() {
+    let report = engine().convert(operand("nat", "42"), SystemId::Cnf).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.result.unwrap().normalized, "42");
+
+    let error = engine().convert(operand("cnf", "ω"), SystemId::Nat).unwrap_err();
+    assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
+
+    let report = engine().convert(operand("bms", "(0)(1)"), SystemId::Cnf).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+
+    let report = engine().convert(operand("cnf", "ω + 1"), SystemId::Cnf).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.result.unwrap().normalized, "ω + 1");
+}

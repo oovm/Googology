@@ -1,0 +1,129 @@
+//! Stable error surface of the Googology core.
+//!
+//! Codes are contract, not prose: the TypeScript layer compares them, localizes
+//! around them and never parses the message. Every code is derived from a Rust
+//! variant here.
+
+use std::fmt;
+
+/// Every stable failure code the core may report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ErrorCode {
+    /// A required input token is missing.
+    InputEmpty,
+    /// A term or operand could not be parsed.
+    InputParse,
+    /// The input is valid syntax but outside the declared subdomain.
+    InputOutOfDomain,
+    /// A comparison or operation needs an explicit system.
+    InputSystemRequired,
+    /// The input exceeds a hard representation limit.
+    InputTooLarge,
+    /// The requested notation system is not registered.
+    SystemUnknown,
+    /// A finite integer is not written as non-negative decimal digits.
+    NatInvalidInteger,
+    /// A finite integer exceeds the representation limit.
+    NatTooLarge,
+    /// The Cantor normal form expression is malformed.
+    CnfInvalidTerm,
+    /// A coefficient addition or multiplication overflowed.
+    CnfCoefficientOverflow,
+    /// A Bashicu matrix column is malformed.
+    BmsInvalidTerm,
+    /// Columns in one matrix have different heights.
+    BmsHeightMismatch,
+    /// The matrix is outside the declared BM4 height-1 subdomain.
+    BmsOutOfDomain,
+    /// A matrix entry does not fit the engine representation.
+    BmsValueOutOfRange,
+    /// Expansion would exceed the matrix representation limit.
+    BmsTooLarge,
+    /// The requested comparison kind does not apply to this system or pair.
+    CompareKindNotSupported,
+    /// No registered bridge connects the two systems.
+    BridgeUnregistered,
+    /// A bridge exists but this input is outside its declared domain.
+    BridgeOutOfDomain,
+    /// The rule is registered but has no fundamental sequence for this term.
+    RuleNotApplicable,
+    /// No rule can decide the requested judgement.
+    RuleUnavailable,
+    /// The observation budget ran out before a result was produced.
+    BudgetExhausted,
+    /// The native binding received an invalid request.
+    NativeArgumentInvalid,
+    /// The native addon is not installed.
+    NativeUnavailable,
+    /// An internal invariant failed.
+    Internal,
+}
+
+impl ErrorCode {
+    /// Stable string used by every binding.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            ErrorCode::InputEmpty => "input/empty",
+            ErrorCode::InputParse => "input/parse",
+            ErrorCode::InputOutOfDomain => "input/out-of-domain",
+            ErrorCode::InputSystemRequired => "input/system-required",
+            ErrorCode::InputTooLarge => "input/too-large",
+            ErrorCode::SystemUnknown => "system/unknown",
+            ErrorCode::NatInvalidInteger => "nat/invalid-integer",
+            ErrorCode::NatTooLarge => "nat/too-large",
+            ErrorCode::CnfInvalidTerm => "cnf/invalid-term",
+            ErrorCode::CnfCoefficientOverflow => "cnf/coefficient-overflow",
+            ErrorCode::BmsInvalidTerm => "bms/invalid-term",
+            ErrorCode::BmsHeightMismatch => "bms/height-mismatch",
+            ErrorCode::BmsOutOfDomain => "bms/out-of-domain",
+            ErrorCode::BmsValueOutOfRange => "bms/value-out-of-range",
+            ErrorCode::BmsTooLarge => "bms/too-large",
+            ErrorCode::CompareKindNotSupported => "compare/kind-not-supported",
+            ErrorCode::BridgeUnregistered => "bridge/unregistered",
+            ErrorCode::BridgeOutOfDomain => "bridge/out-of-domain",
+            ErrorCode::RuleNotApplicable => "rule/not-applicable",
+            ErrorCode::RuleUnavailable => "rule/unavailable",
+            ErrorCode::BudgetExhausted => "budget/exhausted",
+            ErrorCode::NativeArgumentInvalid => "native/argument-invalid",
+            ErrorCode::NativeUnavailable => "native/unavailable",
+            ErrorCode::Internal => "internal",
+        }
+    }
+}
+
+/// A structured failure with a stable code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GogError {
+    /// Stable code.
+    pub code: ErrorCode,
+    /// Human-readable technical detail. Display text is localized by the caller.
+    pub message: String,
+}
+
+impl GogError {
+    /// Creates a failure.
+    pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        Self { code, message: message.into() }
+    }
+
+    /// Convenience constructor for parse failures.
+    pub fn parse(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::InputParse, message)
+    }
+
+    /// Convenience constructor for out-of-domain input.
+    pub fn out_of_domain(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::InputOutOfDomain, message)
+    }
+}
+
+impl fmt::Display for GogError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}: {}", self.code.as_str(), self.message)
+    }
+}
+
+impl std::error::Error for GogError {}
+
+/// Result alias used throughout the core.
+pub type Result<T> = std::result::Result<T, GogError>;
