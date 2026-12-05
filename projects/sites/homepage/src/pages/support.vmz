@@ -22,6 +22,7 @@
                         <th>Comparison kind</th>
                         <th>fs</th>
                         <th>rank</th>
+                        <th>diagram</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -32,6 +33,7 @@
                         <td class="mono">finite-size</td>
                         <td>No</td>
                         <td class="mono">exact size / finite ordinal</td>
+                        <td class="mono">expansion stop</td>
                     </tr>
                     <tr>
                         <td class="mono">cnf</td>
@@ -40,6 +42,7 @@
                         <td class="mono">ordinal-order</td>
                         <td>Yes</td>
                         <td class="mono">exact ordinal value</td>
+                        <td class="mono">expansion</td>
                     </tr>
                     <tr>
                         <td class="mono">bms</td>
@@ -48,6 +51,7 @@
                         <td class="mono">ordinal-order</td>
                         <td>Yes</td>
                         <td class="mono">unavailable</td>
+                        <td class="mono">mountain, expansion</td>
                     </tr>
                 </tbody>
             </table>
@@ -55,6 +59,12 @@
                 <code>bms</code>: no ordinal-value rule exists in this build. Its
                 comparison and expansion are available; a rank would require a
                 separately justified bridge and is not guessed.
+            </p>
+            <p class="note">
+                A mountain figure requires <code>bms</code>; another system reports
+                <code>diagram/unsupported</code>. Expansion figures use the same
+                fundamental-sequence rules, and a missing rule or exhausted budget
+                is drawn as an explicit stop marker.
             </p>
         </section>
 
