@@ -1,4 +1,4 @@
-# @wae/gog-darwin-x64
+# @sxo/googology-darwin-x64
 
 Native addon for `@sxo/googology` (darwin-x64).
 

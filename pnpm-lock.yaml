@@ -31,19 +31,19 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
     optionalDependencies:
-      '@wae/gog-darwin-arm64':
+      '@sxo/googology-darwin-arm64':
         specifier: workspace:*
         version: link:../gog-darwin-arm64
-      '@wae/gog-darwin-x64':
+      '@sxo/googology-darwin-x64':
         specifier: workspace:*
         version: link:../gog-darwin-x64
-      '@wae/gog-linux-arm64':
+      '@sxo/googology-linux-arm64':
         specifier: workspace:*
         version: link:../gog-linux-arm64
-      '@wae/gog-linux-x64':
+      '@sxo/googology-linux-x64':
         specifier: workspace:*
         version: link:../gog-linux-x64
-      '@wae/gog-win32-x64':
+      '@sxo/googology-win32-x64':
         specifier: workspace:*
         version: link:../gog-win32-x64
 
