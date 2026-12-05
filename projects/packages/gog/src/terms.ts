@@ -220,7 +220,7 @@ export class VeblenTerm extends TermBase<'veblen'> {
 }
 
 /**
- * A parsed Buchholz ψ normal form with ν ≤ 1.
+ * A parsed Buchholz ψ normal form with ν < ω.
  *
  * Expansion is registered only for ψ_0-only terms, which denote ordinals below
  * ε₀. Terms containing ψ_1 report `rule/not-applicable` instead of an

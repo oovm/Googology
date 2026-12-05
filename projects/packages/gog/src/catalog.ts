@@ -218,7 +218,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
             {
                 id: 'bocf',
                 name: 'BOCF (Buchholz ψ)',
-                version: 'bocf@1, Buchholz ψ_ν with ν ≤ 1',
+                version: 'bocf@1, Buchholz ψ_ν with ν < ω',
                 scope: 'Standard ψ_0/ψ_1 terms: parse, compare, rank and TeX. ψ_0-only terms below ε₀ also expand and convert to CNF; ψ_1 terms have no fundamental sequence yet.',
                 layers: bocfLayers,
                 sources: ['https://zhuanlan.zhihu.com/p/650729032', 'https://googology.fandom.com/wiki/Buchholz%27s_function'],

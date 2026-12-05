@@ -148,8 +148,8 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         id: 'bocf',
         name: 'BOCF (Buchholz ψ)',
         batch: 'first',
-        definition: 'Buchholz ψ_ν with Ω_0 = 1 and Ω_1 = Ω; only standard terms whose arguments satisfy α ∈ C_ν(α).',
-        version: 'bocf@1, ν ≤ 1 fragment',
+        definition: 'Buchholz ψ_ν with Ω_0 = 1 and Ω_ν for 1 ≤ ν < ω; only standard terms whose arguments satisfy α ∈ C_ν(α).',
+        version: 'bocf@1, ν < ω fragment',
         scope: 'Standard ψ_0/ψ_1 terms: parse, compare, rank and TeX. ψ_0-only terms below ε₀ expand and convert to CNF; ψ_1 terms still have no fundamental sequence.',
         source: 'https://googology.fandom.com/wiki/Buchholz%27s_function',
         operations: {

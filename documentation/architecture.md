@@ -23,7 +23,7 @@ Each system owns its representation:
 - `veblen`: descending sums of `φ_index(argument)` principal terms. Fixed
   points such as `φ_0(φ_1(0))` collapse to `φ_1(0)` during normalization.
 - `bocf`: descending sums of Buchholz `ψ_ν(argument)` principal terms with
-  `ν ∈ {0, 1}`. Standard-form input must satisfy `argument ∈ C_ν(argument)`;
+  `ν < ω`. Standard-form input must satisfy `argument ∈ C_ν(argument)`;
   non-standard input is rejected rather than folded into another term.
 
 The engine keeps an enum of opaque system values only for dispatch. Parsing a
