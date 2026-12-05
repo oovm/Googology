@@ -39,6 +39,10 @@ pub enum ErrorCode {
     BmsValueOutOfRange,
     /// Expansion would exceed the matrix representation limit.
     BmsTooLarge,
+    /// The Veblen normal-form expression is malformed.
+    VeblenInvalidTerm,
+    /// A Veblen term exceeds the representation limit.
+    VeblenTooLarge,
     /// The requested comparison kind does not apply to this system or pair.
     CompareKindNotSupported,
     /// The requested figure family has no rule for this system.
@@ -82,6 +86,8 @@ impl ErrorCode {
             ErrorCode::BmsOutOfDomain => "bms/out-of-domain",
             ErrorCode::BmsValueOutOfRange => "bms/value-out-of-range",
             ErrorCode::BmsTooLarge => "bms/too-large",
+            ErrorCode::VeblenInvalidTerm => "veblen/invalid-term",
+            ErrorCode::VeblenTooLarge => "veblen/too-large",
             ErrorCode::CompareKindNotSupported => "compare/kind-not-supported",
             ErrorCode::DiagramUnsupported => "diagram/unsupported",
             ErrorCode::DiagramInvalidOption => "diagram/invalid-option",

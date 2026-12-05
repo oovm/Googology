@@ -5,7 +5,7 @@
 //! still run through the same system rules as the rest of the core.
 
 use crate::error::Result;
-use crate::systems::{SystemId, bms, cnf, nat};
+use crate::systems::{SystemId, bms, cnf, nat, veblen};
 
 /// Renders one parsed term as a TeX fragment.
 pub fn render(system: SystemId, term: &str) -> Result<String> {
@@ -13,7 +13,22 @@ pub fn render(system: SystemId, term: &str) -> Result<String> {
         SystemId::Nat => Ok(nat::NatTerm::parse(term)?.display()),
         SystemId::Cnf => Ok(cnf_tex(&cnf::parse(term)?)),
         SystemId::Bms => Ok(bms_tex(&bms::parse(term)?)),
+        SystemId::Veblen => Ok(veblen_tex(&veblen::parse(term)?)),
     }
+}
+
+fn veblen_tex(term: &veblen::Veblen) -> String {
+    if let Some(value) = term.finite_value() {
+        return value.to_string();
+    }
+    term.terms.iter().map(veblen_principal_tex).collect::<Vec<_>>().join(" + ")
+}
+
+fn veblen_principal_tex(term: &veblen::Principal) -> String {
+    if term.is_one() {
+        return "1".to_string();
+    }
+    format!("\\varphi_{{{}}}({})", veblen_tex(&term.index), veblen_tex(&term.arg))
 }
 
 /// Renders a Cantor normal form term.
@@ -66,5 +81,12 @@ mod tests {
         assert_eq!(render(SystemId::Bms, "(0)(1)(2)").unwrap(), "\\begin{pmatrix}0 & 1 & 2\\end{pmatrix}");
         assert_eq!(render(SystemId::Bms, "0").unwrap(), "0");
         assert_eq!(render(SystemId::Nat, "0042").unwrap(), "42");
+    }
+
+    #[test]
+    fn renders_veblen_normal_form() {
+        assert_eq!(render(SystemId::Veblen, "φ(1,0)").unwrap(), "\\varphi_{1}(0)");
+        assert_eq!(render(SystemId::Veblen, "φ(0,1)+1").unwrap(), "\\varphi_{0}(1) + 1");
+        assert_eq!(render(SystemId::Veblen, "φ(0,φ(1,0))").unwrap(), "\\varphi_{1}(0)");
     }
 }

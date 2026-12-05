@@ -7,6 +7,7 @@
 pub mod bms;
 pub mod cnf;
 pub mod nat;
+pub mod veblen;
 
 use serde::Serialize;
 
@@ -22,6 +23,8 @@ pub enum SystemId {
     Cnf,
     /// BM4 arrays restricted to height one.
     Bms,
+    /// Binary Veblen normal form below the small Veblen ordinal.
+    Veblen,
 }
 
 impl SystemId {
@@ -31,6 +34,7 @@ impl SystemId {
             "nat" | "nat-int" | "integer" => Some(SystemId::Nat),
             "cnf" | "cantor" | "epsilon0" => Some(SystemId::Cnf),
             "bms" | "bm4" | "bm4-h1" | "prss" => Some(SystemId::Bms),
+            "veblen" | "phi" | "veblen-normal-form" | "vnf" => Some(SystemId::Veblen),
             _ => None,
         }
     }
@@ -41,6 +45,7 @@ impl SystemId {
             SystemId::Nat => "nat",
             SystemId::Cnf => "cnf",
             SystemId::Bms => "bms",
+            SystemId::Veblen => "veblen",
         }
     }
 
@@ -57,6 +62,7 @@ impl SystemId {
             SystemId::Bms => {
                 "BM4 height-one standard forms (Primitive Sequence subdomain: 0-prefixed, adjacent step at most +1)"
             }
+            SystemId::Veblen => "binary Veblen normal form below the small Veblen ordinal",
         }
     }
 
@@ -64,14 +70,14 @@ impl SystemId {
     pub const fn native_kind(self) -> ComparisonKind {
         match self {
             SystemId::Nat => ComparisonKind::FiniteSize,
-            SystemId::Cnf | SystemId::Bms => ComparisonKind::OrdinalOrder,
+            SystemId::Cnf | SystemId::Bms | SystemId::Veblen => ComparisonKind::OrdinalOrder,
         }
     }
 
     /// Whether the system has an exact ordinal-value rule in this build.
     pub const fn ordinal_value(self) -> &'static str {
         match self {
-            SystemId::Nat | SystemId::Cnf => "exact",
+            SystemId::Nat | SystemId::Cnf | SystemId::Veblen => "exact",
             SystemId::Bms => "unavailable",
         }
     }
@@ -84,6 +90,13 @@ impl SystemId {
                 &["cnf/syntax@1", "cnf/order@1", "cnf/fundamental-sequence@1", "cnf/ordinal-value@1", "cnf/normalize@1"]
             }
             SystemId::Bms => &["bms/syntax@1", "bms/order@1", "bms/fundamental-sequence@1", "bms/normalize@1"],
+            SystemId::Veblen => &[
+                "veblen/syntax@1",
+                "veblen/order@1",
+                "veblen/fundamental-sequence@1",
+                "veblen/ordinal-value@1",
+                "veblen/normalize@1",
+            ],
         };
         ids.iter().map(|id| reference(id)).collect()
     }
@@ -174,6 +187,16 @@ pub fn systems() -> Vec<SystemInfo> {
             fundamental_sequence: true,
             ordinal_value: SystemId::Bms.ordinal_value(),
             rules: SystemId::Bms.rules(),
+        },
+        SystemInfo {
+            id: "veblen",
+            version: SystemId::Veblen.version(),
+            domain: SystemId::Veblen.domain(),
+            comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
+            operations: vec!["cmp", "rank", "fs", "conv"],
+            fundamental_sequence: true,
+            ordinal_value: SystemId::Veblen.ordinal_value(),
+            rules: SystemId::Veblen.rules(),
         },
     ]
 }

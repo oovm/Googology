@@ -892,6 +892,7 @@ fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
         SystemId::Nat => "nat/decimal@1",
         SystemId::Cnf => "cnf/syntax@1",
         SystemId::Bms => "bms/syntax@1",
+        SystemId::Veblen => "veblen/syntax@1",
     };
     let mut rules = vec![reasoning::reference(syntax)];
     if system != SystemId::Nat {
@@ -905,6 +906,7 @@ fn fundamental_sequence_rule(system: SystemId) -> &'static str {
         SystemId::Nat => "rule/not-applicable",
         SystemId::Cnf => "cnf/fundamental-sequence@1",
         SystemId::Bms => "bms/fundamental-sequence@1",
+        SystemId::Veblen => "veblen/fundamental-sequence@1",
     }
 }
 
