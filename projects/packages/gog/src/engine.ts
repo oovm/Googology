@@ -1,114 +1,232 @@
 /**
- * `new Gog()` assembly over the native core.
+ * `new Googology()` session over the native core.
  *
- * The class owns argument ergonomics and the on-demand observation stream. It
- * never duplicates parsing, ordering or expansion rules.
+ * The instance owns argument ergonomics, enabled systems, pinned rule versions
+ * and the default budget. Every mathematical rule and every ordering decision
+ * stays in Rust.
  */
 
-import { GogError } from './errors.js';
+import { GoogologyError, throwIfAborted } from './errors.js';
+import { isSystemId } from './operand.js';
 import * as service from './service.js';
 import type {
     BridgeInfo,
-    CompareReport,
-    ComparisonKind,
-    ConvertReport,
-    FsOptions,
-    FsReport,
-    ObserveOptions,
-    Operand,
-    RankReport,
+    CompareOptions,
+    CompareResult,
+    ConvertOptions,
+    ConvertResult,
+    FundamentalOptions,
+    FundamentalResult,
+    GoogologyOptions,
+    Order,
+    RankOptions,
+    RankResult,
+    RankScale,
     RuleInfo,
+    SequenceItem,
+    SequenceOptions,
     SystemId,
     SystemInfo,
+    Term,
 } from './types.js';
 
-const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms'];
+const ALL_SYSTEMS: readonly SystemId[] = ['nat', 'cnf', 'bms'];
+const DEFAULT_BUDGET = 8192;
 
-/** Whether `value` is a registered system id. */
-export function isSystemId(value: string): value is SystemId {
-    return (SYSTEM_IDS as readonly string[]).includes(value);
+function makeTerm(system: SystemId, version: string, text: string): Term {
+    return Object.freeze({ system, ruleset: `${system}@${version}`, text });
 }
 
-/**
- * Parses `system:term`, or a bare term with the supplied default system.
- *
- * The separator is the first colon; no supported term syntax contains a colon.
- */
-export function parseOperand(raw: string, defaultSystem?: string): Operand {
-    const trimmed = raw.trim();
-    const separator = trimmed.indexOf(':');
-    if (separator > 0) {
-        const prefix = trimmed.slice(0, separator).trim();
-        if (isSystemId(prefix)) {
-            return { system: prefix, term: trimmed.slice(separator + 1).trim() };
-        }
-        if (/^[a-z][a-z0-9-]*$/i.test(prefix)) {
-            throw new GogError('system/unknown', `unknown system \`${prefix}\`; use nat, cnf or bms`);
-        }
+function checkBudget(value: number, name: string): number {
+    if (!Number.isSafeInteger(value) || value < 0) {
+        throw new GoogologyError('input/out-of-domain', `${name} must be a non-negative safe integer`, {
+            params: { name, value },
+        });
     }
-    if (defaultSystem !== undefined) {
-        if (!isSystemId(defaultSystem)) {
-            throw new GogError('system/unknown', `unknown system \`${defaultSystem}\`; use nat, cnf or bms`);
-        }
-        return { system: defaultSystem, term: trimmed };
-    }
-    throw new GogError(
-        'input/system-required',
-        `qualify the term as \`system:term\` (nat, cnf or bms) or pass --system`,
-    );
+    return value;
 }
 
-/** Options accepted by {@link Gog.compare} and {@link Gog.rank}. */
-export interface KindOptions {
-    readonly kind?: ComparisonKind;
-    readonly system?: SystemId;
+function mapOrder(relation: 'lt' | 'eq' | 'gt' | undefined): Order | undefined {
+    if (relation === 'lt') return 'less';
+    if (relation === 'eq') return 'equal';
+    if (relation === 'gt') return 'greater';
+    return undefined;
 }
 
 /** Googology session. */
-export class Gog {
-    /** Compares two operands. Bare strings may use `options.system`. */
-    compare(left: Operand | string, right: Operand | string, options: KindOptions = {}): CompareReport {
-        const leftOperand = typeof left === 'string' ? parseOperand(left, options.system) : left;
-        const rightOperand =
-            typeof right === 'string' ? parseOperand(right, options.system ?? leftOperand.system) : right;
-        return service.compare(leftOperand, rightOperand, options.kind);
+export class Googology {
+    private readonly enabled: readonly SystemId[];
+    private readonly pins: Readonly<Partial<Record<SystemId, string>>>;
+    private readonly budget: number;
+    private registryCache: readonly SystemInfo[] | undefined;
+
+    constructor(options: GoogologyOptions = {}) {
+        const systems = options.systems ?? ALL_SYSTEMS;
+        for (const system of systems) {
+            if (!isSystemId(system)) {
+                throw new GoogologyError('system/unknown', `unknown system \`${String(system)}\`; use nat, cnf or bms`, {
+                    params: { system },
+                });
+            }
+        }
+        this.enabled = Object.freeze([...systems]);
+        this.pins = Object.freeze({ ...options.rulesets });
+        this.budget = checkBudget(options.budget ?? DEFAULT_BUDGET, 'budget');
     }
 
-    /** Ranks one operand. Bare strings may use `options.system`. */
-    rank(operand: Operand | string, options: KindOptions = {}): RankReport {
-        const value = typeof operand === 'string' ? parseOperand(operand, options.system) : operand;
-        return service.rank(value, options.kind);
+    /** Parses `text` in an explicitly named system. */
+    async parse(text: string, options: { system: SystemId; signal?: AbortSignal }): Promise<Term> {
+        throwIfAborted(options.signal);
+        if (!isSystemId(options.system)) {
+            throw new GoogologyError('system/unknown', `unknown system \`${String(options.system)}\`; use nat, cnf or bms`, {
+                params: { system: options.system },
+            });
+        }
+        this.assertEnabled(options.system);
+        const report = service.parse(options.system, text);
+        this.assertPinned(options.system, report.version);
+        return makeTerm(options.system, report.version, report.normalized);
     }
 
-    /** Observes one fundamental-sequence step. */
-    fs(operand: Operand | string, options: FsOptions = {}): FsReport {
-        const value = typeof operand === 'string' ? parseOperand(operand) : operand;
-        return service.fs(value, options.index ?? 0, options.budget ?? 8192);
+    /** Compares two parsed terms. Growth strength is never inferred. */
+    async compare(left: Term, right: Term, options: CompareOptions = {}): Promise<CompareResult> {
+        throwIfAborted(options.signal);
+        this.assertTerm(left);
+        this.assertTerm(right);
+        const report = service.compare(
+            { system: left.system, term: left.text },
+            { system: right.system, term: right.text },
+            options.kind,
+        );
+        return {
+            status: report.status === 'decided' ? 'decided' : 'undetermined',
+            kind: report.kind,
+            order: mapOrder(report.relation),
+            comparedIn: report.compared_in === undefined ? undefined : (report.compared_in as SystemId),
+            bridge: report.bridge,
+            rules: report.rules,
+            reasoning: options.details === true ? report.reasoning : undefined,
+            reason: report.reason,
+        };
+    }
+
+    /** Takes one fundamental-sequence step at `index`, which starts at `0n`. */
+    async fundamentalTerm(term: Term, index: bigint, options: FundamentalOptions = {}): Promise<FundamentalResult> {
+        throwIfAborted(options.signal);
+        this.assertTerm(term);
+        if (typeof index !== 'bigint' || index < 0n) {
+            throw new GoogologyError('input/out-of-domain', 'the fundamental-sequence index must be a non-negative bigint', {
+                params: { index: String(index) },
+            });
+        }
+        const budget = checkBudget(options.budget ?? this.budget, 'budget');
+        const report = service.fs(term.system, term.text, index, budget);
+        const shared = {
+            index,
+            budget: report.budget,
+            rules: report.rules,
+            reasoning: options.details === true ? report.reasoning : undefined,
+            reason: report.reason,
+        };
+
+        if (report.status === 'expanded') {
+            const version = this.versionOf(term.system);
+            return { status: 'decided', ...shared, term: makeTerm(term.system, version, report.result ?? '') };
+        }
+        if (report.status === 'budget-exhausted') {
+            return { status: 'budget_exhausted', ...shared };
+        }
+        return { status: 'undetermined', ...shared };
     }
 
     /**
-     * Opens a bounded, on-demand observation stream.
+     * Samples one fixed fundamental sequence lazily, starting at index `0n`.
      *
-     * Each `next()` performs at most one expansion. A completed expansion, an
-     * inapplicable rule and budget exhaustion are different results.
+     * Stopping early ends the work. Budget exhaustion and an inapplicable rule
+     * throw typed errors instead of ending the stream as if it were complete.
      */
-    observe(operand: Operand | string, options: ObserveOptions = {}): FsObservation {
-        const value = typeof operand === 'string' ? parseOperand(operand) : operand;
-        return new FsObservation(value, options);
-    }
-
-    /** Executes a registered same-system or cross-system conversion. */
-    convert(operand: Operand | string, to: string): ConvertReport {
-        const value = typeof operand === 'string' ? parseOperand(operand) : operand;
-        if (!isSystemId(to)) {
-            throw new GogError('system/unknown', `unknown target system \`${to}\`; use nat, cnf or bms`);
+    async *fundamentalSequence(term: Term, options: SequenceOptions = {}): AsyncGenerator<SequenceItem, void, void> {
+        if (options.take !== undefined && (!Number.isSafeInteger(options.take) || options.take < 0)) {
+            throw new GoogologyError('input/out-of-domain', '`take` must be a non-negative safe integer', {
+                params: { take: options.take },
+            });
         }
-        return service.convert(value, to);
+        let remaining = checkBudget(options.budget ?? this.budget, 'budget');
+        for (let index = 0n; options.take === undefined || index < BigInt(options.take); index += 1n) {
+            throwIfAborted(options.signal);
+            const result = await this.fundamentalTerm(term, index, { budget: remaining, signal: options.signal });
+            remaining = Math.max(0, result.budget.remaining);
+            if (result.status === 'budget_exhausted') {
+                throw new GoogologyError(
+                    'budget/exhausted',
+                    `the observation budget ran out at index ${index}; the sequence is not complete`,
+                    { recoverable: true, params: { system: term.system, index: index.toString() } },
+                );
+            }
+            if (result.status === 'undetermined' || result.term === undefined) {
+                throw new GoogologyError('rule/not-applicable', result.reason?.message ?? 'no fundamental-sequence rule applies', {
+                    recoverable: true,
+                    params: { system: term.system, index: index.toString(), reason: result.reason?.code },
+                });
+            }
+            yield { index, term: result.term };
+        }
     }
 
-    /** Reads the capability matrix. */
+    /** Ranks a term in an explicit scale. */
+    async rank(term: Term, options: RankOptions = {}): Promise<RankResult> {
+        throwIfAborted(options.signal);
+        this.assertTerm(term);
+        const scale: RankScale = options.scale ?? 'ordinal';
+        if (scale !== 'finite-size' && scale !== 'ordinal' && scale !== 'fast-growing') {
+            throw new GoogologyError('input/out-of-domain', `unknown rank scale \`${String(scale)}\``, {
+                params: { scale },
+            });
+        }
+        const kind = scale === 'finite-size' ? 'finite-size' : scale === 'ordinal' ? 'ordinal-order' : 'growth-strength';
+        const report = service.rank(term.system, term.text, kind);
+        return {
+            status: report.status === 'undecided' ? 'undetermined' : report.status,
+            scale,
+            value: report.value,
+            lower: report.lower,
+            upper: report.upper,
+            rules: report.rules,
+            reasoning: options.details === true ? report.reasoning : undefined,
+            reason: report.reason,
+        };
+    }
+
+    /** Executes a registered conversion to `options.to`. */
+    async convert(term: Term, options: ConvertOptions): Promise<ConvertResult> {
+        throwIfAborted(options.signal);
+        this.assertTerm(term);
+        this.assertEnabled(options.to);
+        this.assertPinned(options.to, this.versionOf(options.to));
+        const report = service.convert({ system: term.system, term: term.text }, options.to);
+        if (report.status === 'undecided' || report.result === undefined) {
+            return {
+                status: 'undetermined',
+                bridge: report.bridge,
+                rules: report.rules,
+                reasoning: options.details === true ? report.reasoning : undefined,
+                reason: report.reason,
+            };
+        }
+        return {
+            status: 'converted',
+            term: makeTerm(options.to, this.versionOf(options.to), report.result.normalized),
+            bridge: report.bridge,
+            rules: report.rules,
+            reasoning: options.details === true ? report.reasoning : undefined,
+        };
+    }
+
+    /** Lists the enabled systems and their declared operations. */
     systems(): SystemInfo[] {
-        return service.systems();
+        return this.registry()
+            .filter((system) => this.enabled.includes(system.id))
+            .map((system) => ({ ...system }));
     }
 
     /** Reads the rule registry. */
@@ -125,49 +243,56 @@ export class Gog {
     version(): string {
         return service.version();
     }
-}
 
-/** A bounded fundamental-sequence observation stream. */
-export class FsObservation {
-    private readonly operand: Operand;
-    private index: number;
-    private remaining: number;
-    private finished = false;
-
-    constructor(operand: Operand, options: ObserveOptions = {}) {
-        this.operand = operand;
-        this.index = options.start ?? 0;
-        this.remaining = options.budget ?? 8192;
-        if (!Number.isSafeInteger(this.index) || this.index < 0) {
-            throw new GogError('input/out-of-domain', 'the observation index must be a non-negative safe integer');
+    private registry(): readonly SystemInfo[] {
+        if (this.registryCache === undefined) {
+            this.registryCache = service.systems().map((system) => ({
+                id: system.id,
+                version: system.version,
+                domain: system.domain,
+                comparisonKinds: system.comparison_kinds,
+                operations: system.operations,
+                fundamentalSequence: system.fundamental_sequence,
+                ordinalValue: system.ordinal_value,
+                rules: system.rules,
+            }));
         }
-        if (!Number.isSafeInteger(this.remaining) || this.remaining < 0) {
-            throw new GogError('input/out-of-domain', 'the observation budget must be a non-negative safe integer');
+        return this.registryCache;
+    }
+
+    private versionOf(system: SystemId): string {
+        const info = this.registry().find((candidate) => candidate.id === system);
+        if (info === undefined) {
+            throw new GoogologyError('system/unknown', `unknown system \`${system}\`; use nat, cnf or bms`, {
+                params: { system },
+            });
+        }
+        return info.version;
+    }
+
+    private assertEnabled(system: SystemId): void {
+        if (!this.enabled.includes(system)) {
+            throw new GoogologyError('system/disabled', `system \`${system}\` is not enabled on this instance`, {
+                params: { system, enabled: this.enabled },
+            });
         }
     }
 
-    /** Whether no further step can be observed. */
-    get done(): boolean {
-        return this.finished;
+    private assertPinned(system: SystemId, actual: string): void {
+        const expected = this.pins[system];
+        if (expected !== undefined && expected !== actual) {
+            throw new GoogologyError(
+                'rule/unavailable',
+                `this instance pins \`${system}@${expected}\`, but the installed build provides \`${system}@${actual}\``,
+                { params: { system, expected, actual } },
+            );
+        }
     }
 
-    /**
-     * Produces the next observation, or `undefined` after a terminal result.
-     *
-     * A terminal result (`not-applicable` or `budget-exhausted`) is returned
-     * once; subsequent calls return `undefined`.
-     */
-    next(): FsReport | undefined {
-        if (this.finished) {
-            return undefined;
+    private assertTerm(term: Term): void {
+        if (term === null || typeof term !== 'object' || !isSystemId(term.system)) {
+            throw new GoogologyError('input/out-of-domain', 'expected a Term produced by `parse`');
         }
-        const report = service.fs(this.operand, this.index, this.remaining);
-        if (report.status === 'expanded') {
-            this.remaining = Math.max(0, this.remaining - report.budget.used);
-            this.index += 1;
-        } else {
-            this.finished = true;
-        }
-        return report;
+        this.assertEnabled(term.system);
     }
 }

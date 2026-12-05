@@ -1,32 +1,39 @@
 /**
- * Public API of `@wae/gog`.
+ * Public API of `@sxo/googology`.
  *
- * Use `new Gog()` for a session, or the named `compare`, `rank`, `fs` and
- * `convert` functions for orthogonal calls.
+ * `new Googology()` owns the session. `parse` produces immutable `Term`
+ * values, and the Rust core remains the only place where mathematical rules
+ * live.
  */
 
-export { FsObservation, Gog, isSystemId, parseOperand } from './engine.js';
-export type { KindOptions } from './engine.js';
-export { GogError, NotImplementedError, errorCodes, isGogError } from './errors.js';
-export type { GogErrorCode, GogErrorOptions } from './errors.js';
-export * as service from './service.js';
+export { Googology } from './engine.js';
+export { GoogologyError, NotImplementedError, errorCodes, isGoogologyError } from './errors.js';
+export type { GoogologyErrorCode, GoogologyErrorOptions, GoogologyErrorParams } from './errors.js';
 export type {
-    Bound,
     BridgeInfo,
     BridgeReference,
-    CompareReport,
+    BudgetReport,
+    CompareOptions,
+    CompareResult,
     ComparisonKind,
-    ConvertReport,
-    FsOptions,
-    FsReport,
-    ObserveOptions,
-    Operand,
-    OperandReport,
-    RankReport,
+    ConvertOptions,
+    ConvertResult,
+    FundamentalOptions,
+    FundamentalResult,
+    GoogologyOptions,
+    Order,
+    ParseOptions,
+    RankBound,
+    RankOptions,
+    RankResult,
+    RankScale,
     Reason,
     ReasoningStep,
     RuleInfo,
     RuleReference,
+    SequenceItem,
+    SequenceOptions,
     SystemId,
     SystemInfo,
+    Term,
 } from './types.js';

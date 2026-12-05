@@ -1,23 +1,31 @@
 /**
  * Orthogonal native operations.
  *
- * One function performs one operation and returns data. Argument parsing,
- * display text and exit codes belong to `cli.ts`.
+ * One function performs one native operation and returns wire data. Argument
+ * shaping, status mapping, display text and exit codes belong to the layers
+ * above.
  */
 
-import { NotImplementedError, GogError, errorCodes, type GogErrorCode } from './errors.js';
+import { GoogologyError, NotImplementedError, errorCodes, type GoogologyErrorCode } from './errors.js';
 import { nativeBinding } from './native.js';
 import type {
     BridgeInfo,
-    CompareReport,
     ComparisonKind,
-    ConvertReport,
-    FsReport,
-    Operand,
-    RankReport,
     RuleInfo,
-    SystemInfo,
+    SystemId,
+    WireCompareReport,
+    WireConvertReport,
+    WireFsReport,
+    WireParseReport,
+    WireRankReport,
+    WireSystemInfo,
 } from './types.js';
+
+/** A system-qualified term in the native request shape. */
+export interface RequestOperand {
+    readonly system: SystemId;
+    readonly term: string;
+}
 
 const knownCodes = new Set<string>(errorCodes);
 
@@ -37,17 +45,17 @@ function decode<T>(work: () => string): T {
     }
 }
 
-function translate(error: unknown): GogError {
-    if (error instanceof GogError) {
+function translate(error: unknown): GoogologyError {
+    if (error instanceof GoogologyError) {
         return error;
     }
     const message = error instanceof Error ? error.message : String(error);
     const separator = message.indexOf(': ');
     const code = separator > 0 ? message.slice(0, separator) : '';
     if (knownCodes.has(code)) {
-        return new GogError(code as GogErrorCode, message.slice(separator + 2));
+        return new GoogologyError(code as GoogologyErrorCode, message.slice(separator + 2));
     }
-    return new GogError('native/error', message, { cause: error });
+    return new GoogologyError('native/error', message, { cause: error });
 }
 
 /** Reads the version of the installed addon. */
@@ -56,8 +64,8 @@ export function version(): string {
 }
 
 /** Reads the capability matrix. */
-export function systems(): SystemInfo[] {
-    return decode<SystemInfo[]>(() => binding('systems').systems());
+export function systems(): WireSystemInfo[] {
+    return decode<WireSystemInfo[]>(() => binding('systems').systems());
 }
 
 /** Reads the rule registry. */
@@ -70,26 +78,32 @@ export function bridges(): BridgeInfo[] {
     return decode<BridgeInfo[]>(() => binding('bridges').bridges());
 }
 
+/** Parses and normalizes one operand. */
+export function parse(system: SystemId, term: string): WireParseReport {
+    const request = { operand: { system, term } };
+    return decode<WireParseReport>(() => binding('parse').parse(JSON.stringify(request)));
+}
+
 /** Compares two operands. */
-export function compare(left: Operand, right: Operand, kind?: ComparisonKind): CompareReport {
+export function compare(left: RequestOperand, right: RequestOperand, kind?: ComparisonKind): WireCompareReport {
     const request = { left, right, kind: kind ?? null };
-    return decode<CompareReport>(() => binding('compare').compare(JSON.stringify(request)));
+    return decode<WireCompareReport>(() => binding('compare').compare(JSON.stringify(request)));
 }
 
 /** Ranks one operand. */
-export function rank(operand: Operand, kind?: ComparisonKind): RankReport {
-    const request = { system: operand.system, term: operand.term, kind: kind ?? null };
-    return decode<RankReport>(() => binding('rank').rank(JSON.stringify(request)));
+export function rank(system: SystemId, term: string, kind?: ComparisonKind): WireRankReport {
+    const request = { system, term, kind: kind ?? null };
+    return decode<WireRankReport>(() => binding('rank').rank(JSON.stringify(request)));
 }
 
 /** Observes one fundamental-sequence step. */
-export function fs(operand: Operand, index: number, budget: number): FsReport {
-    const request = { system: operand.system, term: operand.term, index, budget };
-    return decode<FsReport>(() => binding('fs').fs(JSON.stringify(request)));
+export function fs(system: SystemId, term: string, index: bigint, budget: number): WireFsReport {
+    const request = { system, term, index: index.toString(), budget };
+    return decode<WireFsReport>(() => binding('fs').fs(JSON.stringify(request)));
 }
 
 /** Converts one operand to a target system. */
-export function convert(operand: Operand, to: Operand['system']): ConvertReport {
-    const request = { from: operand, to };
-    return decode<ConvertReport>(() => binding('convert').convert(JSON.stringify(request)));
+export function convert(from: RequestOperand, to: SystemId): WireConvertReport {
+    const request = { from, to };
+    return decode<WireConvertReport>(() => binding('convert').convert(JSON.stringify(request)));
 }

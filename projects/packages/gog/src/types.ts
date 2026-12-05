@@ -1,9 +1,8 @@
 /**
- * Wire types shared with the Rust core.
+ * Public result types and the native wire protocol.
  *
- * Field names are snake_case because they are protocol fields of the native
- * boundary. The TypeScript API keeps the same names so a report can be printed
- * without a translation table.
+ * Public results are camelCase. Wire fields are snake_case because they are
+ * protocol fields of the Rust boundary; `service.ts` maps between the two.
  */
 
 /** Registered notation systems. */
@@ -12,10 +11,20 @@ export type SystemId = 'nat' | 'cnf' | 'bms';
 /** The three comparison kinds this product keeps separate. */
 export type ComparisonKind = 'finite-size' | 'ordinal-order' | 'growth-strength';
 
-/** A system-qualified operand. */
-export interface Operand {
+/** Order between two ordinal terms or two finite integers. */
+export type Order = 'less' | 'equal' | 'greater';
+
+/** Rank scale. `fast-growing` has no registered rule in this build. */
+export type RankScale = 'finite-size' | 'ordinal' | 'fast-growing';
+
+/** A parsed, immutable, system-qualified term. */
+export interface Term {
+    /** Notation system. */
     readonly system: SystemId;
-    readonly term: string;
+    /** Pinned ruleset, written `${system}@${version}`. */
+    readonly ruleset: string;
+    /** Normalized text in that system. */
+    readonly text: string;
 }
 
 /** A rule reference embedded in reports. */
@@ -53,13 +62,6 @@ export interface BridgeReference {
     readonly preserves: string;
 }
 
-/** One operand after parsing. */
-export interface OperandReport {
-    readonly system: string;
-    readonly input: string;
-    readonly normalized: string;
-}
-
 /** One reasoning step. */
 export interface ReasoningStep {
     readonly rule: string;
@@ -67,76 +69,73 @@ export interface ReasoningStep {
     readonly detail?: string;
 }
 
-/** Why a judgement is undecided or not applicable. */
+/** Why a judgement is undetermined or not applicable. */
 export interface Reason {
     readonly code: string;
     readonly message: string;
 }
 
-/** Comparison report. */
-export interface CompareReport {
-    readonly status: 'decided' | 'undecided';
+/** Budget snapshot of one operation. */
+export interface BudgetReport {
+    readonly limit: number;
+    readonly used: number;
+    readonly remaining: number;
+}
+
+/** Comparison result. */
+export interface CompareResult {
+    readonly status: 'decided' | 'undetermined' | 'budget_exhausted';
     readonly kind: ComparisonKind;
-    readonly left: OperandReport;
-    readonly right: OperandReport;
-    readonly relation?: 'lt' | 'eq' | 'gt';
-    readonly compared_in?: string;
-    readonly converted_left?: string;
-    readonly converted_right?: string;
+    readonly order?: Order;
+    readonly comparedIn?: SystemId;
     readonly bridge?: BridgeReference;
     readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
+    readonly reasoning?: readonly ReasoningStep[];
     readonly reason?: Reason;
 }
 
 /** One justified bound. */
-export interface Bound {
+export interface RankBound {
     readonly value: string;
     readonly rule: RuleReference;
 }
 
-/** Rank report. */
-export interface RankReport {
-    readonly status: 'exact' | 'interval' | 'undecided';
-    readonly kind: ComparisonKind;
-    readonly system: string;
-    readonly input: string;
-    readonly normalized: string;
+/** Rank result. */
+export interface RankResult {
+    readonly status: 'exact' | 'interval' | 'undetermined' | 'budget_exhausted';
+    readonly scale: RankScale;
     readonly value?: string;
-    readonly lower?: Bound;
-    readonly upper?: Bound;
+    readonly lower?: RankBound;
+    readonly upper?: RankBound;
     readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
+    readonly reasoning?: readonly ReasoningStep[];
     readonly reason?: Reason;
 }
 
-/** Fundamental-sequence observation report. */
-export interface FsReport {
-    readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
-    readonly system: string;
-    readonly input: string;
-    readonly normalized: string;
-    readonly index: number;
-    readonly result?: string;
-    readonly budget: {
-        readonly limit: number;
-        readonly used: number;
-        readonly remaining: number;
-    };
+/** One fundamental-sequence sample. */
+export interface FundamentalResult {
+    readonly status: 'decided' | 'undetermined' | 'budget_exhausted';
+    readonly index: bigint;
+    readonly term?: Term;
+    readonly budget: BudgetReport;
     readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
+    readonly reasoning?: readonly ReasoningStep[];
     readonly reason?: Reason;
 }
 
-/** Conversion report. */
-export interface ConvertReport {
-    readonly status: 'converted' | 'undecided';
-    readonly from: OperandReport;
-    readonly to_system: string;
-    readonly result?: OperandReport;
+/** One item yielded by {@link Googology.fundamentalSequence}. */
+export interface SequenceItem {
+    readonly index: bigint;
+    readonly term: Term;
+}
+
+/** Conversion result. */
+export interface ConvertResult {
+    readonly status: 'converted' | 'undetermined';
+    readonly term?: Term;
     readonly bridge?: BridgeReference;
     readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
+    readonly reasoning?: readonly ReasoningStep[];
     readonly reason?: Reason;
 }
 
@@ -145,21 +144,156 @@ export interface SystemInfo {
     readonly id: SystemId;
     readonly version: string;
     readonly domain: string;
+    readonly comparisonKinds: readonly ComparisonKind[];
+    readonly operations: readonly string[];
+    readonly fundamentalSequence: boolean;
+    readonly ordinalValue: 'exact' | 'unavailable';
+    readonly rules: readonly RuleReference[];
+}
+
+/** Constructor options of {@link Googology}. */
+export interface GoogologyOptions {
+    /** Systems this instance may use. Defaults to every installed system. */
+    readonly systems?: readonly SystemId[];
+    /** Pinned rule versions, for example `{ cnf: '1' }`. */
+    readonly rulesets?: Readonly<Partial<Record<SystemId, string>>>;
+    /** Default calculation budget. */
+    readonly budget?: number;
+}
+
+/** Options accepted by `parse`. */
+export interface ParseOptions {
+    readonly system: SystemId;
+    readonly signal?: AbortSignal;
+}
+
+/** Options accepted by `compare`. */
+export interface CompareOptions {
+    readonly kind?: ComparisonKind;
+    /** Include the ordered derivation. Defaults to `false`. */
+    readonly details?: boolean;
+    readonly signal?: AbortSignal;
+}
+
+/** Options accepted by `fundamentalTerm`. */
+export interface FundamentalOptions {
+    readonly budget?: number;
+    /** Include the ordered derivation. Defaults to `false`. */
+    readonly details?: boolean;
+    readonly signal?: AbortSignal;
+}
+
+/** Options accepted by `fundamentalSequence`. */
+export interface SequenceOptions {
+    /** Maximum number of samples. */
+    readonly take?: number;
+    /** Total sampling budget across the stream. */
+    readonly budget?: number;
+    readonly signal?: AbortSignal;
+}
+
+/** Options accepted by `rank`. */
+export interface RankOptions {
+    /** Scale the rank is expressed in. Defaults to `ordinal`. */
+    readonly scale?: RankScale;
+    /** Pinned scale rule version, when a scale is named explicitly. */
+    readonly version?: string;
+    /** Include the ordered derivation. Defaults to `false`. */
+    readonly details?: boolean;
+    readonly signal?: AbortSignal;
+}
+
+/** Options accepted by `convert`. */
+export interface ConvertOptions {
+    readonly to: SystemId;
+    /** Include the ordered derivation. Defaults to `false`. */
+    readonly details?: boolean;
+    readonly signal?: AbortSignal;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Native wire protocol. Snake_case field names are part of the boundary.      */
+/* -------------------------------------------------------------------------- */
+
+/** Wire operand report. */
+export interface WireOperandReport {
+    readonly system: string;
+    readonly input: string;
+    readonly normalized: string;
+}
+
+/** Wire parse report. */
+export interface WireParseReport {
+    readonly system: string;
+    readonly version: string;
+    readonly input: string;
+    readonly normalized: string;
+    readonly rules: readonly RuleReference[];
+}
+
+/** Wire comparison report. */
+export interface WireCompareReport {
+    readonly status: 'decided' | 'undecided';
+    readonly kind: ComparisonKind;
+    readonly left: WireOperandReport;
+    readonly right: WireOperandReport;
+    readonly relation?: 'lt' | 'eq' | 'gt';
+    readonly compared_in?: string;
+    readonly bridge?: BridgeReference;
+    readonly rules: readonly RuleReference[];
+    readonly reasoning: readonly ReasoningStep[];
+    readonly reason?: Reason;
+}
+
+/** Wire rank report. */
+export interface WireRankReport {
+    readonly status: 'exact' | 'interval' | 'undecided';
+    readonly kind: ComparisonKind;
+    readonly system: string;
+    readonly input: string;
+    readonly normalized: string;
+    readonly value?: string;
+    readonly lower?: { readonly value: string; readonly rule: RuleReference };
+    readonly upper?: { readonly value: string; readonly rule: RuleReference };
+    readonly rules: readonly RuleReference[];
+    readonly reasoning: readonly ReasoningStep[];
+    readonly reason?: Reason;
+}
+
+/** Wire fundamental-sequence report. */
+export interface WireFsReport {
+    readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
+    readonly system: string;
+    readonly input: string;
+    readonly normalized: string;
+    readonly index: number;
+    readonly result?: string;
+    readonly budget: BudgetReport;
+    readonly rules: readonly RuleReference[];
+    readonly reasoning: readonly ReasoningStep[];
+    readonly reason?: Reason;
+}
+
+/** Wire conversion report. */
+export interface WireConvertReport {
+    readonly status: 'converted' | 'undecided';
+    readonly from: WireOperandReport;
+    readonly to_system: string;
+    readonly result?: WireOperandReport;
+    readonly bridge?: BridgeReference;
+    readonly rules: readonly RuleReference[];
+    readonly reasoning: readonly ReasoningStep[];
+    readonly reason?: Reason;
+}
+
+/** Wire system capability declaration. */
+export interface WireSystemInfo {
+    readonly id: SystemId;
+    readonly version: string;
+    readonly domain: string;
     readonly comparison_kinds: readonly ComparisonKind[];
     readonly operations: readonly string[];
     readonly fundamental_sequence: boolean;
     readonly ordinal_value: 'exact' | 'unavailable';
     readonly rules: readonly RuleReference[];
-}
-
-/** Options for one fundamental-sequence call. */
-export interface FsOptions {
-    readonly index?: number;
-    readonly budget?: number;
-}
-
-/** Options for one observation stream. */
-export interface ObserveOptions {
-    readonly start?: number;
-    readonly budget?: number;
 }

@@ -1,41 +1,126 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { Gog, GogError, parseOperand } from '../src/index.js';
+import { Googology, GoogologyError, isGoogologyError } from '../src/index.js';
 import { nativeBinding } from '../src/native.js';
+import { parseOperand } from '../src/operand.js';
+import type { SequenceItem } from '../src/types.js';
 
 test('operand parsing requires or supplies a system', () => {
     assert.deepEqual(parseOperand('cnf:ω^2 + 1'), { system: 'cnf', term: 'ω^2 + 1' });
     assert.deepEqual(parseOperand('5', 'nat'), { system: 'nat', term: '5' });
     assert.throws(
         () => parseOperand('5'),
-        (error: unknown) => error instanceof GogError && error.code === 'input/system-required',
+        (error: unknown) => error instanceof GoogologyError && error.code === 'input/system-required',
     );
     assert.throws(
         () => parseOperand('foo:5'),
-        (error: unknown) => error instanceof GogError && error.code === 'system/unknown',
+        (error: unknown) => error instanceof GoogologyError && error.code === 'system/unknown',
     );
 });
 
-test('native observations keep the outcome kinds separate', { skip: nativeBinding() === undefined }, () => {
-    const gog = new Gog();
+test('the session rejects unknown and disabled systems without the native addon', async () => {
+    assert.throws(
+        () => new Googology({ systems: ['nope' as 'nat'] }),
+        (error: unknown) => error instanceof GoogologyError && error.code === 'system/unknown',
+    );
 
-    const comparison = gog.compare('nat:5', 'cnf:ω');
+    const cnfOnly = new Googology({ systems: ['cnf'] });
+    await assert.rejects(
+        cnfOnly.parse('5', { system: 'nat' }),
+        (error: unknown) => error instanceof GoogologyError && error.code === 'system/disabled',
+    );
+});
+
+test('native operations keep the outcome kinds separate', { skip: nativeBinding() === undefined }, async () => {
+    const gog = new Googology();
+
+    const five = await gog.parse('5', { system: 'nat' });
+    assert.equal(five.system, 'nat');
+    assert.equal(five.ruleset, 'nat@1');
+    assert.equal(five.text, '5');
+
+    const omega = await gog.parse('ω', { system: 'cnf' });
+    const comparison = await gog.compare(five, omega);
     assert.equal(comparison.status, 'decided');
-    assert.equal(comparison.relation, 'lt');
-    assert.equal(comparison.compared_in, 'cnf');
+    assert.equal(comparison.order, 'less');
+    assert.equal(comparison.comparedIn, 'cnf');
+    assert.equal(comparison.reasoning, undefined);
 
-    const fs = gog.fs('cnf:ω^2', { index: 2 });
-    assert.equal(fs.status, 'expanded');
-    assert.equal(fs.result, 'ω·3');
+    const detailed = await gog.compare(five, omega, { details: true });
+    assert.ok((detailed.reasoning?.length ?? 0) > 0);
 
-    const successor = gog.fs('cnf:ω^2 + 1', { index: 0 });
-    assert.equal(successor.status, 'not-applicable');
+    const omegaSquared = await gog.parse('ω^2', { system: 'cnf' });
+    const step = await gog.fundamentalTerm(omegaSquared, 2n);
+    assert.equal(step.status, 'decided');
+    assert.equal(step.term?.text, 'ω·3');
+    assert.equal(step.index, 2n);
 
-    const exhausted = gog.fs('cnf:ω^ω', { index: 0, budget: 0 });
-    assert.equal(exhausted.status, 'budget-exhausted');
+    const samples: SequenceItem[] = [];
+    for await (const sample of gog.fundamentalSequence(omegaSquared, { take: 3 })) {
+        samples.push(sample);
+    }
+    assert.deepEqual(
+        samples.map((sample) => sample.index),
+        [0n, 1n, 2n],
+    );
+    assert.equal(samples[2]?.term.text, 'ω·3');
 
-    const undecided = gog.compare('bms:(0)(1)', 'cnf:ω');
-    assert.equal(undecided.status, 'undecided');
-    assert.equal(undecided.reason?.code, 'bridge/unregistered');
+    const successor = await gog.parse('ω^2 + 1', { system: 'cnf' });
+    const notApplicable = await gog.fundamentalTerm(successor, 0n);
+    assert.equal(notApplicable.status, 'undetermined');
+    assert.equal(notApplicable.reason?.code, 'rule/not-applicable');
+    await assert.rejects(
+        async () => {
+            for await (const _sample of gog.fundamentalSequence(successor)) {
+                // The first sample must throw instead of ending silently.
+            }
+        },
+        (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
+    );
+
+    const omegaOmega = await gog.parse('ω^ω', { system: 'cnf' });
+    const exhausted = await gog.fundamentalTerm(omegaOmega, 0n, { budget: 0 });
+    assert.equal(exhausted.status, 'budget_exhausted');
+    await assert.rejects(
+        async () => {
+            for await (const _sample of gog.fundamentalSequence(omegaOmega, { budget: 0 })) {
+                // The stream must throw on budget exhaustion.
+            }
+        },
+        (error: unknown) => isGoogologyError(error) && error.code === 'budget/exhausted',
+    );
+
+    const bms = await gog.parse('(0)(1)', { system: 'bms' });
+    const undetermined = await gog.compare(bms, omega);
+    assert.equal(undetermined.status, 'undetermined');
+    assert.equal(undetermined.reason?.code, 'bridge/unregistered');
+
+    const rank = await gog.rank(omegaSquared);
+    assert.equal(rank.status, 'exact');
+    assert.equal(rank.value, 'ω^2');
+
+    const growth = await gog.rank(omegaSquared, { scale: 'fast-growing' });
+    assert.equal(growth.status, 'undetermined');
+    assert.equal(growth.reason?.code, 'rule/unavailable');
+
+    const converted = await gog.convert(five, { to: 'cnf' });
+    assert.equal(converted.status, 'converted');
+    assert.equal(converted.term?.text, '5');
+
+    const disabled = new Googology({ systems: ['cnf'] });
+    await assert.rejects(
+        disabled.parse('5', { system: 'nat' }),
+        (error: unknown) => isGoogologyError(error) && error.code === 'system/disabled',
+    );
+
+    const pinned = new Googology({ rulesets: { cnf: '2' } });
+    await assert.rejects(
+        pinned.parse('ω', { system: 'cnf' }),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'rule/unavailable' &&
+            error.params.expected === '2' &&
+            error.params.actual === '1',
+    );
 });
