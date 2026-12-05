@@ -160,13 +160,18 @@ research results.
 Without an id, lists the research ledger. With an id, prints one record:
 public sources, the claim under audit, whether this build can reproduce it, the
 first recorded divergence (if any), open proof gaps and the checklist.
-`--json` returns the same data.
+`--json` returns the same data. `--out <dir>` writes `record.json` and, when the
+record has a copy model, a deterministic `figure.svg`.
 
 ```sh
 gog research
 gog research bms-three-row-lifting
+gog research bms-three-row-lifting --out research/bms-three-row-lifting
 gog research bms4-part6 --json
 ```
+
+The generated figure is a schematic of a transcribed copy model. It is not a
+rule-derived expansion figure and does not fill an unexported parent chain.
 
 A record with no reproduced divergence has no `firstDivergence`. A blocked
 record names its blocker; the three-row and four-row cases are blocked by

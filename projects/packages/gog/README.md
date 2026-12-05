@@ -130,12 +130,17 @@ figures.
 ```sh
 gog research
 gog research bms-three-row-lifting
+gog research bms-three-row-lifting --out research/bms-three-row-lifting
 gog research bms4-part6 --json
 ```
 
 A record names its public source, the claim under audit, whether this build can
 reproduce it, the first recorded divergence and the open proof gaps. A missing
 cofinality proof stays a proof gap; it is not written as a counterexample.
+`--out` writes `record.json` and, for a copy model, a deterministic
+`figure.svg`. The three-row figure shows the transcribed column family
+`(2,1,0) → (3,2,0) → (4,3,0)`, the first constant-fold difference at `k=1`,
+and the open ordinal parameter; it is not an engine expansion.
 
 The three-row and four-row records are currently blocked by
 `bms/out-of-domain`, because this build implements only BM4 height-one. The

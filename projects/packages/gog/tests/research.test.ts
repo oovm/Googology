@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { RESEARCH_CASES, RESEARCH_NOTICE, researchCase } from '../src/research.js';
+import { researchFigure } from '../src/research-figure.js';
 
 test('every research record names its source, claim and open obligations', () => {
     assert.ok(RESEARCH_NOTICE.includes('not counterexamples'));
@@ -36,6 +37,31 @@ test('a source-marked or blocked case does not claim a counterexample', () => {
         assert.equal(record?.state, 'source-marked-erroneous');
         assert.equal(record?.firstDivergence, undefined);
     }
+});
+
+test('the three-row copy model records the first constant-fold difference', () => {
+    const record = researchCase('bms-three-row-lifting');
+    assert.ok(record?.copyModel);
+    const model = record.copyModel;
+    assert.ok(model);
+    assert.equal(model.column, '(2,1,0)');
+    assert.deepEqual(
+        model.copies.map((copy) => copy.column),
+        ['(2,1,0)', '(3,2,0)', '(4,3,0)'],
+    );
+    assert.equal(model.constantFold.firstDifference.k, 1);
+    assert.equal(model.constantFold.firstDifference.predicted, 1);
+    assert.equal(model.constantFold.firstDifference.observed, 2);
+    assert.equal(model.parentChain.status, 'not-exported');
+    assert.equal(model.ordinalParameter.status, 'open');
+
+    const svg = researchFigure(record);
+    assert.ok(svg);
+    assert.ok(svg.startsWith('<svg'));
+    assert.ok(svg.includes('(3,2,0)'));
+    assert.ok(svg.includes('first difference at k=1, row 2'));
+    assert.ok(svg.includes('Not a counterexample.'));
+    assert.ok(svg.includes('community claim (unverified)'));
 });
 
 test('implementation retractions stay separate from mathematical claims', () => {
