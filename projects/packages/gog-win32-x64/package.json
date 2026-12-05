@@ -19,7 +19,7 @@
   },
   "version": "0.0.0",
   "main": "gog.win32-x64.node",
-  "description": "Native addon for @wae/gog (win32-x64)",
+  "description": "Native addon for @sxo/googology (win32-x64)",
   "os": [
     "win32"
   ]

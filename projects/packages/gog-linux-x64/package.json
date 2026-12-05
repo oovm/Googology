@@ -19,7 +19,7 @@
   },
   "version": "0.0.0",
   "main": "gog.linux-x64.node",
-  "description": "Native addon for @wae/gog (linux-x64)",
+  "description": "Native addon for @sxo/googology (linux-x64)",
   "os": [
     "linux"
   ]

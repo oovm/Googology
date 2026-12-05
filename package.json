@@ -16,7 +16,7 @@
         "fmt": "cargo fmt --all",
         "check:rust": "cargo clippy -p gog-core -p gog-napi --all-targets -- -D warnings && cargo test -p gog-core --offline",
         "build:napi": "wae native build",
-        "build:ts": "pnpm --filter @wae/gog run build",
+        "build:ts": "pnpm --filter @sxo/googology run build",
         "stage:native": "wae native stage",
         "gog": "node projects/packages/gog/dist/cli.js",
         "typecheck": "pnpm -r --filter \"./projects/packages/*\" run typecheck",
