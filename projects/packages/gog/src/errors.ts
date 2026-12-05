@@ -51,6 +51,7 @@ export const errorCodes = [
     'budget/exhausted',
     'growth/value-overflow',
     'growth/too-deep',
+    'growth/no-fundamental-sequence',
     'operation/aborted',
     'native/argument-invalid',
     'native/unavailable',

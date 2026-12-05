@@ -1,13 +1,13 @@
 //! Fast-growing and Hardy hierarchies over Cantor normal form below epsilon-zero.
 //!
 //! The hierarchies are a derivation layer, not a notation: they consume the
-//! standard CNF terms and the fundamental sequences that this build already
-//! implements. Both use the same limit rule
+//! standard CNF or Buchholz terms and the fundamental sequences that this build
+//! already implements. Both use the same limit rule
 //!
 //! * `A_λ(n) = A_{λ[n]}(n)`
 //!
-//! where `λ[n]` is [`cnf::expand`] at observation index `n`. They differ on
-//! zero and successor:
+//! where `λ[n]` is the observation at index `n` of the term's own system. They
+//! differ on zero and successor:
 //!
 //! * fast-growing: `F_0(n) = n + 1`, `F_{α+1}(n) = F_α^{n+1}(n)`;
 //! * Hardy: `H_0(n) = n`, `H_{α+1}(n) = H_α(n + 1)`;
@@ -19,7 +19,8 @@
 use crate::budget::Budget;
 use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::ReasoningStep;
-use crate::systems::cnf::{self, Cnf, FsOutcome};
+use crate::systems::bocf::{self, Bocf, FsOutcome as BocfOutcome};
+use crate::systems::cnf::{self, Cnf, FsOutcome as CnfOutcome};
 
 /// Maximum recursion depth of one evaluation.
 ///
@@ -77,10 +78,91 @@ impl Hierarchy {
     }
 }
 
-/// Evaluates `hierarchy` at `term` and `index`.
+/// Standard ordinal representation consumed by the derivation layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Ordinal {
+    /// Cantor normal form, used below epsilon-zero.
+    Cnf(Cnf),
+    /// Buchholz normal form, used beyond epsilon-zero.
+    Bocf(Bocf),
+}
+
+impl Ordinal {
+    fn is_zero(&self) -> bool {
+        match self {
+            Ordinal::Cnf(term) => term.is_zero(),
+            Ordinal::Bocf(term) => term.is_zero(),
+        }
+    }
+
+    fn predecessor(&self) -> Option<Ordinal> {
+        match self {
+            Ordinal::Cnf(term) => term.predecessor().map(Ordinal::Cnf),
+            Ordinal::Bocf(term) => term.predecessor().map(Ordinal::Bocf),
+        }
+    }
+
+    /// Canonical text of the underlying ordinal term.
+    pub fn display(&self) -> String {
+        match self {
+            Ordinal::Cnf(term) => term.display(),
+            Ordinal::Bocf(term) => term.display(),
+        }
+    }
+
+    fn expand(&self, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<ExpandOutcome> {
+        match self {
+            Ordinal::Cnf(term) => match cnf::expand(term, index, budget, trace)? {
+                CnfOutcome::Expanded(next) => Ok(ExpandOutcome::Expanded(Ordinal::Cnf(next))),
+                CnfOutcome::NotApplicable(reason) => Ok(ExpandOutcome::NotApplicable(reason.message)),
+            },
+            Ordinal::Bocf(term) => match bocf::expand(term, index, budget, trace)? {
+                BocfOutcome::Expanded(next) => Ok(ExpandOutcome::Expanded(Ordinal::Bocf(next))),
+                BocfOutcome::NotApplicable(reason) => Ok(ExpandOutcome::NotApplicable(reason.message)),
+            },
+        }
+    }
+
+    /// Returns the Buchholz representation when the value uses that layer.
+    pub fn as_bocf(&self) -> Option<&Bocf> {
+        match self {
+            Ordinal::Cnf(_) => None,
+            Ordinal::Bocf(term) => Some(term),
+        }
+    }
+}
+
+enum ExpandOutcome {
+    Expanded(Ordinal),
+    NotApplicable(String),
+}
+
+/// Evaluates `hierarchy` at a CNF `term` and `index`.
 pub fn evaluate(
     hierarchy: Hierarchy,
     term: &Cnf,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<u64> {
+    evaluate_ordinal(hierarchy, &Ordinal::Cnf(term.clone()), index, budget, trace)
+}
+
+/// Evaluates `hierarchy` at a standard Buchholz `term` and `index`.
+pub fn evaluate_bocf(
+    hierarchy: Hierarchy,
+    term: &Bocf,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<u64> {
+    evaluate_ordinal(hierarchy, &Ordinal::Bocf(term.clone()), index, budget, trace)
+}
+
+/// Evaluates `hierarchy` at an [`Ordinal`] term and `index`.
+pub fn evaluate_ordinal(
+    hierarchy: Hierarchy,
+    term: &Ordinal,
     index: u64,
     budget: &mut Budget,
     trace: &mut Vec<ReasoningStep>,
@@ -90,7 +172,7 @@ pub fn evaluate(
 
 fn evaluate_at(
     hierarchy: Hierarchy,
-    term: &Cnf,
+    term: &Ordinal,
     index: u64,
     depth: u64,
     budget: &mut Budget,
@@ -169,12 +251,14 @@ fn evaluate_at(
         }
     }
 
-    let outcome = cnf::expand(term, index, budget, trace)?;
-    let FsOutcome::Expanded(next) = outcome else {
-        return Err(GogError::new(
-            ErrorCode::Internal,
-            format!("the limit term {} has no fundamental-sequence observation at index {index}", term.display()),
-        ));
+    let next = match term.expand(index, budget, trace)? {
+        ExpandOutcome::Expanded(next) => next,
+        ExpandOutcome::NotApplicable(detail) => {
+            return Err(GogError::new(
+                ErrorCode::GrowthNotApplicable,
+                format!("the limit term {} has no countable fundamental sequence at index {index}: {detail}", term.display()),
+            ));
+        }
     };
     trace.push(ReasoningStep {
         rule: hierarchy.rule_id().to_string(),
@@ -197,6 +281,37 @@ mod tests {
     fn value(hierarchy: Hierarchy, text: &str, index: u64) -> u64 {
         let term = cnf::parse(text).unwrap();
         evaluate(hierarchy, &term, index, &mut Budget::new(1_000_000), &mut Vec::new()).unwrap()
+    }
+
+    fn bocf_value(hierarchy: Hierarchy, text: &str, index: u64) -> u64 {
+        let term = bocf::parse(text).unwrap();
+        evaluate_bocf(hierarchy, &term, index, &mut Budget::new(1_000_000), &mut Vec::new()).unwrap()
+    }
+
+    #[test]
+    fn buchholz_omega_uses_its_own_observation_convention() {
+        // The Buchholz rules give omega[0] = 0 and omega[1] = 1. The engine
+        // prefers a CNF image below epsilon-zero, so this direct Buchholz path
+        // is only used for terms without a CNF image.
+        assert_eq!(bocf_value(Hierarchy::Fast, "ψ_0(1)", 0), 1);
+        assert_eq!(bocf_value(Hierarchy::Fast, "ψ_0(1)", 1), 3);
+        assert_eq!(bocf_value(Hierarchy::Hardy, "ψ_0(1)", 1), 2);
+        assert_eq!(bocf_value(Hierarchy::Slow, "ψ_0(1)", 1), 1);
+    }
+
+    #[test]
+    fn buchholz_epsilon_zero_is_evaluated_beyond_cnf() {
+        // epsilon-zero[0] = omega and omega[0] = 0 in the Buchholz rules.
+        assert_eq!(bocf_value(Hierarchy::Fast, "ψ_0(ψ_1(0))", 0), 1);
+        assert_eq!(bocf_value(Hierarchy::Hardy, "ψ_0(ψ_1(0))", 0), 0);
+        assert_eq!(bocf_value(Hierarchy::Slow, "ψ_0(ψ_1(0))", 0), 0);
+    }
+
+    #[test]
+    fn uncountable_buchholz_limits_report_no_fundamental_sequence() {
+        let term = bocf::parse("ψ_1(0)").unwrap();
+        let error = evaluate_bocf(Hierarchy::Fast, &term, 0, &mut Budget::new(1_000), &mut Vec::new()).unwrap_err();
+        assert_eq!(error.code, ErrorCode::GrowthNotApplicable);
     }
 
     #[test]

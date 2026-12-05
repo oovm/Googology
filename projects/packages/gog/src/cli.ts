@@ -98,6 +98,7 @@ const errorKeys: Record<string, string> = {
     'budget/exhausted': 'budgetExhausted',
     'growth/value-overflow': 'growthValueOverflow',
     'growth/too-deep': 'growthTooDeep',
+    'growth/no-fundamental-sequence': 'growthNoFundamentalSequence',
     'operation/aborted': 'aborted',
     'native/unavailable': 'nativeUnavailable',
     'native/argument-invalid': 'nativeArgument',
