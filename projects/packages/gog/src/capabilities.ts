@@ -112,7 +112,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         batch: 'first',
         definition: 'Bashicu Matrix System version 4; three-row and four-row matrices are research fragments sharing the expansion rule.',
         version: 'bms@1, height-one subdomain',
-        scope: 'Current build: height-one standard forms only. Three-row and four-row expansion are not executable. Canonical primitive sequences convert to CNF below ε₀; non-canonical matrices are out of domain.',
+        scope: 'Current build: height-one standard forms only. Three-row and four-row expansion are not executable. Canonical primitive sequences convert to CNF below ε₀; non-canonical sequences are rejected.',
         source: 'https://arxiv.org/abs/2307.04606',
         operations: {
             parse: { status: 'partial', note: 'height-one only' },

@@ -218,7 +218,7 @@ test('generic compare decides only where a rule applies', needsNative, () => {
     assert.equal(tower.status, 'decided');
     assert.equal(tower.order, 'equal');
 
-    const unbridged = compare(bms.parse('(0)(0)(1)'), omega);
+    const unbridged = compare(veblen.parse('φ(2,ω)'), api.bocf.parse('ψ_0(ψ_1(0) + 1)'));
     assert.equal(unbridged.status, 'undetermined');
     assert.equal(unbridged.reason?.code, 'bridge/out-of-domain');
 
