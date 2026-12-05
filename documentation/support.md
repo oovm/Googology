@@ -56,6 +56,16 @@ same expansion step, the order relation, or only a candidate ordinal
 correspondence. A few matching examples do not establish order preservation
 over a whole domain.
 
+## Derivation layer
+
+`fgh@1` evaluates the fast-growing hierarchy `F_α(n)` on the Cantor normal form
+value of a parsed term. The CNF value is obtained through the registered
+bridges, so `nat`, `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra` and
+`goodstein` reach the layer on their bridged domains, while `pss` reports
+`bridge/unregistered`. Values are bounded by `u64`; overflow and excessive
+recursion are explicit outcomes. This layer does not decide the
+`growth-strength` comparison kind.
+
 ## Cross-system coverage
 
 Every ordered pair among `nat`, `cnf`, `bms`, `veblen`, `bocf`, `mocf`,

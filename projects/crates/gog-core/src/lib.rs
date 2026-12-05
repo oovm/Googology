@@ -15,6 +15,7 @@ pub mod budget;
 pub mod diagram;
 pub mod engine;
 pub mod error;
+pub mod growth;
 pub mod reasoning;
 pub mod systems;
 pub mod tex;
@@ -22,7 +23,9 @@ pub mod tex;
 pub use bridge::{BRIDGES, BridgeMeta, BridgeReference};
 pub use budget::{Budget, BudgetReport};
 pub use diagram::{DiagramRange, DiagramReport, DiagramStep, DiagramStop, DiagramSummary};
-pub use engine::{Bound, CompareReport, ConvertReport, Engine, FsReport, Operand, OperandReport, ParseReport, RankReport};
+pub use engine::{
+    Bound, CompareReport, ConvertReport, Engine, FsReport, GrowthReport, Operand, OperandReport, ParseReport, RankReport,
+};
 pub use error::{ErrorCode, GogError, Result};
 pub use reasoning::{RULES, Reason, ReasoningStep, RuleMeta, RuleReference};
 pub use systems::{ComparisonKind, SystemId, SystemInfo};

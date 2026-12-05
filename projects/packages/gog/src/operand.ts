@@ -8,7 +8,17 @@
 import { GoogologyError } from './errors.js';
 import type { SystemId } from './types.js';
 
-const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms'];
+const SYSTEM_IDS: readonly SystemId[] = [
+    'nat',
+    'cnf',
+    'bms',
+    'veblen',
+    'bocf',
+    'mocf',
+    'hydra',
+    'goodstein',
+    'pss',
+];
 
 /** Whether `value` is a registered system id. */
 export function isSystemId(value: string): value is SystemId {
@@ -35,14 +45,14 @@ export function parseOperand(raw: string, defaultSystem?: string): Operand {
             return { system: prefix, term: trimmed.slice(separator + 1).trim() };
         }
         if (/^[a-z][a-z0-9-]*$/i.test(prefix)) {
-            throw new GoogologyError('system/unknown', `unknown system \`${prefix}\`; use nat, cnf or bms`, {
+            throw new GoogologyError('system/unknown', `unknown system \`${prefix}\`; use a registered system id`, {
                 params: { system: prefix },
             });
         }
     }
     if (defaultSystem !== undefined) {
         if (!isSystemId(defaultSystem)) {
-            throw new GoogologyError('system/unknown', `unknown system \`${defaultSystem}\`; use nat, cnf or bms`, {
+            throw new GoogologyError('system/unknown', `unknown system \`${defaultSystem}\`; use a registered system id`, {
                 params: { system: defaultSystem },
             });
         }
@@ -50,6 +60,6 @@ export function parseOperand(raw: string, defaultSystem?: string): Operand {
     }
     throw new GoogologyError(
         'input/system-required',
-        `qualify the term as \`system:term\` (nat, cnf or bms) or pass --system`,
+        'qualify the term as `system:term` or pass --system',
     );
 }

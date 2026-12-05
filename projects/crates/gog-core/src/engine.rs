@@ -10,6 +10,7 @@ use serde::Serialize;
 use crate::bridge::{self, BridgeMeta, BridgeReference};
 use crate::budget::{Budget, BudgetReport};
 use crate::error::{ErrorCode, GogError, Result};
+use crate::growth;
 use crate::reasoning::{self, Reason, ReasoningStep, RuleMeta, RuleReference};
 use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, goodstein, hydra, mocf, nat, pss, veblen};
 
@@ -264,6 +265,42 @@ pub struct ConvertReport {
     /// Ordered derivation.
     pub reasoning: Vec<ReasoningStep>,
     /// Present when no registered conversion applies.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<Reason>,
+}
+
+/// One fast-growing hierarchy evaluation.
+#[derive(Debug, Clone, Serialize)]
+pub struct GrowthReport {
+    /// `evaluated`, `undecided` or `budget-exhausted`.
+    pub status: &'static str,
+    /// Notation system.
+    pub system: String,
+    /// Surface text as supplied.
+    pub input: String,
+    /// Canonical text.
+    pub normalized: String,
+    /// Ordinal used by the hierarchy, as Cantor normal form.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ordinal: Option<String>,
+    /// Observation index.
+    pub index: u64,
+    /// Evaluated value when the status is `evaluated`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    /// Bridge that produced the CNF ordinal when exactly one edge was used.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bridge: Option<BridgeReference>,
+    /// Full chain of bridges used to reach the CNF ordinal.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bridges: Vec<BridgeReference>,
+    /// Budget snapshot.
+    pub budget: BudgetReport,
+    /// Rules used by this evaluation.
+    pub rules: Vec<RuleReference>,
+    /// Ordered derivation.
+    pub reasoning: Vec<ReasoningStep>,
+    /// Present when no value was produced.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
 }
@@ -1191,6 +1228,119 @@ impl Engine {
         Err(last_error
             .unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no registered bridge accepted this input")))
     }
+
+    /// Evaluates the fast-growing hierarchy on one operand.
+    ///
+    /// The term is first converted to Cantor normal form through registered
+    /// bridges; the hierarchy then runs on that CNF term. A system without a
+    /// registered CNF path, such as the reduced pair-sequence fragment, reports
+    /// `undecided` instead of a guessed value.
+    pub fn growth(&self, operand: Operand, index: u64, budget_limit: u64) -> Result<GrowthReport> {
+        let parsed = parse_operand(&operand)?;
+        let mut rules = Vec::new();
+        push_rule(&mut rules, parsed.rule_id());
+        let mut reasoning = vec![parsed_step(&parsed)];
+
+        let (value, bridges) = match growth_cnf(&parsed.value, parsed.system, &mut rules, &mut reasoning) {
+            Ok(result) => result,
+            Err(reason) => {
+                return Ok(GrowthReport {
+                    status: "undecided",
+                    system: parsed.system.as_str().to_string(),
+                    input: parsed.input.clone(),
+                    normalized: parsed.normalized(),
+                    ordinal: None,
+                    index,
+                    value: None,
+                    bridge: None,
+                    bridges: Vec::new(),
+                    budget: Budget::new(budget_limit).report(),
+                    rules,
+                    reasoning,
+                    reason: Some(reason),
+                });
+            }
+        };
+
+        push_rule(&mut rules, "fgh/definition@1");
+        let mut budget = Budget::new(budget_limit);
+        let (status, evaluated, reason) = match growth::evaluate(&value, index, &mut budget, &mut reasoning) {
+            Ok(number) => ("evaluated", Some(number.to_string()), None),
+            Err(error) if error.code == ErrorCode::BudgetExhausted => {
+                ("budget-exhausted", None, Some(Reason::new(error.code.as_str(), error.message)))
+            }
+            Err(error) if matches!(error.code, ErrorCode::GrowthValueOverflow | ErrorCode::GrowthTooDeep) => {
+                ("undecided", None, Some(Reason::new(error.code.as_str(), error.message)))
+            }
+            Err(error) => return Err(error),
+        };
+        Ok(GrowthReport {
+            status,
+            system: parsed.system.as_str().to_string(),
+            input: parsed.input.clone(),
+            normalized: parsed.normalized(),
+            ordinal: Some(value.display()),
+            index,
+            value: evaluated,
+            bridge: (bridges.len() == 1).then(|| bridges[0].clone()),
+            bridges,
+            budget: budget.report(),
+            rules,
+            reasoning,
+            reason,
+        })
+    }
+}
+
+/// Converts an operand value to Cantor normal form for the growth layer.
+fn growth_cnf(
+    value: &Value,
+    system: SystemId,
+    rules: &mut Vec<RuleReference>,
+    reasoning: &mut Vec<ReasoningStep>,
+) -> std::result::Result<(cnf::Cnf, Vec<BridgeReference>), Reason> {
+    if system == SystemId::Cnf {
+        let Value::Cnf(term) = value else {
+            return Err(Reason::new("internal", "the cnf operand did not parse as Cantor normal form"));
+        };
+        return Ok((term.clone(), Vec::new()));
+    }
+    let paths = bridge::paths(system, SystemId::Cnf);
+    if paths.is_empty() {
+        return Err(Reason::new(
+            "bridge/unregistered",
+            format!(
+                "no registered bridge converts `{}` to `cnf`, so the fast-growing hierarchy has no ordinal input",
+                system.as_str()
+            ),
+        ));
+    }
+    let mut last_error = None;
+    for path in paths {
+        match convert_path(value, system, &path) {
+            Ok(Value::Cnf(term)) => {
+                let mut bridges = Vec::new();
+                for edge in &path {
+                    let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
+                    push_rule(rules, &bridge_id);
+                    reasoning.push(ReasoningStep {
+                        rule: bridge_id,
+                        statement: format!("{} across `{}` and `{}`", edge.preserves, edge.from, edge.to),
+                        detail: Some(format!("domain: {}; result: {}", edge.domain, term.display())),
+                    });
+                    bridges.push(edge.reference());
+                }
+                return Ok((term, bridges));
+            }
+            Ok(other) => {
+                last_error =
+                    Some(GogError::new(ErrorCode::Internal, format!("a bridge to `cnf` returned `{}`", value_display(&other))))
+            }
+            Err(error) => last_error = Some(error),
+        }
+    }
+    let error = last_error.unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no bridge accepted this input"));
+    Err(Reason::new(error.code.as_str(), error.message))
 }
 
 fn parse_operand(operand: &Operand) -> Result<Parsed> {

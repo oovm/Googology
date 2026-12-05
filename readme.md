@@ -31,6 +31,9 @@ release chain.
 - Reduced two-row pair sequences (`pss`): lexicographic comparison and the
   section 5.3 fundamental sequence on the reduced fragment; no ordinal value
   or cross-system bridge is claimed yet.
+- Fast-growing hierarchy (`fgh@1`): `F_α(n)` evaluated on the CNF value of any
+  bridged term at a finite index, with explicit overflow, depth and budget
+  outcomes.
 - CNF ↔ Veblen bridges on the shared domain; Veblen → CNF only for
   `φ_0`-only terms.
 - Veblen ↔ BOCF on finite Veblen indices, using `φ_k(β) = ψ_0(Ω^k(1+β))`;
@@ -86,7 +89,7 @@ generated `pkg/` directory is a build artifact.
 ## SDK
 
 ```ts
-import { bms, cnf, compare, veblen } from '@sxo/googology';
+import { bms, cnf, compare, fgh, veblen } from '@sxo/googology';
 import { expansion, mountain, reduction } from '@sxo/googology/diagram';
 
 const a = cnf.parse('ω^2 + 3');
@@ -97,6 +100,8 @@ cnf.compare(a, b); // 'less'
 veblen.compare(veblen.parse('ω'), e); // 'less'
 compare(a, b); // decided, undetermined or budget_exhausted
 compare(a, e); // decided in veblen through cnf-to-veblen@1
+fgh(cnf.parse('2'), 2n); // F_2(2) = 23
+fgh(bms.parse('(0)(1)'), 1n); // F_ω(1) = 7, bridged through bms-to-cnf@1
 
 const sampling = b.fundamentalSequence().sample({ take: 4 });
 sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));
@@ -137,6 +142,12 @@ pnpm gog rank cnf:"ω^2 + 1" --kind ordinal
 
 pnpm gog fs bms:"(0)(1)(2)" --index 2
 # (0)(1)(2)[2] = (0)(1)(1)(1)
+
+pnpm gog fgh cnf:"2" --index 2
+# F_2(2) = 23
+
+pnpm gog fgh bms:"(0)(1)" --index 1
+# F_ω(1) = 7   (bridge: bms-to-cnf@1)
 
 pnpm gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
 pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 --out samples.svg

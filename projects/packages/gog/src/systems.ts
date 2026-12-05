@@ -6,7 +6,7 @@
  * entry and decides only where a registered rule applies.
  */
 
-import { GoogologyError } from './errors.js';
+import { GoogologyError, throwIfAborted } from './errors.js';
 import * as service from './service.js';
 import {
     BmsTerm,
@@ -27,6 +27,8 @@ import type {
     CompareOptions,
     CompareResult,
     ComparisonKind,
+    GrowthOptions,
+    GrowthResult,
     Order,
     ParseAttempt,
     ParseOptions,
@@ -442,6 +444,51 @@ export function compare(left: AnyTerm, right: AnyTerm, options: CompareOptions =
         kind: report.kind,
         order: mapOrder(report.relation),
         comparedIn: report.compared_in === undefined ? undefined : (report.compared_in as SystemId),
+        bridge: report.bridge,
+        bridges: report.bridges,
+        rules: report.rules,
+        reasoning: options.details === true ? report.reasoning : undefined,
+        reason: report.reason,
+    };
+}
+
+/**
+ * Evaluates the fast-growing hierarchy on one parsed term.
+ *
+ * The term's ordinal value is read in Cantor normal form through registered
+ * bridges first; a system without a CNF path reports `undetermined` instead of
+ * a guessed value. `index` is the observation index and must fit a u64.
+ */
+export function fgh(term: AnyTerm, index: bigint, options: GrowthOptions = {}): GrowthResult {
+    if (!isTerm(term)) {
+        throw new GoogologyError('input/out-of-domain', 'expected a term produced by a system `parse`');
+    }
+    assertInstalled(term);
+    if (index < 0n || index > 0xffff_ffff_ffff_ffffn) {
+        throw new GoogologyError('input/out-of-domain', '`index` must be a u64 observation index', {
+            params: { index },
+        });
+    }
+    const budget = options.budget ?? 8192;
+    if (!Number.isSafeInteger(budget) || budget < 0) {
+        throw new GoogologyError('input/out-of-domain', '`budget` must be a non-negative safe integer', {
+            params: { budget: options.budget },
+        });
+    }
+    throwIfAborted(options.signal);
+
+    const report = service.growth(term.system, term.text, index, budget);
+    return {
+        status:
+            report.status === 'evaluated'
+                ? 'evaluated'
+                : report.status === 'budget-exhausted'
+                  ? 'budget_exhausted'
+                  : 'undetermined',
+        system: report.system as SystemId,
+        ordinal: report.ordinal,
+        index,
+        value: report.value === undefined ? undefined : BigInt(report.value),
         bridge: report.bridge,
         bridges: report.bridges,
         rules: report.rules,

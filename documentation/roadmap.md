@@ -72,6 +72,11 @@ bridge are registered: the lexicographic order and the section 5.3 expansion
 are implemented directly, while the source's translation into Buchholz terms
 is still required before any cross-system comparison can be claimed.
 
+Derivation layer delivered: `fgh@1` evaluates the fast-growing hierarchy over
+the CNF ordinal value at a finite index, reachable from every bridged system
+through the existing conversion paths. It is a layer over the notation systems,
+not a new notation, and it does not decide growth-strength comparisons.
+
 The gate stays open until the homepage check is satisfied.
 
 Candidate systems such as Y sequences are not shipped. The BM4 height-one

@@ -49,6 +49,8 @@ export const errorCodes = [
     'rule/not-applicable',
     'rule/unavailable',
     'budget/exhausted',
+    'growth/value-overflow',
+    'growth/too-deep',
     'operation/aborted',
     'native/argument-invalid',
     'native/unavailable',

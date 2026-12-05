@@ -20,6 +20,7 @@ export interface NativeBinding {
     compare(requestJson: string): string;
     rank(requestJson: string): string;
     fs(requestJson: string): string;
+    growth(requestJson: string): string;
     step(requestJson: string): string;
     convert(requestJson: string): string;
     tex(requestJson: string): string;

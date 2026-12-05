@@ -4,7 +4,7 @@
 
 | Layer | Responsibility |
 | --- | --- |
-| `gog-core` | Notation systems, normalization, fundamental sequences, budgets, bridges, reasoning records. |
+| `gog-core` | Notation systems, normalization, fundamental sequences, the fast-growing derivation layer, budgets, bridges and reasoning records. |
 | `gog-napi` | Value mapping only: JSON requests in, JSON reports out. No mathematical rule. |
 | `gog-wasm` | Browser value mapping only: JSON requests in, JSON reports out for `wasm32`. No mathematical rule. |
 | `@sxo/googology` | SDK and CLI: per-system term modules, argument shaping, display text, exit codes and the lazy observation stream. |
@@ -87,6 +87,15 @@ If a conversion is outside the bridge domain, the operation is rejected; it is
 not replaced by a heuristic. A pair with no registered path at all reports
 `bridge/unregistered`; every system pair in this build now has at least one
 declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
+
+## Growth layer
+
+`gog-core/src/growth.rs` is a derivation layer over CNF terms below ε₀. It owns
+`fgh/definition@1` and uses only the CNF expansion; it adds no notation rule.
+`Engine::growth` converts the operand to CNF through the same bridge paths as
+`convert`, then runs the bounded recursion. The SDK exposes it as
+`fgh(term, index)` and the CLI as `gog fgh`. Value overflow, recursion depth and
+budget exhaustion are distinct outcomes; the layer never truncates a value.
 
 ## Parsed terms
 
