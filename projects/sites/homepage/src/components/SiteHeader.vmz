@@ -1,0 +1,227 @@
+<template>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <Link to="IndexPage" class="brand">
+                <span class="brand__mark">GOG</span>
+                <span class="brand__text">
+                    <span class="brand__name">OpenGoogology</span>
+                    <span class="brand__sub">notations / rules / observations</span>
+                </span>
+            </Link>
+            <nav id="primary-nav" aria-label="Primary" class="nav" :data-open="open ? 'true' : 'false'">
+                <Link to="IndexPage" :data-active="activeId === 'home' ? 'true' : 'false'">Home</Link>
+                <Link to="SupportPage" :data-active="activeId === 'support' ? 'true' : 'false'">Support</Link>
+                <Link to="RoadmapPage" :data-active="activeId === 'roadmap' ? 'true' : 'false'">Roadmap</Link>
+            </nav>
+            <div class="header-actions">
+                <a class="nav-source" href="https://github.com/nyar-os/OpenGoogology" rel="noopener">SOURCE</a>
+                <button
+                    type="button"
+                    class="menu-toggle"
+                    @click="toggleMenu"
+                    :aria-expanded="open ? 'true' : 'false'"
+                    aria-controls="primary-nav"
+                >
+                    {{ open ? "CLOSE" : "MENU" }}
+                </button>
+            </div>
+        </div>
+    </header>
+</template>
+
+<style>
+.skip-link {
+    position: absolute;
+    left: 12px;
+    top: -48px;
+    z-index: 30;
+    padding: 7px 12px;
+    border: 1px solid var(--gog-ink);
+    background: var(--gog-paper);
+    font-family: var(--gog-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+.skip-link:focus {
+    top: 10px;
+    border-bottom: 1px solid var(--gog-ink);
+}
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    border-bottom: 1px solid var(--gog-ink);
+    background: var(--gog-paper);
+}
+
+.site-header__inner {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    max-width: var(--gog-maxw);
+    margin: 0 auto;
+    padding: 12px 20px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    border-bottom: 0;
+}
+
+.brand:hover {
+    background: transparent;
+    color: var(--gog-ink);
+}
+
+.brand__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: var(--gog-ink);
+    color: var(--gog-paper);
+    font-family: var(--gog-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.brand__text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+
+.brand__name {
+    font-family: var(--gog-mono);
+    font-size: 16px;
+    font-weight: 650;
+}
+
+.brand__sub {
+    color: var(--gog-muted);
+    font-family: var(--gog-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    border-left: 1px solid var(--gog-line);
+}
+
+.nav a {
+    padding: 4px 13px;
+    border-bottom: 0;
+    color: var(--gog-muted);
+    font-family: var(--gog-mono);
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.nav a:hover {
+    background: transparent;
+    color: var(--gog-ink);
+}
+
+.nav a[data-active="true"] {
+    box-shadow: inset 0 -2px 0 var(--gog-ink);
+    color: var(--gog-ink);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.nav-source {
+    padding: 5px 11px;
+    border: 1px solid var(--gog-ink);
+    font-family: var(--gog-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+}
+
+.menu-toggle {
+    display: none;
+    padding: 5px 10px;
+    border: 1px solid var(--gog-ink);
+    background: transparent;
+    color: var(--gog-ink);
+    font-family: var(--gog-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+}
+
+@media (max-width: 760px) {
+    .site-header__inner {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        padding: 9px 16px 10px;
+    }
+
+    .nav-source {
+        display: none;
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+    }
+
+    .nav {
+        order: 3;
+        width: 100%;
+        flex-direction: column;
+        border-top: 1px solid var(--gog-line);
+        border-left: 0;
+    }
+
+    .nav[data-open="false"] {
+        display: none;
+    }
+
+    .nav a {
+        padding: 8px 2px;
+    }
+
+    .brand__sub {
+        display: none;
+    }
+}
+</style>
+
+<script client>
+const NAV_BY_PATH = {
+    "/": "home",
+    "/support": "support",
+    "/roadmap": "roadmap",
+};
+
+export default class SiteHeader {
+    public activeId: string = "";
+    public open: boolean = false;
+
+    onMount() {
+        if (typeof window === "undefined" || !window.location) return;
+        const path = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
+        this.activeId = NAV_BY_PATH[path] ?? "";
+    }
+
+    toggleMenu() {
+        this.open = !this.open;
+    }
+}
+</script>

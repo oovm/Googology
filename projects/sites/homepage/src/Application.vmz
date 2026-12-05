@@ -1,0 +1,265 @@
+<template>
+    <div class="app-root">
+        <slot />
+    </div>
+</template>
+
+<style>
+:root {
+    --gog-paper: #fafafa;
+    --gog-surface: #ffffff;
+    --gog-ink: #0a0a0a;
+    --gog-muted: #5c5c5c;
+    --gog-line: #d4d4d4;
+    --gog-line-strong: #0a0a0a;
+    --gog-mono: "Cascadia Mono", "JetBrains Mono", "Consolas", monospace;
+    --gog-maxw: 1080px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--gog-paper);
+    color: var(--gog-ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    font-family: var(--gog-mono);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+p {
+    margin: 0 0 12px;
+}
+
+a {
+    color: var(--gog-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--gog-ink);
+}
+
+a:hover {
+    background: var(--gog-ink);
+    color: var(--gog-paper);
+}
+
+a:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--gog-ink);
+    outline-offset: 2px;
+}
+
+code {
+    padding: 1px 5px;
+    border: 1px solid var(--gog-line);
+    background: var(--gog-surface);
+    font-family: var(--gog-mono);
+    font-size: 0.88em;
+}
+
+pre {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--gog-line-strong);
+    background: var(--gog-ink);
+    color: var(--gog-paper);
+    overflow-x: auto;
+    font-family: var(--gog-mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+}
+
+pre code {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+}
+
+.mono {
+    font-family: var(--gog-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.section code,
+.hero code,
+.note code {
+    margin-right: 0.2em;
+}
+
+.section a {
+    margin-right: 0.1em;
+}
+
+pre code {
+    margin-right: 0;
+}
+
+.eyebrow {
+    display: inline-block;
+    margin-bottom: 10px;
+    padding: 2px 7px;
+    border: 1px solid var(--gog-ink);
+    font-family: var(--gog-mono);
+    font-size: 9.5px;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.lead {
+    max-width: 720px;
+    color: var(--gog-muted);
+    font-size: 17px;
+}
+
+.section {
+    margin-top: 44px;
+    padding-top: 20px;
+    border-top: 1px solid var(--gog-line-strong);
+}
+
+.section h2 {
+    margin-bottom: 10px;
+    font-size: 24px;
+}
+
+.section h3 {
+    margin: 20px 0 8px;
+    font-size: 16px;
+}
+
+.section p,
+.section ul {
+    max-width: 780px;
+}
+
+.section ul {
+    margin: 0 0 12px;
+    padding-left: 20px;
+}
+
+.section li {
+    margin: 5px 0;
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    border: 1px solid var(--gog-line-strong);
+    background: var(--gog-line-strong);
+}
+
+.grid-2 > * {
+    padding: 18px;
+    background: var(--gog-surface);
+}
+
+.grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.card {
+    padding: 16px;
+    border: 1px solid var(--gog-line);
+    background: var(--gog-surface);
+}
+
+.card h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+}
+
+.card p {
+    margin: 0;
+    color: var(--gog-muted);
+    font-size: 13.5px;
+}
+
+.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid var(--gog-line-strong);
+    background: var(--gog-surface);
+    font-size: 13.5px;
+}
+
+.matrix th,
+.matrix td {
+    padding: 9px 12px;
+    border-right: 1px solid var(--gog-line);
+    border-bottom: 1px solid var(--gog-line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.matrix th:last-child,
+.matrix td:last-child {
+    border-right: 0;
+}
+
+.matrix tr:last-child td {
+    border-bottom: 0;
+}
+
+.matrix th {
+    border-bottom: 1px solid var(--gog-line-strong);
+    font-family: var(--gog-mono);
+    font-size: 9.5px;
+    font-weight: 650;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.matrix td.mono {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.note {
+    color: var(--gog-muted);
+    font-size: 13px;
+}
+
+@media (max-width: 900px) {
+    .grid-2,
+    .grid-3 {
+        grid-template-columns: 1fr;
+    }
+
+    .matrix {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+::selection {
+    background: var(--gog-ink);
+    color: var(--gog-paper);
+}
+</style>
+
+<script client>
+export default class Application {}
+</script>

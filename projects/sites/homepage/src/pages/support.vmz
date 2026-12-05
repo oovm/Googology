@@ -1,0 +1,175 @@
+<template>
+    <SiteShell page="support">
+        <section>
+            <span class="eyebrow">Versioned support · rule provenance</span>
+            <h1 class="page-title">What this build can decide.</h1>
+            <p class="lead">
+                Support is a versioned matrix, not a promise about a notation
+                family. A system can parse and expand without being comparable
+                across systems; a bridge is a separate, independently versioned
+                rule.
+            </p>
+        </section>
+
+        <section class="section">
+            <h2>Notation systems</h2>
+            <table class="matrix">
+                <thead>
+                    <tr>
+                        <th>System</th>
+                        <th>Version</th>
+                        <th>Declared domain</th>
+                        <th>Comparison kind</th>
+                        <th>fs</th>
+                        <th>rank</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="mono">nat</td>
+                        <td class="mono">1</td>
+                        <td>Non-negative finite integers written in decimal.</td>
+                        <td class="mono">finite-size</td>
+                        <td>No</td>
+                        <td class="mono">exact size / finite ordinal</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">cnf</td>
+                        <td class="mono">1</td>
+                        <td>Cantor normal form below ε₀.</td>
+                        <td class="mono">ordinal-order</td>
+                        <td>Yes</td>
+                        <td class="mono">exact ordinal value</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">bms</td>
+                        <td class="mono">1</td>
+                        <td>BM4 height-one standard forms: column 0 first, each adjacent step at most +1.</td>
+                        <td class="mono">ordinal-order</td>
+                        <td>Yes</td>
+                        <td class="mono">unavailable</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="note">
+                <code>bms</code>: no ordinal-value rule exists in this build. Its
+                comparison and expansion are available; a rank would require a
+                separately justified bridge and is not guessed.
+            </p>
+        </section>
+
+        <section class="section">
+            <h2>Bridges</h2>
+            <table class="matrix">
+                <thead>
+                    <tr>
+                        <th>Bridge</th>
+                        <th>Domain</th>
+                        <th>Preserves</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="mono">nat-to-cnf@1</td>
+                        <td>Non-negative finite integers that fit the Cantor coefficient.</td>
+                        <td>Finite ordinal value and its order.</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">cnf-to-nat@1</td>
+                        <td>Cantor normal form with no omega power of positive exponent.</td>
+                        <td>Finite ordinal value and its order.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="note">
+                Inputs outside a bridge domain are rejected. Systems without a
+                bridge report <code>bridge/unregistered</code>; they are not
+                compared by heuristic.
+            </p>
+        </section>
+
+        <section class="section">
+            <h2>Implemented rules</h2>
+            <p>
+                These are the rules present in the engine. Each report names the
+                subset it used, in derivation order.
+            </p>
+            <table class="matrix">
+                <thead>
+                    <tr>
+                        <th>Rule</th>
+                        <th>Domain</th>
+                        <th>Preserves</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td class="mono">nat/decimal@1</td><td>Decimal finite integers.</td><td>The finite integer value.</td></tr>
+                    <tr><td class="mono">nat/size-order@1</td><td>Non-negative finite integers.</td><td>Natural-number order.</td></tr>
+                    <tr><td class="mono">nat/finite-ordinal@1</td><td>Non-negative finite integers.</td><td>Finite ordinal value.</td></tr>
+                    <tr><td class="mono">nat/normalize@1</td><td>Decimal finite integers.</td><td>The finite integer value.</td></tr>
+                    <tr><td class="mono">cnf/syntax@1</td><td>CNF expressions below ε₀.</td><td>The denoted ordinal.</td></tr>
+                    <tr><td class="mono">cnf/order@1</td><td>CNF terms below ε₀.</td><td>Ordinal order below ε₀.</td></tr>
+                    <tr><td class="mono">cnf/fundamental-sequence@1</td><td>Limit ordinals in CNF below ε₀.</td><td>Cofinality of the fundamental sequence.</td></tr>
+                    <tr><td class="mono">cnf/ordinal-value@1</td><td>CNF terms below ε₀.</td><td>The denoted ordinal.</td></tr>
+                    <tr><td class="mono">cnf/normalize@1</td><td>CNF expressions below ε₀.</td><td>The denoted ordinal.</td></tr>
+                    <tr><td class="mono">bms/syntax@1</td><td>BM4 height-one arrays.</td><td>The matrix term.</td></tr>
+                    <tr><td class="mono">bms/order@1</td><td>BM4 height-one arrays.</td><td>The BM4 lexicographic notation order on the subdomain.</td></tr>
+                    <tr><td class="mono">bms/fundamental-sequence@1</td><td>BM4 height-one arrays with a 0-parent on the last column.</td><td>The BM4 expansion relation.</td></tr>
+                    <tr><td class="mono">bms/normalize@1</td><td>BM4 height-one arrays.</td><td>The matrix term.</td></tr>
+                    <tr><td class="mono">bridge/nat-to-cnf@1</td><td>Non-negative finite integers.</td><td>Finite ordinal value and order.</td></tr>
+                    <tr><td class="mono">bridge/cnf-to-nat@1</td><td>Finite CNF terms.</td><td>Finite ordinal value and order.</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="section">
+            <h2>External research claims</h2>
+            <p>
+                The following are deliberately kept outside the product surface.
+                They are not engine rules, not defaults and not release criteria.
+            </p>
+            <ul>
+                <li>
+                    BM4 height-one is the Primitive Sequence subdomain. Literature
+                    discusses its order type and stronger matrix systems. This build
+                    implements the formal expansion and lexicographic order on the
+                    stated subdomain; it does not import a well-order proof into the
+                    build or release chain.
+                </li>
+                <li>
+                    Claims equating a matrix system with a strong arithmetic or
+                    type system require independent verification. They are not
+                    product functionality and are not a default premise of
+                    <code>cmp</code>, <code>rank</code> or <code>fs</code>.
+                </li>
+                <li>
+                    No Lean development and no termination proof are part of build,
+                    run or release.
+                </li>
+            </ul>
+            <p>
+                See the <Link to="RoadmapPage">roadmap</Link>. It explains how new
+                systems and bridges enter the versioned matrix.
+            </p>
+        </section>
+    </SiteShell>
+</template>
+
+<style>
+.page-title {
+    margin: 8px 0 18px;
+    font-size: clamp(34px, 5vw, 56px);
+}
+</style>
+
+<script client>
+export default class SupportPage {
+    static meta() {
+        return {
+            title: "Support matrix — OpenGoogology",
+            description:
+                "Versioned notation systems, comparison kinds, fundamental sequences, bridges and implemented rule provenance.",
+        };
+    }
+}
+</script>

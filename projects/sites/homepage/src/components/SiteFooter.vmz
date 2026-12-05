@@ -1,0 +1,105 @@
+<template>
+    <footer class="site-footer">
+        <div class="site-footer__inner">
+            <div class="footer-lead">
+                <b class="mono">OpenGoogology</b>
+                <p>
+                    An extensible Googology toolbox. Every conclusion names its
+                    rules; every observation is bounded. No GUI, and no Lean or
+                    termination proof in the build, run or release chain.
+                </p>
+            </div>
+            <nav aria-label="Product" class="footer-group">
+                <b>Product</b>
+                <Link to="IndexPage">Overview</Link>
+                <Link to="SupportPage">Support matrix</Link>
+                <Link to="RoadmapPage">Roadmap</Link>
+            </nav>
+            <nav aria-label="Developers" class="footer-group">
+                <b>Developers</b>
+                <a href="https://github.com/nyar-os/OpenGoogology" rel="noopener">Source</a>
+                <a href="https://github.com/nyar-os/OpenGoogology/issues" rel="noopener">Issues</a>
+                <a href="https://github.com/nyar-os/OpenGoogology/releases" rel="noopener">Releases</a>
+            </nav>
+            <div class="site-footer__bottom">
+                <span>MPL-2.0 licensed · Built with VMZ</span>
+                <span>Version 0 · source build</span>
+            </div>
+        </div>
+    </footer>
+</template>
+
+<style>
+.site-footer {
+    border-top: 1px solid var(--gog-ink);
+    margin-top: 64px;
+}
+
+.site-footer__inner {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 26px 30px;
+    max-width: var(--gog-maxw);
+    margin: 0 auto;
+    padding: 28px 20px;
+}
+
+.footer-lead p {
+    max-width: 460px;
+    margin: 8px 0 0;
+    color: var(--gog-muted);
+    font-size: 13px;
+}
+
+.footer-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.footer-group b {
+    margin-bottom: 2px;
+    color: var(--gog-muted);
+    font-family: var(--gog-mono);
+    font-size: 9px;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.footer-group a {
+    border-bottom: 0;
+    font-size: 13px;
+}
+
+.site-footer__bottom {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 1px solid var(--gog-line);
+    color: var(--gog-muted);
+    font-family: var(--gog-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+    .site-footer__inner {
+        grid-template-columns: 1fr;
+    }
+
+    .site-footer__bottom {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+}
+</style>
+
+<script client>
+export default class SiteFooter {}
+</script>
