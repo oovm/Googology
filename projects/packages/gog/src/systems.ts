@@ -8,7 +8,7 @@
 
 import { GoogologyError } from './errors.js';
 import * as service from './service.js';
-import { BmsTerm, CnfTerm, NatTerm, isTerm, makeTerm } from './terms.js';
+import { BmsTerm, CnfTerm, NatTerm, VeblenTerm, isTerm, makeTerm } from './terms.js';
 import type { AnyTerm } from './terms.js';
 import type {
     BridgeInfo,
@@ -23,7 +23,7 @@ import type {
     SystemInfo,
 } from './types.js';
 
-const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms'];
+const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen'];
 
 /** Whether `value` is a registered system id. */
 export function isSystemId(value: string): value is SystemId {
@@ -67,7 +67,7 @@ export function version(): string {
 function systemInfo(system: SystemId): SystemInfo {
     const info = systems().find((candidate) => candidate.id === system);
     if (info === undefined) {
-        throw new GoogologyError('system/unknown', `unknown system \`${String(system)}\`; use nat, cnf or bms`, {
+        throw new GoogologyError('system/unknown', `unknown system \`${String(system)}\`; use nat, cnf, bms or veblen`, {
             params: { system },
         });
     }
@@ -206,6 +206,26 @@ export const bms = {
     /** Installed rule version. */
     version(): string {
         return systemInfo('bms').version;
+    },
+} as const;
+
+/** Binary Veblen normal-form surface. */
+export const veblen = {
+    /** Parses a binary Veblen normal-form term below the small Veblen ordinal. */
+    parse(text: string, options?: ParseOptions): VeblenTerm {
+        return assertTermOf('veblen', parseWith('veblen', text, options)) as VeblenTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<VeblenTerm> {
+        return attempt(() => veblen.parse(text, options));
+    },
+    /** Compares two Veblen terms by ordinal order. */
+    compare(left: VeblenTerm, right: VeblenTerm): Order {
+        return compareSame('veblen', assertTermOf('veblen', left), assertTermOf('veblen', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('veblen').version;
     },
 } as const;
 

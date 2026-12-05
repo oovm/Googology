@@ -10,6 +10,7 @@ A term is written as `system:term`:
 ```sh
 gog cmp nat:5 nat:100
 gog fs cnf:"ω^2" --index 2
+gog fs veblen:"φ(1,0)" --index 1
 gog fs bms:"(0)(1)(2)" --index 2
 ```
 

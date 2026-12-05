@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import * as api from '../src/index.js';
-import { bms, cnf, compare, isGoogologyError, nat } from '../src/index.js';
+import { bms, cnf, compare, isGoogologyError, nat, veblen } from '../src/index.js';
 import { expansion, mountain, reduction } from '../src/diagram.js';
 import { nativeBinding } from '../src/native.js';
 import { parseOperand } from '../src/operand.js';
@@ -44,6 +44,11 @@ test('parse returns narrowed immutable terms', needsNative, () => {
 
     const matrix = bms.parse('(0)(1)');
     assert.equal(matrix.ruleset, 'bms@1');
+
+    const epsilon = veblen.parse('φ(0,φ(1,0))');
+    assert.equal(epsilon.system, 'veblen');
+    assert.equal(epsilon.ruleset, 'veblen@1');
+    assert.equal(epsilon.toString(), 'φ_1(0)');
 
     assert.throws(
         () => cnf.parse('ω +'),
@@ -93,6 +98,8 @@ test('same-system comparison stays inside its terms', needsNative, () => {
         },
         (error: unknown) => isGoogologyError(error) && error.code === 'input/out-of-domain',
     );
+
+    assert.equal(veblen.compare(veblen.parse('ω'), veblen.parse('φ(1,0)')), 'less');
 });
 
 test('a stale ruleset must be re-parsed before comparison', needsNative, () => {
@@ -119,6 +126,11 @@ test('generic compare decides only where a rule applies', needsNative, () => {
 
     const detailed = compare(five, omega, { details: true });
     assert.ok((detailed.reasoning?.length ?? 0) > 0);
+
+    const cross = compare(cnf.parse('ω^2'), veblen.parse('φ(0,3)'));
+    assert.equal(cross.status, 'decided');
+    assert.equal(cross.order, 'less');
+    assert.equal(cross.comparedIn, 'veblen');
 
     const unbridged = compare(bms.parse('(0)(1)'), omega);
     assert.equal(unbridged.status, 'undetermined');

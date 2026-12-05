@@ -90,6 +90,23 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         },
     },
     {
+        id: 'veblen',
+        name: 'Binary Veblen normal form',
+        batch: 'baseline',
+        definition: 'Finite sums of φ_index(argument) below the small Veblen ordinal.',
+        version: 'veblen@1',
+        scope: 'Binary Veblen normal form. Conversion to CNF accepts phi_0-only terms.',
+        operations: {
+            parse: { status: 'supported' },
+            compare: { status: 'supported' },
+            expand: { status: 'supported' },
+            trace: { status: 'supported' },
+            diagram: { status: 'supported' },
+            tex: { status: 'supported' },
+            convert: { status: 'partial', note: 'CNF bridge only for phi_0-only terms' },
+        },
+    },
+    {
         id: 'bms',
         name: 'BMS4 (default name BMS)',
         batch: 'first',

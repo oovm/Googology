@@ -28,6 +28,25 @@ Syntax: `ω` (or `w`), powers with `^`, coefficients with `*` or `·`, sums with
 `+`, and parentheses for composite exponents. Examples: `ω^2 + ω·2 + 7`,
 `ω^(ω^2+1)`.
 
+### `veblen` version 1 (binary Veblen normal form)
+
+- Domain: finite sums of principal terms `φ_index(argument)` below the small
+  Veblen ordinal.
+- Native comparison kind: `ordinal-order`.
+- Fundamental sequence: yes, for limits in the declared normal form.
+- Ordinal value: exact under `veblen/ordinal-value@1`.
+- Rules: `veblen/syntax@1`, `veblen/order@1`,
+  `veblen/fundamental-sequence@1`, `veblen/ordinal-value@1`,
+  `veblen/normalize@1`.
+
+Syntax: `φ(α, β)`, `φ_α(β)`, `phi(α, β)`, `ω`, `ε`, decimal terms and sums
+with `+`. Examples: `φ(1,0)`, `φ(0,φ(1,0))`, `φ(0,2) + 7`.
+
+Normalization sorts principal terms into non-increasing order and collapses
+fixed points: for example `φ_0(φ_1(0))` normalizes to `φ_1(0)`. Fundamental
+sequences use `φ_α(β[n])` when `β` is a limit, the CNF convention
+`φ_0(β+1)[n] = φ_0(β)·(n+1)`, and fixed-point iteration for successor indices.
+
 ### `bms` version 1 (BM4 height-one standard forms)
 
 - Domain: Bashicu Matrix System, fourth version (BM4), height-one standard
@@ -64,6 +83,8 @@ first column other than 0, or an adjacent jump greater than one are rejected as
 | --- | --- | --- |
 | `bridge/nat-to-cnf@1` | Non-negative finite integers that fit the Cantor coefficient. | Finite ordinal value and order. |
 | `bridge/cnf-to-nat@1` | CNF terms with no omega power of positive exponent. | Finite ordinal value and order. |
+| `bridge/cnf-to-veblen@1` | CNF terms below ε₀. | Ordinal value and order. |
+| `bridge/veblen-to-cnf@1` | Veblen terms whose principal indices are all zero. | Ordinal value and order. |
 
 A comparison between different systems uses a bridge only if one is registered.
 If both directions exist, the engine tries the applicable one and reports which

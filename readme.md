@@ -13,8 +13,11 @@ release chain.
 
 ## What works
 
-- Finite integers (`nat`) and Cantor normal form below ε₀ (`cnf`).
+- Finite integers (`nat`), Cantor normal form below ε₀ (`cnf`) and binary
+  Veblen normal form below the small Veblen ordinal (`veblen`).
 - BM4 height-one standard forms (`bms`), the Primitive Sequence subdomain.
+- CNF ↔ Veblen bridges on the shared domain; Veblen → CNF only for
+  `φ_0`-only terms.
 - `cmp` within a system and across registered bridges.
 - `rank` as an exact size or ordinal value, or an explicit refusal.
 - `fs` as a bounded, on-demand fundamental-sequence observation.
@@ -66,14 +69,17 @@ generated `pkg/` directory is a build artifact.
 ## SDK
 
 ```ts
-import { bms, cnf, compare } from '@sxo/googology';
+import { bms, cnf, compare, veblen } from '@sxo/googology';
 import { expansion, mountain, reduction } from '@sxo/googology/diagram';
 
 const a = cnf.parse('ω^2 + 3');
 const b = cnf.parse('ω^3');
+const e = veblen.parse('φ(1,0)');
 
 cnf.compare(a, b); // 'less'
+veblen.compare(veblen.parse('ω'), e); // 'less'
 compare(a, b); // decided, undetermined or budget_exhausted
+compare(a, e); // decided in veblen through cnf-to-veblen@1
 
 const sampling = b.fundamentalSequence().sample({ take: 4 });
 sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));
@@ -102,6 +108,9 @@ pnpm gog cmp nat:5 nat:100
 
 pnpm gog fs cnf:"ω^2" --index 2
 # ω^2[2] = ω·3
+
+pnpm gog fs veblen:"φ(1,0)" --index 1
+# φ_1(0)[1] = φ_0(1)
 
 pnpm gog cmp nat:5 cnf:ω
 # 5 < ω   (bridge: nat-to-cnf@1)

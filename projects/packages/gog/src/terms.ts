@@ -202,11 +202,28 @@ export class BmsTerm extends TermBase<'bms'> {
     }
 }
 
+/** A parsed binary Veblen normal form. */
+export class VeblenTerm extends TermBase<'veblen'> {
+    constructor(ruleset: string, text: string) {
+        super('veblen', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<VeblenTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new VeblenTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
+}
+
 /** Terms that own a fundamental sequence. */
-export type OrdinalTerm = CnfTerm | BmsTerm;
+export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm;
 
 /** Every parsed term. */
-export type AnyTerm = NatTerm | CnfTerm | BmsTerm;
+export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm;
 
 /** Whether `value` looks like a parsed term. */
 export function isTerm(value: unknown): value is AnyTerm {
@@ -215,7 +232,10 @@ export function isTerm(value: unknown): value is AnyTerm {
     }
     const candidate = value as { system?: unknown; ruleset?: unknown; text?: unknown; toString?: unknown };
     return (
-        (candidate.system === 'nat' || candidate.system === 'cnf' || candidate.system === 'bms') &&
+        (candidate.system === 'nat' ||
+            candidate.system === 'cnf' ||
+            candidate.system === 'bms' ||
+            candidate.system === 'veblen') &&
         typeof candidate.ruleset === 'string' &&
         typeof candidate.text === 'string' &&
         typeof candidate.toString === 'function'
@@ -231,6 +251,8 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new CnfTerm(ruleset, text);
         case 'bms':
             return new BmsTerm(ruleset, text);
+        case 'veblen':
+            return new VeblenTerm(ruleset, text);
     }
 }
 
