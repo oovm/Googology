@@ -149,7 +149,30 @@ fn buchholz_terms_parse_compare_expand_and_rank() {
 
     let report = engine().compare(operand("bocf", "ψ_0(ψ_1(0))"), operand("veblen", "φ(1,0)"), None).unwrap();
     assert_eq!(report.status, "undecided");
-    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
+}
+
+#[test]
+fn bridge_paths_compose_for_cross_system_comparison() {
+    let report = engine().compare(operand("nat", "3"), operand("bocf", "3"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("eq"));
+    assert_eq!(report.compared_in.as_deref(), Some("bocf"));
+    assert_eq!(report.bridges.len(), 2);
+    assert!(report.bridge.is_none());
+
+    let report = engine().compare(operand("veblen", "φ(0,1)"), operand("bocf", "ψ_0(1)"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("eq"));
+    assert_eq!(report.bridges.len(), 2);
+
+    let report = engine().convert(operand("nat", "5"), SystemId::Bocf).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.result.unwrap().normalized, "5");
+    assert_eq!(report.bridges.len(), 2);
+
+    let report = engine().convert(operand("veblen", "φ(0,1)"), SystemId::Bocf).unwrap();
+    assert_eq!(report.result.unwrap().normalized, "ψ_0(1)");
 }
 
 #[test]

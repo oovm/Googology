@@ -115,9 +115,12 @@ pub struct CompareReport {
     /// Bridge-normalized right text, when a bridge was used.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub converted_right: Option<String>,
-    /// Bridge that licensed the comparison.
+    /// Bridge that licensed the comparison when exactly one edge was used.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bridge: Option<BridgeReference>,
+    /// Full chain of bridges, shortest path first, when a multi-edge path was used.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bridges: Vec<BridgeReference>,
     /// Rules used by this conclusion.
     pub rules: Vec<RuleReference>,
     /// Ordered derivation.
@@ -209,9 +212,12 @@ pub struct ConvertReport {
     /// Converted operand when the status is `converted`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<OperandReport>,
-    /// Bridge that licensed the conversion.
+    /// Bridge that licensed the conversion when exactly one edge was used.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bridge: Option<BridgeReference>,
+    /// Full chain of bridges, shortest path first, when a multi-edge path was used.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bridges: Vec<BridgeReference>,
     /// Rules used by this conclusion.
     pub rules: Vec<RuleReference>,
     /// Ordered derivation.
@@ -310,6 +316,7 @@ impl Engine {
                 converted_left: None,
                 converted_right: None,
                 bridge: None,
+                bridges: Vec::new(),
                 rules,
                 reasoning,
                 reason: None,
@@ -333,15 +340,9 @@ impl Engine {
             ));
         }
 
-        let mut candidates: Vec<&'static BridgeMeta> = Vec::new();
-        for candidate in
-            [bridge::find(left.system, right.system), bridge::find(right.system, left.system)].into_iter().flatten()
-        {
-            if !candidates.iter().any(|known| known.id == candidate.id) {
-                candidates.push(candidate);
-            }
-        }
-        if candidates.is_empty() {
+        let paths_from_left = bridge::paths(left.system, right.system);
+        let paths_from_right = bridge::paths(right.system, left.system);
+        if paths_from_left.is_empty() && paths_from_right.is_empty() {
             return Ok(undecided_compare(
                 "ordinal-order",
                 left_report,
@@ -367,55 +368,69 @@ impl Engine {
             ));
         }
 
+        let mut attempts: Vec<(Vec<&'static BridgeMeta>, bool)> =
+            paths_from_left.into_iter().map(|path| (path, true)).collect();
+        attempts.extend(paths_from_right.into_iter().map(|path| (path, false)));
+
         let mut selected = None;
         let mut last_error = None;
-        for bridge in candidates {
-            let attempt = if bridge.from == left.system.as_str() {
-                SystemId::parse(bridge.to)
-                    .ok_or_else(|| {
-                        GogError::new(ErrorCode::Internal, format!("bridge `{}` names an unknown target", bridge.id))
-                    })
-                    .and_then(|target| {
-                        let converted = convert_value(&left.value, left.system, target)?;
-                        let text = value_display(&converted);
-                        Ok((bridge, converted, right.value.clone(), Some(text), None, target.as_str()))
-                    })
+        for (path, convert_left) in attempts {
+            let Some(last) = path.last() else { continue };
+            let Some(target) = SystemId::parse(last.to) else { continue };
+            let attempt = if convert_left {
+                convert_path(&left.value, left.system, &path).map(|converted| {
+                    let text = value_display(&converted);
+                    (converted, right.value.clone(), Some(text), None)
+                })
             } else {
-                SystemId::parse(bridge.to)
-                    .ok_or_else(|| {
-                        GogError::new(ErrorCode::Internal, format!("bridge `{}` names an unknown target", bridge.id))
-                    })
-                    .and_then(|target| {
-                        let converted = convert_value(&right.value, right.system, target)?;
-                        let text = value_display(&converted);
-                        Ok((bridge, left.value.clone(), converted, None, Some(text), target.as_str()))
-                    })
+                convert_path(&right.value, right.system, &path).map(|converted| {
+                    let text = value_display(&converted);
+                    (left.value.clone(), converted, None, Some(text))
+                })
             };
             match attempt {
                 Ok(values) => {
-                    selected = Some(values);
+                    selected = Some((path, values, target));
                     break;
                 }
                 Err(error) => last_error = Some(error),
             }
         }
-        let Some((bridge, left_value, right_value, converted_left, converted_right, compared_in)) = selected else {
-            return Err(last_error
-                .unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no registered bridge accepted this input")));
+        let Some((path, (left_value, right_value, converted_left, converted_right), compared_in)) = selected else {
+            return Ok(undecided_compare(
+                "ordinal-order",
+                left_report,
+                right_report,
+                rules,
+                reasoning,
+                Reason::new(
+                    "bridge/out-of-domain",
+                    format!(
+                        "registered bridge paths connect `{}` and `{}`, but none applies to these terms: {}",
+                        left.system.as_str(),
+                        right.system.as_str(),
+                        last_error.map(|error| error.message).unwrap_or_default()
+                    ),
+                ),
+            ));
         };
 
         let ordering = compare_values(&left_value, &right_value)?;
-        let bridge_id = format!("bridge/{}@{}", bridge.id, bridge.version);
-        push_rule(&mut rules, &bridge_id);
-        push_rule(&mut rules, comparison_rule(SystemId::parse(compared_in).unwrap_or(left.system)));
+        let mut bridges = Vec::new();
+        for edge in &path {
+            let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
+            push_rule(&mut rules, &bridge_id);
+            reasoning.push(ReasoningStep {
+                rule: bridge_id,
+                statement: format!("{} preserved the relation across `{}` and `{}`", edge.preserves, edge.from, edge.to),
+                detail: Some(format!("domain: {}", edge.domain)),
+            });
+            bridges.push(edge.reference());
+        }
+        push_rule(&mut rules, comparison_rule(compared_in));
         reasoning.push(ReasoningStep {
-            rule: bridge_id,
-            statement: format!("{} preserved the relation across `{}` and `{}`", bridge.preserves, bridge.from, bridge.to),
-            detail: Some(format!("domain: {}", bridge.domain)),
-        });
-        reasoning.push(ReasoningStep {
-            rule: comparison_rule(SystemId::parse(compared_in).unwrap_or(left.system)).to_string(),
-            statement: format!("compared after the bridge in `{compared_in}` semantics"),
+            rule: comparison_rule(compared_in).to_string(),
+            statement: format!("compared after the bridge path in `{}` semantics", compared_in.as_str()),
             detail: Some(format!("relation: {}", relation(ordering))),
         });
         Ok(CompareReport {
@@ -424,10 +439,11 @@ impl Engine {
             left: left_report,
             right: right_report,
             relation: Some(relation(ordering)),
-            compared_in: Some(compared_in.to_string()),
+            compared_in: Some(compared_in.as_str().to_string()),
             converted_left,
             converted_right,
-            bridge: Some(bridge.reference()),
+            bridge: (path.len() == 1).then(|| path[0].reference()),
+            bridges,
             rules,
             reasoning,
             reason: None,
@@ -749,19 +765,22 @@ impl Engine {
                 to_system: to.as_str().to_string(),
                 result: Some(from),
                 bridge: None,
+                bridges: Vec::new(),
                 rules,
                 reasoning,
                 reason: None,
             });
         }
 
-        let Some(bridge) = bridge::find(parsed.system, to) else {
+        let paths = bridge::paths(parsed.system, to);
+        if paths.is_empty() {
             return Ok(ConvertReport {
                 status: "undecided",
                 from,
                 to_system: to.as_str().to_string(),
                 result: None,
                 bridge: None,
+                bridges: Vec::new(),
                 rules,
                 reasoning,
                 reason: Some(Reason::new(
@@ -773,31 +792,45 @@ impl Engine {
                     ),
                 )),
             });
-        };
+        }
 
-        let converted = convert_value(&parsed.value, parsed.system, to)?;
-        let result = OperandReport {
-            system: to.as_str().to_string(),
-            input: parsed.input.clone(),
-            normalized: value_display(&converted),
-        };
-        let bridge_id = format!("bridge/{}@{}", bridge.id, bridge.version);
-        push_rule(&mut rules, &bridge_id);
-        reasoning.push(ReasoningStep {
-            rule: bridge_id,
-            statement: format!("{} across `{}` and `{}`", bridge.preserves, bridge.from, bridge.to),
-            detail: Some(format!("domain: {}; result: {}", bridge.domain, result.normalized)),
-        });
-        Ok(ConvertReport {
-            status: "converted",
-            from,
-            to_system: to.as_str().to_string(),
-            result: Some(result),
-            bridge: Some(bridge.reference()),
-            rules,
-            reasoning,
-            reason: None,
-        })
+        let mut last_error = None;
+        for path in paths {
+            match convert_path(&parsed.value, parsed.system, &path) {
+                Ok(converted) => {
+                    let result = OperandReport {
+                        system: to.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: value_display(&converted),
+                    };
+                    let mut bridges = Vec::new();
+                    for edge in &path {
+                        let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
+                        push_rule(&mut rules, &bridge_id);
+                        reasoning.push(ReasoningStep {
+                            rule: bridge_id,
+                            statement: format!("{} across `{}` and `{}`", edge.preserves, edge.from, edge.to),
+                            detail: Some(format!("domain: {}; result: {}", edge.domain, result.normalized)),
+                        });
+                        bridges.push(edge.reference());
+                    }
+                    return Ok(ConvertReport {
+                        status: "converted",
+                        from,
+                        to_system: to.as_str().to_string(),
+                        result: Some(result),
+                        bridge: (path.len() == 1).then(|| path[0].reference()),
+                        bridges,
+                        rules,
+                        reasoning,
+                        reason: None,
+                    });
+                }
+                Err(error) => last_error = Some(error),
+            }
+        }
+        Err(last_error
+            .unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no registered bridge accepted this input")))
     }
 }
 
@@ -833,6 +866,18 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Bocf(left), Value::Bocf(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
+}
+
+fn convert_path(value: &Value, from: SystemId, path: &[&BridgeMeta]) -> Result<Value> {
+    let mut current = value.clone();
+    let mut system = from;
+    for edge in path {
+        let target = SystemId::parse(edge.to)
+            .ok_or_else(|| GogError::new(ErrorCode::Internal, format!("bridge `{}` names an unknown target", edge.id)))?;
+        current = convert_value(&current, system, target)?;
+        system = target;
+    }
+    Ok(current)
 }
 
 fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
@@ -981,6 +1026,7 @@ fn undecided_compare(
         converted_left: None,
         converted_right: None,
         bridge: None,
+        bridges: Vec::new(),
         rules,
         reasoning,
         reason: Some(reason),
