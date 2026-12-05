@@ -423,6 +423,40 @@ mod tests {
     }
 
     #[test]
+    fn every_supported_small_fundamental_step_descends_in_buchholz() {
+        use crate::budget::Budget;
+        use crate::systems::pss;
+
+        let mut candidates = Vec::new();
+        for length in 1..=4usize {
+            let mut columns = vec![[0u32; 2]; length];
+            enumerate_columns(&mut columns, 0, 3, &mut candidates);
+        }
+        let mut checked = 0usize;
+        for term in candidates {
+            let Ok(source) = trans(&term) else { continue };
+            for index in 0..3u64 {
+                let mut budget = Budget::new(100_000);
+                let mut trace = Vec::new();
+                let Ok(pss::FsOutcome::Expanded(next)) = pss::expand(&term, index, &mut budget, &mut trace) else {
+                    continue;
+                };
+                let Ok(target) = trans(&next) else { continue };
+                assert_eq!(
+                    target.compare(&source),
+                    Ordering::Less,
+                    "Trans did not descend for `{}` at index {index}: {} -> {}",
+                    term.display(),
+                    source.display(),
+                    target.display()
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked > 100, "too few descending fundamental steps checked");
+    }
+
+    #[test]
     fn every_small_translation_preserves_zero_ness_and_standardness() {
         let mut candidates = Vec::new();
         for length in 1..=3usize {
