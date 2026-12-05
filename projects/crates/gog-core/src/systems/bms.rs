@@ -71,6 +71,23 @@ impl Matrix {
         self.columns.windows(2).all(|pair| pair[1][0] <= pair[0][0].saturating_add(1))
     }
 
+    /// Parent reference of every column under the height-one expansion rule.
+    ///
+    /// The parent of column `i` is the rightmost earlier column whose single
+    /// entry is smaller. A zero column has the entry zero, so it can parent a
+    /// positive column. The first column and columns with no smaller prefix
+    /// have no parent. The returned vector is indexed by column.
+    pub fn parents(&self) -> Vec<Option<usize>> {
+        self.columns
+            .iter()
+            .enumerate()
+            .map(|(index, column)| {
+                let value = column.first().copied().unwrap_or(0);
+                (0..index).rev().find(|&candidate| column_value(&self.columns[candidate]) < value)
+            })
+            .collect()
+    }
+
     /// Compares matrices lexicographically, columns compared lexicographically.
     pub fn compare(&self, other: &Self) -> Ordering {
         for (left, right) in self.columns.iter().zip(other.columns.iter()) {
@@ -193,6 +210,10 @@ pub fn parse(text: &str) -> Result<Matrix> {
     Ok(matrix)
 }
 
+fn column_value(column: &[u32]) -> u32 {
+    column.first().copied().unwrap_or(0)
+}
+
 /// Expands a BM4 height-one matrix at observation index `index`.
 pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
@@ -209,7 +230,7 @@ pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<
             "a finite ordinal matrix has no fundamental sequence at observation index",
         )));
     }
-    let Some(parent) = (0..last_index).rev().find(|&candidate| matrix.columns[candidate][0] < last[0]) else {
+    let Some(parent) = (0..last_index).rev().find(|&candidate| column_value(&matrix.columns[candidate]) < last[0]) else {
         return Ok(FsOutcome::NotApplicable(Reason::new(
             "rule/not-applicable",
             "the last column has no 0-parent, so this matrix is a successor or a non-limit term",
@@ -280,6 +301,31 @@ mod tests {
         assert_eq!(parse("(0)(1)(3)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
         assert!(parse("(0)(1)(2)(1)").is_ok());
         assert!(parse("(0)(0)(1)").is_ok());
+    }
+
+    #[test]
+    fn parent_references_follow_the_height_one_rule() {
+        let matrix = parse("(0)(1)(2)(1)").unwrap();
+        assert_eq!(matrix.parents(), vec![None, Some(0), Some(1), Some(0)]);
+        assert_eq!(parse("(0)(0)(1)").unwrap().parents(), vec![None, None, Some(1)]);
+        assert_eq!(parse("(0)(1)(0)(1)").unwrap().parents(), vec![None, Some(0), None, Some(2)]);
+    }
+
+    #[test]
+    fn interior_zero_columns_can_parent_the_last_column() {
+        let matrix = parse("(0)(1)(0)(1)").unwrap();
+        let mut budget = Budget::new(100);
+        let mut trace = Vec::new();
+        let FsOutcome::Expanded(result) = expand(&matrix, 0, &mut budget, &mut trace).unwrap() else {
+            panic!("expected an expansion");
+        };
+        assert_eq!(result.display(), "(0)(1)(0)");
+    }
+
+    #[test]
+    fn normalized_empty_columns_have_no_parent() {
+        assert_eq!(parse("(0)(0)").unwrap().parents(), vec![None, None]);
+        assert_eq!(parse("0").unwrap().parents(), Vec::<Option<usize>>::new());
     }
 
     #[test]
