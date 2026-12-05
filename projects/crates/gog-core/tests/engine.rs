@@ -110,6 +110,33 @@ fn veblen_terms_parse_compare_expand_and_rank() {
 }
 
 #[test]
+fn buchholz_terms_parse_compare_and_rank_without_expansion() {
+    let report = engine().parse(operand("bocf", "psi_0(psi_1(0))")).unwrap();
+    assert_eq!(report.system, "bocf");
+    assert_eq!(report.normalized, "ψ_0(ψ_1(0))");
+
+    let epsilon_zero = operand("bocf", "ψ_0(ψ_1(0))");
+    let next = operand("bocf", "ψ_0(ψ_1(0)+1)");
+    assert_eq!(engine().compare(epsilon_zero.clone(), next, None).unwrap().relation, Some("lt"));
+    assert_eq!(engine().compare(epsilon_zero.clone(), operand("bocf", "ψ_1(0)"), None).unwrap().relation, Some("lt"));
+
+    let report = engine().rank(epsilon_zero, Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(report.status, "exact");
+    assert_eq!(report.value.as_deref(), Some("ψ_0(ψ_1(0))"));
+
+    let report = engine().fs(SystemId::Bocf, "ψ_0(ψ_1(0))", 0, 100).unwrap();
+    assert_eq!(report.status, "not-applicable");
+    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+
+    let error = engine().parse(operand("bocf", "ψ_0(ψ_0(ψ_1(0)))")).unwrap_err();
+    assert_eq!(error.code, ErrorCode::BocfNonStandard);
+
+    let report = engine().compare(operand("bocf", "ψ_0(ψ_1(0))"), operand("veblen", "φ(1,0)"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+}
+
+#[test]
 fn budget_exhaustion_is_a_separate_outcome() {
     let report = engine().fs(SystemId::Cnf, "ω^ω", 0, 0).unwrap();
     assert_eq!(report.status, "budget-exhausted");

@@ -43,6 +43,14 @@ pub enum ErrorCode {
     VeblenInvalidTerm,
     /// A Veblen term exceeds the representation limit.
     VeblenTooLarge,
+    /// The Buchholz normal-form expression is malformed.
+    BocfInvalidTerm,
+    /// The Buchholz term is outside the standard-form fragment.
+    BocfNonStandard,
+    /// The Buchholz expression uses a construct outside the declared fragment.
+    BocfOutOfDomain,
+    /// A Buchholz term exceeds the representation limit.
+    BocfTooLarge,
     /// The requested comparison kind does not apply to this system or pair.
     CompareKindNotSupported,
     /// The requested figure family has no rule for this system.
@@ -88,6 +96,10 @@ impl ErrorCode {
             ErrorCode::BmsTooLarge => "bms/too-large",
             ErrorCode::VeblenInvalidTerm => "veblen/invalid-term",
             ErrorCode::VeblenTooLarge => "veblen/too-large",
+            ErrorCode::BocfInvalidTerm => "bocf/invalid-term",
+            ErrorCode::BocfNonStandard => "bocf/non-standard-term",
+            ErrorCode::BocfOutOfDomain => "bocf/out-of-domain",
+            ErrorCode::BocfTooLarge => "bocf/too-large",
             ErrorCode::CompareKindNotSupported => "compare/kind-not-supported",
             ErrorCode::DiagramUnsupported => "diagram/unsupported",
             ErrorCode::DiagramInvalidOption => "diagram/invalid-option",
