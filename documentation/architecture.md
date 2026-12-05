@@ -6,7 +6,7 @@
 | --- | --- |
 | `gog-core` | Notation systems, normalization, fundamental sequences, budgets, bridges, reasoning records. |
 | `gog-napi` | Value mapping only: JSON requests in, JSON reports out. No mathematical rule. |
-| `@wae/gog` | Argument parsing, display text, exit codes and the `.next()` observation stream. |
+| `@sxo/googology` | SDK and CLI: argument shaping, display text, exit codes and the async observation stream. |
 | VMZ homepage | Static install, examples, support matrix and rule provenance. No engine. |
 
 ## No universal AST
@@ -38,8 +38,9 @@ rules and capability declaration. Existing systems do not get rewritten.
 ## Budgets
 
 A budget counts rule applications and produced columns. It is passed into one
-fundamental-sequence call. The observation stream in TypeScript subtracts the
-consumed units and passes the remainder to the next `.next()` call.
+fundamental-sequence call. `fundamentalSequence` subtracts the consumed units
+and passes the remainder to the next expansion. `take` bounds how many samples
+are requested; stopping early stops the work.
 
 Outcomes are distinct:
 
@@ -65,13 +66,21 @@ If a conversion is outside the bridge domain, the operation is rejected; it is
 not replaced by a heuristic. Systems with no bridge report
 `bridge/unregistered`.
 
+## Parsed terms
+
+`parse` returns an immutable `Term` with `system`, `ruleset` and normalized
+`text`. The ruleset is written `system@version`. Persist these three fields and
+re-parse under the same ruleset when loading; no other field carries hidden
+state. An instance may pin ruleset versions, and a mismatch is reported as
+`rule/unavailable` with `params.expected` and `params.actual`.
+
 ## Reasoning records
 
 Every report includes:
 
 - `rules`: the rule references used, with version, domain and preserved relation;
-- `reasoning`: ordered steps with a statement and optional detail;
-- `reason`: present when the judgement is `undecided` or `not-applicable`.
+- `reasoning`: ordered steps, returned only when the caller passes `details: true`;
+- `reason`: present when the judgement is `undetermined` or `not-applicable`.
 
 The CLI prints these records. The JSON mode exposes the same data.
 

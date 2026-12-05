@@ -52,6 +52,9 @@ Options: `--system`, `--kind`.
 - `bms` with `ordinal-order`: `undecided` (no ordinal-value rule or bridge).
 - any system with `growth-strength`: `undecided` (no growth rules).
 
+In the SDK this is `rank(term, { scale })`, where `scale` is `finite-size`,
+`ordinal` or `fast-growing`. The CLI maps `--kind` onto the same scales.
+
 An exact report has a value and its rule. An interval report would need a
 separate justification for each bound; this build does not fabricate one.
 
