@@ -13,9 +13,9 @@ Acceptance surface:
 - Inapplicable rules report `not-applicable`; no rule reports `undecided`.
 - A built CLI reproduces the homepage examples.
 
-## Gate 2 · cross-system usable — PARTIAL
+## Gate 2 · cross-system usable — DONE
 
-Delivered:
+Acceptance surface:
 
 - `bridge/nat-to-cnf@1` and `bridge/cnf-to-nat@1` with declared domains and
   preserved relation.
@@ -23,17 +23,23 @@ Delivered:
   fragment.
 - `bridge/bms-to-cnf@1` on canonical height-one primitive sequences, so the
   PrSS fragment compares with CNF, Veblen and BOCF through the ordinal bridge.
-- Cross-system `cmp` and `conv` over that pair.
+- `bridge/cnf-to-veblen@1`, `bridge/veblen-to-cnf@1`, `bridge/cnf-to-bocf@1`,
+  `bridge/bocf-to-cnf@1`, `bridge/cnf-to-mocf@1`, `bridge/mocf-to-cnf@1`,
+  `bridge/veblen-to-bocf@1` and `bridge/bocf-to-veblen@1`, so all fifteen
+  unordered pairs among the six systems have an executable path.
+- Cross-system `cmp` and `conv`, including multi-edge paths with the full
+  bridge chain in the report.
 - Out-of-domain rejection (`bridge/out-of-domain`).
 - Undecided reporting for unbridged pairs (`bridge/unregistered`); with every
   system pair connected, inapplicable paths now report
   `bridge/out-of-domain`.
+- Independent samples: a shared finite value decides all thirty-six ordered
+  pairs, a shared `ω^ω` value decides every ordered pair among the five ordinal
+  systems, growth strength stays undecided for every pair, and three
+  out-of-domain fragments are pinned in
+  `projects/crates/gog-core/tests/engine.rs`.
 
-Remaining:
-
-- Publish the full cross-system support scope for additional pairs.
-- Add independent samples for rule application, out-of-domain rejection and
-  finite-observation insufficiency across every advertised pair.
+The full scope is published under "Cross-system coverage" in `support.md`.
 
 ## Gate 3 · extension usable — PENDING
 
