@@ -1,0 +1,128 @@
+# CLI contract
+
+`gog` is built by WAE and calls the native addon. It owns only argument parsing,
+display text and exit codes.
+
+## Operands
+
+A term is written as `system:term`:
+
+```sh
+gog cmp nat:5 nat:100
+gog fs cnf:"ω^2" --index 2
+gog fs bms:"(0)(1)(2)" --index 2
+```
+
+Alternatively, pass `--system <id>` and write bare terms:
+
+```sh
+gog cmp "5" "100" --system nat
+gog fs "ω^2" --system cnf --index 2
+```
+
+A bare term without `--system` is an error (`input/system-required`).
+
+## Commands
+
+### `cmp <left> <right>`
+
+Options: `--system`, `--kind`.
+
+`--kind` is one of `finite-size`, `ordinal-order`, `growth-strength` (aliases
+`size`, `ordinal`, `growth`). If omitted, the system's native kind is used.
+A cross-system comparison uses a registered bridge and reports
+`compared_in`, `bridge` and the converted operand.
+
+```sh
+gog cmp cnf:"ω^2" cnf:"ω*3 + 50"
+gog cmp nat:5 cnf:ω
+gog cmp bms:"(0)(1)" cnf:"ω"
+```
+
+The third example is `undecided`: no bridge connects BM4 and CNF. It exits 1
+and prints `current rules cannot decide`.
+
+### `rank <term>`
+
+Options: `--system`, `--kind`.
+
+- `nat` with `finite-size`: exact size.
+- `nat` with `ordinal-order`: exact finite ordinal.
+- `cnf` with `ordinal-order`: exact ordinal value.
+- `bms` with `ordinal-order`: `undecided` (no ordinal-value rule or bridge).
+- any system with `growth-strength`: `undecided` (no growth rules).
+
+An exact report has a value and its rule. An interval report would need a
+separate justification for each bound; this build does not fabricate one.
+
+### `fs <term>`
+
+Options: `--system`, `--index <n>` (default 0), `--steps <k>` (default 1),
+`--budget <n>` (default 8192).
+
+One step:
+
+```sh
+gog fs cnf:"ω^2" --index 2
+# ω^2[2] = ω·3
+```
+
+A bounded stream:
+
+```sh
+gog fs bms:"(0)(1)(2)" --index 0 --steps 3
+# (0)(1)(2)[0] = (0)(1)
+# (0)(1)(2)[1] = (0)(1)(1)
+# (0)(1)(2)[2] = (0)(1)(1)(1)
+```
+
+Outcomes:
+
+- `expanded`: exit 0.
+- `not-applicable` (zero, successor, or no 0-parent): exit 1.
+- `budget-exhausted`: exit 3.
+
+### `conv <term> --to <system>`
+
+Options: `--system`, `--to`.
+
+- Same system: canonical normalization, labelled with the system's
+  `normalize` rule.
+- Different systems: a registered bridge.
+- No bridge: `undecided`, exit 1.
+- Outside the bridge domain: rejected, exit 2.
+
+```sh
+gog conv nat:42 --to cnf
+gog conv cnf:"42" --to nat
+gog conv bms:"(0)(1)" --to cnf   # undecided
+```
+
+### `systems`, `rules`, `version`
+
+`systems` prints the versioned capability matrix and bridges. `rules` prints each
+rule id, domain and preserved relation. `version` prints the native binding
+version.
+
+## Output modes
+
+Every command accepts `--json`, which prints the full report from the core.
+With `fs --steps`, JSON mode prints one object when there is one report and an
+array otherwise.
+
+## Exit codes
+
+| code | meaning |
+| --- | --- |
+| 0 | decided or observed |
+| 1 | current rules cannot decide, or the rule is not applicable |
+| 2 | invalid input, usage, or out-of-domain rejection |
+| 3 | observation budget exhausted |
+
+Framework-level command/option errors also exit 2.
+
+## Localization
+
+Error codes come from the Rust error variants. The CLI maps a code to a locale
+key under `cli.error.*` and appends the technical detail from the core. The
+mathematical message is not parsed for control flow.
