@@ -220,7 +220,7 @@ pub fn cnf_to_bocf(value: &Cnf) -> Result<bocf::Bocf> {
     let mut terms = Vec::new();
     for term in &value.terms {
         let exponent = cnf_to_bocf(&term.exp)?;
-        let principal = bocf::psi(0, exponent);
+        let principal = bocf::psi(bocf::Subscript::Finite(0), exponent);
         let count = usize::try_from(term.coeff)
             .ok()
             .filter(|count| *count <= 100_000)
@@ -236,7 +236,7 @@ pub fn cnf_to_bocf(value: &Cnf) -> Result<bocf::Bocf> {
 pub fn bocf_to_cnf(value: &bocf::Bocf) -> Result<Cnf> {
     let mut terms = Vec::new();
     for principal in &value.terms {
-        if principal.nu != 0 {
+        if principal.nu != bocf::Subscript::Finite(0) {
             return Err(GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge bocf-to-cnf only accepts psi_0-only terms"));
         }
         terms.push(crate::systems::cnf::Term { exp: Box::new(bocf_to_cnf(&principal.arg)?), coeff: 1 });

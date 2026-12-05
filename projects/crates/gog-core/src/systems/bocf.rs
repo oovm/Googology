@@ -1,4 +1,4 @@
-//! Buchholz `ψ_ν` normal forms for `ν < ω`.
+//! Buchholz `ψ_ν` normal forms for `ν ≤ ω`.
 //!
 //! The term layer follows Buchholz's 1986 definition with `Ω_0 = 1` and
 //! `Ω_1 = Ω`. A term is a descending sum of principal terms `ψ_ν(α)`, and it is
@@ -6,9 +6,9 @@
 //! condition of the source definition. Input outside that fragment is rejected;
 //! it is never rewritten into a guessed normal form.
 //!
-//! The declared fragment is `ν < ω`: every finite subscript is a Buchholz
-//! cardinal index, while the `Ω_ω` hierarchy and the Mahlo extension remain
-//! separate rule versions.
+//! The declared fragment is `ν ≤ ω`: finite subscripts are Buchholz cardinal
+//! indices, and `Ω_ω` is the singular limit reached by rule 3. The Mahlo
+//! extension and the `Ω_ω`-row matrix comparison remain separate rule versions.
 //!
 //! Fundamental sequences follow the six rules listed for Buchholz ψ at
 //! <https://neugierde.github.io/cantors-attic/Buchholz%27s_%CF%88_functions>.
@@ -30,11 +30,42 @@ pub enum FsOutcome {
     NotApplicable(Reason),
 }
 
+/// A Buchholz subscript: a finite index or the limit subscript `ω`.
+///
+/// The derived order places every finite index below `ω`, so comparisons and
+/// closure membership reuse the source rule `ν < μ ⇒ ψ_ν(α) < ψ_μ(β)`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Subscript {
+    /// A finite subscript `ν`.
+    Finite(u32),
+    /// The limit subscript `ω`, which is above every finite index.
+    Omega,
+}
+
+impl Subscript {
+    /// TeX fragment for the subscript.
+    pub fn tex(self) -> String {
+        match self {
+            Self::Finite(nu) => nu.to_string(),
+            Self::Omega => "\\omega".to_string(),
+        }
+    }
+}
+
+impl std::fmt::Display for Subscript {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Finite(nu) => write!(formatter, "{nu}"),
+            Self::Omega => formatter.write_str("ω"),
+        }
+    }
+}
+
 /// One principal term `ψ_ν(α)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Principal {
-    /// Collapsing subscript. Any finite `ν` is accepted.
-    pub nu: u32,
+    /// Collapsing subscript.
+    pub nu: Subscript,
     /// Argument term.
     pub arg: Box<Bocf>,
 }
@@ -100,7 +131,7 @@ impl Bocf {
 
     /// Whether this term uses only `ψ_0`, i.e. denotes an ordinal below ε₀.
     pub fn is_elementary(&self) -> bool {
-        self.terms.iter().all(|principal| principal.nu == 0 && principal.arg.is_elementary())
+        self.terms.iter().all(|principal| principal.nu == Subscript::Finite(0) && principal.arg.is_elementary())
     }
 
     /// Predecessor of a successor term.
@@ -147,7 +178,7 @@ impl Bocf {
 impl Principal {
     /// Whether this principal term is `ψ_0(0)`, which denotes one.
     pub fn is_one(&self) -> bool {
-        self.nu == 0 && self.arg.is_zero()
+        self.nu == Subscript::Finite(0) && self.arg.is_zero()
     }
 
     /// Canonical text.
@@ -160,11 +191,11 @@ impl Principal {
 }
 
 fn one_principal() -> Principal {
-    Principal { nu: 0, arg: Box::new(Bocf::zero()) }
+    Principal { nu: Subscript::Finite(0), arg: Box::new(Bocf::zero()) }
 }
 
 /// Builds a single principal `ψ_nu(arg)`.
-pub fn psi(nu: u32, arg: Bocf) -> Bocf {
+pub fn psi(nu: Subscript, arg: Bocf) -> Bocf {
     Bocf { terms: vec![Principal { nu, arg: Box::new(arg) }] }
 }
 
@@ -177,14 +208,14 @@ fn compare_principal(left: &Principal, right: &Principal) -> Ordering {
 /// The base of the closure is every ordinal below `Ω_ν`, the sum closure is
 /// checked summand by summand, and a principal `ψ_μ(ξ)` enters only through the
 /// source generator clause `ξ < β`, `ξ ∈ C_ν(β)` and `ξ ∈ C_μ(ξ)`.
-fn in_closure(nu: u32, x: &Bocf, beta: &Bocf) -> bool {
+fn in_closure(nu: Subscript, x: &Bocf, beta: &Bocf) -> bool {
     if x.is_zero() {
         return true;
     }
     x.terms.iter().all(|principal| in_closure_principal(nu, principal, beta))
 }
 
-fn in_closure_principal(nu: u32, principal: &Principal, beta: &Bocf) -> bool {
+fn in_closure_principal(nu: Subscript, principal: &Principal, beta: &Bocf) -> bool {
     // The base contains every ordinal below Ω_nu. Since
     // ψ_μ(ξ) < Ω_{μ+1} ≤ Ω_nu whenever μ < nu, such principals are base
     // elements; for nu = 0 there are none and only zero is in the base.
@@ -214,7 +245,13 @@ fn cofinality(term: &Bocf) -> Cof {
 fn cofinality_principal(principal: &Principal) -> Cof {
     let argument = &principal.arg;
     if argument.is_zero() {
-        return if principal.nu == 0 { Cof::One } else { Cof::Omega(principal.nu) };
+        return match principal.nu {
+            Subscript::Finite(0) => Cof::One,
+            Subscript::Finite(nu) => Cof::Omega(nu),
+            // Ω_ω is singular: its cofinality is the countable sequence
+            // ψ_0(0), ψ_1(0), ψ_2(0), … from rule 3.
+            Subscript::Omega => Cof::Natural,
+        };
     }
     if argument.predecessor().is_some() {
         return Cof::Natural;
@@ -224,14 +261,14 @@ fn cofinality_principal(principal: &Principal) -> Cof {
         Cof::Natural => Cof::Natural,
         // Rule 5 keeps the argument's cardinal cofinality only when it does not
         // exceed ν; rule 6 turns every larger cardinal cofinality into ω.
-        Cof::Omega(nu) if nu <= principal.nu => Cof::Omega(nu),
+        Cof::Omega(nu) if Subscript::Finite(nu) <= principal.nu => Cof::Omega(nu),
         Cof::Omega(_) => Cof::Natural,
     }
 }
 
 /// The principal `Ω_ν`; `Ω_0` is the finite term one.
-fn omega_principal(nu: u32) -> Bocf {
-    if nu == 0 { Bocf::one() } else { psi(nu, Bocf::zero()) }
+fn omega_principal(nu: Subscript) -> Bocf {
+    if nu == Subscript::Finite(0) { Bocf::one() } else { psi(nu, Bocf::zero()) }
 }
 
 /// Result of a rule that can either expand or refuse.
@@ -266,7 +303,7 @@ fn expand_indexed(term: &Bocf, index: &Bocf, budget: &mut Budget, trace: &mut Ve
             let prefix = &term.terms[..term.terms.len() - 1];
             let inner = if last.arg.is_zero() {
                 // Rule 2: Ω_ν[η] = η for η < Ω_ν.
-                if index.compare(&omega_principal(nu)) != Ordering::Less {
+                if index.compare(&omega_principal(Subscript::Finite(nu))) != Ordering::Less {
                     return Ok(expanded_or("the observation index must be below the uncountable cofinality Ω_ν"));
                 }
                 index.clone()
@@ -335,6 +372,12 @@ fn expand_principal(
     budget: &mut Budget,
     trace: &mut Vec<ReasoningStep>,
 ) -> Result<FsOutcome> {
+    if principal.nu == Subscript::Omega && principal.arg.is_zero() {
+        // Rule 3: ψ_ω(0)[η] = ψ_η(0).
+        let finite = u32::try_from(index)
+            .map_err(|_| GogError::new(ErrorCode::BocfTooLarge, "the observation index is too large for a finite subscript"))?;
+        return Ok(FsOutcome::Expanded(psi(Subscript::Finite(finite), Bocf::zero())));
+    }
     if let Some(argument) = principal.arg.predecessor() {
         // Rule 4: ψ_ν(β+1)[η] = ψ_ν(β)·η.
         let count = usize::try_from(index)
@@ -359,7 +402,7 @@ fn expand_principal(
             if index > 10_000 {
                 return Err(GogError::new(ErrorCode::BocfTooLarge, "the rule-6 iteration is too deep to materialize"));
             }
-            let mu = cardinal - 1;
+            let mu = Subscript::Finite(cardinal - 1);
             let mut gamma = omega_principal(mu);
             let mut argument = match expand_indexed(&principal.arg, &gamma, budget, trace)? {
                 FsOutcome::Expanded(value) => value,
@@ -494,28 +537,49 @@ impl Parser {
                 match word.as_str() {
                     "psi" => self.parse_psi_tail(),
                     "Omega" | "OMEGA" => self.parse_omega_tail(),
-                    _ if word.eq_ignore_ascii_case("omega") => Ok(psi(0, Bocf::one())),
+                    _ if word.eq_ignore_ascii_case("omega") => Ok(psi(Subscript::Finite(0), Bocf::one())),
                     _ => Err(invalid(format!("unknown word `{word}`; expected `psi`, `omega` or `Omega`"))),
                 }
             }
             Some('ω') => {
                 self.pos += 1;
-                Ok(psi(0, Bocf::one()))
+                Ok(psi(Subscript::Finite(0), Bocf::one()))
             }
             Some(value) => Err(invalid(format!("unexpected character `{value}`"))),
             None => Err(invalid("expected a Buchholz ψ term")),
         }
     }
 
-    fn parse_psi_tail(&mut self) -> Result<Bocf> {
-        let mut nu = 0;
-        if self.eat('_') {
-            nu = self.digits().ok_or_else(|| invalid("expected a decimal subscript after `_`"))?;
-        } else if self.peek().is_some_and(|value| value.is_ascii_digit()) {
-            nu = self.digits().ok_or_else(|| invalid("expected a decimal subscript"))?;
+    fn parse_subscript(&mut self, default: Subscript) -> Result<Subscript> {
+        self.skip_space();
+        let present = if self.eat('_') {
+            self.skip_space();
+            true
+        } else {
+            self.peek().is_some_and(|value| value.is_ascii_digit())
+        };
+        if !present {
+            return Ok(default);
         }
+        if self.peek() == Some('ω') {
+            self.pos += 1;
+            return Ok(Subscript::Omega);
+        }
+        if self.peek().is_some_and(|value| value.is_ascii_alphabetic()) {
+            let word = self.word();
+            if word.eq_ignore_ascii_case("omega") {
+                return Ok(Subscript::Omega);
+            }
+            return Err(invalid(format!("unknown subscript `{word}`; expected a decimal index or `ω`")));
+        }
+        let nu = self.digits().ok_or_else(|| invalid("expected a decimal subscript or `ω`"))?;
         let nu = u32::try_from(nu)
             .map_err(|_| GogError::new(ErrorCode::BocfOutOfDomain, format!("subscript {nu} is too large to represent")))?;
+        Ok(Subscript::Finite(nu))
+    }
+
+    fn parse_psi_tail(&mut self) -> Result<Bocf> {
+        let nu = self.parse_subscript(Subscript::Finite(0))?;
         self.expect('(')?;
         let argument = self.parse_sum()?;
         self.expect(')')?;
@@ -523,14 +587,7 @@ impl Parser {
     }
 
     fn parse_omega_tail(&mut self) -> Result<Bocf> {
-        let mut nu = 1u64;
-        if self.eat('_') {
-            nu = self.digits().ok_or_else(|| invalid("expected a decimal subscript after `_`"))?;
-        } else if self.peek().is_some_and(|value| value.is_ascii_digit()) {
-            nu = self.digits().ok_or_else(|| invalid("expected a decimal subscript"))?;
-        }
-        let nu = u32::try_from(nu)
-            .map_err(|_| GogError::new(ErrorCode::BocfOutOfDomain, format!("subscript {nu} is too large to represent")))?;
+        let nu = self.parse_subscript(Subscript::Finite(1))?;
         Ok(psi(nu, Bocf::zero()))
     }
 }
@@ -559,10 +616,16 @@ mod tests {
             "ψ_0(ψ_1(ψ_1(0)))",
             "ψ_2(0)",
             "ψ_3(0)",
+            "ψ_ω(0)",
+            "ψ_ω(1)",
+            "ψ_0(ψ_ω(0))",
             "Ω_2",
+            "Ω_ω",
             "omega",
             "Omega",
             "psi_0(psi_1(0))",
+            "psi_omega(0)",
+            "Omega_omega",
         ] {
             let parsed = term(text);
             let printed = parsed.display();
@@ -591,6 +654,10 @@ mod tests {
             "ψ_0(ψ_1(ψ_1(0)))",
             "ψ_1(0)",
             "ψ_2(0)",
+            "ψ_3(0)",
+            "ψ_ω(0)",
+            "ψ_ω(0)+1",
+            "ψ_ω(1)",
         ];
         for window in chain.windows(2) {
             let left = term(window[0]);
@@ -652,6 +719,26 @@ mod tests {
         // ψ_1(Ω) = Ω²; rule 5 keeps the cardinal cofinality Ω, so there is no
         // ω-indexed sequence.
         assert!(expanded("ψ_1(ψ_1(0))", 2).is_none());
+    }
+
+    #[test]
+    fn expands_the_limit_subscript() {
+        // Rule 3: ψ_ω(0)[η] = ψ_η(0).
+        assert_eq!(expanded("ψ_ω(0)", 0).as_deref(), Some("1"));
+        assert_eq!(expanded("ψ_ω(0)", 2).as_deref(), Some("ψ_2(0)"));
+        // Ω_ω is singular, so ψ_0(Ω_ω) expands through rule 5.
+        assert_eq!(expanded("ψ_0(ψ_ω(0))", 2).as_deref(), Some("ψ_0(ψ_2(0))"));
+        // Rule 4 applies at the limit subscript as well.
+        assert_eq!(expanded("ψ_ω(1)", 2).as_deref(), Some("ψ_ω(0) + ψ_ω(0)"));
+        // cof(ψ_ω(Ω)) = Ω, so no ω-indexed sequence exists.
+        assert!(expanded("ψ_ω(ψ_1(0))", 2).is_none());
+    }
+
+    #[test]
+    fn orders_the_limit_subscript_above_every_finite_index() {
+        assert_eq!(term("ψ_3(0)").compare(&term("ψ_ω(0)")), Ordering::Less);
+        assert_eq!(term("Ω_ω"), term("ψ_ω(0)"));
+        assert_eq!(term("ψ_ω(0)").compare(&term("ψ_ω(1)")), Ordering::Less);
     }
 
     #[test]
