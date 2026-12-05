@@ -50,8 +50,8 @@ Options: `--system`, `--kind`.
 - `nat` with `finite-size`: exact size.
 - `nat` with `ordinal-order`: exact finite ordinal.
 - `cnf` with `ordinal-order`: exact ordinal value.
-- `bms` with `ordinal-order`: exact for zero-row matrices, whose value is the
-  column count; `undecided` when any column is non-empty.
+- `bms` with `ordinal-order`: exact for zero-row matrices and canonical
+  height-one Primitive Sequence forms; `undecided` for non-canonical matrices.
 - any system with `growth-strength`: `undecided` (no growth rules).
 
 `rank` is a CLI command over the native core. It is not part of the first
