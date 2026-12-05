@@ -54,7 +54,7 @@ function candidates(): string[] {
     if (explicit) {
         return [explicit];
     }
-    return [`@wae/gog-${process.platform}-${process.arch}`];
+    return [`@sxo/googology-${process.platform}-${process.arch}`];
 }
 
 function explicitPath(): string | undefined {

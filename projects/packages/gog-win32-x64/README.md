@@ -1,4 +1,4 @@
-# @wae/gog-win32-x64
+# @sxo/googology-win32-x64
 
 Native addon for `@sxo/googology` (win32-x64).
 

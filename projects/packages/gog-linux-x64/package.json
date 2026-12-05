@@ -3,7 +3,7 @@
     "x64"
   ],
   "license": "MPL-2.0",
-  "name": "@wae/gog-linux-x64",
+  "name": "@sxo/googology-linux-x64",
   "files": [
     "gog.linux-x64.node",
     "README.md",

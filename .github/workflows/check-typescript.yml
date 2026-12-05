@@ -25,4 +25,4 @@ jobs:
       - name: Build
         run: pnpm run build:ts
       - name: Homepage check
-        run: pnpm --filter @wae/gog-homepage run check
+        run: pnpm --filter @sxo/googology-homepage run check

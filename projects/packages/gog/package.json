@@ -49,10 +49,10 @@
         "typescript": "5.9.3"
     },
     "optionalDependencies": {
-        "@wae/gog-darwin-arm64": "workspace:*",
-        "@wae/gog-darwin-x64": "workspace:*",
-        "@wae/gog-linux-arm64": "workspace:*",
-        "@wae/gog-linux-x64": "workspace:*",
-        "@wae/gog-win32-x64": "workspace:*"
+        "@sxo/googology-darwin-arm64": "workspace:*",
+        "@sxo/googology-darwin-x64": "workspace:*",
+        "@sxo/googology-linux-arm64": "workspace:*",
+        "@sxo/googology-linux-x64": "workspace:*",
+        "@sxo/googology-win32-x64": "workspace:*"
     }
 }

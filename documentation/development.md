@@ -48,8 +48,8 @@ cargo test -p gog-core --offline
 pnpm --filter @sxo/googology run test
 
 # homepage
-pnpm --filter @wae/gog-homepage run check
-pnpm --filter @wae/gog-homepage run build
+pnpm --filter @sxo/googology-homepage run check
+pnpm --filter @sxo/googology-homepage run build
 ```
 
 ## CLI smoke test

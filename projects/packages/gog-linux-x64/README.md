@@ -1,4 +1,4 @@
-# @wae/gog-linux-x64
+# @sxo/googology-linux-x64
 
 Native addon for `@sxo/googology` (linux-x64).
 
