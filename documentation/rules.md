@@ -271,18 +271,20 @@ Syntax examples: `(0,0)` (zero term), `(0,0)(1,1)`, `(0,0)(1,0)(2,0)`.
 conditions.
 
 
-## Derivation layer: fast-growing and Hardy hierarchies
+## Derivation layer: fast-growing, Hardy and slow-growing hierarchies
 
-`fgh/definition@1` and `hardy/definition@1` are derivation rules, not notation
-rules. Both consume a Cantor normal form term below ε₀ and share the limit rule
+`fgh/definition@1`, `hardy/definition@1` and `sgh/definition@1` are derivation
+rules, not notation rules. All consume a Cantor normal form term below ε₀ and
+share the limit rule
 
-- `F_λ(n) = F_{λ[n]}(n)` and `H_λ(n) = H_{λ[n]}(n)`, where `λ[n]` is the CNF
-  expansion at observation index `n`.
+- `F_λ(n) = F_{λ[n]}(n)`, `H_λ(n) = H_{λ[n]}(n)` and `G_λ(n) = G_{λ[n]}(n)`,
+  where `λ[n]` is the CNF expansion at observation index `n`.
 
 They differ on zero and successors:
 
 - fast-growing: `F_0(n) = n + 1`, `F_{α+1}(n) = F_α^{n+1}(n)`;
-- Hardy: `H_0(n) = n`, `H_{α+1}(n) = H_α(n + 1)`.
+- Hardy: `H_0(n) = n`, `H_{α+1}(n) = H_α(n + 1)`;
+- slow-growing: `G_0(n) = 0`, `G_{α+1}(n) = G_α(n) + 1`.
 
 A term in another system is first converted to CNF through the registered
 bridges. A system with no CNF path, currently `pss`, reports `undecided` with

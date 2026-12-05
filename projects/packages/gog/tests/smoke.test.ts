@@ -416,6 +416,13 @@ test('the fast-growing hierarchy consumes each term ordinal value', needsNative,
     assert.equal(hardyBms.status, 'evaluated');
     assert.equal(hardyBms.value, 3n);
     assert.equal(hardyBms.bridge?.id, 'bms-to-cnf');
+
+    const slowOmega = api.sgh(cnf.parse('ω'), 2n);
+    assert.equal(slowOmega.status, 'evaluated');
+    assert.equal(slowOmega.hierarchy, 'sgh');
+    assert.equal(slowOmega.ordinal, 'ω');
+    assert.equal(slowOmega.value, 3n);
+    assert.ok(slowOmega.rules.some((rule) => rule.id === 'sgh/definition@1'));
 });
 
 test('a fundamental sequence is sampled synchronously', needsNative, () => {

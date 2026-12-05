@@ -58,13 +58,13 @@ over a whole domain.
 
 ## Derivation layer
 
-`fgh@1` and `hardy@1` evaluate the fast-growing and Hardy hierarchies on the
-Cantor normal form value of a parsed term. The CNF value is obtained through the
-registered bridges, so `nat`, `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra`
-and `goodstein` reach the layer on their bridged domains, while `pss` reports
-`bridge/unregistered`. Values are bounded by `u64`; overflow and excessive
-recursion are explicit outcomes. This layer does not decide the
-`growth-strength` comparison kind.
+`fgh@1`, `hardy@1` and `sgh@1` evaluate the fast-growing, Hardy and
+slow-growing hierarchies on the Cantor normal form value of a parsed term. The
+CNF value is obtained through the registered bridges, so `nat`, `cnf`, `bms`,
+`veblen`, `bocf`, `mocf`, `hydra` and `goodstein` reach the layer on their
+bridged domains, while `pss` reports `bridge/unregistered`. Values are bounded
+by `u64`; overflow and excessive recursion are explicit outcomes. This layer
+does not decide the `growth-strength` comparison kind.
 
 ## Cross-system coverage
 

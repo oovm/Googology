@@ -455,6 +455,14 @@ pub const RULES: &[RuleMeta] = &[
         description: "Evaluates H_0(n)=n, H_{alpha+1}(n)=H_alpha(n+1) and H_lambda(n)=H_{lambda[n]}(n), where lambda[n] is the CNF expansion at index n.",
     },
     RuleMeta {
+        id: "sgh/definition@1",
+        system: "growth",
+        version: "1",
+        domain: "Cantor normal form terms below epsilon-zero with a finite observation index",
+        preserves: "the slow-growing hierarchy value under this build's fundamental-sequence index convention",
+        description: "Evaluates G_0(n)=0, G_{alpha+1}(n)=G_alpha(n)+1 and G_lambda(n)=G_{lambda[n]}(n), where lambda[n] is the CNF expansion at index n.",
+    },
+    RuleMeta {
         id: "bridge/hydra-to-cnf@1",
         system: "bridge",
         version: "1",

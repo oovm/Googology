@@ -10,7 +10,8 @@
 //! zero and successor:
 //!
 //! * fast-growing: `F_0(n) = n + 1`, `F_{α+1}(n) = F_α^{n+1}(n)`;
-//! * Hardy: `H_0(n) = n`, `H_{α+1}(n) = H_α(n + 1)`.
+//! * Hardy: `H_0(n) = n`, `H_{α+1}(n) = H_α(n + 1)`;
+//! * slow-growing: `G_0(n) = 0`, `G_{α+1}(n) = G_α(n) + 1`.
 //!
 //! Values are `u64`; overflow, excessive recursion depth and budget exhaustion
 //! are reported instead of being truncated.
@@ -33,6 +34,8 @@ pub enum Hierarchy {
     Fast,
     /// Hardy hierarchy `H_α`.
     Hardy,
+    /// Slow-growing hierarchy `G_α`.
+    Slow,
 }
 
 impl Hierarchy {
@@ -41,6 +44,7 @@ impl Hierarchy {
         match self {
             Hierarchy::Fast => "fgh",
             Hierarchy::Hardy => "hardy",
+            Hierarchy::Slow => "sgh",
         }
     }
 
@@ -49,6 +53,7 @@ impl Hierarchy {
         match text {
             "fgh" => Some(Hierarchy::Fast),
             "hardy" => Some(Hierarchy::Hardy),
+            "sgh" => Some(Hierarchy::Slow),
             _ => None,
         }
     }
@@ -58,6 +63,7 @@ impl Hierarchy {
         match self {
             Hierarchy::Fast => "fgh/definition@1",
             Hierarchy::Hardy => "hardy/definition@1",
+            Hierarchy::Slow => "sgh/definition@1",
         }
     }
 
@@ -66,6 +72,7 @@ impl Hierarchy {
         match self {
             Hierarchy::Fast => "F",
             Hierarchy::Hardy => "H",
+            Hierarchy::Slow => "G",
         }
     }
 }
@@ -102,6 +109,7 @@ fn evaluate_at(
                 GogError::new(ErrorCode::GrowthValueOverflow, format!("F_0({index}) does not fit the u64 value range"))
             })?,
             Hierarchy::Hardy => index,
+            Hierarchy::Slow => 0,
         };
         trace.push(ReasoningStep {
             rule: hierarchy.rule_id().to_string(),
@@ -143,6 +151,20 @@ fn evaluate_at(
                     detail: Some(format!("H_{}({index}) = H_{}({next})", term.display(), predecessor.display())),
                 });
                 return evaluate_at(hierarchy, &predecessor, next, depth + 1, budget, trace);
+            }
+            Hierarchy::Slow => {
+                trace.push(ReasoningStep {
+                    rule: hierarchy.rule_id().to_string(),
+                    statement: "applied the successor rule".to_string(),
+                    detail: Some(format!("G_{}({index}) = G_{}({index}) + 1", term.display(), predecessor.display())),
+                });
+                let inner = evaluate_at(hierarchy, &predecessor, index, depth + 1, budget, trace)?;
+                return inner.checked_add(1).ok_or_else(|| {
+                    GogError::new(
+                        ErrorCode::GrowthValueOverflow,
+                        format!("G_{}({index}) = {inner} + 1 does not fit the u64 value range", term.display()),
+                    )
+                });
             }
         }
     }
@@ -222,6 +244,23 @@ mod tests {
         assert_eq!(value(Hierarchy::Hardy, "ω", 2), 5);
         // H_{omega+1}(0) = H_omega(1) = 3.
         assert_eq!(value(Hierarchy::Hardy, "ω+1", 0), 3);
+    }
+
+    #[test]
+    fn slow_successor_adds_one_to_the_predecessor_value() {
+        assert_eq!(value(Hierarchy::Slow, "0", 5), 0);
+        assert_eq!(value(Hierarchy::Slow, "1", 5), 1);
+        assert_eq!(value(Hierarchy::Slow, "2", 5), 2);
+        assert_eq!(value(Hierarchy::Slow, "3", 1), 3);
+    }
+
+    #[test]
+    fn slow_limit_rule_uses_the_cnf_observation_index() {
+        // G_omega(n) = G_{n+1}(n) = n + 1 under the documented convention.
+        assert_eq!(value(Hierarchy::Slow, "ω", 0), 1);
+        assert_eq!(value(Hierarchy::Slow, "ω", 1), 2);
+        assert_eq!(value(Hierarchy::Slow, "ω", 2), 3);
+        assert_eq!(value(Hierarchy::Slow, "ω+1", 0), 2);
     }
 
     #[test]

@@ -512,6 +512,20 @@ fn hardy_evaluates_the_same_cnf_values() {
 }
 
 #[test]
+fn slow_evaluates_the_same_cnf_values() {
+    let report = engine().growth(operand("cnf", "ω"), Hierarchy::Slow, 2, 10_000).unwrap();
+    assert_eq!(report.status, "evaluated");
+    assert_eq!(report.hierarchy, "sgh");
+    assert_eq!(report.ordinal.as_deref(), Some("ω"));
+    assert_eq!(report.value.as_deref(), Some("3"));
+    assert!(report.rules.iter().any(|rule| rule.id == "sgh/definition@1"));
+
+    let report = engine().growth(operand("bms", "(0)(1)"), Hierarchy::Slow, 1, 10_000).unwrap();
+    assert_eq!(report.status, "evaluated");
+    assert_eq!(report.value.as_deref(), Some("2"));
+}
+
+#[test]
 fn growth_reports_unregistered_bridges_budgets_and_overflow() {
     let report = engine().growth(operand("pss", "(0,0)(1,1)"), Hierarchy::Fast, 0, 100).unwrap();
     assert_eq!(report.status, "undecided");

@@ -89,7 +89,7 @@ export interface CompareResult {
 }
 
 /** Hierarchy evaluated by the growth layer. */
-export type Hierarchy = 'fgh' | 'hardy';
+export type Hierarchy = 'fgh' | 'hardy' | 'sgh';
 
 /**
  * Result of one fast-growing or Hardy hierarchy evaluation.
