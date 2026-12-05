@@ -85,9 +85,9 @@
         </section>
 
         <section class="section">
-            <h2>Two figures, drawn from the rules</h2>
+            <h2>Figures drawn from the rules</h2>
             <p>
-                Both figures come from the published <code>gog draw</code> command.
+                These figures come from the published <code>gog draw</code> command.
                 The Rust core decides the parent references, the expansion records
                 and the rules used. The figure layer only maps those facts to stable
                 node, edge and label ids, and Boost Plotter emits the SVG. Animation
