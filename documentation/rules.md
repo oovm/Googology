@@ -285,9 +285,12 @@ message; it is not silently rewritten.
   is a Buchholz term and that fundamental sequences descend, but not that the
   native lexicographic order on the wider reduced fragment is reflected by the
   image order. The bridge is therefore a translation for `conv` only;
-  `compare`, `rank` and the CNF-valued derivation layer do not use it. A
+  `compare`, `rank` and the derivation layer do not use it. A
   recursive `P` component that is not reduced, or an image outside the standard
-  fragment, reports `bridge/out-of-domain`.
+  fragment, reports `bridge/out-of-domain`. An exhaustive small-term test also
+  checks that every supported fundamental step maps to a strictly smaller
+  Buchholz term; children outside the standard image remain explicit
+  out-of-domain cases.
 
 Syntax examples: `(0,0)` (zero term), `(0,0)(1,1)`, `(0,0)(1,0)(2,0)`.
 `(0,0)(2,0)` and `(0,0)(0,1)` are rejected because they violate the reduced
