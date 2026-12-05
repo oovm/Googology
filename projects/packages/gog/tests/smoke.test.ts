@@ -124,3 +124,42 @@ test('native operations keep the outcome kinds separate', { skip: nativeBinding(
             error.params.actual === '1',
     );
 });
+
+test('diagrams pair SVG with a rule-backed summary', { skip: nativeBinding() === undefined }, async () => {
+    const gog = new Googology();
+
+    const matrix = await gog.parse('(0)(1)(2)(1)', { system: 'bms' });
+    const mountain = await gog.diagram(matrix, { kind: 'mountain' });
+    assert.deepEqual(mountain.summary.parents, [null, 0, 1, 0]);
+    assert.deepEqual(mountain.summary.levels, [0, 1, 2, 1]);
+    assert.equal(mountain.summary.ruleset, 'bms@1');
+    assert.equal(mountain.summary.nodes, 4);
+    assert.equal(mountain.summary.edges, 3);
+    assert.equal(mountain.summary.stop, undefined);
+    assert.ok(mountain.svg.includes('column-3'));
+
+    await assert.rejects(
+        gog.diagram(await gog.parse('ω^2', { system: 'cnf' }), { kind: 'mountain' }),
+        (error: unknown) => isGoogologyError(error) && error.code === 'diagram/unsupported',
+    );
+
+    const omegaSquared = await gog.parse('ω^2', { system: 'cnf' });
+    const samples = await gog.diagram(omegaSquared, { kind: 'expansion', take: 4 });
+    assert.equal(samples.summary.mode, 'fundamental-sequence');
+    assert.deepEqual(
+        samples.summary.steps?.map((step) => step.result),
+        ['ω', 'ω·2', 'ω·3', 'ω·4'],
+    );
+    assert.equal(samples.summary.drawn.count, 4);
+
+    const chain = await gog.diagram(omegaSquared, { kind: 'expansion', mode: 'continuous', take: 4 });
+    assert.equal(chain.summary.steps?.[0]?.result, 'ω');
+    assert.equal(chain.summary.steps?.[1]?.result, '1');
+    assert.equal(chain.summary.steps?.[2]?.status, 'not-applicable');
+    assert.equal(chain.summary.stop?.code, 'rule/not-applicable');
+
+    await assert.rejects(
+        gog.diagram(omegaSquared, { kind: 'expansion', take: 0 }),
+        (error: unknown) => isGoogologyError(error) && error.code === 'diagram/invalid-option',
+    );
+});

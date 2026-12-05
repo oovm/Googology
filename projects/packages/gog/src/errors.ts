@@ -25,6 +25,8 @@ export const errorCodes = [
     'bms/value-out-of-range',
     'bms/too-large',
     'compare/kind-not-supported',
+    'diagram/unsupported',
+    'diagram/invalid-option',
     'bridge/unregistered',
     'bridge/out-of-domain',
     'rule/not-applicable',

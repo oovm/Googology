@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use wae::{CallContext, Error, JsValue, Result, function, register_module};
 
-use gog_core::{ComparisonKind, Engine, GogError, Operand, SystemId};
+use gog_core::{ComparisonKind, DiagramKind, DiagramRequest, Engine, ExpansionMode, GogError, Operand, SystemId};
 
 fn argument_error(message: impl Into<String>) -> Error {
     Error::new(format!("native/argument-invalid: {}", message.into()))
@@ -136,6 +136,31 @@ fn fs(ctx: CallContext) -> Result<JsValue> {
     Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
+/// Renders a deterministic figure and its machine-readable summary.
+#[function]
+fn diagram(ctx: CallContext) -> Result<JsValue> {
+    let request = request(&ctx)?;
+    let system = system_field(&request, "system")?;
+    let term = term_field(&request)?;
+    let raw_kind = request.get("kind").and_then(Value::as_str).ok_or_else(|| argument_error("`kind` must be a figure kind"))?;
+    let kind = DiagramKind::parse(raw_kind).ok_or_else(|| argument_error(format!("unknown figure kind `{raw_kind}`")))?;
+    let mode = match request.get("mode") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(raw)) => {
+            Some(ExpansionMode::parse(raw).ok_or_else(|| argument_error(format!("unknown expansion mode `{raw}`")))?)
+        }
+        Some(_) => return Err(argument_error("`mode` must be a string or null")),
+    };
+    let take = optional_u64(&request, "take", 4)?;
+    let index = optional_u64(&request, "index", 0)?;
+    let budget = optional_u64(&request, "budget", 8192)?;
+    let take = u32::try_from(take).map_err(|_| argument_error("`take` is too large"))?;
+    Engine
+        .diagram(DiagramRequest { system, term, kind, mode, take, index, budget })
+        .map_err(fail)
+        .and_then(|report| respond(&ctx, &report))
+}
+
 /// Converts one operand to a target system.
 #[function]
 fn convert(ctx: CallContext) -> Result<JsValue> {
@@ -146,4 +171,4 @@ fn convert(ctx: CallContext) -> Result<JsValue> {
     Engine.convert(operand, to).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
-register_module![version, systems, rules, bridges, parse, compare, rank, fs, convert];
+register_module![version, systems, rules, bridges, parse, compare, rank, fs, convert, diagram];

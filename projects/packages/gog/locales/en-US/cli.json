@@ -8,13 +8,18 @@
             "index": "observation index (default 0)",
             "steps": "number of on-demand expansion steps (default 1)",
             "budget": "work budget in rule-application units (default 8192)",
-            "to": "target system"
+            "to": "target system",
+            "diagramKind": "figure family (mountain or expansion)",
+            "mode": "expansion reading (fundamental-sequence or continuous)",
+            "take": "samples or steps to draw (default 4)",
+            "out": "write the SVG to this path instead of stdout"
         },
         "cmd": {
             "cmp": "compare two terms; a term may be written as system:term",
             "rank": "derive an exact rank or report that no rule can decide it",
             "fs": "observe one fundamental-sequence step, or a bounded run of steps",
             "conv": "execute a registered same-system or cross-system conversion",
+            "draw": "render a deterministic SVG figure and a machine-readable summary",
             "systems": "show the versioned capability matrix and bridges",
             "rules": "show rule ids, domains and preserved relations",
             "version": "show the native binding version"
@@ -34,6 +39,8 @@
             "bmsOutOfDomain": "this build only implements the BM4 height-one subdomain",
             "valueOutOfRange": "a matrix entry does not fit the supported range",
             "kindNotSupported": "the comparison kind does not apply here",
+            "diagramUnsupported": "no figure rule is registered for this system",
+            "diagramInvalidOption": "a figure option is outside its declared range",
             "unregisteredBridge": "no registered bridge connects these systems",
             "bridgeOutOfDomain": "the input is outside the bridge domain",
             "notApplicable": "the rule does not apply to this term",
