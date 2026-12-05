@@ -30,7 +30,7 @@ test('the catalog covers all requested families and schemes', () => {
 
 test('planned and partial schemes do not claim executable expansion', () => {
     for (const scheme of CATALOG.schemes()) {
-        if (scheme.id !== 'cnf' && scheme.id !== 'veblen') {
+        if (scheme.id !== 'cnf' && scheme.id !== 'veblen' && scheme.id !== 'hydra') {
             assert.notEqual(scheme.layers.expand, 'supported', `${scheme.id} must not claim expansion`);
         }
     }
@@ -53,6 +53,10 @@ test('planned and partial schemes do not claim executable expansion', () => {
     assert.equal(CATALOG.scheme('mocf')?.layers.compare, 'supported');
     assert.equal(CATALOG.scheme('mocf')?.layers.expand, 'partial');
     assert.equal(CATALOG.scheme('mocf')?.layers.convert, 'partial');
+    assert.equal(CATALOG.scheme('hydra')?.family, 'sequence-hydra');
+    assert.equal(CATALOG.scheme('hydra')?.layers.compare, 'supported');
+    assert.equal(CATALOG.scheme('hydra')?.layers.expand, 'supported');
+    assert.equal(CATALOG.scheme('hydra')?.layers.convert, 'supported');
 });
 
 test('the registry rejects duplicate family and scheme ids', () => {

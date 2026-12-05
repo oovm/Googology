@@ -7,6 +7,7 @@
 pub mod bms;
 pub mod bocf;
 pub mod cnf;
+pub mod hydra;
 pub mod mocf;
 pub mod nat;
 pub mod veblen;
@@ -31,6 +32,8 @@ pub enum SystemId {
     Bocf,
     /// Madore ψ normal forms below `ε_{Ω+1}`.
     Mocf,
+    /// Kirby–Paris hydras below epsilon-zero.
+    Hydra,
 }
 
 impl SystemId {
@@ -43,6 +46,7 @@ impl SystemId {
             "veblen" | "phi" | "veblen-normal-form" | "vnf" => Some(SystemId::Veblen),
             "bocf" | "buchholz" | "buchholz-psi" | "psi" => Some(SystemId::Bocf),
             "mocf" | "madore" | "madore-psi" => Some(SystemId::Mocf),
+            "hydra" | "kirby-paris" | "kp-hydra" => Some(SystemId::Hydra),
             _ => None,
         }
     }
@@ -56,6 +60,7 @@ impl SystemId {
             SystemId::Veblen => "veblen",
             SystemId::Bocf => "bocf",
             SystemId::Mocf => "mocf",
+            SystemId::Hydra => "hydra",
         }
     }
 
@@ -75,6 +80,7 @@ impl SystemId {
             SystemId::Veblen => "binary Veblen normal form below the small Veblen ordinal",
             SystemId::Bocf => "Buchholz ψ_ν normal forms with ν ≤ ω and arguments closed under α ∈ C_ν(α)",
             SystemId::Mocf => "Madore ψ normal forms: non-increasing sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β)",
+            SystemId::Hydra => "Kirby–Paris hydras: finite ordered rooted trees written with parentheses, below epsilon-zero",
         }
     }
 
@@ -82,14 +88,16 @@ impl SystemId {
     pub const fn native_kind(self) -> ComparisonKind {
         match self {
             SystemId::Nat => ComparisonKind::FiniteSize,
-            SystemId::Cnf | SystemId::Bms | SystemId::Veblen | SystemId::Bocf | SystemId::Mocf => ComparisonKind::OrdinalOrder,
+            SystemId::Cnf | SystemId::Bms | SystemId::Veblen | SystemId::Bocf | SystemId::Mocf | SystemId::Hydra => {
+                ComparisonKind::OrdinalOrder
+            }
         }
     }
 
     /// Whether the system has an exact ordinal-value rule in this build.
     pub const fn ordinal_value(self) -> &'static str {
         match self {
-            SystemId::Nat | SystemId::Cnf | SystemId::Veblen | SystemId::Bocf | SystemId::Mocf => "exact",
+            SystemId::Nat | SystemId::Cnf | SystemId::Veblen | SystemId::Bocf | SystemId::Mocf | SystemId::Hydra => "exact",
             SystemId::Bms => "unavailable",
         }
     }
@@ -115,6 +123,13 @@ impl SystemId {
             SystemId::Mocf => {
                 &["mocf/syntax@1", "mocf/order@1", "mocf/fundamental-sequence@1", "mocf/ordinal-value@1", "mocf/normalize@1"]
             }
+            SystemId::Hydra => &[
+                "hydra/syntax@1",
+                "hydra/order@1",
+                "hydra/fundamental-sequence@1",
+                "hydra/ordinal-value@1",
+                "hydra/normalize@1",
+            ],
         };
         ids.iter().map(|id| reference(id)).collect()
     }
@@ -235,6 +250,16 @@ pub fn systems() -> Vec<SystemInfo> {
             fundamental_sequence: true,
             ordinal_value: SystemId::Mocf.ordinal_value(),
             rules: SystemId::Mocf.rules(),
+        },
+        SystemInfo {
+            id: "hydra",
+            version: SystemId::Hydra.version(),
+            domain: SystemId::Hydra.domain(),
+            comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
+            operations: vec!["cmp", "rank", "fs", "conv"],
+            fundamental_sequence: true,
+            ordinal_value: SystemId::Hydra.ordinal_value(),
+            rules: SystemId::Hydra.rules(),
         },
     ]
 }

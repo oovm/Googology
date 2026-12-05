@@ -34,6 +34,8 @@ export const errorCodes = [
     'mocf/non-standard-term',
     'mocf/out-of-domain',
     'mocf/too-large',
+    'hydra/invalid-term',
+    'hydra/too-large',
     'compare/kind-not-supported',
     'diagram/unsupported',
     'diagram/invalid-option',

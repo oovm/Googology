@@ -51,8 +51,16 @@ Acceptance surface:
 - Existing systems need no rewrite.
 - The homepage separates implemented rules from external research claims.
 
+First extension delivered: `hydra`, the Kirby–Paris hydra system below ε₀. It
+owns `hydra/syntax@1`, `hydra/order@1`, `hydra/fundamental-sequence@1`,
+`hydra/ordinal-value@1` and `hydra/normalize@1`, declares its capability row
+and bridges to CNF through `hydra-to-cnf@1` and `cnf-to-hydra@1`, so its ordered
+pairs with all six earlier systems are decided without changing their rules.
+The gate stays open until the homepage check is satisfied.
+
 Candidate systems such as Y sequences are not shipped. The BM4 height-one
-subdomain is the only second ordinal route in this build.
+subdomain and the Kirby–Paris hydra are the second ordinal routes in this
+build.
 
 ## Non-goals
 

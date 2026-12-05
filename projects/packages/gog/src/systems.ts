@@ -8,7 +8,7 @@
 
 import { GoogologyError } from './errors.js';
 import * as service from './service.js';
-import { BmsTerm, BocfTerm, CnfTerm, MocfTerm, NatTerm, VeblenTerm, isTerm, makeTerm } from './terms.js';
+import { BmsTerm, BocfTerm, CnfTerm, HydraTerm, MocfTerm, NatTerm, VeblenTerm, isTerm, makeTerm } from './terms.js';
 import type { AnyTerm } from './terms.js';
 import type {
     BridgeInfo,
@@ -23,7 +23,7 @@ import type {
     SystemInfo,
 } from './types.js';
 
-const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf', 'mocf'];
+const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf', 'mocf', 'hydra'];
 
 /** Whether `value` is a registered system id. */
 export function isSystemId(value: string): value is SystemId {
@@ -276,6 +276,33 @@ export const mocf = {
     /** Installed rule version. */
     version(): string {
         return systemInfo('mocf').version;
+    },
+} as const;
+
+/**
+ * Kirby–Paris hydra surface below ε₀.
+ *
+ * A term is a parenthesized ordered tree, canonicalized through its ordinal
+ * value. Expansion follows the ordinal's fundamental sequence and converts the
+ * result back to the canonical tree; the chop game is not an ω-indexed
+ * sequence and is not exposed here.
+ */
+export const hydra = {
+    /** Parses a Kirby–Paris hydra. */
+    parse(text: string, options?: ParseOptions): HydraTerm {
+        return assertTermOf('hydra', parseWith('hydra', text, options)) as HydraTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<HydraTerm> {
+        return attempt(() => hydra.parse(text, options));
+    },
+    /** Compares two hydras by ordinal value. */
+    compare(left: HydraTerm, right: HydraTerm): Order {
+        return compareSame('hydra', assertTermOf('hydra', left), assertTermOf('hydra', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('hydra').version;
     },
 } as const;
 

@@ -162,6 +162,18 @@ const mocfLayers = layers({
     export: 'supported',
 });
 
+const hydraLayers = layers({
+    syntax: 'supported',
+    construct: 'supported',
+    compare: 'supported',
+    expand: 'supported',
+    termination: 'evidence-gap',
+    ordinal: 'supported',
+    convert: 'supported',
+    diagram: 'not-supported',
+    export: 'supported',
+});
+
 const commonLayers = layers({
     syntax: 'supported',
     construct: 'supported',
@@ -264,6 +276,14 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
         schemes: [
             { id: 'prss', name: 'PrSS' },
             { id: 'pss-hydra', name: 'PSS Hydra' },
+            {
+                id: 'hydra',
+                name: 'Kirby–Paris hydra',
+                version: 'hydra@1, canonical trees below ε₀',
+                scope: 'Parse, compare, rank, TeX and ordinal fundamental sequences below ε₀. CNF bridges are total in both directions; the chop game is not exposed as an ω-indexed sequence.',
+                layers: hydraLayers,
+                sources: ['https://wiki.googology.top/index.php/Kirby-Paris_Hydra'],
+            },
             { id: 'lprss', name: 'LPrSS' },
             { id: 'hprss', name: 'HPrSS' },
             { id: 'one-waiting-hydra', name: '1-Waiting Hydra' },
