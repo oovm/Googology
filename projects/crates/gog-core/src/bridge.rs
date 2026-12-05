@@ -124,18 +124,18 @@ pub const BRIDGES: &[BridgeMeta] = &[
         version: "1",
         from: "veblen",
         to: "bocf",
-        domain: "Veblen principals with a finite index and a finite second argument",
+        domain: "Veblen principals with a finite index; indices 0 and 1 accept a φ_0-only second argument, higher indices a finite one",
         preserves: "the ordinal value and its order on that fragment",
-        description: "Uses φ_0(β)=ψ_0(β) and φ_{k+1}(β)=ψ_0(Ω^{k+1}(1+β)) for a finite index.",
+        description: "Uses φ_0(β)=ψ_0(β), φ_1(β)=ψ_0(Ω·(1+β)) with ψ_1(γ)=Ω·ω^γ, and φ_{k+1}(β)=ψ_0(Ω^{k+1}(1+β)) for finite indices.",
     },
     BridgeMeta {
         id: "bocf-to-veblen",
         version: "1",
         from: "bocf",
         to: "veblen",
-        domain: "ψ_0 principals whose argument is below ε₀ or a finite sum of one Ω-power chain",
+        domain: "ψ_0 principals whose argument is elementary, all-ψ_1 with elementary arguments, or a uniform finite Ω-power chain",
         preserves: "the ordinal value and its order on that fragment",
-        description: "Rewrites an elementary argument as φ_0 and a uniform Ω-power sum as φ_k with a finite second argument.",
+        description: "Rewrites an elementary argument as φ_0, ψ_1 principals as φ_1 with the recovered finite-or-infinite second argument, and a uniform Ω-power sum as φ_k.",
     },
 ];
 
@@ -284,26 +284,55 @@ fn omega_power_index(principal: &bocf::Principal) -> Option<u32> {
     }
 }
 
-/// Embeds a Veblen term with a finite index and a finite second argument into
-/// Buchholz form.
+/// Embeds a Veblen term into Buchholz form.
 ///
-/// The bridge uses `φ_0(β) = ψ_0(β)` and, for a positive finite index `k`,
-/// `φ_k(β) = ψ_0(Ω^k(1+β))`. Terms outside that fragment are rejected instead
-/// of being approximated.
+/// The bridge uses `φ_0(β) = ψ_0(β)`, and for a positive finite index `k`,
+/// `φ_k(β) = ψ_0(Ω^k(1+β))`. The indices `0` and `1` accept any `φ_0`-only
+/// second argument `β`, building `Ω·(1+β)` from `ψ_1(γ) = Ω·ω^γ`; indices
+/// `k ≥ 2` require a finite `β`. Terms outside that fragment are rejected
+/// instead of being approximated.
 pub fn veblen_to_bocf(value: &veblen::Veblen) -> Result<bocf::Bocf> {
     let mut terms = Vec::new();
     for principal in &value.terms {
         let index = principal.index.finite_value().ok_or_else(|| {
             GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge veblen-to-bocf requires a finite Veblen index")
         })?;
-        let argument = principal.arg.finite_value().ok_or_else(|| {
-            GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge veblen-to-bocf requires a finite second argument")
-        })?;
         if index == 0 {
-            let exponent = bocf::Bocf::finite(argument)?;
+            let exponent = cnf_to_bocf(&veblen_to_cnf(&principal.arg)?)?;
             terms.extend(bocf::psi(bocf::Subscript::Finite(0), exponent).terms);
             continue;
         }
+        if index == 1 {
+            let beta = cnf_to_bocf(&veblen_to_cnf(&principal.arg)?)?;
+            let argument = match beta.finite_value() {
+                Some(n) => {
+                    let count = n
+                        .checked_add(1)
+                        .and_then(|count| usize::try_from(count).ok())
+                        .filter(|count| *count <= 100_000)
+                        .ok_or_else(|| {
+                            GogError::new(ErrorCode::BocfTooLarge, "the finite Veblen argument is too large to materialize")
+                        })?;
+                    let mut argument_terms = Vec::new();
+                    for _ in 0..count {
+                        argument_terms.extend(omega_power(1).terms.iter().cloned());
+                    }
+                    bocf::Bocf::normalized(argument_terms)
+                }
+                // 1 + β = β for infinite β, so Ω·β maps each ψ_0(γ) to ψ_1(γ).
+                None => bocf::Bocf::normalized(
+                    beta.terms
+                        .iter()
+                        .map(|principal| bocf::Principal { nu: bocf::Subscript::Finite(1), arg: principal.arg.clone() })
+                        .collect(),
+                ),
+            };
+            terms.extend(bocf::psi(bocf::Subscript::Finite(0), argument).terms);
+            continue;
+        }
+        let argument = principal.arg.finite_value().ok_or_else(|| {
+            GogError::new(ErrorCode::BridgeOutOfDomain, "indices above one require a finite Veblen second argument")
+        })?;
         let index = u32::try_from(index)
             .ok()
             .filter(|index| *index <= 10_000)
@@ -332,8 +361,11 @@ pub fn veblen_to_bocf(value: &veblen::Veblen) -> Result<bocf::Bocf> {
 
 /// Embeds a `ψ_0` Buchholz term into Veblen form on the declared fragment.
 ///
-/// An elementary argument maps through CNF as `φ_0(β)`. A uniform finite sum
-/// of one `Ω`-power chain maps as `ψ_0(Ω^k·m) = φ_k(m-1)`.
+/// An elementary argument maps through CNF as `φ_0(β)`. A non-elementary
+/// argument made of `ψ_1` principals with elementary arguments denotes
+/// `ψ_0(Ω·γ)` and maps to `φ_1(γ)` when `γ` is infinite and to `φ_1(γ-1)`
+/// when `γ` is a finite successor. A uniform finite sum of one `Ω`-power chain
+/// maps as `ψ_0(Ω^k·m) = φ_k(m-1)` for `k ≥ 2`.
 pub fn bocf_to_veblen(value: &bocf::Bocf) -> Result<veblen::Veblen> {
     let mut terms = Vec::new();
     for principal in &value.terms {
@@ -344,11 +376,30 @@ pub fn bocf_to_veblen(value: &bocf::Bocf) -> Result<veblen::Veblen> {
         let converted = if argument.is_elementary() {
             let beta = cnf_to_veblen(&bocf_to_cnf(argument)?)?;
             veblen::phi(veblen::Veblen::zero(), beta)
+        } else if argument
+            .terms
+            .iter()
+            .all(|principal| principal.nu == bocf::Subscript::Finite(1) && principal.arg.is_elementary())
+        {
+            // ψ_0(Ω·γ); recover γ by replacing each ψ_1(γ) with ψ_0(γ).
+            let gamma = bocf::Bocf::normalized(
+                argument
+                    .terms
+                    .iter()
+                    .map(|principal| bocf::Principal { nu: bocf::Subscript::Finite(0), arg: principal.arg.clone() })
+                    .collect(),
+            );
+            let beta = match gamma.finite_value() {
+                Some(n) => bocf::Bocf::finite(n - 1)?,
+                None => gamma,
+            };
+            let beta = cnf_to_veblen(&bocf_to_cnf(&beta)?)?;
+            veblen::phi(veblen::Veblen::one(), beta)
         } else {
             if argument.terms.is_empty() || argument.terms.windows(2).any(|pair| pair[0] != pair[1]) {
                 return Err(GogError::new(
                     ErrorCode::BridgeOutOfDomain,
-                    "the bridge bocf-to-veblen requires a uniform finite sum of one Ω-power chain",
+                    "the bridge bocf-to-veblen requires ψ_1 principals with elementary arguments or a uniform Ω-power chain",
                 ));
             }
             let index = omega_power_index(&argument.terms[0]).ok_or_else(|| {
@@ -432,6 +483,17 @@ mod tests {
     }
 
     #[test]
+    fn veblen_and_bocf_round_trip_infinite_arguments() {
+        for text in ["φ(0,ω)", "φ(1,ω)", "φ(1,φ(0,1)+1)", "φ(1,φ(0,φ(0,1)))"] {
+            let veblen = veblen::parse(text).unwrap();
+            let buchholz = veblen_to_bocf(&veblen).unwrap();
+            assert_eq!(bocf_to_veblen(&buchholz).unwrap().display(), veblen.display(), "round trip failed for {text}");
+        }
+        assert_eq!(veblen_to_bocf(&veblen::parse("φ(1,ω)").unwrap()).unwrap().display(), "ψ_0(ψ_1(1))");
+        assert_eq!(veblen_to_bocf(&veblen::parse("φ(1,φ(0,1)+1)").unwrap()).unwrap().display(), "ψ_0(ψ_1(1) + ψ_1(0))");
+    }
+
+    #[test]
     fn veblen_to_bocf_preserves_order() {
         use std::cmp::Ordering;
         let chain = ["φ(1,0)", "φ(1,1)", "φ(2,0)", "φ(2,1)"];
@@ -443,7 +505,7 @@ mod tests {
 
     #[test]
     fn veblen_bocf_bridges_reject_their_complement() {
-        for text in ["φ(ω,0)", "φ(1,ω)"] {
+        for text in ["φ(ω,0)", "φ(2,ω)"] {
             assert_eq!(
                 veblen_to_bocf(&veblen::parse(text).unwrap()).unwrap_err().code,
                 ErrorCode::BridgeOutOfDomain,
