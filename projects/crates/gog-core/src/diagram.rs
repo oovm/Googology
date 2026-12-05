@@ -708,7 +708,7 @@ fn samples_figure(
         scene.push(label(
             "truncated-note",
             width / 2.0,
-            child_y + 76.0,
+            child_y + 70.0,
             format!("only {count} of {} requested samples are drawn; the summary reports truncated=true", request.take),
             10.0,
             LAST,
