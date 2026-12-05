@@ -47,15 +47,16 @@ fixed points: for example `φ_0(φ_1(0))` normalizes to `φ_1(0)`. Fundamental
 sequences use `φ_α(β[n])` when `β` is a limit, the CNF convention
 `φ_0(β+1)[n] = φ_0(β)·(n+1)`, and fixed-point iteration for successor indices.
 
-### `bocf` version 1 (Buchholz ψ, ν < ω)
+### `bocf` version 1 (Buchholz ψ, ν ≤ ω)
 
-- Domain: standard Buchholz `ψ_ν` terms with `Ω_0 = 1` and `ν < ω`, where
-  `Ω_ν` is the `ν`-th uncountable cardinal for `ν ≥ 1`. A principal `ψ_ν(α)` is
+- Domain: standard Buchholz `ψ_ν` terms with `Ω_0 = 1` and `ν ≤ ω`, where
+  `Ω_ν` is the `ν`-th uncountable cardinal for `1 ≤ ν < ω` and `Ω_ω` is the
+  singular limit `sup {Ω_n | n < ω}`. A principal `ψ_ν(α)` is
   accepted only when `α ∈ C_ν(α)`, the standard-form condition of Buchholz's
   1986 definition.
 - Native comparison kind: `ordinal-order`.
 - Fundamental sequence: the six rules listed for Buchholz ψ. A sum expands its
-  last principal; `ψ_ν(β+1)[η] = ψ_ν(β)·η`; a countable-cofinality argument
+  last principal; `ψ_ω(0)[η] = ψ_η(0)`; `ψ_ν(β+1)[η] = ψ_ν(β)·η`; a countable-cofinality argument
   expands pointwise as `ψ_ν(β[η])`; a cardinal-cofinality argument larger than
   `ν` uses the rule-6 iteration `γ[0] = Ω_μ`, `γ[η+1] = ψ_μ(β[γ[η]])`,
   `ψ_ν(β)[η] = ψ_ν(β[γ[η]])`, where `μ` comes from `cof(β) = Ω_{μ+1}`. The
@@ -68,9 +69,10 @@ sequences use `φ_α(β[n])` when `β` is a limit, the CNF convention
   `bocf/ordinal-value@1`, `bocf/normalize@1`.
 
 Syntax: `ψ_ν(α)` or `psi_ν(α)`; `ψ(α)` means `ψ_0(α)`, `Ω` means `ψ_1(0)`,
-`Ω_ν` means `ψ_ν(0)`, `ω` means `ψ_0(1)`; decimal finite terms and sums with
-`+`. Examples: `ψ_0(ψ_1(0))` (ε₀), `ψ_0(ψ_1(0)+1)`, `ψ_0(ψ_1(ψ_1(0)))` (Γ₀),
-`Ω_2`, `Ω + 1`.
+`Ω_ν` means `ψ_ν(0)`, `Ω_ω` and `ψ_ω(0)` are the same term, `ω` means
+`ψ_0(1)`; decimal finite terms and sums with `+`. Examples:
+`ψ_0(ψ_1(0))` (ε₀), `ψ_0(ψ_1(0)+1)`, `ψ_0(ψ_1(ψ_1(0)))` (Γ₀), `Ω_2`,
+`Ω_ω`, `Ω + 1`.
 
 Comparison orders principal terms by subscript, then by argument, and sums
 lexicographically. A term is canonical only when every argument lies in its own
@@ -86,9 +88,9 @@ comparisons whose every edge accepts the input, such as
 Definition source: Buchholz (1986), as summarized at
 <https://googology.fandom.com/wiki/Buchholz%27s_function>; the fundamental
 sequences follow the six-rule list at
-<https://neugierde.github.io/cantors-attic/Buchholz%27s_%CF%88_functions>. Only the `ν < ω`
-fragment is frozen in this build; the `Ω_ω` boundary, the Mahlo extension and
-the `Ω_ω–I_ω` comparison remain planned and are not implied by these rules.
+<https://neugierde.github.io/cantors-attic/Buchholz%27s_%CF%88_functions>. Only the `ν ≤ ω`
+fragment is frozen in this build; the Mahlo extension and the `Ω_ω–I_ω`
+comparison remain planned and are not implied by these rules.
 
 ### `bms` version 1 (BM4 height-one standard forms)
 

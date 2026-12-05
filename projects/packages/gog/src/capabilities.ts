@@ -148,9 +148,9 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         id: 'bocf',
         name: 'BOCF (Buchholz ψ)',
         batch: 'first',
-        definition: 'Buchholz ψ_ν with Ω_0 = 1 and Ω_ν for 1 ≤ ν < ω; only standard terms whose arguments satisfy α ∈ C_ν(α).',
-        version: 'bocf@1, ν < ω fragment',
-        scope: 'Standard ψ_ν terms with ν < ω: parse, compare, rank and TeX. Terms of cofinality ω use the six-rule Buchholz fundamental sequences; uncountable cofinality reports not-applicable. ψ_0-only terms below ε₀ convert to CNF.',
+        definition: 'Buchholz ψ_ν with Ω_0 = 1, Ω_ν for 1 ≤ ν < ω and the singular Ω_ω; only standard terms whose arguments satisfy α ∈ C_ν(α).',
+        version: 'bocf@1, ν ≤ ω fragment',
+        scope: 'Standard ψ_ν terms with ν ≤ ω: parse, compare, rank and TeX. Terms of cofinality ω use the six-rule Buchholz fundamental sequences, including ψ_ω(0)[η] = ψ_η(0); uncountable cofinality reports not-applicable. ψ_0-only terms below ε₀ convert to CNF.',
         source: 'https://neugierde.github.io/cantors-attic/Buchholz%27s_%CF%88_functions',
         operations: {
             parse: { status: 'supported' },

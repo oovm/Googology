@@ -29,7 +29,7 @@ supporting expansion.
 | `bms` | first | BMS4 default name; height-one only in this build |
 | `bm33` | first | planned; separate rule version, not BMS4 |
 | `0y` | first | planned; round-trip with BMS on a declared common domain |
-| `bocf` | first | Buchholz ψ_ν with ν < ω: parse, compare, rank, TeX and the six-rule fundamental sequences for terms of cofinality ω; uncountable cofinality reports not-applicable; ψ_0-only terms below ε₀ also bridge to CNF |
+| `bocf` | first | Buchholz ψ_ν with ν ≤ ω, including the singular Ω_ω: parse, compare, rank, TeX and the six-rule fundamental sequences for terms of cofinality ω; uncountable cofinality reports not-applicable; ψ_0-only terms below ε₀ also bridge to CNF |
 | `mocf` | first | planned; separate from BOCF |
 | `1y` | second | planned |
 | `omega-y` | second | planned |

@@ -218,8 +218,8 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
             {
                 id: 'bocf',
                 name: 'BOCF (Buchholz ψ)',
-                version: 'bocf@1, Buchholz ψ_ν with ν < ω',
-                scope: 'Standard ψ_ν terms with ν < ω: parse, compare, rank and TeX. Terms of cofinality ω expand by the six-rule Buchholz list; uncountable cofinality reports not-applicable. ψ_0-only terms below ε₀ also convert to CNF.',
+                version: 'bocf@1, Buchholz ψ_ν with ν ≤ ω',
+                scope: 'Standard ψ_ν terms with ν ≤ ω, including the singular Ω_ω: parse, compare, rank and TeX. Terms of cofinality ω expand by the six-rule Buchholz list; uncountable cofinality reports not-applicable. ψ_0-only terms below ε₀ also convert to CNF.',
                 layers: bocfLayers,
                 sources: [
                     'https://zhuanlan.zhihu.com/p/650729032',

@@ -220,7 +220,7 @@ export class VeblenTerm extends TermBase<'veblen'> {
 }
 
 /**
- * A parsed Buchholz ψ normal form with ν < ω.
+ * A parsed Buchholz ψ normal form with ν ≤ ω.
  *
  * Expansion follows the six-rule Buchholz list for terms of cofinality ω.
  * Terms of uncountable cofinality, such as ψ_1(0), report `rule/not-applicable`
