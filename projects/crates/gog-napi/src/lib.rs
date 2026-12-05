@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use wae::{CallContext, Error, JsValue, Result, function, register_module};
 
-use gog_core::{ComparisonKind, DiagramStep, Engine, GogError, Operand, SystemId, diagram};
+use gog_core::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
 
 fn argument_error(message: impl Into<String>) -> Error {
     Error::new(format!("native/argument-invalid: {}", message.into()))
@@ -158,7 +158,24 @@ fn diagram_expansion(ctx: CallContext) -> Result<JsValue> {
         .map(|value| value.as_str().map(str::to_string))
         .collect::<Option<Vec<_>>>()
         .ok_or_else(|| argument_error("`samples` must contain only strings"))?;
-    diagram::samples(system, source, &samples).map_err(fail).and_then(|report| respond(&ctx, &report))
+    let stop = match request.get("stop") {
+        None | Some(Value::Null) => None,
+        Some(value) => Some(
+            serde_json::from_value::<DiagramStop>(value.clone())
+                .map_err(|error| argument_error(format!("invalid `stop`: {error}")))?,
+        ),
+    };
+    diagram::samples(system, source, &samples, stop).map_err(fail).and_then(|report| respond(&ctx, &report))
+}
+
+/// Renders one parsed term as a TeX fragment.
+#[function]
+fn tex(ctx: CallContext) -> Result<JsValue> {
+    let request = request(&ctx)?;
+    let system = system_field(&request, "system")?;
+    let term = term_field(&request)?;
+    let value = render_tex(system, &term).map_err(fail)?;
+    respond(&ctx, &value)
 }
 
 /// Renders already-recorded continuous expansion steps.
@@ -193,6 +210,7 @@ register_module![
     rank,
     fs,
     convert,
+    tex,
     diagram_mountain,
     diagram_expansion,
     diagram_reduction

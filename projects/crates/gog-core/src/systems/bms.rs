@@ -6,6 +6,8 @@
 
 use std::cmp::Ordering;
 
+use serde::Serialize;
+
 use crate::budget::Budget;
 use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::{Reason, ReasoningStep};
@@ -214,6 +216,52 @@ fn column_value(column: &[u32]) -> u32 {
     column.first().copied().unwrap_or(0)
 }
 
+fn column_text(column: &[u32]) -> String {
+    let values = column.iter().map(u32::to_string).collect::<Vec<_>>().join(",");
+    format!("({values})")
+}
+
+/// Structured record of one height-one expansion.
+#[derive(Debug, Clone, Serialize)]
+pub struct ExpansionRecord {
+    /// Parent column of the last column.
+    pub parent: usize,
+    /// Columns before the parent, unchanged.
+    pub good: Vec<String>,
+    /// Columns copied by the rule.
+    pub bad: Vec<String>,
+    /// Number of appended bad-part copies.
+    pub copies: u64,
+    /// Appended columns in order.
+    pub added: Vec<String>,
+    /// Canonical result.
+    pub result: String,
+}
+
+/// Finds the 0-parent of the last column, when the matrix is a limit term.
+pub fn find_parent(matrix: &Matrix) -> Option<usize> {
+    let last_index = matrix.columns.len().checked_sub(1)?;
+    let last = &matrix.columns[last_index];
+    if last.is_empty() {
+        return None;
+    }
+    (0..last_index).rev().find(|&candidate| column_value(&matrix.columns[candidate]) < last[0])
+}
+
+/// Describes the good part, bad part, copies and added columns of one expansion.
+pub fn expansion_record(matrix: &Matrix, index: u64, result: &Matrix) -> Option<ExpansionRecord> {
+    let last_index = matrix.columns.len().checked_sub(1)?;
+    let parent = find_parent(matrix)?;
+    let good = matrix.columns[..parent].iter().map(|column| column_text(column)).collect::<Vec<_>>();
+    let bad = matrix.columns[parent..last_index].iter().map(|column| column_text(column)).collect::<Vec<_>>();
+    let copies = index.checked_add(1)?;
+    let mut added = Vec::new();
+    for _ in 0..copies {
+        added.extend(bad.iter().cloned());
+    }
+    Some(ExpansionRecord { parent, good, bad, copies, added, result: result.display() })
+}
+
 /// Expands a BM4 height-one matrix at observation index `index`.
 pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
@@ -230,7 +278,7 @@ pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<
             "a finite ordinal matrix has no fundamental sequence at observation index",
         )));
     }
-    let Some(parent) = (0..last_index).rev().find(|&candidate| column_value(&matrix.columns[candidate]) < last[0]) else {
+    let Some(parent) = find_parent(matrix) else {
         return Ok(FsOutcome::NotApplicable(Reason::new(
             "rule/not-applicable",
             "the last column has no 0-parent, so this matrix is a successor or a non-limit term",
@@ -353,6 +401,23 @@ mod tests {
             panic!("expected an expansion");
         };
         assert_eq!(third.display(), "(0)(1)(1)(1)");
+    }
+
+    #[test]
+    fn expansion_records_the_copied_columns() {
+        let matrix = parse("(0)(1)(2)").unwrap();
+        let mut budget = Budget::new(100);
+        let mut trace = Vec::new();
+        let FsOutcome::Expanded(result) = expand(&matrix, 1, &mut budget, &mut trace).unwrap() else {
+            panic!("expected an expansion");
+        };
+        let record = expansion_record(&matrix, 1, &result).unwrap();
+        assert_eq!(record.parent, 1);
+        assert_eq!(record.good, vec!["(0)"]);
+        assert_eq!(record.bad, vec!["(1)"]);
+        assert_eq!(record.copies, 2);
+        assert_eq!(record.added, vec!["(1)", "(1)"]);
+        assert_eq!(record.result, "(0)(1)(1)");
     }
 
     #[test]

@@ -248,7 +248,7 @@ impl Parser {
             }
             return Ok(Cnf::finite(value));
         }
-        if is_omega(next) {
+        if self.starts_omega() {
             let mut term = self.parse_omega_term()?;
             if self.eat('*') || self.eat('·') {
                 let value = self.parse_number()?;
@@ -278,14 +278,30 @@ impl Parser {
 
     fn parse_omega_term(&mut self) -> Result<Term> {
         self.skip_space();
-        let Some(next) = self.bump() else {
-            return Err(GogError::new(ErrorCode::CnfInvalidTerm, "expected an omega power"));
-        };
-        if !is_omega(next) {
-            return Err(GogError::new(ErrorCode::CnfInvalidTerm, "expected `ω` or `w`"));
+        if !self.eat_omega() {
+            return Err(GogError::new(ErrorCode::CnfInvalidTerm, "expected `ω`, `w` or `omega`"));
         }
         let exponent = if self.eat('^') { self.parse_exponent()? } else { Cnf::finite(1) };
         Ok(Term { exp: Box::new(exponent), coeff: 1 })
+    }
+
+    fn starts_omega(&self) -> bool {
+        match self.peek() {
+            Some('ω') | Some('w') | Some('W') => true,
+            Some('o') | Some('O') => self.chars.iter().skip(self.pos).take(5).collect::<String>().eq_ignore_ascii_case("omega"),
+            _ => false,
+        }
+    }
+
+    fn eat_omega(&mut self) -> bool {
+        self.skip_space();
+        let width = match self.peek() {
+            Some('ω') | Some('w') | Some('W') => 1,
+            Some('o') | Some('O') if self.starts_omega() => 5,
+            _ => return false,
+        };
+        self.pos += width;
+        true
     }
 
     fn parse_exponent(&mut self) -> Result<Cnf> {
@@ -308,7 +324,7 @@ impl Parser {
         if next.is_ascii_digit() {
             return Ok(Cnf::finite(self.parse_number()?));
         }
-        if is_omega(next) {
+        if self.starts_omega() {
             let term = self.parse_omega_term()?;
             return Ok(Cnf::power(*term.exp, term.coeff));
         }
@@ -328,10 +344,6 @@ impl Parser {
         text.parse::<u64>()
             .map_err(|_| GogError::new(ErrorCode::CnfCoefficientOverflow, format!("coefficient `{text}` does not fit u64")))
     }
-}
-
-fn is_omega(value: char) -> bool {
-    value == 'ω' || value == 'w' || value == 'W'
 }
 
 /// Expands a limit ordinal at observation index `index`.
@@ -395,7 +407,19 @@ mod tests {
 
     #[test]
     fn parses_and_displays_canonical_forms() {
-        for text in ["0", "1", "42", "ω", "ω^2", "ω^ω", "ω^(ω^2+1)", "ω^2·3 + ω·2 + 7", "w^2*3 + w*2 + 7"] {
+        for text in [
+            "0",
+            "1",
+            "42",
+            "ω",
+            "ω^2",
+            "ω^ω",
+            "ω^(ω^2+1)",
+            "ω^2·3 + ω·2 + 7",
+            "w^2*3 + w*2 + 7",
+            "omega^2 + omega",
+            "OMEGA^(omega+1)",
+        ] {
             let parsed = parse(text).unwrap();
             let printed = parsed.display();
             let reparsed = parse(&printed).unwrap();

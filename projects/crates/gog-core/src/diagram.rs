@@ -52,7 +52,7 @@ pub struct DiagramRange {
 }
 
 /// Why a figure stopped before the requested range.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiagramStop {
     /// Stable code, such as `rule/not-applicable` or `budget/exhausted`.
     pub code: String,
@@ -139,14 +139,14 @@ pub fn mountain(term: &str) -> Result<DiagramReport> {
 /// Renders already-computed fundamental-sequence samples.
 ///
 /// The samples are drawn as recorded; this function never runs an expansion.
-pub fn samples(system: SystemId, source: Option<&str>, samples: &[String]) -> Result<DiagramReport> {
+pub fn samples(system: SystemId, source: Option<&str>, samples: &[String], stop: Option<DiagramStop>) -> Result<DiagramReport> {
     if system == SystemId::Nat {
         return Err(GogError::new(
             ErrorCode::DiagramUnsupported,
             "the `nat` system has no fundamental-sequence rule; it has no samples to draw",
         ));
     }
-    samples_figure(system, source, samples)
+    samples_figure(system, source, samples, stop)
 }
 
 /// Renders already-recorded continuous expansion steps.
@@ -382,6 +382,7 @@ fn mountain_figure(term: &str) -> Result<DiagramReport> {
 
 enum Sample {
     Term(String),
+    Stop { label: String, detail: String },
 }
 
 enum ChainNode {
@@ -389,19 +390,24 @@ enum ChainNode {
     Stop { label: String, detail: String },
 }
 
-fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) -> Result<DiagramReport> {
-    if samples.is_empty() {
+fn samples_figure(
+    system: SystemId,
+    source: Option<&str>,
+    samples: &[String],
+    stop: Option<DiagramStop>,
+) -> Result<DiagramReport> {
+    if samples.is_empty() && stop.is_none() {
         return Err(GogError::new(ErrorCode::DiagramInvalidOption, "`expansion` needs at least one computed sample"));
     }
     let requested = samples.len();
     let limit = requested.min(MAX_EXPANSION_SAMPLES as usize);
     let drawn_samples = &samples[..limit];
-    let truncated = requested > limit;
+    let drawn_count = drawn_samples.len();
     let input = source.unwrap_or_default().to_string();
     let normalized = source.map(str::to_string).unwrap_or_else(|| "α".to_string());
     let rules = expansion_rules(system);
     let fs_rule = fundamental_sequence_rule(system);
-    let steps: Vec<DiagramStep> = drawn_samples
+    let mut steps: Vec<DiagramStep> = drawn_samples
         .iter()
         .enumerate()
         .map(|(index, text)| DiagramStep {
@@ -412,14 +418,36 @@ fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) ->
             status: "expanded".to_string(),
         })
         .collect();
-    let samples: Vec<Sample> = drawn_samples.iter().cloned().map(Sample::Term).collect();
-    let stop = truncated.then(|| DiagramStop {
-        code: "diagram/truncated".to_string(),
-        message: format!("the figure draws at most {MAX_EXPANSION_SAMPLES} samples; {requested} were supplied"),
-        at_index: Some(limit as u64),
-    });
+    let mut figures: Vec<Sample> = drawn_samples.iter().cloned().map(Sample::Term).collect();
+    let stop = if requested > limit {
+        Some(DiagramStop {
+            code: "diagram/truncated".to_string(),
+            message: format!("the figure draws at most {MAX_EXPANSION_SAMPLES} samples; {requested} were supplied"),
+            at_index: Some(limit as u64),
+        })
+    } else {
+        stop
+    };
+    if let Some(stop) = &stop {
+        let (label, step_status) = match stop.code.as_str() {
+            "budget/exhausted" => ("budget exhausted", Some("budget-exhausted")),
+            "rule/not-applicable" => ("not applicable", Some("not-applicable")),
+            _ => ("truncated", None),
+        };
+        if let Some(status) = step_status {
+            steps.push(DiagramStep {
+                index: stop.at_index.unwrap_or(drawn_count as u64),
+                from: normalized.clone(),
+                result: None,
+                rule: None,
+                status: status.to_string(),
+            });
+        }
+        figures.push(Sample::Stop { label: label.to_string(), detail: stop.message.clone() });
+    }
+    let truncated = stop.is_some();
 
-    let count = samples.len();
+    let count = figures.len();
     let width = 760.0f64.max(96.0 + count as f64 * 150.0 + count.saturating_sub(1) as f64 * 28.0);
     let height = 470.0;
     let mut scene = DisplayScene::new(Size::new(width, height));
@@ -429,7 +457,7 @@ fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) ->
         "subtitle",
         32.0,
         58.0,
-        format!("{} · {normalized} · indices 0..{} from the same term", ruleset(system), count.saturating_sub(1)),
+        format!("{} · {normalized} · indices 0..{} from the same term", ruleset(system), drawn_count.saturating_sub(1)),
         12.0,
         MUTED,
         TextAnchor::Start,
@@ -440,7 +468,7 @@ fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) ->
             "truncated",
             width - 32.0,
             36.0,
-            format!("truncated: {count} of {requested} samples drawn"),
+            format!("truncated: {drawn_count} of {requested} samples drawn"),
             10.0,
             LAST,
             TextAnchor::End,
@@ -487,10 +515,16 @@ fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) ->
     let box_width = ((width - 96.0 - (count as f64 - 1.0) * 24.0) / count as f64).clamp(90.0, 170.0);
     let first = 48.0 + box_width / 2.0;
     let last = width - 48.0 - box_width / 2.0;
-    for (offset, sample) in samples.iter().enumerate() {
+    for (offset, sample) in figures.iter().enumerate() {
         let center = child_center(offset, count, first, last);
-        let index = offset as u64;
-        let top_y = child_y - 25.0;
+        let index = match sample {
+            Sample::Term(_) => offset as u64,
+            Sample::Stop { .. } => stop.as_ref().and_then(|value| value.at_index).unwrap_or(offset as u64),
+        };
+        let top_y = match sample {
+            Sample::Term(_) => child_y - 25.0,
+            Sample::Stop { .. } => child_y - 30.0,
+        };
         scene.push(line(
             &format!("edge-{index}"),
             Point::new(width / 2.0, root_y + 23.0),
@@ -504,29 +538,66 @@ fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) ->
         let label_y = root_y + 23.0 + (top_y - (root_y + 23.0)) * 0.55 + 4.0;
         edge_label(&mut scene, &format!("edge-{index}-label"), label_x, label_y, format!("[{index}]"));
 
-        let Sample::Term(text) = sample;
-        scene.push(box_node(
-            &format!("sample-{index}"),
-            center - box_width / 2.0,
-            child_y - 25.0,
-            box_width,
-            50.0,
-            Some(NODE_WASH),
-            Some(NODE),
-            None,
-            10.0,
-            SemanticRole::Node,
-        ));
-        scene.push(label(
-            &format!("sample-{index}-text"),
-            center,
-            child_y + 4.0,
-            fit_text(text, box_width - 16.0, 12.0),
-            12.0,
-            INK,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
+        match sample {
+            Sample::Term(text) => {
+                scene.push(box_node(
+                    &format!("sample-{index}"),
+                    center - box_width / 2.0,
+                    child_y - 25.0,
+                    box_width,
+                    50.0,
+                    Some(NODE_WASH),
+                    Some(NODE),
+                    None,
+                    10.0,
+                    SemanticRole::Node,
+                ));
+                scene.push(label(
+                    &format!("sample-{index}-text"),
+                    center,
+                    child_y + 4.0,
+                    fit_text(text, box_width - 16.0, 12.0),
+                    12.0,
+                    INK,
+                    TextAnchor::Middle,
+                    SemanticRole::Label,
+                ));
+            }
+            Sample::Stop { label: stop_label, detail } => {
+                scene.push(box_node(
+                    &format!("sample-{index}"),
+                    center - box_width / 2.0,
+                    child_y - 30.0,
+                    box_width,
+                    60.0,
+                    Some(STOP_WASH),
+                    Some(LAST),
+                    Some([5.0, 4.0]),
+                    10.0,
+                    SemanticRole::Node,
+                ));
+                scene.push(label(
+                    &format!("sample-{index}-stop"),
+                    center,
+                    child_y - 4.0,
+                    stop_label.clone(),
+                    12.0,
+                    LAST,
+                    TextAnchor::Middle,
+                    SemanticRole::Label,
+                ));
+                scene.push(label(
+                    &format!("sample-{index}-detail"),
+                    center,
+                    child_y + 14.0,
+                    fit_text(detail, box_width - 16.0, 9.0),
+                    9.0,
+                    MUTED,
+                    TextAnchor::Middle,
+                    SemanticRole::Label,
+                ));
+            }
+        }
         scene.push(label(
             &format!("sample-{index}-name"),
             center,
@@ -538,12 +609,12 @@ fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) ->
             SemanticRole::Label,
         ));
     }
-    if truncated {
+    if let Some(stop) = &stop {
         scene.push(label(
             "truncated-note",
             width / 2.0,
             child_y + 70.0,
-            format!("only {count} of {requested} supplied samples are drawn; the summary reports truncated=true"),
+            format!("the figure stopped at index {}: {}", stop.at_index.unwrap_or(0), stop.code),
             10.0,
             LAST,
             TextAnchor::Middle,
@@ -557,7 +628,7 @@ fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) ->
         &[
             (LegendMark::Dot(NODE), "same α: each child is α[i] for a different index i; samples do not feed each other"),
             (LegendMark::Line, "edge label [i] = observation index used by the fundamental-sequence rule"),
-            (LegendMark::Dot(LAST), "a truncated range is marked on the figure; reduction figures also show stop markers"),
+            (LegendMark::Dot(LAST), "a dashed red node marks a rule stop, budget exhaustion or a truncated range"),
         ],
     );
 
@@ -570,7 +641,7 @@ fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) ->
         normalized,
         nodes: 1 + count,
         edges: count,
-        drawn: DiagramRange { from: 0, to: count.saturating_sub(1) as u64, count: count as u32 },
+        drawn: DiagramRange { from: 0, to: drawn_count.saturating_sub(1) as u64, count: drawn_count as u32 },
         truncated,
         stop,
         rules,
@@ -1046,7 +1117,7 @@ mod tests {
     #[test]
     fn samples_are_drawn_as_supplied() {
         let inputs = vec!["ω".to_string(), "ω·2".to_string(), "ω·3".to_string(), "ω·4".to_string()];
-        let report = samples(SystemId::Cnf, Some("ω^2"), &inputs).unwrap();
+        let report = samples(SystemId::Cnf, Some("ω^2"), &inputs, None).unwrap();
         assert_eq!(report.summary.mode, Some("fundamental-sequence"));
         let results: Vec<_> = report.summary.steps.iter().map(|step| step.result.clone().unwrap()).collect();
         assert_eq!(results, inputs);
@@ -1056,8 +1127,22 @@ mod tests {
 
     #[test]
     fn empty_samples_are_rejected() {
-        let error = samples(SystemId::Cnf, Some("ω^2"), &[]).unwrap_err();
+        let error = samples(SystemId::Cnf, Some("ω^2"), &[], None).unwrap_err();
         assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+    }
+
+    #[test]
+    fn a_sample_stop_is_drawn_when_no_sample_could_be_taken() {
+        let stop = DiagramStop {
+            code: "rule/not-applicable".to_string(),
+            message: "the last term is a successor".to_string(),
+            at_index: Some(0),
+        };
+        let report = samples(SystemId::Cnf, Some("ω+1"), &[], Some(stop)).unwrap();
+        assert!(report.summary.truncated);
+        assert_eq!(report.summary.stop.as_ref().unwrap().code, "rule/not-applicable");
+        assert_eq!(report.summary.nodes, 2);
+        assert!(report.svg.contains("sample-0-stop"));
     }
 
     #[test]
@@ -1100,7 +1185,7 @@ mod tests {
     #[test]
     fn too_many_samples_are_truncated_and_marked() {
         let inputs: Vec<String> = (0..20).map(|value| format!("s{value}")).collect();
-        let report = samples(SystemId::Cnf, Some("ω^2"), &inputs).unwrap();
+        let report = samples(SystemId::Cnf, Some("ω^2"), &inputs, None).unwrap();
         assert!(report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "diagram/truncated");
         assert_eq!(report.summary.steps.len(), MAX_EXPANSION_SAMPLES as usize);

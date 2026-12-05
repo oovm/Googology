@@ -17,6 +17,7 @@ pub mod engine;
 pub mod error;
 pub mod reasoning;
 pub mod systems;
+pub mod tex;
 
 pub use bridge::{BRIDGES, BridgeMeta, BridgeReference};
 pub use budget::{Budget, BudgetReport};
@@ -25,3 +26,4 @@ pub use engine::{Bound, CompareReport, ConvertReport, Engine, FsReport, Operand,
 pub use error::{ErrorCode, GogError, Result};
 pub use reasoning::{RULES, Reason, ReasoningStep, RuleMeta, RuleReference};
 pub use systems::{ComparisonKind, SystemId, SystemInfo};
+pub use tex::render as render_tex;
