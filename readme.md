@@ -101,11 +101,16 @@ pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain
 
 pnpm gog example cnf-index-conventions --json
 pnpm gog example bms-single-step --out projects/sites/homepage/public/examples/bms-single-step
+
+pnpm gog research
+pnpm gog research bms-three-row-lifting
 ```
 
-The two community examples are the first release cases: index-origin
-comparison and a tracked BMS single step. Each has one script, one independent
-expectation and the same TeX/SVG artifacts published by the homepage.
+The two `example` commands are SDK and rendering checks, not mathematical
+results. The research ledger records public sources, claims under audit,
+reproduction blockers, first divergences and open proof gaps. A blocked
+three-row or four-row case is data: this build still implements only BM4
+height-one.
 
 ## Exit codes
 
@@ -121,6 +126,7 @@ expectation and the same TeX/SVG artifacts published by the homepage.
 - [Architecture](documentation/architecture.md)
 - [CLI contract](documentation/cli.md)
 - [Rules and provenance](documentation/rules.md)
+- [Research ledger](documentation/research.md)
 - [Development](documentation/development.md)
 - [Delivery gates](documentation/roadmap.md)
 

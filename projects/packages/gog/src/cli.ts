@@ -20,6 +20,8 @@ import { EXAMPLE_IDS, exampleArtifacts, isExampleId, runExample } from './exampl
 import type { ExampleResult } from './examples.js';
 import { GoogologyError } from './errors.js';
 import { isSystemId, parseOperand } from './operand.js';
+import { RESEARCH_NOTICE, researchCase, researchCases } from './research.js';
+import type { ResearchCase } from './research.js';
 import * as service from './service.js';
 import { bridges, compare, parseTerm, rules, systems, version } from './systems.js';
 import type { AnyTerm } from './terms.js';
@@ -585,6 +587,80 @@ function renderExample(result: ExampleResult, ctx: CommandContext): void {
     ctx.stdout('tex:');
     ctx.stdout(result.tex);
 }
+
+function renderResearchIndex(ctx: CommandContext): void {
+    ctx.stdout(RESEARCH_NOTICE);
+    for (const record of researchCases()) {
+        ctx.stdout(`${record.id}  ${record.state}  ${record.system}`);
+        ctx.stdout(`  ${record.question}`);
+    }
+}
+
+function renderResearchCase(record: ResearchCase, ctx: CommandContext): void {
+    ctx.stdout(`${record.id}  ${record.state}  ${record.system}`);
+    ctx.stdout(`title: ${record.title}`);
+    ctx.stdout(`question: ${record.question}`);
+    ctx.stdout(`input: ${record.input}`);
+    ctx.stdout(`rule: ${record.ruleVersion} [${record.ruleStatus}]`);
+    ctx.stdout(`claim [${record.claim.kind}; ${record.claim.source}]: ${record.claim.text}`);
+    const blocker = record.reproduction.blocker === undefined ? '' : ` (${record.reproduction.blocker})`;
+    ctx.stdout(`reproduction: ${record.reproduction.status}${blocker}`);
+    ctx.stdout(`  ${record.reproduction.note}`);
+    if (record.firstDivergence === undefined) {
+        ctx.stdout('first divergence: not recorded');
+    } else {
+        ctx.stdout(
+            `first divergence: step ${record.firstDivergence.step}, ${record.firstDivergence.from} -> ${record.firstDivergence.to}`,
+        );
+        ctx.stdout(`  ${record.firstDivergence.detail}`);
+        ctx.stdout(`  evidence: ${record.firstDivergence.evidence}`);
+    }
+    ctx.stdout(`what a witness would refute: ${record.whatItWouldRefute}`);
+    ctx.stdout('proof gaps:');
+    for (const gap of record.proofGaps) {
+        ctx.stdout(`  - ${gap}`);
+    }
+    ctx.stdout('checklist:');
+    for (const item of record.checklist) {
+        ctx.stdout(`  [${item.state}] ${item.label}`);
+    }
+    ctx.stdout('sources:');
+    for (const source of record.sources) {
+        ctx.stdout(`  - ${source.label} (${source.kind}) ${source.url}`);
+    }
+    ctx.stdout('notes:');
+    for (const note of record.notes) {
+        ctx.stdout(`  - ${note}`);
+    }
+}
+
+cli.command('research', 'cli.cmd.research')
+    .actionCtx((options, _args, ctx) =>
+        guard(ctx, () => {
+            const id = options._[0];
+            if (id === undefined) {
+                if (flag(options, 'json')) {
+                    printJson({ notice: RESEARCH_NOTICE, cases: researchCases() });
+                } else {
+                    renderResearchIndex(ctx);
+                }
+                return 0;
+            }
+            const record = researchCase(id);
+            if (record === undefined) {
+                const ids = researchCases().map((item) => item.id).join(', ');
+                throw new GoogologyError('cli/invalid-option', `unknown research case \`${id}\`; use one of ${ids}`, {
+                    params: { case: id },
+                });
+            }
+            if (flag(options, 'json')) {
+                printJson(record);
+            } else {
+                renderResearchCase(record, ctx);
+            }
+            return 0;
+        }),
+    );
 
 cli.command('example', 'cli.cmd.example')
     .option('--out <path>', 'cli.opt.outDir')

@@ -111,7 +111,10 @@ are not public.
 one fragment. TeX is mathematical content only; KaTeX or MathJax is the host's
 choice.
 
-## Community examples
+## SDK examples
+
+The two executable examples check the SDK, TeX and figure paths. They are not
+mathematical research results.
 
 ```sh
 gog example cnf-index-conventions --json
@@ -121,6 +124,23 @@ gog example bms-single-step --out examples/bms-single-step
 Each example has one script, one independent expectation and one reproduction
 command under `examples/`. `--out` writes `result.json`, `formula.tex` and the
 figures.
+
+## Research ledger
+
+```sh
+gog research
+gog research bms-three-row-lifting
+gog research bms4-part6 --json
+```
+
+A record names its public source, the claim under audit, whether this build can
+reproduce it, the first recorded divergence and the open proof gaps. A missing
+cofinality proof stays a proof gap; it is not written as a counterexample.
+
+The three-row and four-row records are currently blocked by
+`bms/out-of-domain`, because this build implements only BM4 height-one. The
+ledger also keeps implementation retractions separate from mathematical claims.
+See `documentation/research.md` in the repository.
 
 ## Commands
 
@@ -133,6 +153,7 @@ gog rank cnf:"ω^2 + 1" --kind ordinal
 gog conv nat:42 --to cnf
 gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
 gog example cnf-index-conventions
+gog research
 gog systems
 gog rules
 ```

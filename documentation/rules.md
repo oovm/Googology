@@ -145,4 +145,7 @@ These are not engine rules and are not release criteria:
 - Claims identifying a matrix system with a strong arithmetic or type system
   require independent verification. They are not product functionality and are
   not a default premise of `cmp`, `rank` or `fs`.
+- An implementation retraction, a page warning or a blocked reproduction is not
+  a mathematical counterexample. These are tracked separately in
+  `documentation/research.md`.
 - Lean development and termination proofs are outside build, run and release.

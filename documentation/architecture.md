@@ -109,6 +109,19 @@ multi-line fragment. A community example is one executable script, one
 independent expected JSON and one `gog example` command; the homepage publishes
 the TeX, figures and explanation from that same run.
 
+## Research ledger
+
+The research ledger is separate from the executable examples. Each record names
+a public source, the claim under audit, whether this build can reproduce it, the
+first recorded divergence, the proof gaps and a checklist. The CLI exposes it
+through `gog research`; the record type lives in `src/research.ts`.
+
+A blocked record is data, not a failed command: the three-row and four-row cases
+are blocked by `bms/out-of-domain` because the engine implements only BM4
+height-one. No record is promoted to a mathematical counterexample without a
+reproduced witness or a specific refuted sentence. BMZ is outside the ledger
+until its definitions and revision order are verified.
+
 ## Deliberate exclusions
 
 - No GUI or interactive workbench.
