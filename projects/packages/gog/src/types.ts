@@ -82,6 +82,7 @@ export interface CompareResult {
     readonly order?: Order;
     readonly comparedIn?: SystemId;
     readonly bridge?: BridgeReference;
+    readonly bridges?: readonly BridgeReference[];
     readonly rules: readonly RuleReference[];
     readonly reasoning?: readonly ReasoningStep[];
     readonly reason?: Reason;
@@ -254,6 +255,7 @@ export interface WireCompareReport {
     readonly converted_left?: string;
     readonly converted_right?: string;
     readonly bridge?: BridgeReference;
+    readonly bridges?: readonly BridgeReference[];
     readonly rules: readonly RuleReference[];
     readonly reasoning: readonly ReasoningStep[];
     readonly reason?: Reason;
@@ -306,6 +308,7 @@ export interface WireConvertReport {
     readonly to_system: string;
     readonly result?: WireOperandReport;
     readonly bridge?: BridgeReference;
+    readonly bridges?: readonly BridgeReference[];
     readonly rules: readonly RuleReference[];
     readonly reasoning: readonly ReasoningStep[];
     readonly reason?: Reason;

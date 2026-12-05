@@ -70,8 +70,10 @@ lexicographically. A term is canonical only when every argument lies in its own
 closure: `ψ_0(ψ_0(ψ_1(0)))` denotes ε₀ again and is rejected as
 `bocf/non-standard-term` instead of being rewritten. Subscripts above one are
 `bocf/out-of-domain`. The `cnf-to-bocf` and `bocf-to-cnf` bridges cover the
-`ψ_0`-only subdomain below ε₀; a comparison with Veblen is still `undecided`
-because no Veblen bridge is registered.
+`ψ_0`-only subdomain below ε₀. Together with the Veblen–CNF bridges they decide
+comparisons whose every edge accepts the input, such as
+`veblen φ(0,1)` versus `bocf ψ_0(1)`. A Veblen term at or above ε₀ stays
+`undecided` with `bridge/out-of-domain`.
 
 Definition source: Buchholz (1986), as summarized at
 <https://googology.fandom.com/wiki/Buchholz%27s_function>. Only the `ν ≤ 1`
@@ -119,9 +121,13 @@ first column other than 0, or an adjacent jump greater than one are rejected as
 | `bridge/cnf-to-bocf@1` | Turns `ω^α` into `ψ_0(α)` below ε₀. | Ordinal value and order. |
 | `bridge/bocf-to-cnf@1` | Buchholz terms using only `ψ_0`. | Ordinal value and order. |
 
-A comparison between different systems uses a bridge only if one is registered.
-If both directions exist, the engine tries the applicable one and reports which
-bridge was used. Out-of-domain input is rejected rather than coerced.
+A comparison between different systems uses registered bridges only. The engine
+tries shortest simple paths (for example `nat -> cnf -> bocf`) and reports the
+bridge chain; `bridge` stays present for a single edge and `bridges` lists the
+whole chain. Every edge must accept the value: if a path exists but no edge
+applies, the result is `undecided` with `bridge/out-of-domain`; if no path
+exists, it is `undecided` with `bridge/unregistered`. Out-of-domain input is
+rejected rather than coerced.
 
 ## Comparison kinds
 

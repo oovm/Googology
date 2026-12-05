@@ -137,7 +137,19 @@ test('buchholz terms parse, compare and expand below epsilon-zero', needsNative,
 
     const unrelated = compare(epsilonZero, veblen.parse('φ(1,0)'));
     assert.equal(unrelated.status, 'undetermined');
-    assert.equal(unrelated.reason?.code, 'bridge/unregistered');
+    assert.equal(unrelated.reason?.code, 'bridge/out-of-domain');
+
+    const composed = compare(nat.parse('3'), api.bocf.parse('3'));
+    assert.equal(composed.status, 'decided');
+    assert.equal(composed.order, 'equal');
+    assert.equal(composed.comparedIn, 'bocf');
+    assert.equal(composed.bridges?.length, 2);
+    assert.equal(composed.bridge, undefined);
+
+    const veblenToBocf = compare(veblen.parse('φ(0,1)'), api.bocf.parse('ψ_0(1)'));
+    assert.equal(veblenToBocf.status, 'decided');
+    assert.equal(veblenToBocf.order, 'equal');
+    assert.equal(veblenToBocf.bridges?.length, 2);
 
     const info = api.systems().find((system) => system.id === 'bocf');
     assert.equal(info?.fundamentalSequence, true);
