@@ -300,12 +300,13 @@ sections 5.1–5.3 and 6.6.
 
 `fgh/definition@1`, `hardy/definition@1` and `sgh/definition@1` are derivation
 rules, not notation rules. They consume standard CNF terms below ε₀, standard
-Buchholz terms or standard Madore ψ terms beyond that fragment and share the
+Buchholz terms, standard Madore ψ terms or binary Veblen terms and share the
 limit rule
 
 - `F_λ(n) = F_{λ[n]}(n)`, `H_λ(n) = H_{λ[n]}(n)` and `G_λ(n) = G_{λ[n]}(n)`,
-  where `λ[n]` is the term's own CNF, Buchholz or Madore expansion at observation
-  index `n`. The notation layers use their own observation conventions; for
+  where `λ[n]` is the term's own CNF, Buchholz, Madore or Veblen expansion at
+  observation index `n`. The notation layers use their own observation
+  conventions; for
   example CNF `ω` expands to `1` at index 0, while Buchholz `ψ_0(1)` expands to
   `0` at index 0. The engine prefers a CNF image whenever one exists, so
   existing values below ε₀ keep the CNF convention.
@@ -317,7 +318,8 @@ They differ on zero and successors:
 - slow-growing: `G_0(n) = 0`, `G_{α+1}(n) = G_α(n) + 1`.
 
 A term in another system is first converted through registered order-preserving
-bridges to CNF when possible, then to Buchholz, then to Madore. `pss` has a
+bridges to CNF when possible, then to Buchholz, then to Madore, and finally uses
+the Veblen backend directly. `pss` has a
 translation
 into Buchholz terms but no order-preservation claim, so it does not supply an
 ordinal input to this layer; the operation reports `bridge/out-of-domain`

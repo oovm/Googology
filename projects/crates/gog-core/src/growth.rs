@@ -1,8 +1,8 @@
 //! Fast-growing, Hardy and slow-growing hierarchies over the ordinal systems.
 //!
 //! The hierarchies are a derivation layer, not a notation: they consume the
-//! standard CNF, Buchholz or Madore terms and the fundamental sequences that
-//! this build already implements. All use the same limit rule
+//! standard CNF, Buchholz, Madore or Veblen terms and the fundamental
+//! sequences that this build already implements. All use the same limit rule
 //!
 //! * `A_λ(n) = A_{λ[n]}(n)`
 //!
@@ -22,6 +22,7 @@ use crate::reasoning::ReasoningStep;
 use crate::systems::bocf::{self, Bocf, FsOutcome as BocfOutcome};
 use crate::systems::cnf::{self, Cnf, FsOutcome as CnfOutcome};
 use crate::systems::mocf::{self, FsOutcome as MocfOutcome, Mocf};
+use crate::systems::veblen::{self, FsOutcome as VeblenOutcome, Veblen};
 
 /// Maximum recursion depth of one evaluation.
 ///
@@ -88,6 +89,8 @@ pub enum Ordinal {
     Bocf(Bocf),
     /// Madore psi normal form, used beyond epsilon-zero.
     Mocf(Mocf),
+    /// Binary Veblen normal form.
+    Veblen(Veblen),
 }
 
 impl Ordinal {
@@ -96,6 +99,7 @@ impl Ordinal {
             Ordinal::Cnf(term) => term.is_zero(),
             Ordinal::Bocf(term) => term.is_zero(),
             Ordinal::Mocf(term) => term.is_zero(),
+            Ordinal::Veblen(term) => term.is_zero(),
         }
     }
 
@@ -104,6 +108,7 @@ impl Ordinal {
             Ordinal::Cnf(term) => term.predecessor().map(Ordinal::Cnf),
             Ordinal::Bocf(term) => term.predecessor().map(Ordinal::Bocf),
             Ordinal::Mocf(term) => term.predecessor().map(Ordinal::Mocf),
+            Ordinal::Veblen(term) => term.predecessor().map(Ordinal::Veblen),
         }
     }
 
@@ -113,6 +118,7 @@ impl Ordinal {
             Ordinal::Cnf(term) => term.display(),
             Ordinal::Bocf(term) => term.display(),
             Ordinal::Mocf(term) => term.display(),
+            Ordinal::Veblen(term) => term.display(),
         }
     }
 
@@ -130,13 +136,17 @@ impl Ordinal {
                 MocfOutcome::Expanded(next) => Ok(ExpandOutcome::Expanded(Ordinal::Mocf(next))),
                 MocfOutcome::NotApplicable(reason) => Ok(ExpandOutcome::NotApplicable(reason.message)),
             },
+            Ordinal::Veblen(term) => match veblen::expand(term, index, budget, trace)? {
+                VeblenOutcome::Expanded(next) => Ok(ExpandOutcome::Expanded(Ordinal::Veblen(next))),
+                VeblenOutcome::NotApplicable(reason) => Ok(ExpandOutcome::NotApplicable(reason.message)),
+            },
         }
     }
 
     /// Returns the Buchholz representation when the value uses that layer.
     pub fn as_bocf(&self) -> Option<&Bocf> {
         match self {
-            Ordinal::Cnf(_) | Ordinal::Mocf(_) => None,
+            Ordinal::Cnf(_) | Ordinal::Mocf(_) | Ordinal::Veblen(_) => None,
             Ordinal::Bocf(term) => Some(term),
         }
     }
@@ -178,6 +188,17 @@ pub fn evaluate_mocf(
     trace: &mut Vec<ReasoningStep>,
 ) -> Result<u64> {
     evaluate_ordinal(hierarchy, &Ordinal::Mocf(term.clone()), index, budget, trace)
+}
+
+/// Evaluates `hierarchy` at a standard Veblen `term` and `index`.
+pub fn evaluate_veblen(
+    hierarchy: Hierarchy,
+    term: &Veblen,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<u64> {
+    evaluate_ordinal(hierarchy, &Ordinal::Veblen(term.clone()), index, budget, trace)
 }
 
 /// Evaluates `hierarchy` at an [`Ordinal`] term and `index`.
@@ -314,6 +335,11 @@ mod tests {
         evaluate_mocf(hierarchy, &term, index, &mut Budget::new(1_000_000), &mut Vec::new()).unwrap()
     }
 
+    fn veblen_value(hierarchy: Hierarchy, text: &str, index: u64) -> u64 {
+        let term = veblen::parse(text).unwrap();
+        evaluate_veblen(hierarchy, &term, index, &mut Budget::new(1_000_000), &mut Vec::new()).unwrap()
+    }
+
     #[test]
     fn buchholz_omega_uses_its_own_observation_convention() {
         // The Buchholz rules give omega[0] = 0 and omega[1] = 1. The engine
@@ -355,6 +381,16 @@ mod tests {
         let term = mocf::parse("Ω").unwrap();
         let error = evaluate_mocf(Hierarchy::Fast, &term, 3, &mut Budget::new(1_000), &mut Vec::new()).unwrap_err();
         assert_eq!(error.code, ErrorCode::GrowthNotApplicable);
+    }
+
+    #[test]
+    fn veblen_fixed_points_are_evaluated_directly() {
+        // φ(1,0) = epsilon-zero and φ(1,0)[0] = 1.
+        assert_eq!(veblen_value(Hierarchy::Fast, "φ(1,0)", 0), 1);
+        assert_eq!(veblen_value(Hierarchy::Hardy, "φ(1,0)", 0), 1);
+        assert_eq!(veblen_value(Hierarchy::Slow, "φ(1,0)", 0), 1);
+        // φ(2,0) = zeta-zero and φ(2,0)[0] = φ(1,0).
+        assert_eq!(veblen_value(Hierarchy::Fast, "φ(2,0)", 0), 1);
     }
 
     #[test]

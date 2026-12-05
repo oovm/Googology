@@ -449,6 +449,11 @@ test('the fast-growing hierarchy consumes each term ordinal value', needsNative,
     const madoreUncountable = api.fgh(api.mocf.parse('Ω'), 3n);
     assert.equal(madoreUncountable.status, 'undetermined');
     assert.equal(madoreUncountable.reason?.code, 'growth/no-fundamental-sequence');
+
+    const veblen = api.fgh(api.veblen.parse('φ(ω,0)'), 0n);
+    assert.equal(veblen.status, 'evaluated');
+    assert.equal(veblen.value, 1n);
+    assert.equal(veblen.bridges?.length ?? 0, 0);
 });
 
 test('a fundamental sequence is sampled synchronously', needsNative, () => {
