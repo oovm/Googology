@@ -26,8 +26,9 @@
         <section class="section">
             <h2>Install from source</h2>
             <p>
-                The published package target is <code>@wae/gog</code>. Until npm
-                publication is enabled, the same CLI is built from the repository.
+                The published package target is <code>@sxo/googology</code>. The
+                same package ships the SDK and the <code>gog</code> command. Until
+                npm publication is enabled, it is built from the repository.
             </p>
 <pre><code>git clone https://github.com/nyar-os/OpenGoogology.git<br />cd OpenGoogology<br />pnpm install<br />pnpm exec wae native build<br />pnpm build:ts<br />pnpm gog version</code></pre>
                 <p class="note">

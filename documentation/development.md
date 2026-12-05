@@ -45,7 +45,7 @@ pnpm exec wae native build --target win32-x64
 cargo test -p gog-core --offline
 
 # TypeScript build and smoke tests (native addon required for the second test)
-pnpm --filter @wae/gog run test
+pnpm --filter @sxo/googology run test
 
 # homepage
 pnpm --filter @wae/gog-homepage run check

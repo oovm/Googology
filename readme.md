@@ -2,8 +2,8 @@
 
 An extensible Googology toolbox for large-number and ordinal notations. A Rust
 core owns notation systems, normalization, fundamental sequences, budgets and
-reasoning records. `gog` is a thin WAE CLI over that core, and the product
-homepage is a static VMZ site.
+reasoning records. `@sxo/googology` is the TypeScript SDK and ships the `gog`
+CLI over that core. The product homepage is a static VMZ site.
 
 **Status:** first version usable (Gate 1), with the first cross-system bridge
 (`nat` ↔ `cnf`). No GUI. No Lean or termination proof in the build, run or
@@ -18,6 +18,8 @@ release chain.
 - `fs` as a bounded, on-demand fundamental-sequence observation.
 - `conv` as same-system normalization or a registered bridge.
 - Every report names its rule ids, domains and derivation steps.
+- `parse` returns an immutable `Term`; the first stable SDK path is
+  `parse → compare → fundamentalSequence`.
 
 The three comparison kinds stay separate: **finite-integer size**, **ordinal-term
 order** and **function-growth strength**. A finite observation never claims a
@@ -37,8 +39,8 @@ pnpm build:ts
 pnpm gog version
 ```
 
-The published package target is `@wae/gog`; npm publication is gated and not
-enabled in this source build.
+The published package target is `@sxo/googology`; npm publication is gated and
+not enabled in this source build.
 
 ## Examples
 
@@ -53,7 +55,7 @@ pnpm gog cmp nat:5 cnf:ω
 # 5 < ω   (bridge: nat-to-cnf@1)
 
 pnpm gog rank cnf:"ω^2 + 1" --kind ordinal
-# exact ordinal-order rank: ω^2 + 1
+# exact ordinal rank: ω^2 + 1
 
 pnpm gog fs bms:"(0)(1)(2)" --index 2
 # (0)(1)(2)[2] = (0)(1)(1)(1)
