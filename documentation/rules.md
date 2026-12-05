@@ -54,12 +54,17 @@ sequences use `φ_α(β[n])` when `β` is a limit, the CNF convention
   accepted only when `α ∈ C_ν(α)`, the standard-form condition of Buchholz's
   1986 definition.
 - Native comparison kind: `ordinal-order`.
-- Fundamental sequence: supported only on `ψ_0`-only terms, which denote
-  ordinals below ε₀. On that domain `ψ_0(α) = ω^α`, so a successor argument
-  yields `ψ_0(β)·(n+1)` and a limit argument yields `ψ_0(α[n])`. Terms
-  containing a cardinal subscript report `rule/not-applicable`.
+- Fundamental sequence: the six rules listed for Buchholz ψ. A sum expands its
+  last principal; `ψ_ν(β+1)[η] = ψ_ν(β)·η`; a countable-cofinality argument
+  expands pointwise as `ψ_ν(β[η])`; a cardinal-cofinality argument larger than
+  `ν` uses the rule-6 iteration `γ[0] = Ω_μ`, `γ[η+1] = ψ_μ(β[γ[η]])`,
+  `ψ_ν(β)[η] = ψ_ν(β[γ[η]])`, where `μ` comes from `cof(β) = Ω_{μ+1}`. The
+  observation index is the source's `η`, so index 0 yields the empty coefficient
+  in rule 4. Terms of uncountable cofinality, such as `ψ_1(0)` and
+  `ψ_1(ψ_1(0))`, have no ω-indexed sequence and report `rule/not-applicable`
+  instead of a guessed approximation.
 - Ordinal value: exact under `bocf/ordinal-value@1`.
-- Rules: `bocf/syntax@1`, `bocf/order@1`, `bocf/fundamental-sequence@1`,
+- Rules: `bocf/syntax@1`, `bocf/order@1`, `bocf/fundamental-sequence@2`,
   `bocf/ordinal-value@1`, `bocf/normalize@1`.
 
 Syntax: `ψ_ν(α)` or `psi_ν(α)`; `ψ(α)` means `ψ_0(α)`, `Ω` means `ψ_1(0)`,
@@ -79,7 +84,9 @@ comparisons whose every edge accepts the input, such as
 `undecided` with `bridge/out-of-domain`.
 
 Definition source: Buchholz (1986), as summarized at
-<https://googology.fandom.com/wiki/Buchholz%27s_function>. Only the `ν < ω`
+<https://googology.fandom.com/wiki/Buchholz%27s_function>; the fundamental
+sequences follow the six-rule list at
+<https://neugierde.github.io/cantors-attic/Buchholz%27s_%CF%88_functions>. Only the `ν < ω`
 fragment is frozen in this build; the `Ω_ω` boundary, the Mahlo extension and
 the `Ω_ω–I_ω` comparison remain planned and are not implied by these rules.
 

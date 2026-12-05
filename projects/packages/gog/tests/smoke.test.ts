@@ -113,10 +113,12 @@ test('buchholz terms parse, compare and expand below epsilon-zero', needsNative,
     assert.equal(api.bocf.compare(epsilonZero, api.bocf.parse('ψ_1(0)')), 'less');
     assert.equal(api.bocf.compare(epsilonZero, api.bocf.parse('Omega')), 'less');
 
-    assert.equal(api.bocf.parse('ψ_0(2)').fundamentalSequence().at(2n).toString(), 'ψ_0(1) + ψ_0(1) + ψ_0(1)');
-    assert.equal(api.bocf.parse('ψ_0(ψ_0(1))').fundamentalSequence().at(2n).toString(), 'ψ_0(3)');
+    assert.equal(api.bocf.parse('ψ_0(2)').fundamentalSequence().at(2n).toString(), 'ψ_0(1) + ψ_0(1)');
+    assert.equal(api.bocf.parse('ψ_0(ψ_0(1))').fundamentalSequence().at(2n).toString(), 'ψ_0(2)');
+    assert.equal(epsilonZero.fundamentalSequence().at(0n).toString(), 'ψ_0(1)');
+    assert.equal(epsilonZero.fundamentalSequence().at(2n).toString(), 'ψ_0(ψ_0(ψ_0(1)))');
     assert.throws(
-        () => epsilonZero.fundamentalSequence().at(0n),
+        () => api.bocf.parse('ψ_1(0)').fundamentalSequence().at(0n),
         (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
     );
 
