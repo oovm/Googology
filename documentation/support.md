@@ -59,14 +59,15 @@ over a whole domain.
 ## Derivation layer
 
 `fgh@1`, `hardy@1` and `sgh@1` evaluate the fast-growing, Hardy and
-slow-growing hierarchies on the Cantor normal form value of a parsed term. The
-CNF value is obtained through the registered bridges, so `nat`, `cnf`, `bms`,
-`veblen`, `bocf`, `mocf`, `hydra` and `goodstein` reach the layer on their
-bridged domains. `pss` has only a translation into Buchholz terms, without an
-order-preservation claim, so it does not reach this layer; the operation reports
-`bridge/out-of-domain`. Values are bounded
-by `u64`; overflow and excessive recursion are explicit outcomes. This layer
-does not decide the `growth-strength` comparison kind.
+slow-growing hierarchies. The engine uses the CNF value when one exists and
+otherwise the Buchholz value, so `nat`, `cnf`, `bms`, `veblen`, `bocf`, `mocf`,
+`hydra` and `goodstein` reach the layer on their bridged domains, including
+terms beyond ε₀ when a Buchholz image exists. `pss` has only a translation into
+Buchholz terms, without an order-preservation claim, so it does not reach this
+layer; the operation reports `bridge/out-of-domain`. Values are bounded by
+`u64`; overflow, excessive recursion and uncountable limits without a countable
+fundamental sequence are explicit outcomes. This layer does not decide the
+`growth-strength` comparison kind.
 
 ## Cross-system coverage
 

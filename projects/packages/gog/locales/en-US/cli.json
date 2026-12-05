@@ -56,6 +56,7 @@
             "budgetExhausted": "the observation budget ran out",
             "growthValueOverflow": "a fast-growing hierarchy value exceeds the u64 range",
             "growthTooDeep": "the fast-growing hierarchy evaluation exceeded its recursion depth limit",
+            "growthNoFundamentalSequence": "the ordinal has no countable fundamental sequence at this observation index",
             "aborted": "the operation was cancelled",
             "nativeUnavailable": "the native addon is not installed",
             "nativeArgument": "the native addon received an invalid request",

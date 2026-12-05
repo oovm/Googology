@@ -93,6 +93,8 @@ pub enum ErrorCode {
     GrowthValueOverflow,
     /// A fast-growing hierarchy evaluation exceeded its recursion depth limit.
     GrowthTooDeep,
+    /// The limit term has no fundamental-sequence observation at this index.
+    GrowthNotApplicable,
     /// The native binding received an invalid request.
     NativeArgumentInvalid,
     /// The native addon is not installed.
@@ -147,6 +149,7 @@ impl ErrorCode {
             ErrorCode::BudgetExhausted => "budget/exhausted",
             ErrorCode::GrowthValueOverflow => "growth/value-overflow",
             ErrorCode::GrowthTooDeep => "growth/too-deep",
+            ErrorCode::GrowthNotApplicable => "growth/no-fundamental-sequence",
             ErrorCode::NativeArgumentInvalid => "native/argument-invalid",
             ErrorCode::NativeUnavailable => "native/unavailable",
             ErrorCode::Internal => "internal",

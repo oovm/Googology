@@ -71,15 +71,17 @@ Third extension delivered: `pss`, reduced two-row pair sequences. It owns
 `Trans` and `Mark` from section 7.3 on the fragment whose recursive `P`
 components are reduced and whose Buchholz image is standard, registered as
 `pss-to-bocf@1`. The bridge is conversion-only: no order-preservation claim is
-made for the wider reduced fragment, so `compare` and the CNF-valued derivation
-layer report `bridge/out-of-domain`. No ordinal value is registered; the section
-6.5 reduction map and an order-preserving fragment remain the open parts.
+made for the wider reduced fragment, so `compare` and the derivation layer
+report `bridge/out-of-domain`. No ordinal value is registered; the section 6.5
+reduction map and an order-preserving fragment remain the open parts.
 
 Derivation layer delivered: `fgh@1`, `hardy@1` and `sgh@1` evaluate the
-fast-growing, Hardy and slow-growing hierarchies over the CNF ordinal value at a
-finite index, reachable from every bridged system through the existing
-conversion paths. They are layers over the notation systems, not new notations,
-and do not decide growth-strength comparisons.
+fast-growing, Hardy and slow-growing hierarchies at a finite index. They prefer
+the CNF image below ε₀ and otherwise run on Buchholz terms, so every bridged
+system reaches the layer on its order-preserving Buchholz domain. They are
+layers over the notation systems, not new notations, report uncountable limits
+without a countable fundamental sequence, and do not decide growth-strength
+comparisons.
 
 The gate stays open until the homepage check is satisfied.
 

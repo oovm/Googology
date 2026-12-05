@@ -431,6 +431,15 @@ test('the fast-growing hierarchy consumes each term ordinal value', needsNative,
     assert.equal(slowOmega.ordinal, 'ω');
     assert.equal(slowOmega.value, 3n);
     assert.ok(slowOmega.rules.some((rule) => rule.id === 'sgh/definition@1'));
+
+    const epsilonZero = api.fgh(api.bocf.parse('ψ_0(ψ_1(0))'), 0n);
+    assert.equal(epsilonZero.status, 'evaluated');
+    assert.equal(epsilonZero.ordinal, 'ψ_0(ψ_1(0))');
+    assert.equal(epsilonZero.value, 1n);
+
+    const uncountable = api.fgh(api.bocf.parse('ψ_1(0)'), 0n);
+    assert.equal(uncountable.status, 'undetermined');
+    assert.equal(uncountable.reason?.code, 'growth/no-fundamental-sequence');
 });
 
 test('a fundamental sequence is sampled synchronously', needsNative, () => {

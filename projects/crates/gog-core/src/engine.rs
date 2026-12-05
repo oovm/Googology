@@ -1258,10 +1258,10 @@ impl Engine {
 
     /// Evaluates a derivation hierarchy on one operand.
     ///
-    /// The term is first converted to Cantor normal form through registered
-    /// bridges; the hierarchy then runs on that CNF term. A system without a
-    /// registered CNF path, such as the reduced pair-sequence fragment, reports
-    /// `undecided` instead of a guessed value.
+    /// The term is first converted to standard Buchholz form through registered
+    /// order-preserving bridges; the hierarchy then runs on that term. A system
+    /// without such a path, including `pss`, reports `undecided` instead of a
+    /// guessed value.
     pub fn growth(
         &self,
         operand: Operand,
@@ -1274,7 +1274,7 @@ impl Engine {
         push_rule(&mut rules, parsed.rule_id());
         let mut reasoning = vec![parsed_step(&parsed)];
 
-        let (value, bridges) = match growth_cnf(&parsed.value, parsed.system, &mut rules, &mut reasoning) {
+        let (value, bridges) = match growth_ordinal(&parsed.value, parsed.system, &mut rules, &mut reasoning) {
             Ok(result) => result,
             Err(reason) => {
                 return Ok(GrowthReport {
@@ -1298,15 +1298,28 @@ impl Engine {
 
         push_rule(&mut rules, hierarchy.rule_id());
         let mut budget = Budget::new(budget_limit);
-        let (status, evaluated, reason) = match growth::evaluate(hierarchy, &value, index, &mut budget, &mut reasoning) {
+        let (status, evaluated, reason) = match growth::evaluate_ordinal(hierarchy, &value, index, &mut budget, &mut reasoning)
+        {
             Ok(number) => ("evaluated", Some(number.to_string()), None),
             Err(error) if error.code == ErrorCode::BudgetExhausted => {
                 ("budget-exhausted", None, Some(Reason::new(error.code.as_str(), error.message)))
             }
-            Err(error) if matches!(error.code, ErrorCode::GrowthValueOverflow | ErrorCode::GrowthTooDeep) => {
+            Err(error)
+                if matches!(
+                    error.code,
+                    ErrorCode::GrowthValueOverflow | ErrorCode::GrowthTooDeep | ErrorCode::GrowthNotApplicable
+                ) =>
+            {
                 ("undecided", None, Some(Reason::new(error.code.as_str(), error.message)))
             }
             Err(error) => return Err(error),
+        };
+        let ordinal = match value.as_bocf() {
+            Some(term) => match bridge::bocf_to_cnf(term) {
+                Ok(cnf) => cnf.display(),
+                Err(_) => term.display(),
+            },
+            None => value.display(),
         };
         Ok(GrowthReport {
             status,
@@ -1314,7 +1327,7 @@ impl Engine {
             system: parsed.system.as_str().to_string(),
             input: parsed.input.clone(),
             normalized: parsed.normalized(),
-            ordinal: Some(value.display()),
+            ordinal: Some(ordinal),
             index,
             value: evaluated,
             bridge: (bridges.len() == 1).then(|| bridges[0].clone()),
@@ -1327,43 +1340,69 @@ impl Engine {
     }
 }
 
-/// Converts an operand value to Cantor normal form for the growth layer.
-fn growth_cnf(
+/// Converts an operand value for the growth layer.
+///
+/// CNF is preferred whenever the term has a CNF image, so the established
+/// observation-index convention below epsilon-zero stays stable. Terms beyond
+/// that fragment fall back to their Buchholz representation.
+fn growth_ordinal(
     value: &Value,
     system: SystemId,
     rules: &mut Vec<RuleReference>,
     reasoning: &mut Vec<ReasoningStep>,
-) -> std::result::Result<(cnf::Cnf, Vec<BridgeReference>), Reason> {
-    if system == SystemId::Cnf {
-        let Value::Cnf(term) = value else {
-            return Err(Reason::new("internal", "the cnf operand did not parse as Cantor normal form"));
-        };
-        return Ok((term.clone(), Vec::new()));
+) -> std::result::Result<(growth::Ordinal, Vec<BridgeReference>), Reason> {
+    match convert_for_growth(value, system, SystemId::Cnf, rules, reasoning) {
+        Ok((Value::Cnf(term), bridges)) => return Ok((growth::Ordinal::Cnf(term), bridges)),
+        Ok((other, _)) => {
+            return Err(Reason::new("internal", format!("a growth conversion to `cnf` returned `{}`", value_display(&other))));
+        }
+        Err(_) => {}
     }
-    let paths = bridge::paths(system, SystemId::Cnf);
-    if paths.is_empty() {
+    match convert_for_growth(value, system, SystemId::Bocf, rules, reasoning) {
+        Ok((Value::Bocf(term), bridges)) => Ok((growth::Ordinal::Bocf(term), bridges)),
+        Ok((other, _)) => {
+            Err(Reason::new("internal", format!("a growth conversion to `bocf` returned `{}`", value_display(&other))))
+        }
+        Err(error) => Err(error),
+    }
+}
+
+fn convert_for_growth(
+    value: &Value,
+    system: SystemId,
+    target: SystemId,
+    rules: &mut Vec<RuleReference>,
+    reasoning: &mut Vec<ReasoningStep>,
+) -> std::result::Result<(Value, Vec<BridgeReference>), Reason> {
+    if system == target {
+        return Ok((value.clone(), Vec::new()));
+    }
+    let all_paths = bridge::paths(system, target);
+    if all_paths.is_empty() {
         return Err(Reason::new(
             "bridge/unregistered",
             format!(
-                "no registered bridge converts `{}` to `cnf`, so the fast-growing hierarchy has no ordinal input",
-                system.as_str()
+                "no registered bridge converts `{}` to `{}`, so the derivation hierarchy has no ordinal input",
+                system.as_str(),
+                target.as_str()
             ),
         ));
     }
-    let paths: Vec<_> = paths.into_iter().filter(|path| path.iter().all(|edge| bridge::preserves_order(edge))).collect();
+    let paths: Vec<_> = all_paths.into_iter().filter(|path| path.iter().all(|edge| bridge::preserves_order(edge))).collect();
     if paths.is_empty() {
         return Err(Reason::new(
             "bridge/out-of-domain",
             format!(
-                "the registered path from `{}` to `cnf` is a translation without a proven order-preservation claim, so it cannot supply an ordinal input",
-                system.as_str()
+                "the registered path from `{}` to `{}` is a translation without a proven order-preservation claim, so it cannot supply an ordinal input",
+                system.as_str(),
+                target.as_str()
             ),
         ));
     }
     let mut last_error = None;
     for path in paths {
         match convert_path(value, system, &path) {
-            Ok(Value::Cnf(term)) => {
+            Ok(converted) => {
                 let mut bridges = Vec::new();
                 for edge in &path {
                     let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
@@ -1371,15 +1410,11 @@ fn growth_cnf(
                     reasoning.push(ReasoningStep {
                         rule: bridge_id,
                         statement: format!("{} across `{}` and `{}`", edge.preserves, edge.from, edge.to),
-                        detail: Some(format!("domain: {}; result: {}", edge.domain, term.display())),
+                        detail: Some(format!("domain: {}; result: {}", edge.domain, value_display(&converted))),
                     });
                     bridges.push(edge.reference());
                 }
-                return Ok((term, bridges));
-            }
-            Ok(other) => {
-                last_error =
-                    Some(GogError::new(ErrorCode::Internal, format!("a bridge to `cnf` returned `{}`", value_display(&other))))
+                return Ok((converted, bridges));
             }
             Err(error) => last_error = Some(error),
         }

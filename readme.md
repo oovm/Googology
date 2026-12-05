@@ -33,8 +33,8 @@ release chain.
   and `Mark` on the fragment whose recursive components are reduced; no ordinal
   value is registered.
 - Derivation hierarchies (`fgh@1`, `hardy@1`, `sgh@1`): `F_α(n)`, `H_α(n)` and
-  `G_α(n)` evaluated on the CNF value of any bridged term at a finite index,
-  with explicit overflow, depth and budget outcomes.
+  `G_α(n)` evaluated on CNF below ε₀ or Buchholz terms beyond it, with explicit
+  overflow, depth, missing-fundamental-sequence and budget outcomes.
 - CNF ↔ Veblen bridges on the shared domain; Veblen → CNF only for
   `φ_0`-only terms.
 - Veblen ↔ BOCF on finite Veblen indices, using `φ_k(β) = ψ_0(Ω^k(1+β))`;

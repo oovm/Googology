@@ -299,11 +299,15 @@ sections 5.1–5.3 and 6.6.
 ## Derivation layer: fast-growing, Hardy and slow-growing hierarchies
 
 `fgh/definition@1`, `hardy/definition@1` and `sgh/definition@1` are derivation
-rules, not notation rules. All consume a Cantor normal form term below ε₀ and
-share the limit rule
+rules, not notation rules. They consume standard CNF terms below ε₀ or standard
+Buchholz terms beyond that fragment and share the limit rule
 
 - `F_λ(n) = F_{λ[n]}(n)`, `H_λ(n) = H_{λ[n]}(n)` and `G_λ(n) = G_{λ[n]}(n)`,
-  where `λ[n]` is the CNF expansion at observation index `n`.
+  where `λ[n]` is the term's own CNF or Buchholz expansion at observation index
+  `n`. The two notation layers use their own observation conventions; for
+  example CNF `ω` expands to `1` at index 0, while Buchholz `ψ_0(1)` expands to
+  `0` at index 0. The engine prefers a CNF image whenever one exists, so
+  existing values below ε₀ keep the CNF convention.
 
 They differ on zero and successors:
 
@@ -311,14 +315,17 @@ They differ on zero and successors:
 - Hardy: `H_0(n) = n`, `H_{α+1}(n) = H_α(n + 1)`;
 - slow-growing: `G_0(n) = 0`, `G_{α+1}(n) = G_α(n) + 1`.
 
-A term in another system is first converted to CNF through the registered
-order-preserving bridges. `pss` has a translation into Buchholz terms but no
-order-preservation claim, so it does not supply an ordinal input to this layer;
-the operation reports `bridge/out-of-domain` instead of a guessed value. Values
-are `u64`:
-`growth/value-overflow` and `growth/too-deep` are explicit outcomes, and an
-exhausted work budget reports `budget-exhausted`. Evaluating one index is not a
-`growth-strength` comparison; that kind remains unavailable.
+A term in another system is first converted through registered order-preserving
+bridges to CNF when possible and otherwise to Buchholz. `pss` has a translation
+into Buchholz terms but no order-preservation claim, so it does not supply an
+ordinal input to this layer; the operation reports `bridge/out-of-domain`
+instead of a guessed value. Values are `u64`:
+`growth/value-overflow`, `growth/too-deep` and
+`growth/no-fundamental-sequence` are explicit outcomes, and an exhausted work
+budget reports `budget-exhausted`. An uncountable Buchholz limit such as
+`ψ_1(0)` has no countable fundamental sequence and reports the last code.
+Evaluating one index is not a `growth-strength` comparison; that kind remains
+unavailable.
 
 ## Bridges
 
