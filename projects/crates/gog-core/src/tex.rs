@@ -5,7 +5,7 @@
 //! still run through the same system rules as the rest of the core.
 
 use crate::error::Result;
-use crate::systems::{SystemId, bms, bocf, cnf, mocf, nat, veblen};
+use crate::systems::{SystemId, bms, bocf, cnf, hydra, mocf, nat, veblen};
 
 /// Renders one parsed term as a TeX fragment.
 pub fn render(system: SystemId, term: &str) -> Result<String> {
@@ -16,7 +16,16 @@ pub fn render(system: SystemId, term: &str) -> Result<String> {
         SystemId::Veblen => Ok(veblen_tex(&veblen::parse(term)?)),
         SystemId::Bocf => Ok(bocf_tex(&bocf::parse(term)?)),
         SystemId::Mocf => Ok(mocf_tex(&mocf::parse(term)?)),
+        SystemId::Hydra => Ok(hydra_tex(&hydra::parse(term)?)),
     }
+}
+
+fn hydra_tex(term: &hydra::Hydra) -> String {
+    fn node_tex(node: &hydra::Node) -> String {
+        let children = node.children.iter().map(node_tex).collect::<String>();
+        format!("\\left({children}\\right)")
+    }
+    node_tex(&term.root)
 }
 
 fn bocf_tex(term: &bocf::Bocf) -> String {
@@ -185,5 +194,12 @@ mod tests {
         assert_eq!(render(SystemId::Mocf, "Ω^2 + ω + 1").unwrap(), "\\Omega^{2} + \\omega + 1");
         assert_eq!(render(SystemId::Mocf, "ψ(Ω+1)").unwrap(), "\\psi(\\Omega + 1)");
         assert_eq!(render(SystemId::Mocf, "omega^(Omega+1)").unwrap(), "\\omega^{\\Omega + 1}");
+    }
+
+    #[test]
+    fn renders_hydra_trees() {
+        assert_eq!(render(SystemId::Hydra, "()").unwrap(), "\\left(\\right)");
+        assert_eq!(render(SystemId::Hydra, "(())").unwrap(), "\\left(\\left(\\right)\\right)");
+        assert_eq!(render(SystemId::Hydra, "(()(()))").unwrap(), "\\left(\\left(\\left(\\right)\\right)\\right)");
     }
 }

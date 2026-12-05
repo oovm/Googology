@@ -6,7 +6,7 @@ import { CAPABILITY_OPERATIONS, capabilityRows } from '../src/capabilities.js';
 test('the support matrix covers all operations and the first two batches', () => {
     assert.equal(CAPABILITY_OPERATIONS.length, 7);
     const ids = new Set(capabilityRows().map((row) => row.id));
-    for (const id of ['bms', 'bm33', '0y', 'bocf', 'mocf', '1y', 'omega-y', 'zss-hydra', 'projection', 'upms', 'tbms', 'iii-y']) {
+    for (const id of ['bms', 'bm33', '0y', 'bocf', 'mocf', 'hydra', '1y', 'omega-y', 'zss-hydra', 'projection', 'upms', 'tbms', 'iii-y']) {
         assert.ok(ids.has(id), `missing ${id}`);
     }
     for (const row of capabilityRows()) {
@@ -18,10 +18,14 @@ test('the support matrix covers all operations and the first two batches', () =>
 
 test('planned rows do not advertise expansion support', () => {
     for (const row of capabilityRows()) {
-        if (row.batch === 'first' || row.batch === 'second' || row.batch === 'experimental') {
+        if ((row.batch === 'first' || row.batch === 'second' || row.batch === 'experimental') && row.id !== 'hydra') {
             assert.notEqual(row.operations.expand.status, 'supported', `${row.id} must not claim expansion`);
         }
     }
+    const hydra = capabilityRows().find((row) => row.id === 'hydra');
+    assert.ok(hydra);
+    assert.equal(hydra.operations.expand.status, 'supported');
+    assert.equal(hydra.operations.convert.status, 'supported');
     const bms = capabilityRows().find((row) => row.id === 'bms');
     assert.ok(bms);
     assert.equal(bms.operations.expand.status, 'partial');

@@ -243,7 +243,7 @@ export class BocfTerm extends TermBase<'bocf'> {
 }
 
 /** Terms that own a fundamental sequence. */
-export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm;
+export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm;
 
 /**
  * A parsed Madore ψ normal form below ε_{Ω+1}.
@@ -268,8 +268,31 @@ export class MocfTerm extends TermBase<'mocf'> {
     }
 }
 
+/**
+ * A parsed Kirby–Paris hydra below ε₀.
+ *
+ * The term is the canonical tree of its ordinal value. Fundamental sequences
+ * expand the ordinal and convert the result back to the canonical tree; the
+ * chop game is not exposed as an ω-indexed sequence.
+ */
+export class HydraTerm extends TermBase<'hydra'> {
+    constructor(ruleset: string, text: string) {
+        super('hydra', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<HydraTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new HydraTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
+}
+
 /** Every parsed term. */
-export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm;
+export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm;
 
 /** Whether `value` looks like a parsed term. */
 export function isTerm(value: unknown): value is AnyTerm {
@@ -283,7 +306,8 @@ export function isTerm(value: unknown): value is AnyTerm {
             candidate.system === 'bms' ||
             candidate.system === 'veblen' ||
             candidate.system === 'bocf' ||
-            candidate.system === 'mocf') &&
+            candidate.system === 'mocf' ||
+            candidate.system === 'hydra') &&
         typeof candidate.ruleset === 'string' &&
         typeof candidate.text === 'string' &&
         typeof candidate.toString === 'function'
@@ -305,6 +329,8 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new BocfTerm(ruleset, text);
         case 'mocf':
             return new MocfTerm(ruleset, text);
+        case 'hydra':
+            return new HydraTerm(ruleset, text);
     }
 }
 

@@ -11,6 +11,7 @@ use crate::systems::SystemId;
 use crate::systems::bms;
 use crate::systems::bocf;
 use crate::systems::cnf::Cnf;
+use crate::systems::hydra;
 use crate::systems::mocf;
 use crate::systems::nat::NatTerm;
 use crate::systems::veblen;
@@ -138,6 +139,24 @@ pub const BRIDGES: &[BridgeMeta] = &[
         domain: "Madore terms whose principals are all ω^β with no Ω, Ω^n or ψ principal",
         preserves: "the ordinal value and its order below epsilon-zero",
         description: "Reads each Madore ω^β principal as a Cantor normal form omega power with the converted exponent.",
+    },
+    BridgeMeta {
+        id: "hydra-to-cnf",
+        version: "1",
+        from: "hydra",
+        to: "cnf",
+        domain: "Kirby–Paris hydras below epsilon-zero",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Reads a node's child forest as the sum of ω raised to the ordinal of each child.",
+    },
+    BridgeMeta {
+        id: "cnf-to-hydra",
+        version: "1",
+        from: "cnf",
+        to: "hydra",
+        domain: "Cantor normal form terms below epsilon-zero",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Turns each Cantor component ω^β·c into c canonical child subtrees of ordinal β.",
     },
     BridgeMeta {
         id: "veblen-to-bocf",
@@ -713,6 +732,16 @@ pub fn mocf_to_cnf(value: &mocf::Mocf) -> Result<Cnf> {
     Cnf::normalized(terms)
 }
 
+/// Converts a Kirby–Paris hydra to its exact Cantor normal form ordinal.
+pub fn hydra_to_cnf(value: &hydra::Hydra) -> Result<Cnf> {
+    Ok(value.to_cnf())
+}
+
+/// Converts a Cantor normal form term below epsilon-zero to its canonical hydra.
+pub fn cnf_to_hydra(value: &Cnf) -> Result<hydra::Hydra> {
+    hydra::Hydra::from_cnf(value)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -957,6 +986,35 @@ mod tests {
                 ErrorCode::BridgeOutOfDomain,
                 "{text} should be outside the bridge"
             );
+        }
+    }
+
+    #[test]
+    fn cnf_and_hydra_round_trip_below_epsilon_zero() {
+        for (text, expected) in [
+            ("0", "()"),
+            ("1", "(())"),
+            ("3", "(()()())"),
+            ("ω", "((()))"),
+            ("ω·2", "((())(()))"),
+            ("ω^2", "((()()))"),
+            ("ω^ω", "(((())))"),
+            ("ω^ω + ω^2·3 + 4", "(((()))(()())(()())(()())()()()())"),
+        ] {
+            let cnf = crate::systems::cnf::parse(text).unwrap();
+            let hydra = cnf_to_hydra(&cnf).unwrap();
+            assert_eq!(hydra.display(), expected, "inverse failed for {text}");
+            assert_eq!(hydra_to_cnf(&hydra).unwrap(), cnf, "round trip failed for {text}");
+        }
+    }
+
+    #[test]
+    fn hydra_bridges_preserve_order() {
+        use std::cmp::Ordering;
+        let chain = ["(())", "((()))", "((()()))", "(((())))"];
+        let converted: Vec<Cnf> = chain.iter().map(|text| hydra_to_cnf(&hydra::parse(text).unwrap()).unwrap()).collect();
+        for pair in converted.windows(2) {
+            assert_eq!(pair[0].compare(&pair[1]), Ordering::Less, "order changed in {chain:?}");
         }
     }
 

@@ -210,6 +210,32 @@ test('madore terms parse, compare and report their capability', needsNative, () 
     );
 });
 
+test('kirby–paris hydras parse, compare, expand and bridge to cnf', needsNative, () => {
+    const omega = api.hydra.parse('((()))');
+    assert.equal(omega.system, 'hydra');
+    assert.equal(omega.ruleset, 'hydra@1');
+    assert.equal(omega.text, '((()))');
+    assert.equal(api.hydra.parse('(()(()))').text, '((()))');
+    assert.equal(api.hydra.compare(omega, api.hydra.parse('((()()))')), 'less');
+
+    const cross = compare(api.hydra.parse('(((())))'), cnf.parse('ω^ω'));
+    assert.equal(cross.status, 'decided');
+    assert.equal(cross.order, 'equal');
+    assert.equal(cross.bridge?.id, 'hydra-to-cnf');
+
+    const info = api.systems().find((system) => system.id === 'hydra');
+    assert.equal(info?.fundamentalSequence, true);
+    assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs', 'conv']);
+
+    const sequence = api.hydra.parse('((()))').fundamentalSequence({ budget: 100 });
+    assert.equal(sequence.at(2n).text, '(()()())');
+    assert.throws(
+        () => api.hydra.parse('(())').fundamentalSequence({ budget: 100 }).at(0n),
+        (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
+    );
+    assert.equal(api.hydra.tryParse('(()').ok, false);
+});
+
 test('a stale ruleset must be re-parsed before comparison', needsNative, () => {
     const stale = new api.CnfTerm('cnf@2', 'ω');
     assert.throws(

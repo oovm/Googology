@@ -59,6 +59,10 @@ pub enum ErrorCode {
     MocfOutOfDomain,
     /// A Madore term exceeds the representation limit.
     MocfTooLarge,
+    /// The Kirby–Paris hydra expression is malformed.
+    HydraInvalidTerm,
+    /// A Kirby–Paris hydra exceeds the representation limit.
+    HydraTooLarge,
     /// The requested comparison kind does not apply to this system or pair.
     CompareKindNotSupported,
     /// The requested figure family has no rule for this system.
@@ -112,6 +116,8 @@ impl ErrorCode {
             ErrorCode::MocfNonStandard => "mocf/non-standard-term",
             ErrorCode::MocfOutOfDomain => "mocf/out-of-domain",
             ErrorCode::MocfTooLarge => "mocf/too-large",
+            ErrorCode::HydraInvalidTerm => "hydra/invalid-term",
+            ErrorCode::HydraTooLarge => "hydra/too-large",
             ErrorCode::CompareKindNotSupported => "compare/kind-not-supported",
             ErrorCode::DiagramUnsupported => "diagram/unsupported",
             ErrorCode::DiagramInvalidOption => "diagram/invalid-option",

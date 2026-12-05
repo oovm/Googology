@@ -11,7 +11,7 @@ use crate::bridge::{self, BridgeMeta, BridgeReference};
 use crate::budget::{Budget, BudgetReport};
 use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::{self, Reason, ReasoningStep, RuleMeta, RuleReference};
-use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, mocf, nat, veblen};
+use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, hydra, mocf, nat, veblen};
 
 /// One system-qualified term.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,6 +37,7 @@ enum Value {
     Veblen(veblen::Veblen),
     Bocf(bocf::Bocf),
     Mocf(mocf::Mocf),
+    Hydra(hydra::Hydra),
 }
 
 struct Parsed {
@@ -54,6 +55,7 @@ impl Parsed {
             Value::Veblen(value) => value.display(),
             Value::Bocf(value) => value.display(),
             Value::Mocf(value) => value.display(),
+            Value::Hydra(value) => value.display(),
         }
     }
 
@@ -65,6 +67,7 @@ impl Parsed {
             SystemId::Veblen => "veblen/syntax@1",
             SystemId::Bocf => "bocf/syntax@1",
             SystemId::Mocf => "mocf/syntax@1",
+            SystemId::Hydra => "hydra/syntax@1",
         }
     }
 }
@@ -554,6 +557,17 @@ impl Engine {
                     reasoning.push(exact_step(rule, "the standard term is the exact Madore ordinal", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
+                Value::Hydra(value) => {
+                    let rule = "hydra/ordinal-value@1";
+                    push_rule(&mut rules, rule);
+                    let ordinal = value.to_cnf().display();
+                    reasoning.push(exact_step(
+                        rule,
+                        "the canonical tree reads as the exact Cantor normal form ordinal",
+                        &ordinal,
+                    ));
+                    Ok(exact_rank(&parsed, effective, ordinal, rules, reasoning))
+                }
             },
             ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
         }
@@ -586,6 +600,52 @@ impl Engine {
                         bms: None,
                     }),
                     Ok(mocf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                        bms: None,
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        bms: None,
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
+            Value::Hydra(value) => {
+                let fs_rule = "hydra/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match hydra::expand(value, index, &mut budget, &mut reasoning) {
+                    Ok(hydra::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: None,
+                    }),
+                    Ok(hydra::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -919,6 +979,7 @@ fn parse_operand(operand: &Operand) -> Result<Parsed> {
         SystemId::Veblen => Value::Veblen(veblen::parse(&operand.term)?),
         SystemId::Bocf => Value::Bocf(bocf::parse(&operand.term)?),
         SystemId::Mocf => Value::Mocf(mocf::parse(&operand.term)?),
+        SystemId::Hydra => Value::Hydra(hydra::parse(&operand.term)?),
     };
     Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
 }
@@ -943,6 +1004,7 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Veblen(left), Value::Veblen(right)) => Ok(left.compare(right)),
         (Value::Bocf(left), Value::Bocf(right)) => Ok(left.compare(right)),
         (Value::Mocf(left), Value::Mocf(right)) => Ok(left.compare(right)),
+        (Value::Hydra(left), Value::Hydra(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
 }
@@ -993,6 +1055,14 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
             Value::Mocf(value) => Ok(Value::Cnf(bridge::mocf_to_cnf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "mocf-to-cnf received a non-mocf value")),
         },
+        (SystemId::Cnf, SystemId::Hydra) => match value {
+            Value::Cnf(value) => Ok(Value::Hydra(bridge::cnf_to_hydra(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-hydra received a non-cnf value")),
+        },
+        (SystemId::Hydra, SystemId::Cnf) => match value {
+            Value::Hydra(value) => Ok(Value::Cnf(bridge::hydra_to_cnf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "hydra-to-cnf received a non-hydra value")),
+        },
         (SystemId::Veblen, SystemId::Bocf) => match value {
             Value::Veblen(value) => Ok(Value::Bocf(bridge::veblen_to_bocf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "veblen-to-bocf received a non-veblen value")),
@@ -1032,6 +1102,7 @@ fn value_display(value: &Value) -> String {
         Value::Veblen(value) => value.display(),
         Value::Bocf(value) => value.display(),
         Value::Mocf(value) => value.display(),
+        Value::Hydra(value) => value.display(),
     }
 }
 
@@ -1043,6 +1114,7 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Veblen => "veblen/order@1",
         SystemId::Bocf => "bocf/order@1",
         SystemId::Mocf => "mocf/order@1",
+        SystemId::Hydra => "hydra/order@1",
     }
 }
 
@@ -1054,6 +1126,7 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Veblen => "veblen/normalize@1",
         SystemId::Bocf => "bocf/normalize@1",
         SystemId::Mocf => "mocf/normalize@1",
+        SystemId::Hydra => "hydra/normalize@1",
     }
 }
 

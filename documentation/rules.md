@@ -141,6 +141,37 @@ The term, order, fundamental-sequence and ordinal-value fragment is frozen in
 this build; the `Ω^β·γ` coefficient clause and bridges are separate rule
 versions.
 
+### `hydra` version 1 (Kirby–Paris hydras below ε₀)
+
+- Domain: finite ordered rooted trees written with parentheses. `()` is the
+  bare root and `(F)` is a root whose child forest is `F`, a concatenation of
+  trees. The ordinal assignment is `o(node) = Σ_{c ∈ children} ω^{o(c)}`, so
+  every hydra denotes an ordinal below ε₀.
+- Native comparison kind: `ordinal-order`.
+- Canonical form: two trees can share an ordinal (`1 + ω = ω`), so a parsed
+  term is rewritten to the unique tree produced by the inverse of its Cantor
+  normal form. `(()(()))` therefore normalizes to `((()))`, while the reversed
+  order `((())())` is the successor `ω + 1` and stays distinct.
+- Ordinal value: exact under `hydra/ordinal-value@1`; rank reports the Cantor
+  normal form value.
+- Fundamental sequences: the ordinal value is expanded by
+  `cnf/fundamental-sequence@1` and the result is converted back to the
+  canonical tree, giving a cofinal ω-sequence of the same ordinal. Zero and
+  successor hydras report `rule/not-applicable`. The chop game deletes the
+  rightmost leaf and copies the remaining parent subtree after it; that step is
+  not an ω-indexed fundamental sequence and is not exposed here.
+- Rules: `hydra/syntax@1`, `hydra/order@1`,
+  `hydra/fundamental-sequence@1`, `hydra/ordinal-value@1`,
+  `hydra/normalize@1`. The `hydra-to-cnf` and `cnf-to-hydra` bridges are total
+  on the ordinals below ε₀, so hydras compare with every other ordinal system.
+
+Syntax: concatenated parenthesized trees under one root. Examples: `()` (0),
+`(())` (1), `(()()())` (3), `((()))` (ω), `((()()))` (ω²), `(((())))` (ω^ω),
+`(((()))(()))` (ω^ω + ω).
+
+Definition source:
+<https://wiki.googology.top/index.php/Kirby-Paris_Hydra>.
+
 ### `bms` version 1 (BM4 height-one standard forms)
 
 - Domain: Bashicu Matrix System, fourth version (BM4), height-one standard
@@ -196,6 +227,8 @@ message; it is not silently rewritten.
 | `bridge/bocf-to-cnf@1` | Buchholz terms using only `ψ_0`. | Ordinal value and order. |
 | `bridge/cnf-to-mocf@1` | CNF terms below ε₀; each `ω^α` is already the Madore principal `ω^α`. | Ordinal value and order. |
 | `bridge/mocf-to-cnf@1` | Madore terms whose principals are all `ω^β`, with no `Ω`, `Ω^n` or `ψ` at any depth. | Ordinal value and order. |
+| `bridge/hydra-to-cnf@1` | Kirby–Paris hydras below ε₀. | Ordinal value and order. |
+| `bridge/cnf-to-hydra@1` | CNF terms below ε₀; each `ω^β·c` becomes `c` child subtrees of ordinal `β`. | Ordinal value and order. |
 | `bridge/veblen-to-bocf@1` | Finite Veblen index; indices 0 and 1 accept a `φ_0`-only second argument, higher indices a finite one. | Ordinal value and order on that fragment. |
 | `bridge/bocf-to-veblen@1` | `ψ_0` principals whose argument is elementary, all-`ψ_1` with elementary arguments, or a uniform finite Ω-power sum. | Ordinal value and order on that fragment. |
 | `bridge/nat-to-bms@1` | Non-negative finite integers up to 100000, written as empty columns. | Finite ordinal value and order. |
@@ -215,7 +248,7 @@ rejected rather than coerced.
 | Kind | Meaning | Who can decide it |
 | --- | --- | --- |
 | `finite-size` | Size of a finite integer. | `nat` alone. |
-| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, and bridged pairs. |
+| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra`, and bridged pairs. |
 | `growth-strength` | Strength of a function-growth assignment. | No rule in this build. |
 
 Requesting a kind a system does not have is an error

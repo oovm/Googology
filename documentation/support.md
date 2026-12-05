@@ -31,6 +31,7 @@ supporting expansion.
 | `0y` | first | planned; round-trip with BMS on a declared common domain |
 | `bocf` | first | Buchholz ψ_ν with ν ≤ ω, including the singular Ω_ω: parse, compare, rank, TeX and the six-rule fundamental sequences for terms of cofinality ω; uncountable cofinality reports not-applicable; ψ_0-only terms below ε₀ also bridge to CNF |
 | `mocf` | first | Madore ψ below ε_{Ω+1}: parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11 for terms of cofinality ω; uncountable cofinality reports not-applicable; CNF bridges cover the pure ω^β subdomain below ε₀ |
+| `hydra` | first | Kirby–Paris hydras below ε₀: parse, compare, rank, TeX and the ordinal fundamental sequences; the canonical tree bridges to CNF in both directions; the chop game is not exposed as an ω-indexed sequence |
 | `1y` | second | planned |
 | `omega-y` | second | planned |
 | `zss-hydra` | second | planned |
@@ -55,18 +56,18 @@ over a whole domain.
 
 ## Cross-system coverage
 
-Every ordered pair among `nat`, `cnf`, `bms`, `veblen`, `bocf` and `mocf` has
-an executable comparison path. The tests
+Every ordered pair among `nat`, `cnf`, `bms`, `veblen`, `bocf`, `mocf` and
+`hydra` has an executable comparison path. The tests
 `every_ordered_system_pair_decides_a_shared_finite_value` and
 `every_ordinal_system_pair_decides_a_shared_omega_power` in
 `projects/crates/gog-core/tests/engine.rs` compare the same values after
 conversion:
 
-- the finite ordinal `3`, written as `3`, `()()()` or the parser's decimal
-  form, decides every ordered pair including the six same-system pairs;
+- the finite ordinal `3`, written as `3`, `()()()` or `(()()())`, decides every
+  ordered pair including the seven same-system pairs;
 - `ω^ω`, written as `ω^ω` in `cnf` and `mocf`, `(0)(1)(2)` in `bms`,
-  `φ(0,ω)` in `veblen` and `ψ_0(ω)` in `bocf`, decides every ordered pair
-  among the five ordinal systems.
+  `φ(0,ω)` in `veblen`, `ψ_0(ω)` in `bocf` and `(((())))` in `hydra`, decides
+  every ordered pair among the six ordinal systems.
 
 The unordered pairs and the bridges they use:
 
@@ -87,9 +88,15 @@ The unordered pairs and the bridges they use:
 | `veblen`–`bocf` | `veblen-to-bocf`, `bocf-to-veblen` | finite Veblen index fragment |
 | `veblen`–`mocf` | via `cnf` | `φ_0`-only terms below ε₀ |
 | `bocf`–`mocf` | via `cnf` | `ψ_0`-only terms below ε₀ |
+| `nat`–`hydra` | via `cnf` | finite ordinals |
+| `cnf`–`hydra` | `cnf-to-hydra`, `hydra-to-cnf` | all ordinals below ε₀ |
+| `bms`–`hydra` | via `cnf` | canonical primitive sequences below ε₀ |
+| `veblen`–`hydra` | via `cnf` | `φ_0`-only terms below ε₀ |
+| `bocf`–`hydra` | via `cnf` | `ψ_0`-only terms below ε₀ |
+| `mocf`–`hydra` | via `cnf` | pure `ω^β` terms below ε₀ |
 
 Growth strength stays `undecided` with `rule/unavailable` for every one of the
-thirty-six ordered pairs. Terms outside a bridge's declared domain stay
+forty-nine ordered pairs. Terms outside a bridge's declared domain stay
 `undecided` with `bridge/out-of-domain`; the matrix test
 `ordinal_system_pairs_report_out_of_domain_on_unbridged_fragments` pins
 `bocf ψ_0(Ω + 1)` versus `veblen φ(ω,0)`, `mocf ψ(0)` versus

@@ -19,6 +19,12 @@ release chain.
   compare, rank and the sourced six-rule fundamental sequences; `ψ_0`-only
   terms below ε₀ also convert to CNF.
 - BM4 height-one standard forms (`bms`), the Primitive Sequence subdomain.
+- Madore `ψ` normal forms below `ε_{Ω+1}` (`mocf`): parse, compare, rank and the
+  sourced fundamental sequences for terms of cofinality ω; pure `ω^β` terms
+  below ε₀ also convert to CNF.
+- Kirby–Paris hydras below ε₀ (`hydra`): canonical parenthesized trees with
+  exact ordinal comparison, cofinal fundamental sequences and total CNF
+  bridges in both directions.
 - CNF ↔ Veblen bridges on the shared domain; Veblen → CNF only for
   `φ_0`-only terms.
 - Veblen ↔ BOCF on finite Veblen indices, using `φ_k(β) = ψ_0(Ω^k(1+β))`;
