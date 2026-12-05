@@ -85,6 +85,63 @@
         </section>
 
         <section class="section">
+            <h2>Two figures, drawn from the rules</h2>
+            <p>
+                Both figures come from the published <code>gog draw</code> command.
+                The Rust core decides the parent references, the expansion records
+                and the rules used. The figure layer only maps those facts to stable
+                node, edge and label ids, and Boost Plotter emits the SVG. Animation
+                is not part of this gate.
+            </p>
+
+            <div class="figure">
+                <img src="/assets/diagram-mountain.svg" width="760" height="440" loading="lazy" decoding="async" alt="Mountain view of the BM4 height-one matrix with four columns at levels 0, 1, 2 and 1. Parent edges point from column 1 to 0, column 2 to 1 and column 3 to 0. The last column is highlighted red and marked as the expansion boundary." />
+                <p class="note">
+                    <b>Mountain view.</b> The vertical position of a column is its
+                    single matrix entry, not an ordinal rank or a growth-strength
+                    claim. An edge points to the rightmost earlier column with a
+                    smaller entry. The red column is the last column, the boundary
+                    used by expansion.
+                </p>
+            </div>
+
+            <div class="figure-grid">
+                <div class="figure">
+                    <img src="/assets/diagram-fundamental-sequence.svg" width="780" height="470" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared. One root term and four children at indices 0, 1, 2 and 3, labelled omega, omega times 2, omega times 3 and omega times 4." />
+                    <p class="note">
+                        <b>Fundamental-sequence samples.</b> Every child is α[i] for
+                        the same α. Edges are labelled with the observation index, and
+                        samples do not feed each other.
+                    </p>
+                </div>
+
+                <div class="figure">
+                    <img src="/assets/diagram-continuous.svg" width="760" height="450" loading="lazy" decoding="async" alt="Continuous expansion of omega squared at index 0. Omega squared becomes omega, omega becomes 1, then a dashed red node reports that the successor rule is not applicable." />
+                    <p class="note">
+                        <b>Continuous expansion.</b> Each result becomes the next
+                        input: ω^2 → ω → 1. The dashed red node is the stop where the
+                        successor rule is not applicable, not a silent end.
+                    </p>
+                </div>
+            </div>
+
+<pre><code>$ pnpm gog draw "(0)(1)(2)(1)" --system bms --kind mountain --out mountain.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode fundamental-sequence --take 4 --out samples.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode continuous --take 4 --out chain.svg --json</code></pre>
+            <p class="note">
+                The machine-readable summary reports the system and ruleset, the
+                drawn range, <code>truncated</code>, <code>stop</code> and every
+                expansion record, so a script can verify the picture. A system
+                without a mountain rule returns <code>diagram/unsupported</code>
+                instead of a guessed shape.
+            </p>
+            <p class="note">
+                Standalone files:
+                <a href="/assets/diagram-mountain.svg" rel="noopener">mountain</a> ·
+                <a href="/assets/diagram-fundamental-sequence.svg" rel="noopener">fundamental-sequence</a> ·
+                <a href="/assets/diagram-continuous.svg" rel="noopener">continuous</a>.
+            </p>
+        </section>
+
+        <section class="section">
             <h2>Why four entry points</h2>
             <div class="grid-3">
                 <div class="card">
@@ -221,6 +278,42 @@
 .example .note {
     margin-top: 10px;
     margin-bottom: 0;
+}
+
+.figure {
+    margin: 18px 0 0;
+    padding: 14px;
+    border: 1px solid var(--gog-line);
+    background: var(--gog-surface);
+}
+
+.figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--gog-line);
+    background: #ffffff;
+}
+
+.figure figcaption {
+    margin-top: 10px;
+}
+
+.figure-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.figure-grid .figure {
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    .figure-grid {
+        grid-template-columns: 1fr;
+    }
 }
 </style>
 
