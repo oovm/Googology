@@ -1,0 +1,7 @@
+# @wae/gog-linux-x64
+
+Native addon for `@wae/gog` (linux-x64).
+
+This package is a placeholder. `gog.linux-x64.node` is produced by the native
+build and staged here; no addon binary is committed. Install it only as an
+optional dependency of `@wae/gog`.

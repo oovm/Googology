@@ -11,5 +11,17 @@ time-travel.*
 
 # Rust
 target/
-Cargo.lock
+
+# Node
+node_modules/
 dist/
+dist-test/
+*.tsbuildinfo
+*.node
+pnpm-debug.log*
+
+# VMZ
+.cache/
+
+# npm secrets (nifty)
+.secrets/

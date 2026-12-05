@@ -1,0 +1,26 @@
+{
+  "cpu": [
+    "arm64"
+  ],
+  "license": "MPL-2.0",
+  "name": "@wae/gog-darwin-arm64",
+  "files": [
+    "gog.darwin-arm64.node",
+    "README.md",
+    "License.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "directory": "projects/packages/gog-darwin-arm64",
+    "type": "git",
+    "url": "git+https://github.com/nyar-os/OpenGoogology.git"
+  },
+  "version": "0.0.0",
+  "main": "gog.darwin-arm64.node",
+  "description": "Native addon for @wae/gog (darwin-arm64)",
+  "os": [
+    "darwin"
+  ]
+}

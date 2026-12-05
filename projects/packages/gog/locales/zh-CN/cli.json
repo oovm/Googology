@@ -1,0 +1,50 @@
+{
+    "cli": {
+        "intro": "OpenGoogology：比较有限整数、Cantor 正规形与 BM4 高度 1 矩阵，并按需观察基本列。",
+        "opt": {
+            "json": "以 JSON 输出完整报告",
+            "system": "默认记号体系（nat、cnf 或 bms）",
+            "kind": "比较类型（finite-size、ordinal-order 或 growth-strength）",
+            "index": "观察下标（默认 0）",
+            "steps": "按需展开步数（默认 1）",
+            "budget": "以规则应用单位计的工作预算（默认 8192）",
+            "to": "目标体系"
+        },
+        "cmd": {
+            "cmp": "比较两个项；项可写成 system:term",
+            "rank": "推导精确等级，或报告当前规则无法判定",
+            "fs": "观察一步基本列，或有限步展开",
+            "conv": "执行已登记的同体系或跨体系转换",
+            "systems": "显示带版本的能力矩阵与桥接",
+            "rules": "显示规则编号、适用域与保持的关系",
+            "version": "显示原生绑定版本"
+        },
+        "error": {
+            "empty": "必要输入为空",
+            "parse": "输入无法解析",
+            "outOfDomain": "输入超出声明适用域",
+            "systemRequired": "请写成 system:term 或传入 --system",
+            "tooLarge": "输入超出表示上限",
+            "unknownSystem": "未知记号体系",
+            "invalidInteger": "需要一个非负十进制整数",
+            "invalidTerm": "记号格式错误",
+            "coefficientOverflow": "系数超出支持范围",
+            "heightMismatch": "矩阵各列高度不一致",
+            "bmsOutOfDomain": "本构建只实现 BM4 高度 1 子域",
+            "valueOutOfRange": "矩阵元素超出支持范围",
+            "kindNotSupported": "该比较类型在此不适用",
+            "unregisteredBridge": "没有连接这两个体系的已登记桥接",
+            "bridgeOutOfDomain": "输入超出桥接适用域",
+            "notApplicable": "规则不适用于该项",
+            "unavailable": "没有已登记规则可判定该结论",
+            "budgetExhausted": "观察预算已耗尽",
+            "nativeUnavailable": "未安装原生插件",
+            "nativeArgument": "原生插件收到无效请求",
+            "nativeError": "原生插件执行失败",
+            "missingArgument": "缺少必要参数",
+            "missingOption": "缺少必要选项",
+            "invalidOption": "选项值无法识别",
+            "invalidNumber": "选项需要非负整数"
+        }
+    }
+}
