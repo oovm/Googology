@@ -11,6 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use wae::{CallContext, Error, JsValue, Result, function, register_module};
 
+use gog_core::growth::Hierarchy;
 use gog_core::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
 
 fn argument_error(message: impl Into<String>) -> Error {
@@ -70,6 +71,15 @@ fn optional_u64(request: &Value, name: &str, fallback: u64) -> Result<u64> {
                 .and_then(|text| text.parse().ok())
                 .ok_or_else(|| argument_error(format!("`{name}` must be a non-negative integer or decimal string"))),
         },
+    }
+}
+
+fn optional_hierarchy(request: &Value) -> Result<Hierarchy> {
+    match request.get("hierarchy").and_then(Value::as_str) {
+        None => Ok(Hierarchy::Fast),
+        Some(raw) => {
+            Hierarchy::parse(raw).ok_or_else(|| argument_error(format!("unknown hierarchy `{raw}`; use fgh or hardy")))
+        }
     }
 }
 
@@ -136,15 +146,16 @@ fn fs(ctx: CallContext) -> Result<JsValue> {
     Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
-/// Evaluates the fast-growing hierarchy on one operand.
+/// Evaluates a derivation hierarchy on one operand.
 #[function]
 fn growth(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
     let system = system_field(&request, "system")?;
     let term = term_field(&request)?;
+    let hierarchy = optional_hierarchy(&request)?;
     let index = optional_u64(&request, "index", 0)?;
     let budget = optional_u64(&request, "budget", 8192)?;
-    Engine.growth(Operand::new(system, term), index, budget).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.growth(Operand::new(system, term), hierarchy, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// Renders a mountain figure from a BM4 term.

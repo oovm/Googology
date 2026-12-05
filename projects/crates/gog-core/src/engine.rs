@@ -274,6 +274,8 @@ pub struct ConvertReport {
 pub struct GrowthReport {
     /// `evaluated`, `undecided` or `budget-exhausted`.
     pub status: &'static str,
+    /// Hierarchy that was evaluated: `fgh` or `hardy`.
+    pub hierarchy: String,
     /// Notation system.
     pub system: String,
     /// Surface text as supplied.
@@ -1229,13 +1231,19 @@ impl Engine {
             .unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no registered bridge accepted this input")))
     }
 
-    /// Evaluates the fast-growing hierarchy on one operand.
+    /// Evaluates a derivation hierarchy on one operand.
     ///
     /// The term is first converted to Cantor normal form through registered
     /// bridges; the hierarchy then runs on that CNF term. A system without a
     /// registered CNF path, such as the reduced pair-sequence fragment, reports
     /// `undecided` instead of a guessed value.
-    pub fn growth(&self, operand: Operand, index: u64, budget_limit: u64) -> Result<GrowthReport> {
+    pub fn growth(
+        &self,
+        operand: Operand,
+        hierarchy: growth::Hierarchy,
+        index: u64,
+        budget_limit: u64,
+    ) -> Result<GrowthReport> {
         let parsed = parse_operand(&operand)?;
         let mut rules = Vec::new();
         push_rule(&mut rules, parsed.rule_id());
@@ -1246,6 +1254,7 @@ impl Engine {
             Err(reason) => {
                 return Ok(GrowthReport {
                     status: "undecided",
+                    hierarchy: hierarchy.as_str().to_string(),
                     system: parsed.system.as_str().to_string(),
                     input: parsed.input.clone(),
                     normalized: parsed.normalized(),
@@ -1262,9 +1271,9 @@ impl Engine {
             }
         };
 
-        push_rule(&mut rules, "fgh/definition@1");
+        push_rule(&mut rules, hierarchy.rule_id());
         let mut budget = Budget::new(budget_limit);
-        let (status, evaluated, reason) = match growth::evaluate(&value, index, &mut budget, &mut reasoning) {
+        let (status, evaluated, reason) = match growth::evaluate(hierarchy, &value, index, &mut budget, &mut reasoning) {
             Ok(number) => ("evaluated", Some(number.to_string()), None),
             Err(error) if error.code == ErrorCode::BudgetExhausted => {
                 ("budget-exhausted", None, Some(Reason::new(error.code.as_str(), error.message)))
@@ -1276,6 +1285,7 @@ impl Engine {
         };
         Ok(GrowthReport {
             status,
+            hierarchy: hierarchy.as_str().to_string(),
             system: parsed.system.as_str().to_string(),
             input: parsed.input.clone(),
             normalized: parsed.normalized(),

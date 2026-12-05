@@ -88,14 +88,18 @@ export interface CompareResult {
     readonly reason?: Reason;
 }
 
+/** Hierarchy evaluated by the growth layer. */
+export type Hierarchy = 'fgh' | 'hardy';
+
 /**
- * Result of one fast-growing hierarchy evaluation.
+ * Result of one fast-growing or Hardy hierarchy evaluation.
  *
  * The hierarchy consumes the term's Cantor normal form value, so `ordinal` is
  * always CNF even when the input used another system.
  */
 export interface GrowthResult {
     readonly status: 'evaluated' | 'undetermined' | 'budget_exhausted';
+    readonly hierarchy: Hierarchy;
     readonly system: SystemId;
     /** Cantor normal form ordinal that the hierarchy consumed. */
     readonly ordinal?: string;
@@ -331,9 +335,10 @@ export interface WireFsReport {
     readonly bms?: WireBmsExpansion;
 }
 
-/** Wire fast-growing hierarchy report. */
+/** Wire growth-layer report. */
 export interface WireGrowthReport {
     readonly status: 'evaluated' | 'undecided' | 'budget-exhausted';
+    readonly hierarchy: string;
     readonly system: string;
     readonly input: string;
     readonly normalized: string;

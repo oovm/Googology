@@ -20,6 +20,7 @@
             "rank": "derive an exact rank or report that no rule can decide it",
             "fs": "observe one fundamental-sequence step, or a bounded run of steps",
             "fgh": "evaluate the fast-growing hierarchy on a term's ordinal value at a finite index",
+            "hardy": "evaluate the Hardy hierarchy on a term's ordinal value at a finite index",
             "conv": "execute a registered same-system or cross-system conversion",
             "draw": "render a deterministic SVG figure and a machine-readable summary",
             "example": "reproduce a published community example and its TeX/SVG artifacts",
