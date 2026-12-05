@@ -247,6 +247,14 @@ pub const RULES: &[RuleMeta] = &[
         description: "Compares principal terms by subscript and then by argument; sums compare lexicographically.",
     },
     RuleMeta {
+        id: "bocf/fundamental-sequence@1",
+        system: "bocf",
+        version: "1",
+        domain: "ψ_0-only Buchholz terms, which denote ordinals below ε₀",
+        preserves: "the fundamental-sequence relation, using ψ_0(α) = ω^α below ε₀",
+        description: "Expands a successor argument to ψ_0(β)·(n+1) and a limit argument to ψ_0(α[n]).",
+    },
+    RuleMeta {
         id: "bocf/ordinal-value@1",
         system: "bocf",
         version: "1",
@@ -269,6 +277,22 @@ pub const RULES: &[RuleMeta] = &[
         domain: "Cantor normal form terms with no omega power of positive exponent",
         preserves: "the finite ordinal value and its order",
         description: "Extracts a finite integer from a finite Cantor normal form term.",
+    },
+    RuleMeta {
+        id: "bridge/cnf-to-bocf@1",
+        system: "bridge",
+        version: "1",
+        domain: "Cantor normal form terms",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Rewrites each omega power as ψ_0(exponent) using ψ_0(α) = ω^α below epsilon-zero.",
+    },
+    RuleMeta {
+        id: "bridge/bocf-to-cnf@1",
+        system: "bridge",
+        version: "1",
+        domain: "Buchholz terms using only ψ_0",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Rewrites each ψ_0 principal as an omega power with the converted exponent.",
     },
 ];
 

@@ -103,7 +103,9 @@ impl SystemId {
                 "veblen/ordinal-value@1",
                 "veblen/normalize@1",
             ],
-            SystemId::Bocf => &["bocf/syntax@1", "bocf/order@1", "bocf/ordinal-value@1", "bocf/normalize@1"],
+            SystemId::Bocf => {
+                &["bocf/syntax@1", "bocf/order@1", "bocf/fundamental-sequence@1", "bocf/ordinal-value@1", "bocf/normalize@1"]
+            }
         };
         ids.iter().map(|id| reference(id)).collect()
     }
@@ -210,8 +212,8 @@ pub fn systems() -> Vec<SystemInfo> {
             version: SystemId::Bocf.version(),
             domain: SystemId::Bocf.domain(),
             comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
-            operations: vec!["cmp", "rank"],
-            fundamental_sequence: false,
+            operations: vec!["cmp", "rank", "fs"],
+            fundamental_sequence: true,
             ordinal_value: SystemId::Bocf.ordinal_value(),
             rules: SystemId::Bocf.rules(),
         },

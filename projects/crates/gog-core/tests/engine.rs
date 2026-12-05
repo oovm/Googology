@@ -110,7 +110,7 @@ fn veblen_terms_parse_compare_expand_and_rank() {
 }
 
 #[test]
-fn buchholz_terms_parse_compare_and_rank_without_expansion() {
+fn buchholz_terms_parse_compare_expand_and_rank() {
     let report = engine().parse(operand("bocf", "psi_0(psi_1(0))")).unwrap();
     assert_eq!(report.system, "bocf");
     assert_eq!(report.normalized, "ψ_0(ψ_1(0))");
@@ -124,12 +124,28 @@ fn buchholz_terms_parse_compare_and_rank_without_expansion() {
     assert_eq!(report.status, "exact");
     assert_eq!(report.value.as_deref(), Some("ψ_0(ψ_1(0))"));
 
+    let report = engine().fs(SystemId::Bocf, "ψ_0(2)", 2, 100).unwrap();
+    assert_eq!(report.status, "expanded");
+    assert_eq!(report.result.as_deref(), Some("ψ_0(1) + ψ_0(1) + ψ_0(1)"));
+
     let report = engine().fs(SystemId::Bocf, "ψ_0(ψ_1(0))", 0, 100).unwrap();
     assert_eq!(report.status, "not-applicable");
-    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+    assert_eq!(report.reason.unwrap().code, "rule/not-applicable");
 
     let error = engine().parse(operand("bocf", "ψ_0(ψ_0(ψ_1(0)))")).unwrap_err();
     assert_eq!(error.code, ErrorCode::BocfNonStandard);
+
+    let report = engine().convert(operand("cnf", "ω^2"), SystemId::Bocf).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.result.unwrap().normalized, "ψ_0(2)");
+
+    let report = engine().compare(operand("cnf", "ω^2"), operand("bocf", "ψ_0(2)"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("eq"));
+    assert_eq!(report.bridge.unwrap().id, "cnf-to-bocf");
+
+    let error = engine().convert(operand("bocf", "ψ_0(ψ_1(0))"), SystemId::Cnf).unwrap_err();
+    assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
 
     let report = engine().compare(operand("bocf", "ψ_0(ψ_1(0))"), operand("veblen", "φ(1,0)"), None).unwrap();
     assert_eq!(report.status, "undecided");
