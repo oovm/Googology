@@ -147,6 +147,7 @@ impl SystemId {
                 "hydra/fundamental-sequence@1",
                 "hydra/ordinal-value@1",
                 "hydra/normalize@1",
+                "hydra/step@1",
             ],
             SystemId::Goodstein => &[
                 "goodstein/syntax@1",
@@ -281,7 +282,7 @@ pub fn systems() -> Vec<SystemInfo> {
             version: SystemId::Hydra.version(),
             domain: SystemId::Hydra.domain(),
             comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
-            operations: vec!["cmp", "rank", "fs", "conv"],
+            operations: vec!["cmp", "rank", "fs", "step", "conv"],
             fundamental_sequence: true,
             ordinal_value: SystemId::Hydra.ordinal_value(),
             rules: SystemId::Hydra.rules(),

@@ -225,7 +225,7 @@ test('kirby–paris hydras parse, compare, expand and bridge to cnf', needsNativ
 
     const info = api.systems().find((system) => system.id === 'hydra');
     assert.equal(info?.fundamentalSequence, true);
-    assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs', 'conv']);
+    assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs', 'step', 'conv']);
 
     const sequence = api.hydra.parse('((()))').fundamentalSequence({ budget: 100 });
     assert.equal(sequence.at(2n).text, '(()()())');
@@ -233,6 +233,8 @@ test('kirby–paris hydras parse, compare, expand and bridge to cnf', needsNativ
         () => api.hydra.parse('(())').fundamentalSequence({ budget: 100 }).at(0n),
         (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
     );
+    assert.equal(api.hydra.parse('((()))').step(2n)?.text, '(()()())');
+    assert.equal(api.hydra.parse('()').step(), null);
     assert.equal(api.hydra.tryParse('(()').ok, false);
 });
 

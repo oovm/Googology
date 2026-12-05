@@ -31,6 +31,9 @@ pub const MAX_NODES: usize = 100_000;
 /// normal stack.
 pub const MAX_DEPTH: usize = 4096;
 
+/// Largest number of copies one chop step may attach.
+pub const MAX_COPIES: u64 = 100_000;
+
 /// One node of a Kirby–Paris hydra.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Node {
@@ -52,6 +55,15 @@ pub enum FsOutcome {
     Expanded(Hydra),
     /// The rule does not apply at this hydra.
     NotApplicable(Reason),
+}
+
+/// Result of one chop step.
+#[derive(Debug, Clone)]
+pub enum ChopOutcome {
+    /// The rule produced the next literal tree.
+    Chopped(Hydra),
+    /// The hydra is already the bare root.
+    Finished,
 }
 
 impl Hydra {
@@ -85,6 +97,69 @@ impl Hydra {
         display_node(&self.root, &mut text);
         text
     }
+
+    /// Chops the rightmost head and copies the parent subtree `copies` times.
+    ///
+    /// The rule follows the Kirby–Paris battle: the rightmost leaf is removed;
+    /// when its parent is not the root, the parent subtree after removal is
+    /// copied `copies` times and inserted immediately after the parent. The
+    /// literal tree is preserved, so the next chop acts on the same shape. The
+    /// ordinal value strictly decreases at every step.
+    pub fn chop(&self, copies: u64) -> Result<ChopOutcome> {
+        if self.root.children.is_empty() {
+            return Ok(ChopOutcome::Finished);
+        }
+        if copies > MAX_COPIES {
+            return Err(GogError::new(ErrorCode::HydraTooLarge, format!("a chop step may copy at most {MAX_COPIES} subtrees")));
+        }
+        let mut root = self.root.clone();
+        let mut path = Vec::new();
+        let mut cursor = &self.root;
+        while let Some(last) = cursor.children.last() {
+            path.push(cursor.children.len() - 1);
+            cursor = last;
+        }
+        let parent_path = &path[..path.len() - 1];
+        let leaf_index = path[path.len() - 1];
+        let parent = navigate_mut(&mut root, parent_path);
+        parent.children.remove(leaf_index);
+        if parent_path.is_empty() {
+            return Ok(ChopOutcome::Chopped(Hydra { root }));
+        }
+        let grand_path = &parent_path[..parent_path.len() - 1];
+        let parent_index = parent_path[parent_path.len() - 1];
+        let subtree = {
+            let grand = navigate_mut(&mut root, grand_path);
+            grand.children[parent_index].clone()
+        };
+        let added = (count_nodes(&subtree) as u128)
+            .checked_mul(u128::from(copies))
+            .ok_or_else(|| GogError::new(ErrorCode::HydraTooLarge, "the chop node count overflowed"))?;
+        let total = count_nodes(&root) as u128 + added;
+        if total > MAX_NODES as u128 {
+            return Err(GogError::new(
+                ErrorCode::HydraTooLarge,
+                format!("the chop result would exceed the {MAX_NODES}-node representation limit"),
+            ));
+        }
+        let grand = navigate_mut(&mut root, grand_path);
+        for offset in 0..copies as usize {
+            grand.children.insert(parent_index + 1 + offset, subtree.clone());
+        }
+        Ok(ChopOutcome::Chopped(Hydra { root }))
+    }
+}
+
+fn navigate_mut<'a>(node: &'a mut Node, path: &[usize]) -> &'a mut Node {
+    let mut current = node;
+    for index in path {
+        current = &mut current.children[*index];
+    }
+    current
+}
+
+fn count_nodes(node: &Node) -> usize {
+    1 + node.children.iter().map(count_nodes).sum::<usize>()
 }
 
 fn node_to_cnf(node: &Node) -> Cnf {
@@ -157,8 +232,11 @@ fn display_node(node: &Node, out: &mut String) {
     out.push(')');
 }
 
-/// Parses a hydra and returns its canonical tree.
-pub fn parse(text: &str) -> Result<Hydra> {
+/// Parses a hydra and preserves the written tree.
+///
+/// This is the representation used by the chop derivation, which must keep the
+/// literal tree across steps.
+pub fn parse_raw(text: &str) -> Result<Hydra> {
     if text.trim().is_empty() {
         return Err(GogError::new(ErrorCode::InputEmpty, "a hydra expression is required"));
     }
@@ -214,7 +292,13 @@ pub fn parse(text: &str) -> Result<Hydra> {
     if position < chars.len() {
         return Err(GogError::new(ErrorCode::HydraInvalidTerm, format!("unexpected input at character {}", position + 1)));
     }
-    Hydra::from_cnf(&node_to_cnf(&root))
+    Ok(Hydra { root })
+}
+
+/// Parses a hydra and returns its canonical tree.
+pub fn parse(text: &str) -> Result<Hydra> {
+    let raw = parse_raw(text)?;
+    Hydra::from_cnf(&raw.to_cnf())
 }
 
 fn skip_space(chars: &[char], position: &mut usize) {
@@ -332,5 +416,46 @@ mod tests {
         let outcome = expand(&parse("(())").unwrap(), 0, &mut budget, &mut trace).unwrap();
         assert!(matches!(outcome, FsOutcome::NotApplicable(_)));
         assert!(trace.is_empty());
+    }
+
+    #[test]
+    fn raw_parsing_preserves_the_written_tree() {
+        assert_eq!(parse_raw("(()(()))").unwrap().display(), "(()(()))");
+        assert_eq!(parse("(()(()))").unwrap().display(), "((()))");
+    }
+
+    #[test]
+    fn chops_the_rightmost_head_and_copies_the_parent_subtree() {
+        let hydra = parse("((()))").unwrap();
+        let ChopOutcome::Chopped(next) = hydra.chop(2).unwrap() else {
+            panic!("a non-root hydra must chop");
+        };
+        assert_eq!(next.display(), "(()()())");
+        assert_eq!(next.to_cnf().display(), "3");
+        assert_eq!(next.compare(&hydra), Ordering::Less);
+
+        let ChopOutcome::Chopped(next) = parse("(()())").unwrap().chop(5).unwrap() else {
+            panic!("a non-root hydra must chop");
+        };
+        assert_eq!(next.display(), "(())");
+        let ChopOutcome::Chopped(next) = next.chop(5).unwrap() else {
+            panic!("a non-root hydra must chop");
+        };
+        assert_eq!(next.display(), "()");
+        assert!(matches!(next.chop(1).unwrap(), ChopOutcome::Finished));
+    }
+
+    #[test]
+    fn chop_ranks_strictly_decrease() {
+        let mut current = parse("(((()))(()))").unwrap();
+        let mut previous = current.to_cnf();
+        for step in 1..=6 {
+            let ChopOutcome::Chopped(next) = current.chop(step).unwrap() else {
+                panic!("the battle ended before step {step}");
+            };
+            assert_eq!(next.to_cnf().compare(&previous), Ordering::Less, "rank did not decrease at step {step}");
+            previous = next.to_cnf();
+            current = next;
+        }
     }
 }

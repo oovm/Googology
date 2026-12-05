@@ -134,7 +134,8 @@ pub fn step(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
     let system = system_field(&request, "system")?;
     let term = term_field(&request)?;
-    Engine.step(system, &term).map_err(fail).and_then(|report| respond(&report))
+    let copies = optional_u64(&request, "copies", 1)?;
+    Engine.step(system, &term, copies).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// Converts one operand to a target system.

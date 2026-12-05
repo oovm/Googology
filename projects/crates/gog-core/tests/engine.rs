@@ -318,21 +318,38 @@ fn goodstein_terms_parse_rank_step_and_convert() {
     assert_eq!(report.relation, Some("eq"));
     assert_eq!(report.bridge.unwrap().id, "goodstein-to-cnf");
 
-    let report = engine().step(SystemId::Goodstein, "g[2](ω + 1)").unwrap();
+    let report = engine().step(SystemId::Goodstein, "g[2](ω + 1)", 1).unwrap();
     assert_eq!(report.status, "stepped");
     assert_eq!(report.result.as_deref(), Some("g[3](ω)"));
     assert_eq!(report.ordinal_before.as_deref(), Some("ω + 1"));
     assert_eq!(report.ordinal_after.as_deref(), Some("ω"));
 
-    let report = engine().step(SystemId::Goodstein, "g[2](0)").unwrap();
+    let report = engine().step(SystemId::Goodstein, "g[2](0)", 1).unwrap();
     assert_eq!(report.status, "finished");
 
-    let report = engine().step(SystemId::Cnf, "ω").unwrap();
+    let report = engine().step(SystemId::Cnf, "ω", 1).unwrap();
     assert_eq!(report.status, "not-applicable");
 
     let report = engine().convert(operand("cnf", "ω + 1"), SystemId::Goodstein).unwrap();
     assert_eq!(report.status, "converted");
     assert_eq!(report.result.unwrap().normalized, "g[2](ω + 1)");
+}
+
+#[test]
+fn hydra_chop_step_preserves_the_tree_and_decreases_the_rank() {
+    let report = engine().step(SystemId::Hydra, "((()))", 2).unwrap();
+    assert_eq!(report.status, "stepped");
+    assert_eq!(report.normalized, "((()))");
+    assert_eq!(report.result.as_deref(), Some("(()()())"));
+    assert_eq!(report.ordinal_before.as_deref(), Some("ω"));
+    assert_eq!(report.ordinal_after.as_deref(), Some("3"));
+
+    let report = engine().step(SystemId::Hydra, "(()(()))", 1).unwrap();
+    assert_eq!(report.normalized, "(()(()))");
+    assert_eq!(report.ordinal_before.as_deref(), Some("ω"));
+
+    let report = engine().step(SystemId::Hydra, "()", 1).unwrap();
+    assert_eq!(report.status, "finished");
 }
 
 const SYSTEMS: [&str; 8] = ["nat", "cnf", "bms", "veblen", "bocf", "mocf", "hydra", "goodstein"];

@@ -53,9 +53,10 @@ Acceptance surface:
 
 First extension delivered: `hydra`, the Kirby–Paris hydra system below ε₀. It
 owns `hydra/syntax@1`, `hydra/order@1`, `hydra/fundamental-sequence@1`,
-`hydra/ordinal-value@1` and `hydra/normalize@1`, declares its capability row
-and bridges to CNF through `hydra-to-cnf@1` and `cnf-to-hydra@1`, so its ordered
-pairs with all six earlier systems are decided without changing their rules.
+`hydra/ordinal-value@1`, `hydra/normalize@1` and the deterministic
+`hydra/step@1`, declares its capability row and bridges to CNF through
+`hydra-to-cnf@1` and `cnf-to-hydra@1`, so its ordered pairs with all six earlier
+systems are decided without changing their rules.
 
 Second extension delivered: `goodstein`, hereditary base representations below
 ε₀. It owns `goodstein/syntax@1`, `goodstein/order@1`,

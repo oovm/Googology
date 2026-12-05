@@ -4,9 +4,9 @@ import test from 'node:test';
 import { CAPABILITY_OPERATIONS, capabilityRows } from '../src/capabilities.js';
 
 test('the support matrix covers all operations and the first two batches', () => {
-    assert.equal(CAPABILITY_OPERATIONS.length, 7);
+    assert.equal(CAPABILITY_OPERATIONS.length, 8);
     const ids = new Set(capabilityRows().map((row) => row.id));
-    for (const id of ['bms', 'bm33', '0y', 'bocf', 'mocf', 'hydra', '1y', 'omega-y', 'zss-hydra', 'projection', 'upms', 'tbms', 'iii-y']) {
+    for (const id of ['bms', 'bm33', '0y', 'bocf', 'mocf', 'hydra', 'goodstein', '1y', 'omega-y', 'zss-hydra', 'projection', 'upms', 'tbms', 'iii-y']) {
         assert.ok(ids.has(id), `missing ${id}`);
     }
     for (const row of capabilityRows()) {
@@ -26,10 +26,12 @@ test('planned rows do not advertise expansion support', () => {
     assert.ok(hydra);
     assert.equal(hydra.operations.expand.status, 'supported');
     assert.equal(hydra.operations.convert.status, 'supported');
+    assert.equal(hydra.operations.step.status, 'supported');
     const goodstein = capabilityRows().find((row) => row.id === 'goodstein');
     assert.ok(goodstein);
     assert.equal(goodstein.operations.expand.status, 'not-supported');
     assert.equal(goodstein.operations.convert.status, 'supported');
+    assert.equal(goodstein.operations.step.status, 'supported');
     const bms = capabilityRows().find((row) => row.id === 'bms');
     assert.ok(bms);
     assert.equal(bms.operations.expand.status, 'partial');
