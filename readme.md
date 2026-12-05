@@ -58,15 +58,24 @@ const b = cnf.parse('ω^3');
 cnf.compare(a, b); // 'less'
 compare(a, b); // decided, undetermined or budget_exhausted
 
-const samples = b.fundamentalSequence().take(4); // a normal array
+const sampling = b.fundamentalSequence().sample({ take: 4 });
+sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));
+
+const plain = b.fundamentalSequence().take(4); // still a normal array
 const ridge = mountain(bms.parse('(0)(1)(2)(1)')); // toSvg() draws it
 const chain = reduction(b.reduction({ take: 4 }));
-expansion(samples).toSvg();
+expansion(sampling).toSvg();
+expansion(plain).toSvg();
 ridge.toSvg();
 chain.toSvg();
+
+a.toTex(); // TeX fragment, no `$...$`
+a.toJSON(); // { system, ruleset, text }
+chain.toTex(); // multi-line derivation
 ```
 
-Figures consume already-computed records; they never re-run an expansion.
+Figures consume already-computed records; they never re-run an expansion. TeX
+is content only; KaTeX or MathJax is the host's choice.
 
 ## Examples
 
@@ -89,7 +98,14 @@ pnpm gog fs bms:"(0)(1)(2)" --index 2
 pnpm gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
 pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 --out samples.svg
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
+
+pnpm gog example cnf-index-conventions --json
+pnpm gog example bms-single-step --out projects/sites/homepage/public/examples/bms-single-step
 ```
+
+The two community examples are the first release cases: index-origin
+comparison and a tracked BMS single step. Each has one script, one independent
+expectation and the same TeX/SVG artifacts published by the homepage.
 
 ## Exit codes
 

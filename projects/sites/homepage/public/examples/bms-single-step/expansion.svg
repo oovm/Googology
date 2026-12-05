@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="470" viewBox="0 0 760 470">
+  <rect id="background" data-role="background" x="0" y="0" width="760" height="470" fill="#ffffff"/>
+  <text id="title" data-role="title" x="32" y="36" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#111827">Fundamental-sequence samples</text>
+  <text id="subtitle" data-role="label" x="32" y="58" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#64748b">bms@1 · (0)(1)(2) · indices 0..1 from the same term</text>
+  <rect id="term-root" data-role="node" x="320" y="95" width="120" height="46" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="term-root-text" data-role="label" x="380" y="123" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" text-anchor="middle" fill="#111827">(0)(1)(2)</text>
+  <text id="term-root-note" data-role="label" x="380" y="82" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α (same input for every edge)</text>
+  <line id="edge-0" data-role="edge" x1="380" y1="141" x2="133" y2="275" stroke="#64748b" stroke-width="1.5"/>
+  <rect id="edge-0-label-bg" data-role="edge-label-bg" x="231.75" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-0-label" data-role="edge-label" x="244.15" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[0]</text>
+  <rect id="sample-0" data-role="node" x="48" y="275" width="170" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="sample-0-text" data-role="label" x="133" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">(0)(1)</text>
+  <text id="sample-0-name" data-role="label" x="133" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[0]</text>
+  <line id="edge-1" data-role="edge" x1="380" y1="141" x2="627" y2="275" stroke="#64748b" stroke-width="1.5"/>
+  <rect id="edge-1-label-bg" data-role="edge-label-bg" x="503.45" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-1-label" data-role="edge-label" x="515.85" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[1]</text>
+  <rect id="sample-1" data-role="node" x="542" y="275" width="170" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="sample-1-text" data-role="label" x="627" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">(0)(1)(1)</text>
+  <text id="sample-1-name" data-role="label" x="627" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[1]</text>
+  <ellipse id="legend-0-mark" data-role="legend" cx="48" cy="382" rx="7" ry="7" fill="#2563eb"/>
+  <text id="legend-0-text" data-role="legend" x="68" y="386" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">same α: each child is α[i] for a different index i; samples do not feed each other</text>
+  <line id="legend-1-mark" data-role="legend" x1="38" y1="408" x2="58" y2="408" stroke="#64748b" stroke-width="1.6"/>
+  <text id="legend-1-text" data-role="legend" x="68" y="412" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">edge label [i] = observation index used by the fundamental-sequence rule</text>
+  <ellipse id="legend-2-mark" data-role="legend" cx="48" cy="434" rx="7" ry="7" fill="#b91c1c"/>
+  <text id="legend-2-text" data-role="legend" x="68" y="438" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">a dashed red node marks a rule stop, budget exhaustion or a truncated range</text>
+</svg>

@@ -12,7 +12,8 @@
             "diagramKind": "figure family (mountain or expansion)",
             "mode": "expansion reading (fundamental-sequence or continuous)",
             "take": "samples or steps to draw (default 4)",
-            "out": "write the SVG to this path instead of stdout"
+            "out": "write the SVG to this path instead of stdout",
+            "outDir": "write result.json, formula.tex and the figures to this directory"
         },
         "cmd": {
             "cmp": "compare two terms; a term may be written as system:term",
@@ -20,6 +21,7 @@
             "fs": "observe one fundamental-sequence step, or a bounded run of steps",
             "conv": "execute a registered same-system or cross-system conversion",
             "draw": "render a deterministic SVG figure and a machine-readable summary",
+            "example": "reproduce a published community example and its TeX/SVG artifacts",
             "systems": "show the versioned capability matrix and bridges",
             "rules": "show rule ids, domains and preserved relations",
             "version": "show the native binding version"

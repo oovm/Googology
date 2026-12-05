@@ -49,7 +49,10 @@ The implementation follows Definition 1.1 of the BM4 formalization:
 3. Comparison is lexicographic with columns compared lexicographically.
 4. Expansion finds the 0-parent of the last column, splits the matrix into a
    good part and a bad part, and appends `index + 1` copies of the bad part.
-   Height-one matrices have no ascending rows above row zero.
+   The good part is every column before the parent; the bad part starts at the
+   parent and ends at the column before the last. The last column itself is the
+   boundary, not part of the copied bad part. Height-one matrices have no
+   ascending rows above row zero.
 
 After all-zero bottom rows are removed, columns with more than one entry, a
 first column other than 0, or an adjacent jump greater than one are rejected as
@@ -77,6 +80,37 @@ bridge was used. Out-of-domain input is rejected rather than coerced.
 Requesting a kind a system does not have is an error
 (`compare/kind-not-supported`). Requesting growth strength is an `undecided`
 report, not a made-up bound.
+
+## Sampling indices
+
+Fundamental-sequence indices are non-negative `bigint` values and are
+zero-based: index `0` is the first sample. A table that starts at `1` is an
+index-origin presentation of the same rule, not a second rule. `sample()` keeps
+the actual index, so a comparison of tables can show the shift directly.
+
+## TeX and sample records
+
+TeX does not add rules either. `toTex()` renders the parsed structure under the
+same system rules; the fragment has no `$...$` or `\[...\]`, and the host chooses
+KaTeX or MathJax. CNF powers, BMS matrices and finite integers each have one
+renderer.
+
+A `sample({ take })` record keeps:
+
+- the original term and its pinned `ruleset`;
+- the actual `bigint` index of every sample;
+- the rule id that produced it;
+- the truncation state, with a `stop` code and message when a rule or the budget
+  stopped the run;
+- for `bms`, the parent column, good part, bad part, copy count and added
+  columns.
+
+`take(n)` remains the plain-array shortcut and throws on a stop. A figure
+consumes either form and never re-runs the expansion.
+
+Community examples keep one executable script and one independent expected JSON
+under `projects/packages/gog/examples/`. `gog example <id> --out <dir>` writes
+the same `result.json`, `formula.tex` and SVGs that the homepage publishes.
 
 ## Figures
 

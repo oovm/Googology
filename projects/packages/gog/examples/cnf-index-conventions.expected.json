@@ -1,0 +1,74 @@
+{
+  "id": "cnf-index-conventions",
+  "title": "The same α[n]: where does the extra term come from?",
+  "system": "cnf",
+  "ruleset": "cnf@1",
+  "rule": "cnf/fundamental-sequence@1",
+  "input": "ω^2 + ω",
+  "zeroBased": {
+    "origin": 0,
+    "rows": [
+      {
+        "index": "0",
+        "text": "ω^2 + 1",
+        "tex": "\\omega^{2} + 1"
+      },
+      {
+        "index": "1",
+        "text": "ω^2 + 2",
+        "tex": "\\omega^{2} + 2"
+      },
+      {
+        "index": "2",
+        "text": "ω^2 + 3",
+        "tex": "\\omega^{2} + 3"
+      },
+      {
+        "index": "3",
+        "text": "ω^2 + 4",
+        "tex": "\\omega^{2} + 4"
+      }
+    ]
+  },
+  "oneBased": {
+    "origin": 1,
+    "rows": [
+      {
+        "index": "1",
+        "text": "ω^2 + 1",
+        "tex": "\\omega^{2} + 1"
+      },
+      {
+        "index": "2",
+        "text": "ω^2 + 2",
+        "tex": "\\omega^{2} + 2"
+      },
+      {
+        "index": "3",
+        "text": "ω^2 + 3",
+        "tex": "\\omega^{2} + 3"
+      },
+      {
+        "index": "4",
+        "text": "ω^2 + 4",
+        "tex": "\\omega^{2} + 4"
+      }
+    ]
+  },
+  "truncated": false,
+  "finding": "The rows are identical; only the index origin moves. A zero-based index i and a one-based index i+1 denote the same sample here. The rule itself is unchanged.",
+  "caveat": "This table shows an index-origin difference, not a second rule. Four matching rows are an observation, not a proof that another convention agrees everywhere.",
+  "tex": "\\begin{aligned}\n\\left(\\omega^{2} + \\omega\\right)[0] &= \\omega^{2} + 1 \\\\\n\\left(\\omega^{2} + \\omega\\right)[1] &= \\omega^{2} + 2 \\\\\n\\left(\\omega^{2} + \\omega\\right)[2] &= \\omega^{2} + 3 \\\\\n\\left(\\omega^{2} + \\omega\\right)[3] &= \\omega^{2} + 4\n\\end{aligned}",
+  "provenance": [
+    {
+      "id": "build-rule",
+      "source": "documentation/rules.md#cnf-version-1",
+      "status": "documented"
+    },
+    {
+      "id": "index-origin",
+      "source": "documentation/rules.md#sampling-indices",
+      "status": "documented"
+    }
+  ]
+}

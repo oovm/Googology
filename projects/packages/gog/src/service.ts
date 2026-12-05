@@ -110,9 +110,19 @@ export function diagramMountain(term: string): WireDiagramReport {
 }
 
 /** Renders already-computed fundamental-sequence samples; no expansion runs here. */
-export function diagramExpansion(system: SystemId, samples: readonly string[], source?: string): WireDiagramReport {
-    const request = { system, source: source ?? null, samples };
+export function diagramExpansion(
+    system: SystemId,
+    samples: readonly string[],
+    source?: string,
+    stop?: { readonly code: string; readonly message: string; readonly at_index?: number },
+): WireDiagramReport {
+    const request = { system, source: source ?? null, samples, stop: stop ?? null };
     return decode<WireDiagramReport>(() => binding('diagram_expansion').diagram_expansion(JSON.stringify(request)));
+}
+
+/** Renders one parsed term as a TeX fragment. */
+export function tex(system: SystemId, term: string): string {
+    return decode<string>(() => binding('tex').tex(JSON.stringify({ system, term })));
 }
 
 /** Renders already-recorded reduction steps; no expansion runs here. */

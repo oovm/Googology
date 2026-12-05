@@ -14,6 +14,7 @@ import type {
     ReductionOptions,
     SequenceTakeOptions,
     SystemId,
+    WireBmsExpansion,
     WireFsReport,
 } from './types.js';
 
@@ -58,6 +59,65 @@ export class ExpansionTrace implements ReductionTrace {
     *[Symbol.iterator](): Iterator<ExpansionStep> {
         yield* this.steps;
     }
+
+    /** Multi-line TeX derivation of every recorded step. */
+    toTex(): string {
+        return alignedTex(
+            this.steps.map((step) => {
+                const left = `\\left(${texOf(this.system, step.from)}\\right)[${step.index}]`;
+                if (step.status === 'expanded' && step.result !== undefined) {
+                    return `${left} &= ${texOf(this.system, step.result)}`;
+                }
+                return `${left} &= \\text{${step.status === 'budget-exhausted' ? 'budget exhausted' : 'not applicable'}}`;
+            }),
+        );
+    }
+}
+
+/** The BM4 split behind one expansion. */
+export interface BmsExpansion {
+    readonly parent: number;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: number;
+    readonly added: readonly string[];
+    readonly result: string;
+}
+
+/** Why a sampling stopped before reaching the requested count. */
+export interface SampleStop {
+    readonly code: string;
+    readonly message: string;
+    readonly atIndex?: bigint;
+}
+
+/** One recorded sample: original term, actual index and pinned rule version. */
+export interface SampleEntry<T extends OrdinalTerm> {
+    readonly index: bigint;
+    readonly term: T;
+    readonly ruleset: string;
+    readonly rule?: string;
+    readonly bms?: BmsExpansion;
+}
+
+/** A finite sample record with its source and truncation state. */
+export interface Sampling<T extends OrdinalTerm> {
+    readonly source: T;
+    readonly ruleset: string;
+    readonly entries: readonly SampleEntry<T>[];
+    readonly truncated: boolean;
+    readonly stop?: SampleStop;
+    /** Multi-line TeX for every recorded sample and any stop. */
+    toTex(): string;
+}
+
+/** Options accepted by `sample`. */
+export interface SamplingOptions {
+    /** Samples to attempt. Defaults to 4. */
+    readonly take?: number;
+    /** Total sampling budget across the record. */
+    readonly budget?: number;
+    readonly signal?: AbortSignal;
 }
 
 /** Lazy fundamental-sequence view of one term. */
@@ -70,6 +130,8 @@ export interface FundamentalSequence<T extends OrdinalTerm> {
     at(index: bigint, options?: FundamentalAtOptions): T;
     /** Takes the first `count` samples as a normal array. */
     take(count: number, options?: SequenceTakeOptions): readonly T[];
+    /** Records samples with indices, rule version, BM4 split and stop state. */
+    sample(options?: SamplingOptions): Sampling<T>;
     /** Records a continuous expansion: each result feeds the next step. */
     reduction(options?: ReductionOptions): ExpansionTrace;
     [Symbol.iterator](): Iterator<T>;
@@ -87,6 +149,11 @@ abstract class TermBase<S extends SystemId> {
 
     toString(): string {
         return this.text;
+    }
+
+    /** TeX fragment without `$...$` or `\\[...\\]`. */
+    toTex(): string {
+        return texOf(this.system, this.text);
     }
 
     toJSON(): TermRecord {
@@ -198,6 +265,28 @@ function fsRule(report: WireFsReport): string | undefined {
     return report.rules.find((rule) => rule.id.includes('fundamental-sequence'))?.id;
 }
 
+function texOf(system: SystemId, text: string): string {
+    return service.tex(system, text);
+}
+
+function alignedTex(lines: readonly string[]): string {
+    return `\\begin{aligned}\n${lines.join(' \\\\\n')}\n\\end{aligned}`;
+}
+
+function mapBms(value: WireBmsExpansion | undefined): BmsExpansion | undefined {
+    if (value === undefined) {
+        return undefined;
+    }
+    return {
+        parent: value.parent,
+        good: [...value.good],
+        bad: [...value.bad],
+        copies: value.copies,
+        added: [...value.added],
+        result: value.result,
+    };
+}
+
 function stopError(report: WireFsReport, index: bigint, system: SystemId): GoogologyError {
     if (report.status === 'budget-exhausted') {
         return new GoogologyError('budget/exhausted', `the budget ran out at index ${index}; the sample is missing`, {
@@ -256,6 +345,37 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
         return samples;
     }
 
+    sample(options: SamplingOptions = {}): Sampling<T> {
+        throwIfAborted(options.signal);
+        const take = checkCount(options.take ?? 4, 'take');
+        let remaining = checkBudget(options.budget ?? this.budget, 'budget');
+        const entries: SampleEntry<T>[] = [];
+        let stop: SampleStop | undefined;
+        for (let offset = 0; offset < take; offset += 1) {
+            throwIfAborted(options.signal);
+            const index = BigInt(offset);
+            const report = service.fs(this.source.system, this.source.text, index, remaining);
+            remaining = Math.max(0, report.budget.remaining);
+            if (report.status === 'expanded' && report.result !== undefined) {
+                entries.push({
+                    index,
+                    term: this.make(this.ruleset, report.result),
+                    ruleset: this.ruleset,
+                    rule: fsRule(report),
+                    bms: mapBms(report.bms),
+                });
+                continue;
+            }
+            stop = {
+                code: report.status === 'budget-exhausted' ? 'budget/exhausted' : 'rule/not-applicable',
+                message: report.reason?.message ?? 'the fundamental sequence stopped before this index',
+                atIndex: index,
+            };
+            break;
+        }
+        return new SamplingImpl(this.source, this.ruleset, entries, entries.length < take, stop);
+    }
+
     *[Symbol.iterator](): Iterator<T> {
         let remaining = this.budget;
         for (let index = 0n; ; index += 1n) {
@@ -272,6 +392,29 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
 
     reduction(options: ReductionOptions = {}): ExpansionTrace {
         return reduce(this.source, options, (ruleset, text) => this.make(ruleset, text));
+    }
+}
+
+class SamplingImpl<T extends OrdinalTerm> implements Sampling<T> {
+    constructor(
+        readonly source: T,
+        readonly ruleset: string,
+        readonly entries: readonly SampleEntry<T>[],
+        readonly truncated: boolean,
+        readonly stop?: SampleStop,
+    ) {
+        Object.freeze(this);
+    }
+
+    toTex(): string {
+        const source = `\\left(${texOf(this.source.system, this.source.text)}\\right)`;
+        const lines = this.entries.map((entry) => `${source}[${entry.index}] &= ${entry.term.toTex()}`);
+        if (this.stop !== undefined) {
+            const index = this.stop.atIndex ?? BigInt(this.entries.length);
+            const label = this.stop.code === 'budget/exhausted' ? 'budget exhausted' : 'not applicable';
+            lines.push(`${source}[${index}] &= \\text{${label}}`);
+        }
+        return alignedTex(lines);
     }
 }
 

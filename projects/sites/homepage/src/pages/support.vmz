@@ -33,7 +33,7 @@
                         <td class="mono">finite-size</td>
                         <td>No</td>
                         <td class="mono">exact size / finite ordinal</td>
-                        <td class="mono">expansion stop</td>
+                        <td class="mono">unsupported</td>
                     </tr>
                     <tr>
                         <td class="mono">cnf</td>
@@ -64,7 +64,14 @@
                 A mountain figure requires <code>bms</code>; another system reports
                 <code>diagram/unsupported</code>. Expansion figures use the same
                 fundamental-sequence rules, and a missing rule or exhausted budget
-                is drawn as an explicit stop marker.
+                is drawn as an explicit stop marker. <code>nat</code> has no
+                fundamental sequence and no sample record.
+            </p>
+            <p class="note">
+                Every system renders a TeX fragment through <code>toTex()</code>.
+                <code>cnf</code> and <code>bms</code> also return
+                <code>sample({ take })</code> records with actual indices, rule
+                version, truncation state and, for BMS, the parent/good/bad split.
             </p>
         </section>
 

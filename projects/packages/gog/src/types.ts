@@ -274,6 +274,16 @@ export interface WireRankReport {
     readonly reason?: Reason;
 }
 
+/** Wire BM4 split of one expansion. */
+export interface WireBmsExpansion {
+    readonly parent: number;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: number;
+    readonly added: readonly string[];
+    readonly result: string;
+}
+
 /** Wire fundamental-sequence report. */
 export interface WireFsReport {
     readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
@@ -286,6 +296,7 @@ export interface WireFsReport {
     readonly rules: readonly RuleReference[];
     readonly reasoning: readonly ReasoningStep[];
     readonly reason?: Reason;
+    readonly bms?: WireBmsExpansion;
 }
 
 /** Wire conversion report. */

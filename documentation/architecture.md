@@ -90,6 +90,25 @@ Every report includes:
 
 The CLI prints these records. The JSON mode exposes the same data.
 
+## TeX and sample records
+
+`term.toTex()` asks the Rust core for a mathematical fragment; the TypeScript
+layer never re-parses or re-normalizes text to typeset it. CNF powers, BMS
+matrices and finite integers each have one renderer. The fragment excludes
+`$...$` and `\[...\]` so the host chooses KaTeX, MathJax or another renderer.
+
+`fundamentalSequence().sample({ take })` returns a record, not a stream. Each
+entry keeps the original term, the actual `bigint` index, the pinned ruleset and
+the rule id; a BMS entry also keeps the parent, good part, bad part, copies and
+added columns. A rule stop or budget stop is stored in `stop`, with
+`truncated = true`; `take(n)` remains the plain-array shortcut. The diagram
+layer accepts either form and never re-runs an expansion.
+
+`ExpansionTrace.toTex()` and `Sampling.toTex()` align a derivation into one
+multi-line fragment. A community example is one executable script, one
+independent expected JSON and one `gog example` command; the homepage publishes
+the TeX, figures and explanation from that same run.
+
 ## Deliberate exclusions
 
 - No GUI or interactive workbench.
