@@ -629,22 +629,52 @@ impl Engine {
                     Err(error) => Err(error),
                 }
             }
-            Value::Bocf(_) => Ok(FsReport {
-                status: "not-applicable",
-                system: system.as_str().to_string(),
-                input: parsed.input.clone(),
-                normalized: parsed.normalized(),
-                index,
-                result: None,
-                budget: budget.report(),
-                rules,
-                reasoning,
-                reason: Some(Reason::new(
-                    "rule/unavailable",
-                    "no fundamental-sequence rule is registered for `bocf` in this build; the standard-form fragment supports parse, compare and rank only",
-                )),
-                bms: None,
-            }),
+            Value::Bocf(value) => {
+                let fs_rule = "bocf/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match bocf::expand(value, index, &mut budget, &mut reasoning) {
+                    Ok(bocf::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: None,
+                    }),
+                    Ok(bocf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                        bms: None,
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        bms: None,
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
             Value::Bms(value) => {
                 let fs_rule = "bms/fundamental-sequence@1";
                 push_rule(&mut rules, fs_rule);
@@ -822,6 +852,14 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
         (SystemId::Veblen, SystemId::Cnf) => match value {
             Value::Veblen(value) => Ok(Value::Cnf(bridge::veblen_to_cnf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "veblen-to-cnf received a non-veblen value")),
+        },
+        (SystemId::Cnf, SystemId::Bocf) => match value {
+            Value::Cnf(value) => Ok(Value::Bocf(bridge::cnf_to_bocf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-bocf received a non-cnf value")),
+        },
+        (SystemId::Bocf, SystemId::Cnf) => match value {
+            Value::Bocf(value) => Ok(Value::Cnf(bridge::bocf_to_cnf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "bocf-to-cnf received a non-bocf value")),
         },
         _ => Err(GogError::new(
             ErrorCode::BridgeUnregistered,

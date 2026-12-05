@@ -11,7 +11,18 @@
 
 use std::cmp::Ordering;
 
+use crate::budget::Budget;
 use crate::error::{ErrorCode, GogError, Result};
+use crate::reasoning::{Reason, ReasoningStep};
+
+/// Result of one fundamental-sequence observation.
+#[derive(Debug, Clone)]
+pub enum FsOutcome {
+    /// The rule produced a strictly smaller term.
+    Expanded(Bocf),
+    /// The rule does not apply at this term.
+    NotApplicable(Reason),
+}
 
 /// One principal term `ψ_ν(α)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,6 +90,22 @@ impl Bocf {
             }
         }
         self.terms.len().cmp(&other.terms.len())
+    }
+
+    /// Whether this term uses only `ψ_0`, i.e. denotes an ordinal below ε₀.
+    pub fn is_elementary(&self) -> bool {
+        self.terms.iter().all(|principal| principal.nu == 0 && principal.arg.is_elementary())
+    }
+
+    /// Predecessor of a successor term.
+    pub fn predecessor(&self) -> Option<Self> {
+        let last = self.terms.last()?;
+        if !last.is_one() {
+            return None;
+        }
+        let mut terms = self.terms.clone();
+        terms.pop();
+        Some(Self::normalized(terms))
     }
 
     /// Whether every principal `ψ_ν(α)` satisfies `α ∈ C_ν(α)`.
@@ -162,6 +189,75 @@ fn in_closure_principal(nu: u32, principal: &Principal, beta: &Bocf) -> bool {
     }
     let argument = &principal.arg;
     argument.compare(beta) == Ordering::Less && in_closure(nu, argument, beta) && in_closure(principal.nu, argument, argument)
+}
+
+/// Expands a `ψ_0`-only term at observation index `index`.
+///
+/// On that subdomain `ψ_0(α) = ω^α`, so the rule mirrors the Cantor
+/// fundamental sequence: a successor argument `β + 1` yields
+/// `ψ_0(β)·(index + 1)`, and a limit argument yields `ψ_0(α[index])`. Terms
+/// containing `ψ_1` are outside the registered domain and are reported as
+/// not applicable instead of being approximated.
+pub fn expand(term: &Bocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    budget.spend(1)?;
+    if !term.is_elementary() {
+        return Ok(FsOutcome::NotApplicable(Reason::new(
+            "rule/not-applicable",
+            "the fundamental-sequence rule is registered only for ψ_0-only terms, which denote ordinals below ε₀",
+        )));
+    }
+    let Some(last) = term.terms.last() else {
+        return Ok(FsOutcome::NotApplicable(Reason::new(
+            "rule/not-applicable",
+            "zero has no fundamental sequence at observation index",
+        )));
+    };
+    if last.is_one() {
+        return Ok(FsOutcome::NotApplicable(Reason::new(
+            "rule/not-applicable",
+            "a successor ordinal has no fundamental sequence at observation index",
+        )));
+    }
+    let prefix = term.terms[..term.terms.len() - 1].to_vec();
+    if let Some(beta) = last.arg.predecessor() {
+        let tail = index.checked_add(1).ok_or_else(|| {
+            GogError::new(ErrorCode::BocfTooLarge, "fundamental-sequence index is too large for a coefficient")
+        })?;
+        let count = usize::try_from(tail)
+            .ok()
+            .filter(|count| *count <= 100_000)
+            .ok_or_else(|| GogError::new(ErrorCode::BocfTooLarge, "the finite coefficient is too large to materialize"))?;
+        let principal = Principal { nu: 0, arg: Box::new(beta) };
+        let mut terms = prefix;
+        terms.extend(std::iter::repeat_n(principal, count));
+        let result = Bocf::normalized(terms);
+        trace.push(ReasoningStep {
+            rule: "bocf/fundamental-sequence@1".to_string(),
+            statement: format!("expanded a successor argument at index {index}"),
+            detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
+        });
+        return Ok(FsOutcome::Expanded(result));
+    }
+
+    trace.push(ReasoningStep {
+        rule: "bocf/fundamental-sequence@1".to_string(),
+        statement: format!("expanded a limit argument at index {index}"),
+        detail: Some(format!("argument {}", last.arg.display())),
+    });
+    match expand(&last.arg, index, budget, trace)? {
+        FsOutcome::Expanded(argument) => {
+            let mut terms = prefix;
+            terms.extend(psi(0, argument).terms);
+            let result = Bocf::normalized(terms);
+            trace.push(ReasoningStep {
+                rule: "bocf/fundamental-sequence@1".to_string(),
+                statement: format!("rebuilt the principal term at index {index}"),
+                detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
+            });
+            Ok(FsOutcome::Expanded(result))
+        }
+        FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+    }
 }
 
 /// Parses a Buchholz normal-form expression in the declared fragment.
@@ -383,6 +479,31 @@ mod tests {
     #[test]
     fn rejects_subscripts_above_one() {
         assert_eq!(parse("ψ_2(0)").unwrap_err().code, ErrorCode::BocfOutOfDomain);
+    }
+
+    fn expanded(text: &str, index: u64) -> Option<String> {
+        let mut budget = Budget::new(10_000);
+        let mut trace = Vec::new();
+        match expand(&term(text), index, &mut budget, &mut trace).unwrap() {
+            FsOutcome::Expanded(value) => Some(value.display()),
+            FsOutcome::NotApplicable(_) => None,
+        }
+    }
+
+    #[test]
+    fn expands_elementary_terms() {
+        assert_eq!(expanded("ψ_0(1)", 0).as_deref(), Some("1"));
+        assert_eq!(expanded("ψ_0(2)", 2).as_deref(), Some("ψ_0(1) + ψ_0(1) + ψ_0(1)"));
+        assert_eq!(expanded("ψ_0(ψ_0(1))", 2).as_deref(), Some("ψ_0(3)"));
+        assert_eq!(expanded("ψ_0(1)+ψ_0(1)", 2).as_deref(), Some("ψ_0(1) + 3"));
+    }
+
+    #[test]
+    fn expansion_stays_inside_the_elementary_domain() {
+        assert!(expanded("ψ_0(1)+1", 2).is_none());
+        assert!(expanded("0", 2).is_none());
+        assert!(expanded("ψ_0(ψ_1(0))", 2).is_none());
+        assert!(expanded("ψ_1(0)", 2).is_none());
     }
 
     #[test]

@@ -8,6 +8,7 @@ use serde::Serialize;
 
 use crate::error::{ErrorCode, GogError, Result};
 use crate::systems::SystemId;
+use crate::systems::bocf;
 use crate::systems::cnf::Cnf;
 use crate::systems::nat::NatTerm;
 use crate::systems::veblen;
@@ -100,6 +101,24 @@ pub const BRIDGES: &[BridgeMeta] = &[
         preserves: "the ordinal value and its order",
         description: "Extracts a Cantor normal form term from a phi_0-only Veblen normal form.",
     },
+    BridgeMeta {
+        id: "cnf-to-bocf",
+        version: "1",
+        from: "cnf",
+        to: "bocf",
+        domain: "Cantor normal form terms",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Rewrites each omega power as ψ_0(exponent) using ψ_0(α) = ω^α below epsilon-zero.",
+    },
+    BridgeMeta {
+        id: "bocf-to-cnf",
+        version: "1",
+        from: "bocf",
+        to: "cnf",
+        domain: "Buchholz terms using only ψ_0",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Rewrites each ψ_0 principal as an omega power with the converted exponent.",
+    },
 ];
 
 /// Finds a directed bridge.
@@ -162,6 +181,35 @@ pub fn veblen_to_cnf(value: &veblen::Veblen) -> Result<Cnf> {
     Cnf::normalized(terms)
 }
 
+/// Embeds a Cantor normal form term below epsilon-zero into Buchholz form.
+pub fn cnf_to_bocf(value: &Cnf) -> Result<bocf::Bocf> {
+    let mut terms = Vec::new();
+    for term in &value.terms {
+        let exponent = cnf_to_bocf(&term.exp)?;
+        let principal = bocf::psi(0, exponent);
+        let count = usize::try_from(term.coeff)
+            .ok()
+            .filter(|count| *count <= 100_000)
+            .ok_or_else(|| GogError::new(ErrorCode::BocfTooLarge, "the Cantor coefficient is too large to embed"))?;
+        for _ in 0..count {
+            terms.extend(principal.terms.iter().cloned());
+        }
+    }
+    Ok(bocf::Bocf::normalized(terms))
+}
+
+/// Extracts a Cantor normal form term from a `ψ_0`-only Buchholz term.
+pub fn bocf_to_cnf(value: &bocf::Bocf) -> Result<Cnf> {
+    let mut terms = Vec::new();
+    for principal in &value.terms {
+        if principal.nu != 0 {
+            return Err(GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge bocf-to-cnf only accepts psi_0-only terms"));
+        }
+        terms.push(crate::systems::cnf::Term { exp: Box::new(bocf_to_cnf(&principal.arg)?), coeff: 1 });
+    }
+    Cnf::normalized(terms)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -184,6 +232,20 @@ mod tests {
         let veblen = cnf_to_veblen(&cnf).unwrap();
         assert_eq!(veblen.display(), "φ_0(2) + φ_0(1) + φ_0(1) + 7");
         assert_eq!(veblen_to_cnf(&veblen).unwrap().display(), "ω^2 + ω·2 + 7");
+    }
+
+    #[test]
+    fn cnf_and_bocf_round_trip_below_epsilon_zero() {
+        let cnf = crate::systems::cnf::parse("ω^2 + ω·2 + 7").unwrap();
+        let buchholz = cnf_to_bocf(&cnf).unwrap();
+        assert_eq!(buchholz.display(), "ψ_0(2) + ψ_0(1) + ψ_0(1) + 7");
+        assert_eq!(bocf_to_cnf(&buchholz).unwrap().display(), "ω^2 + ω·2 + 7");
+    }
+
+    #[test]
+    fn bocf_to_cnf_rejects_omega_terms() {
+        let value = crate::systems::bocf::parse("ψ_0(ψ_1(0))").unwrap();
+        assert_eq!(bocf_to_cnf(&value).unwrap_err().code, ErrorCode::BridgeOutOfDomain);
     }
 
     #[test]
