@@ -102,17 +102,28 @@ test('same-system comparison stays inside its terms', needsNative, () => {
     assert.equal(veblen.compare(veblen.parse('ω'), veblen.parse('φ(1,0)')), 'less');
 });
 
-test('buchholz terms parse, compare and stay expansion-free', needsNative, () => {
+test('buchholz terms parse, compare and expand below epsilon-zero', needsNative, () => {
     const epsilonZero = api.bocf.parse('psi_0(psi_1(0))');
     assert.equal(epsilonZero.system, 'bocf');
     assert.equal(epsilonZero.ruleset, 'bocf@1');
     assert.equal(epsilonZero.text, 'ψ_0(ψ_1(0))');
     assert.equal(epsilonZero.toTex(), '\\psi_{0}(\\psi_{1}(0))');
-    assert.equal('fundamentalSequence' in epsilonZero, false);
 
     assert.equal(api.bocf.compare(epsilonZero, api.bocf.parse('ψ_0(ψ_1(0)+1)')), 'less');
     assert.equal(api.bocf.compare(epsilonZero, api.bocf.parse('ψ_1(0)')), 'less');
     assert.equal(api.bocf.compare(epsilonZero, api.bocf.parse('Omega')), 'less');
+
+    assert.equal(api.bocf.parse('ψ_0(2)').fundamentalSequence().at(2n).toString(), 'ψ_0(1) + ψ_0(1) + ψ_0(1)');
+    assert.equal(api.bocf.parse('ψ_0(ψ_0(1))').fundamentalSequence().at(2n).toString(), 'ψ_0(3)');
+    assert.throws(
+        () => epsilonZero.fundamentalSequence().at(0n),
+        (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
+    );
+
+    const cross = compare(cnf.parse('ω^2'), api.bocf.parse('ψ_0(2)'));
+    assert.equal(cross.status, 'decided');
+    assert.equal(cross.order, 'equal');
+    assert.equal(cross.bridge?.id, 'cnf-to-bocf');
 
     const rejected = api.bocf.tryParse('ψ_0(ψ_0(ψ_1(0)))');
     assert.equal(rejected.ok, false);
@@ -124,13 +135,13 @@ test('buchholz terms parse, compare and stay expansion-free', needsNative, () =>
         (error: unknown) => isGoogologyError(error) && error.code === 'bocf/out-of-domain',
     );
 
-    const cross = compare(epsilonZero, veblen.parse('φ(1,0)'));
-    assert.equal(cross.status, 'undetermined');
-    assert.equal(cross.reason?.code, 'bridge/unregistered');
+    const unrelated = compare(epsilonZero, veblen.parse('φ(1,0)'));
+    assert.equal(unrelated.status, 'undetermined');
+    assert.equal(unrelated.reason?.code, 'bridge/unregistered');
 
     const info = api.systems().find((system) => system.id === 'bocf');
-    assert.equal(info?.fundamentalSequence, false);
-    assert.deepEqual(info?.operations, ['cmp', 'rank']);
+    assert.equal(info?.fundamentalSequence, true);
+    assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs']);
 });
 
 test('a stale ruleset must be re-parsed before comparison', needsNative, () => {

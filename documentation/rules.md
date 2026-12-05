@@ -53,10 +53,13 @@ sequences use `φ_α(β[n])` when `β` is a limit, the CNF convention
   `ν ∈ {0, 1}`. A principal `ψ_ν(α)` is accepted only when `α ∈ C_ν(α)`, the
   standard-form condition of Buchholz's 1986 definition.
 - Native comparison kind: `ordinal-order`.
-- Fundamental sequence: unavailable in this build; no rule is registered.
+- Fundamental sequence: supported only on `ψ_0`-only terms, which denote
+  ordinals below ε₀. On that domain `ψ_0(α) = ω^α`, so a successor argument
+  yields `ψ_0(β)·(n+1)` and a limit argument yields `ψ_0(α[n])`. Terms
+  containing `ψ_1` report `rule/not-applicable`.
 - Ordinal value: exact under `bocf/ordinal-value@1`.
-- Rules: `bocf/syntax@1`, `bocf/order@1`, `bocf/ordinal-value@1`,
-  `bocf/normalize@1`.
+- Rules: `bocf/syntax@1`, `bocf/order@1`, `bocf/fundamental-sequence@1`,
+  `bocf/ordinal-value@1`, `bocf/normalize@1`.
 
 Syntax: `ψ_ν(α)` or `psi_ν(α)`; `ψ(α)` means `ψ_0(α)`, `Ω` means `ψ_1(0)`,
 `ω` means `ψ_0(1)`; decimal finite terms and sums with `+`. Examples:
@@ -66,8 +69,9 @@ Comparison orders principal terms by subscript, then by argument, and sums
 lexicographically. A term is canonical only when every argument lies in its own
 closure: `ψ_0(ψ_0(ψ_1(0)))` denotes ε₀ again and is rejected as
 `bocf/non-standard-term` instead of being rewritten. Subscripts above one are
-`bocf/out-of-domain`. No CNF or Veblen bridge is registered for this fragment,
-so cross-system comparison of `bocf` is `undecided`.
+`bocf/out-of-domain`. The `cnf-to-bocf` and `bocf-to-cnf` bridges cover the
+`ψ_0`-only subdomain below ε₀; a comparison with Veblen is still `undecided`
+because no Veblen bridge is registered.
 
 Definition source: Buchholz (1986), as summarized at
 <https://googology.fandom.com/wiki/Buchholz%27s_function>. Only the `ν ≤ 1`
@@ -112,6 +116,8 @@ first column other than 0, or an adjacent jump greater than one are rejected as
 | `bridge/cnf-to-nat@1` | CNF terms with no omega power of positive exponent. | Finite ordinal value and order. |
 | `bridge/cnf-to-veblen@1` | CNF terms below ε₀. | Ordinal value and order. |
 | `bridge/veblen-to-cnf@1` | Veblen terms whose principal indices are all zero. | Ordinal value and order. |
+| `bridge/cnf-to-bocf@1` | Turns `ω^α` into `ψ_0(α)` below ε₀. | Ordinal value and order. |
+| `bridge/bocf-to-cnf@1` | Buchholz terms using only `ψ_0`. | Ordinal value and order. |
 
 A comparison between different systems uses a bridge only if one is registered.
 If both directions exist, the engine tries the applicable one and reports which

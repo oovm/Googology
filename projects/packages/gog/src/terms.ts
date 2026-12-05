@@ -222,18 +222,28 @@ export class VeblenTerm extends TermBase<'veblen'> {
 /**
  * A parsed Buchholz ψ normal form with ν ≤ 1.
  *
- * This fragment owns syntax, normalization, comparison and rank. It has no
- * fundamental-sequence rule in this build, so it deliberately exposes no
- * `fundamentalSequence` or `reduction` method.
+ * Expansion is registered only for ψ_0-only terms, which denote ordinals below
+ * ε₀. Terms containing ψ_1 report `rule/not-applicable` instead of an
+ * approximation.
  */
 export class BocfTerm extends TermBase<'bocf'> {
     constructor(ruleset: string, text: string) {
         super('bocf', ruleset, text);
     }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<BocfTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new BocfTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
 }
 
 /** Terms that own a fundamental sequence. */
-export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm;
+export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm;
 
 /** Every parsed term. */
 export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm | BocfTerm;
