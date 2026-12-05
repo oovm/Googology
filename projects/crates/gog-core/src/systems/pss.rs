@@ -103,7 +103,7 @@ pub fn parent0(columns: &[[u32; 2]], index: usize) -> Option<usize> {
 ///
 /// `<=_M` is the transitive closure of `<Next_M`. Row 0 has at most one parent
 /// per column, so the closure is the parent chain.
-fn le0(columns: &[[u32; 2]], earlier: usize, later: usize) -> bool {
+pub(crate) fn le0(columns: &[[u32; 2]], earlier: usize, later: usize) -> bool {
     if earlier >= later {
         return false;
     }

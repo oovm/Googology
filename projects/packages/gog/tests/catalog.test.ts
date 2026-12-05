@@ -49,7 +49,7 @@ test('planned and partial schemes do not claim executable expansion', () => {
     assert.equal(CATALOG.scheme('pss')?.layers.compare, 'partial');
     assert.equal(CATALOG.scheme('pss')?.layers.expand, 'partial');
     assert.equal(CATALOG.scheme('pss')?.layers.ordinal, 'not-supported');
-    assert.equal(CATALOG.scheme('pss')?.layers.convert, 'not-supported');
+    assert.equal(CATALOG.scheme('pss')?.layers.convert, 'partial');
     assert.equal(CATALOG.scheme('0y')?.family, 'y-sequence');
     assert.equal(CATALOG.scheme('bocf')?.family, 'ocf');
     assert.equal(CATALOG.scheme('bocf')?.layers.compare, 'supported');

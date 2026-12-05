@@ -41,10 +41,11 @@ test('planned rows do not advertise expansion support', () => {
     assert.ok(pss);
     assert.equal(pss.operations.expand.status, 'partial');
     assert.equal(pss.operations.compare.status, 'partial');
-    assert.equal(pss.operations.convert.status, 'not-supported');
+    assert.equal(pss.operations.convert.status, 'partial');
     assert.equal(pss.operations.diagram.status, 'not-supported');
     assert.equal(pss.operations.step.status, 'not-supported');
     assert.match(pss.scope, /lexicographic/);
+    assert.match(pss.scope, /Buchholz/);
 });
 
 test('baseline systems keep their delivered operations', () => {

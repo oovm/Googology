@@ -337,7 +337,25 @@ fn goodstein_terms_parse_rank_step_and_convert() {
 }
 
 #[test]
-fn pss_terms_parse_compare_and_expand_without_cross_system_claims() {
+fn pss_translates_to_buchholz_on_the_supported_fragment() {
+    let report = engine().convert(operand("pss", "(0,0)(1,0)"), SystemId::Bocf).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.result.unwrap().normalized, "ψ_0(1)");
+
+    let report = engine().convert(operand("pss", "(0,0)(1,1)"), SystemId::Bocf).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.result.unwrap().normalized, "ψ_0(ψ_1(0))");
+
+    let report = engine().compare(operand("pss", "(0,0)(1,0)"), operand("cnf", "ω"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
+
+    let error = engine().convert(operand("pss", "(0,0)(1,0)(2,1)"), SystemId::Bocf).unwrap_err();
+    assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
+}
+
+#[test]
+fn pss_terms_parse_compare_expand_and_translate() {
     let report = engine().parse(operand("pss", "(0,0)(1,1)")).unwrap();
     assert_eq!(report.system, "pss");
     assert_eq!(report.normalized, "(0,0)(1,1)");
@@ -356,9 +374,17 @@ fn pss_terms_parse_compare_and_expand_without_cross_system_claims() {
     assert_eq!(report.status, "undecided");
     assert_eq!(report.reason.unwrap().code, "rule/unavailable");
 
+    let report = engine().compare(operand("pss", "(0,0)(1,0)"), operand("cnf", "ω"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
+
+    let report = engine().compare(operand("pss", "(0,0)(1,1)"), operand("bocf", "ψ_0(ψ_1(0))"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
+
     let report = engine().compare(operand("pss", "(0,0)(1,1)"), operand("cnf", "ω^ω"), None).unwrap();
     assert_eq!(report.status, "undecided");
-    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
 }
 
 #[test]
@@ -527,9 +553,13 @@ fn slow_evaluates_the_same_cnf_values() {
 
 #[test]
 fn growth_reports_unregistered_bridges_budgets_and_overflow() {
-    let report = engine().growth(operand("pss", "(0,0)(1,1)"), Hierarchy::Fast, 0, 100).unwrap();
+    let report = engine().growth(operand("pss", "(0,0)(1,0)"), Hierarchy::Fast, 0, 10_000).unwrap();
     assert_eq!(report.status, "undecided");
-    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
+
+    let report = engine().growth(operand("pss", "(0,0)(1,1)"), Hierarchy::Fast, 0, 10_000).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
 
     let report = engine().growth(operand("cnf", "ω"), Hierarchy::Fast, 5, 2).unwrap();
     assert_eq!(report.status, "budget-exhausted");

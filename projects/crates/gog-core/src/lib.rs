@@ -16,6 +16,7 @@ pub mod diagram;
 pub mod engine;
 pub mod error;
 pub mod growth;
+pub mod pss_trans;
 pub mod reasoning;
 pub mod systems;
 pub mod tex;
