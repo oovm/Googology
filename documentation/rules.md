@@ -107,9 +107,11 @@ comparison remain planned and are not implied by these rules.
   It is a notation order, not a claim of ordinal equality or of an imported
   well-order proof.
 - Fundamental sequence: yes, for matrices whose last column has a 0-parent.
-- Ordinal value: unavailable in this build.
-- Rules: `bms/syntax@1`, `bms/order@1`, `bms/fundamental-sequence@1`,
-  `bms/normalize@1`.
+- Ordinal value: exact on zero-row matrices, where every column is empty and
+  the value is the column count. Every other matrix has no registered ordinal
+  value in this build.
+- Rules: `bms/syntax@1`, `bms/order@1`, `bms/ordinal-value@1`,
+  `bms/fundamental-sequence@1`, `bms/normalize@1`.
 
 The implementation follows Definition 1.1 of the BM4 formalization:
 
@@ -139,6 +141,8 @@ first column other than 0, or an adjacent jump greater than one are rejected as
 | `bridge/bocf-to-cnf@1` | Buchholz terms using only `ψ_0`. | Ordinal value and order. |
 | `bridge/veblen-to-bocf@1` | Finite Veblen index; indices 0 and 1 accept a `φ_0`-only second argument, higher indices a finite one. | Ordinal value and order on that fragment. |
 | `bridge/bocf-to-veblen@1` | `ψ_0` principals whose argument is elementary, all-`ψ_1` with elementary arguments, or a uniform finite Ω-power sum. | Ordinal value and order on that fragment. |
+| `bridge/nat-to-bms@1` | Non-negative finite integers up to 100000, written as empty columns. | Finite ordinal value and order. |
+| `bridge/bms-to-nat@1` | Zero-row matrices whose columns are all empty. | Finite ordinal value and order. |
 
 A comparison between different systems uses registered bridges only. The engine
 tries shortest simple paths (for example `nat -> cnf -> bocf`) and reports the

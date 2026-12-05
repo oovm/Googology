@@ -195,8 +195,9 @@
                 </tbody>
             </table>
             <p class="note">
-                Inputs outside a bridge domain are rejected. Systems without a
-                bridge report <code>bridge/unregistered</code>; they are not
+                Inputs outside a bridge domain are rejected with
+                <code>bridge/out-of-domain</code>. A pair with no registered path
+                reports <code>bridge/unregistered</code>; neither case is
                 compared by heuristic.
             </p>
         </section>

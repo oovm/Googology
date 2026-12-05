@@ -71,8 +71,9 @@ A bridge is a separate module with:
 
 A bridge is used only when both directions of a comparison have no other route.
 If a conversion is outside the bridge domain, the operation is rejected; it is
-not replaced by a heuristic. Systems with no bridge report
-`bridge/unregistered`.
+not replaced by a heuristic. A pair with no registered path at all reports
+`bridge/unregistered`; every system pair in this build now has at least one
+declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
 
 ## Parsed terms
 
