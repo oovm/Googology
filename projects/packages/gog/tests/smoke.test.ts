@@ -130,10 +130,9 @@ test('buchholz terms parse, compare and expand below epsilon-zero', needsNative,
     if (!rejected.ok) {
         assert.equal(rejected.error.code, 'bocf/non-standard-term');
     }
-    assert.throws(
-        () => api.bocf.parse('ψ_2(0)'),
-        (error: unknown) => isGoogologyError(error) && error.code === 'bocf/out-of-domain',
-    );
+    assert.equal(api.bocf.parse('Ω_2').text, 'ψ_2(0)');
+    assert.equal(api.bocf.compare(api.bocf.parse('Ω'), api.bocf.parse('Ω_2')), 'less');
+    assert.equal(api.bocf.compare(api.bocf.parse('ψ_2(0)'), api.bocf.parse('ψ_2(0)+1')), 'less');
 
     const unrelated = compare(epsilonZero, veblen.parse('φ(1,0)'));
     assert.equal(unrelated.status, 'undetermined');

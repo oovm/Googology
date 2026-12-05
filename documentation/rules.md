@@ -47,38 +47,41 @@ fixed points: for example `φ_0(φ_1(0))` normalizes to `φ_1(0)`. Fundamental
 sequences use `φ_α(β[n])` when `β` is a limit, the CNF convention
 `φ_0(β+1)[n] = φ_0(β)·(n+1)`, and fixed-point iteration for successor indices.
 
-### `bocf` version 1 (Buchholz ψ, ν ≤ 1)
+### `bocf` version 1 (Buchholz ψ, ν < ω)
 
-- Domain: standard Buchholz `ψ_ν` terms with `Ω_0 = 1`, `Ω_1 = Ω` and
-  `ν ∈ {0, 1}`. A principal `ψ_ν(α)` is accepted only when `α ∈ C_ν(α)`, the
-  standard-form condition of Buchholz's 1986 definition.
+- Domain: standard Buchholz `ψ_ν` terms with `Ω_0 = 1` and `ν < ω`, where
+  `Ω_ν` is the `ν`-th uncountable cardinal for `ν ≥ 1`. A principal `ψ_ν(α)` is
+  accepted only when `α ∈ C_ν(α)`, the standard-form condition of Buchholz's
+  1986 definition.
 - Native comparison kind: `ordinal-order`.
 - Fundamental sequence: supported only on `ψ_0`-only terms, which denote
   ordinals below ε₀. On that domain `ψ_0(α) = ω^α`, so a successor argument
   yields `ψ_0(β)·(n+1)` and a limit argument yields `ψ_0(α[n])`. Terms
-  containing `ψ_1` report `rule/not-applicable`.
+  containing a cardinal subscript report `rule/not-applicable`.
 - Ordinal value: exact under `bocf/ordinal-value@1`.
 - Rules: `bocf/syntax@1`, `bocf/order@1`, `bocf/fundamental-sequence@1`,
   `bocf/ordinal-value@1`, `bocf/normalize@1`.
 
 Syntax: `ψ_ν(α)` or `psi_ν(α)`; `ψ(α)` means `ψ_0(α)`, `Ω` means `ψ_1(0)`,
-`ω` means `ψ_0(1)`; decimal finite terms and sums with `+`. Examples:
-`ψ_0(ψ_1(0))` (ε₀), `ψ_0(ψ_1(0)+1)`, `ψ_0(ψ_1(ψ_1(0)))` (Γ₀), `Ω + 1`.
+`Ω_ν` means `ψ_ν(0)`, `ω` means `ψ_0(1)`; decimal finite terms and sums with
+`+`. Examples: `ψ_0(ψ_1(0))` (ε₀), `ψ_0(ψ_1(0)+1)`, `ψ_0(ψ_1(ψ_1(0)))` (Γ₀),
+`Ω_2`, `Ω + 1`.
 
 Comparison orders principal terms by subscript, then by argument, and sums
 lexicographically. A term is canonical only when every argument lies in its own
 closure: `ψ_0(ψ_0(ψ_1(0)))` denotes ε₀ again and is rejected as
-`bocf/non-standard-term` instead of being rewritten. Subscripts above one are
-`bocf/out-of-domain`. The `cnf-to-bocf` and `bocf-to-cnf` bridges cover the
+`bocf/non-standard-term` instead of being rewritten. Subscripts too large to
+represent are `bocf/out-of-domain`. The `cnf-to-bocf` and `bocf-to-cnf`
+bridges cover the
 `ψ_0`-only subdomain below ε₀. Together with the Veblen–CNF bridges they decide
 comparisons whose every edge accepts the input, such as
 `veblen φ(0,1)` versus `bocf ψ_0(1)`. A Veblen term at or above ε₀ stays
 `undecided` with `bridge/out-of-domain`.
 
 Definition source: Buchholz (1986), as summarized at
-<https://googology.fandom.com/wiki/Buchholz%27s_function>. Only the `ν ≤ 1`
-fragment is frozen in this build; the wider `Ω_ω–I_ω` comparison remains
-planned and is not implied by these rules.
+<https://googology.fandom.com/wiki/Buchholz%27s_function>. Only the `ν < ω`
+fragment is frozen in this build; the `Ω_ω` boundary, the Mahlo extension and
+the `Ω_ω–I_ω` comparison remain planned and are not implied by these rules.
 
 ### `bms` version 1 (BM4 height-one standard forms)
 

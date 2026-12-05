@@ -230,13 +230,13 @@ export const veblen = {
 } as const;
 
 /**
- * Buchholz ψ normal-form surface with ν ≤ 1.
+ * Buchholz ψ normal-form surface with ν < ω.
  *
  * Standard-form terms only. Expansion and cross-system conversion are not
  * registered for this fragment, so this surface stays parse, compare and rank.
  */
 export const bocf = {
-    /** Parses a standard Buchholz ψ term with ν ≤ 1. */
+    /** Parses a standard Buchholz ψ term with ν < ω. */
     parse(text: string, options?: ParseOptions): BocfTerm {
         return assertTermOf('bocf', parseWith('bocf', text, options)) as BocfTerm;
     },
