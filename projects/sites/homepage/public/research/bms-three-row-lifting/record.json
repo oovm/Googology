@@ -4,7 +4,7 @@
   "state": "community-claim-unverified",
   "system": "BM4 / third row",
   "question": "Why does appending (1,1,1) to this context not add a fixed Ω_ω term?",
-  "input": "(0)(1,1,1)(2,1)(1,1,1)",
+  "input": "(0)(1,1,1)(2,1,0)(1,1,1)",
   "ruleVersion": "BM4, community column notation; the three-row rule version is not frozen in this build",
   "ruleStatus": "not-frozen",
   "claim": {
