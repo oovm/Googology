@@ -178,6 +178,24 @@ record names its blocker; the three-row and four-row cases are blocked by
 `bms/out-of-domain` because this build implements only BM4 height-one. See
 `documentation/research.md` for the state vocabulary and workflow.
 
+### `catalog [family|scheme]`
+
+Lists notation families, or one family's schemes, or one scheme's version,
+scope, capability layers, sources and related research records. `--json`
+returns the same data.
+
+```sh
+gog catalog
+gog catalog matrix
+gog catalog bms
+gog catalog bocf --json
+```
+
+A family groups notations but does not merge their semantics. A `planned`
+layer means no executable rule exists yet; `evidence-gap` means the
+computational layer may exist while the proof obligation is open. See
+`documentation/catalog.md`.
+
 ### `support`
 
 Prints the operation-level support matrix: parse, compare, expansion, trace,

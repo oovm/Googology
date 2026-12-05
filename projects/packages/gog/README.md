@@ -147,6 +147,21 @@ The three-row and four-row records are currently blocked by
 ledger also keeps implementation retractions separate from mathematical claims.
 See `documentation/research.md` in the repository.
 
+## Notation catalog
+
+```sh
+gog catalog
+gog catalog matrix
+gog catalog bms
+gog catalog bocf --json
+```
+
+The catalog groups modern Googology schemes by family and records nine
+capability layers per scheme: syntax, construction/equality, comparison,
+expansion/rewrite, termination/well-order evidence, ordinal interpretation,
+conversion fidelity, diagrams and export. A family does not merge rule versions;
+`planned` and `evidence-gap` are not silent support claims.
+
 ## Support matrix
 
 ```sh
@@ -173,6 +188,7 @@ gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
 gog example cnf-index-conventions
 gog research
 gog support
+gog catalog
 gog systems
 gog rules
 ```

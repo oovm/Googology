@@ -107,6 +107,8 @@ pnpm gog research bms-three-row-lifting
 pnpm gog research bms-three-row-lifting --out research/bms-three-row-lifting
 
 pnpm gog support
+pnpm gog catalog
+pnpm gog catalog matrix
 ```
 
 The two `example` commands are SDK and rendering checks, not mathematical
@@ -131,6 +133,7 @@ height-one.
 - [Rules and provenance](documentation/rules.md)
 - [Research ledger](documentation/research.md)
 - [Notation support matrix](documentation/support.md)
+- [Notation catalog](documentation/catalog.md)
 - [Development](documentation/development.md)
 - [Delivery gates](documentation/roadmap.md)
 

@@ -16,6 +16,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createCli, type CommandContext, type ParsedOptions } from '@wae/commander';
 
 import { CAPABILITY_OPERATIONS, capabilityRows } from './capabilities.js';
+import { CATALOG, CATALOG_LAYERS } from './catalog.js';
+import type { NotationFamily, NotationScheme } from './catalog.js';
 import { expansion, mountain, reduction } from './diagram.js';
 import { EXAMPLE_IDS, exampleArtifacts, isExampleId, runExample } from './examples.js';
 import type { ExampleResult } from './examples.js';
@@ -741,6 +743,82 @@ function renderSupport(ctx: CommandContext): void {
         }
     }
 }
+
+function layerMark(state: string): string {
+    return state === 'supported' ? 'yes' : state === 'partial' ? 'part' : state === 'evidence-gap' ? 'gap' : state === 'planned' ? 'plan' : 'no';
+}
+
+function renderFamily(item: NotationFamily, ctx: CommandContext): void {
+    ctx.stdout(`${item.id}  ${item.name}`);
+    ctx.stdout(`  ${item.summary}`);
+    ctx.stdout('  schemes:');
+    for (const scheme of item.schemes) {
+        const marks = CATALOG_LAYERS.map((layer) => layerMark(scheme.layers[layer.id])).join('\t');
+        ctx.stdout(`  ${scheme.id}\t${scheme.kind}\t${marks}`);
+    }
+    ctx.stdout('  sources:');
+    for (const source of item.sources) {
+        ctx.stdout(`    ${source}`);
+    }
+}
+
+function renderScheme(scheme: NotationScheme, ctx: CommandContext): void {
+    ctx.stdout(`${scheme.id}  ${scheme.name}  [${scheme.kind}]`);
+    ctx.stdout(`  family: ${scheme.family}`);
+    ctx.stdout(`  version: ${scheme.version}`);
+    ctx.stdout(`  scope: ${scheme.scope}`);
+    ctx.stdout('  layers:');
+    for (const layer of CATALOG_LAYERS) {
+        ctx.stdout(`  [${scheme.layers[layer.id]}] ${layer.label}`);
+    }
+    if (scheme.relatedResearch !== undefined) {
+        ctx.stdout('  research:');
+        for (const id of scheme.relatedResearch) {
+            ctx.stdout(`    ${id}`);
+        }
+    }
+    ctx.stdout('  sources:');
+    for (const source of scheme.sources) {
+        ctx.stdout(`    ${source}`);
+    }
+}
+
+cli.command('catalog', 'cli.cmd.catalog').actionCtx((options, _args, ctx) =>
+    guard(ctx, () => {
+        const id = options._[0];
+        if (id === undefined) {
+            if (flag(options, 'json')) {
+                printJson({ layers: CATALOG_LAYERS, families: CATALOG.families() });
+            } else {
+                for (const item of CATALOG.families()) {
+                    ctx.stdout(`${item.id}\t${item.schemes.length}\t${item.name}`);
+                }
+            }
+            return 0;
+        }
+        const family = CATALOG.family(id);
+        if (family !== undefined) {
+            if (flag(options, 'json')) {
+                printJson(family);
+            } else {
+                renderFamily(family, ctx);
+            }
+            return 0;
+        }
+        const scheme = CATALOG.scheme(id);
+        if (scheme !== undefined) {
+            if (flag(options, 'json')) {
+                printJson(scheme);
+            } else {
+                renderScheme(scheme, ctx);
+            }
+            return 0;
+        }
+        throw new GoogologyError('cli/invalid-option', `unknown notation family or scheme \`${id}\``, {
+            params: { id },
+        });
+    }),
+);
 
 cli.command('support', 'cli.cmd.support').actionCtx((options, _args, ctx) =>
     guard(ctx, () => {
