@@ -34,5 +34,5 @@
   <line id="legend-1-mark" data-role="legend" x1="38" y1="408" x2="58" y2="408" stroke="#64748b" stroke-width="1.6"/>
   <text id="legend-1-text" data-role="legend" x="68" y="412" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">edge label [i] = observation index used by the fundamental-sequence rule</text>
   <ellipse id="legend-2-mark" data-role="legend" cx="48" cy="434" rx="7" ry="7" fill="#b91c1c"/>
-  <text id="legend-2-text" data-role="legend" x="68" y="438" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">dashed red = rule not applicable or budget exhausted; truncation is reported in the summary</text>
+  <text id="legend-2-text" data-role="legend" x="68" y="438" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">dashed red = rule not applicable or budget exhausted; a truncated range is marked on the figure</text>
 </svg>

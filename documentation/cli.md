@@ -116,9 +116,9 @@ Options: `--system`, `--kind <mountain|expansion>`, `--mode
   requested `--index`.
 
 A not-applicable rule or a budget exhaustion is drawn as an explicit stop node
-and reported in `summary.stop`. Truncation is reported separately in
-`summary.truncated`. A rendered figure exits 0 even when it contains a stop
-marker, because the stop is data, not a CLI failure.
+and reported in `summary.stop`. A truncated range is marked on the figure and
+reported in `summary.truncated`. A rendered figure exits 0 even when it
+contains a stop marker, because the stop is data, not a CLI failure.
 
 Without `--out`, the SVG is written to stdout. With `--out`, the SVG is written
 to the file; `--json` prints the summary instead of the SVG.

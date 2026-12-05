@@ -30,5 +30,5 @@
   <ellipse id="legend-1-mark" data-role="legend" cx="48" cy="388" rx="7" ry="7" fill="#64748b"/>
   <text id="legend-1-text" data-role="legend" x="68" y="392" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">edge label [i] = observation index used on that step; the summary lists every record</text>
   <ellipse id="legend-2-mark" data-role="legend" cx="48" cy="414" rx="7" ry="7" fill="#b91c1c"/>
-  <text id="legend-2-text" data-role="legend" x="68" y="418" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">dashed red = rule not applicable or budget exhausted; truncation is reported in the summary</text>
+  <text id="legend-2-text" data-role="legend" x="68" y="418" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">dashed red = rule not applicable or budget exhausted; a truncated range is marked on the figure</text>
 </svg>

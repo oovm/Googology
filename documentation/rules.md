@@ -88,7 +88,8 @@ Figures do not add rules. They expose facts the engine already decided:
 - An expansion figure uses `cnf/fundamental-sequence@1` or
   `bms/fundamental-sequence@1`. Either every child samples the same term, or
   each result becomes the next input. Missing rules and exhausted budgets are
-  drawn as stop nodes, never as invented edges.
+  drawn as stop nodes, never as invented edges. A range cut by the figure limit
+  is marked on the canvas as truncated.
 - A comparison or ranking figure waits for `cmp` and `rank` capabilities. It
   must show the rule and each bound that is actually available, and must not
   draw a partial order as a total ranking.
