@@ -17,6 +17,8 @@ release chain.
 - `rank` as an exact size or ordinal value, or an explicit refusal.
 - `fs` as a bounded, on-demand fundamental-sequence observation.
 - `conv` as same-system normalization or a registered bridge.
+- `diagram` as deterministic SVG plus a machine-readable summary, for BMS
+  mountains and the two expansion readings (samples and continuous chain).
 - Every report names its rule ids, domains and derivation steps.
 - `parse` returns an immutable `Term`; the first stable SDK path is
   `parse → compare → fundamentalSequence`.
@@ -59,6 +61,10 @@ pnpm gog rank cnf:"ω^2 + 1" --kind ordinal
 
 pnpm gog fs bms:"(0)(1)(2)" --index 2
 # (0)(1)(2)[2] = (0)(1)(1)(1)
+
+pnpm gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
+pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 --out samples.svg
+pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
 ```
 
 ## Exit codes

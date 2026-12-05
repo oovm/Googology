@@ -78,6 +78,27 @@ Requesting a kind a system does not have is an error
 (`compare/kind-not-supported`). Requesting growth strength is an `undecided`
 report, not a made-up bound.
 
+## Figures
+
+Figures do not add rules. They expose facts the engine already decided:
+
+- A mountain figure for `bms` uses the height-one parent relation from
+  `bms/fundamental-sequence@1`. Vertical position is the single column entry,
+  not an ordinal rank or a growth-strength claim.
+- An expansion figure uses `cnf/fundamental-sequence@1` or
+  `bms/fundamental-sequence@1`. Either every child samples the same term, or
+  each result becomes the next input. Missing rules and exhausted budgets are
+  drawn as stop nodes, never as invented edges.
+- A comparison or ranking figure waits for `cmp` and `rank` capabilities. It
+  must show the rule and each bound that is actually available, and must not
+  draw a partial order as a total ranking.
+
+The Rust core owns the levels, parent references, expansion records, rules and
+source references. The project-local adapter maps those facts to stable node,
+edge, label and highlight ids. Boost Plotter supplies primitives and SVG output;
+it holds no notation knowledge. Animation is not part of this first figure
+gate.
+
 ## External research claims
 
 These are not engine rules and are not release criteria:
