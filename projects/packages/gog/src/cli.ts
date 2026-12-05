@@ -21,6 +21,7 @@ import type { ExampleResult } from './examples.js';
 import { GoogologyError } from './errors.js';
 import { isSystemId, parseOperand } from './operand.js';
 import { RESEARCH_NOTICE, researchCase, researchCases } from './research.js';
+import { researchFigure } from './research-figure.js';
 import type { ResearchCase } from './research.js';
 import * as service from './service.js';
 import { bridges, compare, parseTerm, rules, systems, version } from './systems.js';
@@ -635,10 +636,15 @@ function renderResearchCase(record: ResearchCase, ctx: CommandContext): void {
 }
 
 cli.command('research', 'cli.cmd.research')
+    .option('--out <path>', 'cli.opt.outDir')
     .actionCtx((options, _args, ctx) =>
-        guard(ctx, () => {
+        guard(ctx, async () => {
             const id = options._[0];
+            const out = optionText(options, 'out');
             if (id === undefined) {
+                if (out !== undefined) {
+                    throw new GoogologyError('cli/missing-argument', 'missing case id; usage: gog research <id> --out <dir>');
+                }
                 if (flag(options, 'json')) {
                     printJson({ notice: RESEARCH_NOTICE, cases: researchCases() });
                 } else {
@@ -652,6 +658,20 @@ cli.command('research', 'cli.cmd.research')
                 throw new GoogologyError('cli/invalid-option', `unknown research case \`${id}\`; use one of ${ids}`, {
                     params: { case: id },
                 });
+            }
+            if (out !== undefined) {
+                await mkdir(out, { recursive: true });
+                await writeFile(path.join(out, 'record.json'), `${JSON.stringify(record, null, 2)}\n`, 'utf8');
+                const figure = researchFigure(record);
+                if (figure !== undefined) {
+                    await writeFile(path.join(out, 'figure.svg'), figure, 'utf8');
+                }
+                if (flag(options, 'json')) {
+                    printJson(record);
+                } else {
+                    ctx.stdout(`wrote ${out}`);
+                }
+                return 0;
             }
             if (flag(options, 'json')) {
                 printJson(record);

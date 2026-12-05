@@ -6,7 +6,8 @@ but it does not become a mathematical conclusion until the rule version, the
 reproduction and the proof obligation are all accounted for.
 
 Run `gog research` to list the records and `gog research <id>` to read one.
-`--json` returns the same record as data.
+`--json` returns the same record as data. `--out <dir>` writes `record.json`
+and, for a case with a copy model, a deterministic `figure.svg`:
 
 ## What a record contains
 
@@ -41,9 +42,21 @@ missing cofinality proof is a proof gap, not a counterexample.
 | `bms4-retraction` | Cream-CN commit `32ec486` | Implementation support retracted; no minimal matrix found. |
 | `yseq-parent-1212` | koteitan/yseq commit `463a124` on input `1,2,1,2` | Implementation difference named; runs not reproduced. |
 
-The three-row and four-row records cannot be exported by this build. The `bms`
+```sh
+gog research bms-three-row-lifting
+gog research bms-three-row-lifting --out research/bms-three-row-lifting
+```
+
+The first figure is a schematic of the transcribed copy model, not a
+rule-derived expansion figure. It shows the selected `(2,1,0)` column, the
+`F(k) = (2 + k, 1 + k, 0)` copy family, the first constant-fold difference at
+`k=1` on row 2, and the still-open ordinal question. It does not draw a parent
+chain that this build cannot compute.
+
+The three-row and four-row records cannot be expanded by this build. The `bms`
 system implements only the BM4 height-one subdomain, so a matrix such as
-`(0)(1,1,1)` is rejected as `bms/out-of-domain` before expansion.
+`(0)(1,1,1)` is rejected as `bms/out-of-domain` before expansion. The copy
+columns are transcribed from the public note and marked as such.
 
 ## Workflow
 

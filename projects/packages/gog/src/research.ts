@@ -36,6 +36,44 @@ export interface ResearchChecklistItem {
     readonly state: 'pending' | 'done' | 'not-applicable';
 }
 
+/** One copied column in a parameterized bad-part model. */
+export interface ResearchCopy {
+    readonly k: number;
+    readonly column: string;
+}
+
+/** A transcribed copy model for one column of a bad part. */
+export interface ResearchCopyModel {
+    readonly column: string;
+    readonly columnIndex: number;
+    readonly rows: number;
+    readonly closure: string;
+    readonly copies: readonly ResearchCopy[];
+    readonly constantFold: {
+        readonly prediction: string;
+        readonly firstDifference: {
+            readonly k: number;
+            readonly row: number;
+            readonly observed: number;
+            readonly predicted: number;
+            readonly note: string;
+        };
+    };
+    readonly parentChain: {
+        readonly status: 'not-exported';
+        readonly question: string;
+        readonly note: string;
+    };
+    readonly ordinalParameter: {
+        readonly naive: string;
+        readonly community: string;
+        readonly status: 'open';
+        readonly observed: string;
+        readonly question: string;
+        readonly note: string;
+    };
+}
+
 /** One record in the research ledger. */
 export interface ResearchCase {
     readonly id: string;
@@ -62,6 +100,7 @@ export interface ResearchCase {
     readonly checklist: readonly ResearchChecklistItem[];
     readonly sources: readonly ResearchSource[];
     readonly notes: readonly string[];
+    readonly copyModel?: ResearchCopyModel;
 }
 
 /** Shared warning printed with every listing. */
@@ -133,6 +172,40 @@ export const RESEARCH_CASES: readonly ResearchCase[] = [
             'The mechanism described by the source is that copied (2,1) columns become (3,2), (4,3), and so on. That description still needs a rule-version and reference-expansion check.',
             'Finite agreement of expansions is not a proof of cofinality.',
         ],
+        copyModel: {
+            column: '(2,1,0)',
+            columnIndex: 2,
+            rows: 3,
+            closure: '(2 + k, 1 + k, 0)',
+            copies: [
+                { k: 0, column: '(2,1,0)' },
+                { k: 1, column: '(3,2,0)' },
+                { k: 2, column: '(4,3,0)' },
+            ],
+            constantFold: {
+                prediction: '(2,1,0), (2,1,0), (2,1,0), ...',
+                firstDifference: {
+                    k: 1,
+                    row: 1,
+                    observed: 2,
+                    predicted: 1,
+                    note: 'The second row is 2 in the first copy, not 1. That row takes part in the later parent search, so this is not an inert data difference.',
+                },
+            },
+            parentChain: {
+                status: 'not-exported',
+                question: 'Which ancestor chain forces the second row to add 1 on each copy?',
+                note: 'The public note gives the copied columns but not the chain. This build has no three-row BM4 parent engine, so the chain is left open rather than guessed.',
+            },
+            ordinalParameter: {
+                naive: 'ψ(Ω_ω · Ω + Ω_ω)',
+                community: 'ψ((Ω_ω)²)',
+                status: 'open',
+                observed: 'the second-row offset 1 + k',
+                question: 'Which OCF subterm receives k?',
+                note: 'The copy model fixes the column family only. It does not prove that the community ordinal is the exact calibration, and it does not decide whether k enters an inner ψ argument, a folding subscript or an outer sum.',
+            },
+        },
     },
     {
         id: 'bms4-part6',

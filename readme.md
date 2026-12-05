@@ -104,6 +104,7 @@ pnpm gog example bms-single-step --out projects/sites/homepage/public/examples/b
 
 pnpm gog research
 pnpm gog research bms-three-row-lifting
+pnpm gog research bms-three-row-lifting --out research/bms-three-row-lifting
 ```
 
 The two `example` commands are SDK and rendering checks, not mathematical

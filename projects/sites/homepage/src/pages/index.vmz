@@ -112,25 +112,39 @@
             <div class="examples">
                 <div class="example">
                     <h3>Three-row lifting · <span class="mono">claim-unverified</span></h3>
+                    <p>
+                        Select <code>(2,1,0)</code> from
+                        <code>(0)(1,1,1)(2,1,0)(1,1,1)</code> and follow only that
+                        column through the copies. The public note gives
+                        <code>(2,1,0) → (3,2,0) → (4,3,0)</code>; the second row is
+                        <code>1 + k</code>, not a shared constant.
+                    </p>
+                    <img src="/research/bms-three-row-lifting/figure.svg" width="980" height="600" loading="lazy" decoding="async" alt="Research copy model for the three-row matrix. The selected column (2,1,0) becomes (3,2,0) and (4,3,0); the constant-fold prediction differs first at k=1, second row." />
                     <table class="matrix">
+                        <thead>
+                            <tr><th>k</th><th>copied column</th><th>row 2</th><th>constant fold</th></tr>
+                        </thead>
                         <tbody>
-                            <tr><th>input</th><td class="mono">(0)(1,1,1)(2,1)(1,1,1)</td></tr>
-                            <tr><th>fixed-increment reading</th><td class="mono">ψ(Ω_ω · Ω + Ω_ω)</td></tr>
-                            <tr><th>community claim</th><td class="mono">ψ((Ω_ω)²)</td></tr>
+                            <tr><td class="mono">0</td><td class="mono">(2,1,0)</td><td class="mono">1</td><td class="mono">1</td></tr>
+                            <tr><td class="mono">1</td><td class="mono">(3,2,0)</td><td class="mono">2</td><td class="mono">1</td></tr>
+                            <tr><td class="mono">2</td><td class="mono">(4,3,0)</td><td class="mono">3</td><td class="mono">1</td></tr>
                         </tbody>
                     </table>
                     <p class="note">
-                        The source describes copied <code>(2,1)</code> columns as
-                        <code>(3,2)</code>, <code>(4,3)</code> and so on, so the
-                        suffix no longer adds one fixed term. The BOCF version and
-                        every claimed equality still need independent checking.
+                        <b>First model difference.</b> At <code>k=1</code>, row 2 is
+                        predicted as 1 but the copied column gives 2. That row
+                        participates in the later parent search, so this is not an
+                        inert data difference. The parent chain itself is not
+                        exported, because this build has no three-row BM4 parent
+                        engine.
                     </p>
                     <p class="note">
-                        <b>Engine status.</b> Blocked by
-                        <code>bms/out-of-domain</code>: this build implements only
-                        BM4 height-one. No step, parent edge or first divergence is
-                        recorded. A missing cofinality proof would be a proof gap,
-                        not a counterexample.
+                        <b>Ordinal side remains open.</b> The naive reading gives
+                        <code>ψ(Ω_ω · Ω + Ω_ω)</code>; the community claim is
+                        <code>ψ((Ω_ω)²)</code>. The copy model fixes the column
+                        family, not the exact ordinal, and does not decide whether
+                        <code>k</code> enters an inner <code>ψ</code> argument, a
+                        folding subscript or an outer sum.
                     </p>
                     <p class="note">
                         <a href="https://wiki.googology.top/index.php/BMS" rel="noopener">BMS wiki entry</a> ·
@@ -175,7 +189,7 @@
                     </p>
                 </div>
             </div>
-<pre><code>gog research<br />gog research bms-three-row-lifting<br />gog research bms4-part6 --json</code></pre>
+<pre><code>gog research<br />gog research bms-three-row-lifting<br />gog research bms-three-row-lifting --out projects/sites/homepage/public/research/bms-three-row-lifting<br />gog research bms4-part6 --json</code></pre>
             <p class="note">
                 Run <code>gog research</code>, or read
                 <code>documentation/research.md</code> for the state vocabulary

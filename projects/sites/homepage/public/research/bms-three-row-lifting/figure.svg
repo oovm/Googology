@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="600" viewBox="0 0 980 600" role="img" aria-label="Research copy model for (0)(1,1,1)(2,1)(1,1,1)">
+<rect x="0" y="0" width="980" height="600" rx="0" fill="#fbfaf6" stroke="#fbfaf6"/>
+<text x="32" y="38" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="22" font-weight="650" fill="#171717">Three-row lifting: one copied bad-part column</text>
+<text x="32" y="62" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" font-weight="400" fill="#666666">(0)(1,1,1)(2,1)(1,1,1)</text>
+<text x="656" y="38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#b42318">research record · not a proof</text>
+<text x="656" y="56" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#666666">community-claim-unverified</text>
+<rect x="32" y="82" width="270" height="250" rx="0" fill="#ffffff" stroke="#c9c4ba"/>
+<text x="48" y="108" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="13" font-weight="650" fill="#171717">1 · original matrix</text>
+<text x="48" y="128" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="400" fill="#666666">select the column from B</text>
+<rect x="46" y="148" width="55" height="40" rx="0" fill="#ffffff" stroke="#c9c4ba"/>
+<text x="51" y="173" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" font-weight="400" fill="#171717">(0)</text>
+<rect x="107" y="148" width="55" height="40" rx="0" fill="#ffffff" stroke="#c9c4ba"/>
+<text x="112" y="173" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" font-weight="400" fill="#171717">(1,1,1)</text>
+<rect x="168" y="148" width="55" height="40" rx="0" fill="#fef3f2" stroke="#b42318"/>
+<text x="173" y="173" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" font-weight="700" fill="#b42318">(2,1,0)</text>
+<rect x="229" y="148" width="55" height="40" rx="0" fill="#ffffff" stroke="#c9c4ba"/>
+<text x="234" y="173" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" font-weight="400" fill="#171717">(1,1,1)</text>
+<text x="48" y="214" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="400" fill="#666666">column index 2</text>
+<text x="48" y="236" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="400" fill="#666666">parent chain for row 2:</text>
+<text x="48" y="254" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#b42318">not-exported</text>
+<text x="48" y="282" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#666666">The public note gives the copies,</text>
+<text x="48" y="298" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#666666">not the ancestor chain.</text>
+<rect x="318" y="82" width="310" height="250" rx="0" fill="#ffffff" stroke="#c9c4ba"/>
+<text x="334" y="108" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="13" font-weight="650" fill="#171717">2 · copy family F(k)</text>
+<text x="334" y="128" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#171717">F(k) = (2 + k, 1 + k, 0)</text>
+<text x="334" y="154" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="600" fill="#666666">k</text>
+<text x="370" y="154" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="600" fill="#666666">column</text>
+<text x="470" y="154" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="600" fill="#666666">row 1</text>
+<text x="528" y="154" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="600" fill="#666666">row 2</text>
+<text x="586" y="154" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="600" fill="#666666">row 3</text>
+<text x="334" y="178" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#171717">0</text>
+<text x="370" y="178" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#171717">(2,1,0)</text>
+<text x="470" y="178" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#666666">2</text>
+<text x="528" y="178" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#666666">1</text>
+<text x="586" y="178" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#666666">0</text>
+<text x="334" y="216" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#171717">1</text>
+<text x="370" y="216" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#171717">(3,2,0)</text>
+<text x="470" y="216" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#666666">3</text>
+<text x="528" y="216" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#b42318">2</text>
+<text x="586" y="216" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#666666">0</text>
+<text x="334" y="254" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#171717">2</text>
+<text x="370" y="254" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#171717">(4,3,0)</text>
+<text x="470" y="254" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#666666">4</text>
+<text x="528" y="254" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#666666">3</text>
+<text x="586" y="254" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#666666">0</text>
+<text x="334" y="306" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#666666">only rows 1 and 2 receive the offset;</text>
+<text x="334" y="322" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#666666">row 3 stays zero in this example.</text>
+<rect x="32" y="348" width="600" height="210" rx="0" fill="#ffffff" stroke="#c9c4ba"/>
+<text x="48" y="374" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="13" font-weight="650" fill="#171717">3 · constant fold vs parameterized copy</text>
+<text x="48" y="400" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="700" fill="#666666">naive</text>
+<text x="120" y="400" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="400" fill="#171717">F(0), F(0), F(0), ...</text>
+<text x="48" y="420" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10.5" font-weight="400" fill="#666666">(2,1,0), (2,1,0), (2,1,0), ...</text>
+<text x="48" y="452" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="700" fill="#666666">closure</text>
+<text x="120" y="452" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="400" fill="#171717">F(0), F(1), F(2), ...</text>
+<text x="48" y="472" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10.5" font-weight="600" fill="#171717">(2,1,0)  (3,2,0)  (4,3,0)</text>
+<rect x="356" y="386" width="256" height="94" rx="0" fill="#fef3f2" stroke="#b42318"/>
+<text x="370" y="410" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#b42318">first difference at k=1, row 2</text>
+<text x="370" y="430" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#171717">predicted 1, observed 2</text>
+<text x="370" y="450" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#666666">row 2 feeds the later parent search</text>
+<text x="370" y="466" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#666666">so the difference is not inert.</text>
+<text x="48" y="510" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="400" fill="#666666">closure: (2 + k, 1 + k, 0)</text>
+<text x="48" y="530" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#666666">Each copy captures its own k; they do not share one counter.</text>
+<rect x="648" y="348" width="300" height="210" rx="0" fill="#ffffff" stroke="#c9c4ba"/>
+<text x="664" y="374" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="13" font-weight="650" fill="#171717">4 · ordinal side (open)</text>
+<text x="664" y="398" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" font-weight="700" fill="#666666">naive</text>
+<text x="664" y="416" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="400" fill="#171717">ψ(Ω_ω · Ω + Ω_ω)</text>
+<text x="664" y="442" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" font-weight="700" fill="#666666">community claim (unverified)</text>
+<text x="664" y="460" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" font-weight="600" fill="#171717">ψ((Ω_ω)²)</text>
+<text x="664" y="488" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" font-weight="400" fill="#171717">observed: the second-row offset 1 + k</text>
+<text x="664" y="506" font-family="ui-sans-serif, Segoe UI, sans-serif" font-size="9.5" font-weight="400" fill="#666666">Which OCF subterm receives k?</text>
+<text x="664" y="522" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="10" font-weight="700" fill="#b42318">status: open</text>
+<text x="32" y="580" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" font-weight="400" fill="#666666">Transcribed copy columns from the public note. Parent chain not exported by this build. Not a counterexample.</text>
+</svg>
