@@ -236,6 +236,28 @@ test('kirby–paris hydras parse, compare, expand and bridge to cnf', needsNativ
     assert.equal(api.hydra.tryParse('(()').ok, false);
 });
 
+test('goodstein hereditary terms parse, compare, bridge and step', needsNative, () => {
+    const source = api.goodstein.parse('g[2](ω^ω + ω + 1)');
+    assert.equal(source.system, 'goodstein');
+    assert.equal(source.ruleset, 'goodstein@1');
+    assert.equal(source.text, 'g[2](ω^ω + ω + 1)');
+    assert.equal(api.goodstein.compare(api.goodstein.parse('g[2](ω + 1)'), api.goodstein.parse('g[3](ω)')), 'greater');
+
+    const cross = compare(api.goodstein.parse('g[3](ω)'), cnf.parse('ω'));
+    assert.equal(cross.status, 'decided');
+    assert.equal(cross.order, 'equal');
+    assert.equal(cross.bridge?.id, 'goodstein-to-cnf');
+
+    const info = api.systems().find((system) => system.id === 'goodstein');
+    assert.equal(info?.fundamentalSequence, false);
+    assert.deepEqual(info?.operations, ['cmp', 'rank', 'step', 'conv']);
+
+    assert.equal(source.step()?.text, 'g[3](ω^ω + ω)');
+    assert.equal(api.goodstein.parse('g[4](3)').step()?.text, 'g[5](2)');
+    assert.equal(api.goodstein.parse('g[2](0)').step(), null);
+    assert.equal(api.goodstein.tryParse('g[2](2)').ok, false);
+});
+
 test('a stale ruleset must be re-parsed before comparison', needsNative, () => {
     const stale = new api.CnfTerm('cnf@2', 'ω');
     assert.throws(

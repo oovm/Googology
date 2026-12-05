@@ -174,6 +174,18 @@ const hydraLayers = layers({
     export: 'supported',
 });
 
+const goodsteinLayers = layers({
+    syntax: 'supported',
+    construct: 'supported',
+    compare: 'supported',
+    expand: 'not-supported',
+    termination: 'evidence-gap',
+    ordinal: 'supported',
+    convert: 'supported',
+    diagram: 'not-supported',
+    export: 'supported',
+});
+
 const commonLayers = layers({
     syntax: 'supported',
     construct: 'supported',
@@ -218,6 +230,14 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                 version: 'cnf@1',
                 scope: 'Cantor normal form below ε₀.',
                 layers: commonLayers,
+            },
+            {
+                id: 'goodstein',
+                name: 'Goodstein hereditary base',
+                version: 'goodstein@1, hereditary base representations below ε₀',
+                scope: 'Parse, compare, rank, TeX and CNF bridges for g[b](E) terms whose hereditary digits are below b. Each Goodstein step bumps the base and strictly decreases the ordinal rank; the step is a derivation, not an ω-indexed fundamental sequence.',
+                layers: goodsteinLayers,
+                sources: ['https://en.wikipedia.org/wiki/Goodstein%27s_theorem'],
             },
             { id: 'epsilon-zeta', name: 'ε / ζ ordinals' },
             {
@@ -424,7 +444,6 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
             { id: 'bad-sequence-function', name: 'Bad-sequence function', kind: 'function' },
             { id: 'slow-descent', name: 'Slow descent', kind: 'function' },
             { id: 'fast-growth', name: 'Fast growth', kind: 'function' },
-            { id: 'goodstein', name: 'Goodstein', kind: 'function' },
             { id: 'tree', name: 'TREE', kind: 'function' },
             { id: 'scg', name: 'SCG', kind: 'function' },
         ],

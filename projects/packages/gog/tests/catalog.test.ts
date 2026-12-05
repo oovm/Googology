@@ -57,6 +57,9 @@ test('planned and partial schemes do not claim executable expansion', () => {
     assert.equal(CATALOG.scheme('hydra')?.layers.compare, 'supported');
     assert.equal(CATALOG.scheme('hydra')?.layers.expand, 'supported');
     assert.equal(CATALOG.scheme('hydra')?.layers.convert, 'supported');
+    assert.equal(CATALOG.scheme('goodstein')?.layers.compare, 'supported');
+    assert.equal(CATALOG.scheme('goodstein')?.layers.expand, 'not-supported');
+    assert.equal(CATALOG.scheme('goodstein')?.layers.convert, 'supported');
 });
 
 test('the registry rejects duplicate family and scheme ids', () => {

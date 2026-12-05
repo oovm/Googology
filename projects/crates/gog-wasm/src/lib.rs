@@ -128,6 +128,15 @@ pub fn fs(request_json: &str) -> Result<String, JsValue> {
     Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&report))
 }
 
+/// Performs one deterministic derivation step.
+#[wasm_bindgen]
+pub fn step(request_json: &str) -> Result<String, JsValue> {
+    let request = request(request_json)?;
+    let system = system_field(&request, "system")?;
+    let term = term_field(&request)?;
+    Engine.step(system, &term).map_err(fail).and_then(|report| respond(&report))
+}
+
 /// Converts one operand to a target system.
 #[wasm_bindgen]
 pub fn convert(request_json: &str) -> Result<String, JsValue> {

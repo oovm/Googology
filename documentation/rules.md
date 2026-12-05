@@ -172,6 +172,35 @@ Syntax: concatenated parenthesized trees under one root. Examples: `()` (0),
 Definition source:
 <https://wiki.googology.top/index.php/Kirby-Paris_Hydra>.
 
+### `goodstein` version 1 (hereditary base representations below ε₀)
+
+- Domain: `g[b](E)` where `2 ≤ b ≤ 1000000` and `E` is a Cantor normal form
+  whose coefficients are all below `b`. Reading `ω` as `b` evaluates `E` to the
+  natural number written in hereditary base `b`; because every digit is below
+  the base, the written representation is unique.
+- Native comparison kind: `ordinal-order`. Two terms compare by the rank `E`,
+  not by the evaluated natural number, so `g[3](ω)` and `g[2](ω + 1)` are
+  ordered `ω < ω + 1`.
+- Ordinal value: exact under `goodstein/ordinal-value@1`; rank reports `E`.
+- Derivation: `goodstein/step@1` bumps the base to `b + 1`, evaluates `E` at
+  the new base, subtracts one, and rewrites the result in hereditary base
+  `b + 1`. The rank of the next term is strictly below the rank of the current
+  term, which is the standard termination measure. The step is not an
+  ω-indexed fundamental sequence, so `fs` reports `rule/not-applicable`.
+- Rules: `goodstein/syntax@1`, `goodstein/order@1`,
+  `goodstein/ordinal-value@1`, `goodstein/normalize@1`,
+  `goodstein/step@1`. The `goodstein-to-cnf` and `cnf-to-goodstein` bridges are
+  total on the ordinals below ε₀, choosing the least base above every
+  coefficient in the inverse direction.
+
+Syntax examples: `g[4](3)` (rank 3), `g[3](ω)` (rank ω), `g[2](ω + 1)`
+(rank ω + 1), `g[2](ω^ω + ω + 1)` (rank ω^ω + ω + 1; it evaluates to 7).
+`g[2](2)` is rejected because the digit `2` is not below base `2`; its
+hereditary spelling is `g[2](ω)`.
+
+Definition source:
+<https://en.wikipedia.org/wiki/Goodstein%27s_theorem>.
+
 ### `bms` version 1 (BM4 height-one standard forms)
 
 - Domain: Bashicu Matrix System, fourth version (BM4), height-one standard
@@ -229,6 +258,8 @@ message; it is not silently rewritten.
 | `bridge/mocf-to-cnf@1` | Madore terms whose principals are all `ω^β`, with no `Ω`, `Ω^n` or `ψ` at any depth. | Ordinal value and order. |
 | `bridge/hydra-to-cnf@1` | Kirby–Paris hydras below ε₀. | Ordinal value and order. |
 | `bridge/cnf-to-hydra@1` | CNF terms below ε₀; each `ω^β·c` becomes `c` child subtrees of ordinal `β`. | Ordinal value and order. |
+| `bridge/goodstein-to-cnf@1` | Hereditary base representations below ε₀. | Ordinal rank and order. |
+| `bridge/cnf-to-goodstein@1` | CNF terms whose maximum coefficient fits the base limit; the least admissible base is chosen. | Ordinal value and order. |
 | `bridge/veblen-to-bocf@1` | Finite Veblen index; indices 0 and 1 accept a `φ_0`-only second argument, higher indices a finite one. | Ordinal value and order on that fragment. |
 | `bridge/bocf-to-veblen@1` | `ψ_0` principals whose argument is elementary, all-`ψ_1` with elementary arguments, or a uniform finite Ω-power sum. | Ordinal value and order on that fragment. |
 | `bridge/nat-to-bms@1` | Non-negative finite integers up to 100000, written as empty columns. | Finite ordinal value and order. |
@@ -248,7 +279,7 @@ rejected rather than coerced.
 | Kind | Meaning | Who can decide it |
 | --- | --- | --- |
 | `finite-size` | Size of a finite integer. | `nat` alone. |
-| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra`, and bridged pairs. |
+| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra`, `goodstein`, and bridged pairs. |
 | `growth-strength` | Strength of a function-growth assignment. | No rule in this build. |
 
 Requesting a kind a system does not have is an error

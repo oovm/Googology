@@ -11,7 +11,7 @@ use crate::bridge::{self, BridgeMeta, BridgeReference};
 use crate::budget::{Budget, BudgetReport};
 use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::{self, Reason, ReasoningStep, RuleMeta, RuleReference};
-use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, hydra, mocf, nat, veblen};
+use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, goodstein, hydra, mocf, nat, veblen};
 
 /// One system-qualified term.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,6 +38,7 @@ enum Value {
     Bocf(bocf::Bocf),
     Mocf(mocf::Mocf),
     Hydra(hydra::Hydra),
+    Goodstein(goodstein::Goodstein),
 }
 
 struct Parsed {
@@ -56,6 +57,7 @@ impl Parsed {
             Value::Bocf(value) => value.display(),
             Value::Mocf(value) => value.display(),
             Value::Hydra(value) => value.display(),
+            Value::Goodstein(value) => value.display(),
         }
     }
 
@@ -68,6 +70,7 @@ impl Parsed {
             SystemId::Bocf => "bocf/syntax@1",
             SystemId::Mocf => "mocf/syntax@1",
             SystemId::Hydra => "hydra/syntax@1",
+            SystemId::Goodstein => "goodstein/syntax@1",
         }
     }
 }
@@ -204,6 +207,35 @@ pub struct FsReport {
     /// Structured BM4 split when the system is `bms`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bms: Option<bms::ExpansionRecord>,
+}
+
+/// One deterministic derivation step.
+#[derive(Debug, Clone, Serialize)]
+pub struct StepReport {
+    /// `stepped`, `finished` or `not-applicable`.
+    pub status: &'static str,
+    /// Notation system.
+    pub system: String,
+    /// Surface text as supplied.
+    pub input: String,
+    /// Canonical text.
+    pub normalized: String,
+    /// Next term when the status is `stepped`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result: Option<String>,
+    /// Ordinal rank before the step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ordinal_before: Option<String>,
+    /// Ordinal rank after the step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ordinal_after: Option<String>,
+    /// Rules used by this step.
+    pub rules: Vec<RuleReference>,
+    /// Ordered derivation.
+    pub reasoning: Vec<ReasoningStep>,
+    /// Present when no step happened.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<Reason>,
 }
 
 /// Conversion report.
@@ -568,6 +600,13 @@ impl Engine {
                     ));
                     Ok(exact_rank(&parsed, effective, ordinal, rules, reasoning))
                 }
+                Value::Goodstein(value) => {
+                    let rule = "goodstein/ordinal-value@1";
+                    push_rule(&mut rules, rule);
+                    let ordinal = value.to_cnf().display();
+                    reasoning.push(exact_step(rule, "the hereditary digits read as the exact ordinal rank", &ordinal));
+                    Ok(exact_rank(&parsed, effective, ordinal, rules, reasoning))
+                }
             },
             ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
         }
@@ -687,6 +726,22 @@ impl Engine {
                 reason: Some(Reason::new(
                     "rule/not-applicable",
                     "the `nat` system has no fundamental-sequence rule; finite integers are not limit terms",
+                )),
+                bms: None,
+            }),
+            Value::Goodstein(_) => Ok(FsReport {
+                status: "not-applicable",
+                system: system.as_str().to_string(),
+                input: parsed.input.clone(),
+                normalized: parsed.normalized(),
+                index,
+                result: None,
+                budget: budget.report(),
+                rules,
+                reasoning,
+                reason: Some(Reason::new(
+                    "rule/not-applicable",
+                    "the `goodstein` system has no fundamental-sequence rule; use the Goodstein step",
                 )),
                 bms: None,
             }),
@@ -880,6 +935,68 @@ impl Engine {
         }
     }
 
+    /// Performs one deterministic derivation step.
+    pub fn step(&self, system: SystemId, term: &str) -> Result<StepReport> {
+        let parsed = parse_operand(&Operand::new(system, term))?;
+        let mut rules = Vec::new();
+        push_rule(&mut rules, parsed.rule_id());
+        let mut reasoning = vec![parsed_step(&parsed)];
+
+        match &parsed.value {
+            Value::Goodstein(value) => {
+                let step_rule = "goodstein/step@1";
+                push_rule(&mut rules, step_rule);
+                let before = value.to_cnf().display();
+                match value.step()? {
+                    goodstein::StepOutcome::Stepped(next) => {
+                        let after = next.to_cnf().display();
+                        reasoning.push(ReasoningStep {
+                            rule: step_rule.to_string(),
+                            statement: "bumped the base, subtracted one and rewrote the hereditary representation".to_string(),
+                            detail: Some(format!("{} -> {}", value.display(), next.display())),
+                        });
+                        Ok(StepReport {
+                            status: "stepped",
+                            system: system.as_str().to_string(),
+                            input: parsed.input.clone(),
+                            normalized: parsed.normalized(),
+                            result: Some(next.display()),
+                            ordinal_before: Some(before),
+                            ordinal_after: Some(after),
+                            rules,
+                            reasoning,
+                            reason: None,
+                        })
+                    }
+                    goodstein::StepOutcome::Finished => Ok(StepReport {
+                        status: "finished",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        result: None,
+                        ordinal_before: Some(before),
+                        ordinal_after: None,
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::new("goodstein/finished", "the hereditary representation already denotes zero")),
+                    }),
+                }
+            }
+            _ => Ok(StepReport {
+                status: "not-applicable",
+                system: system.as_str().to_string(),
+                input: parsed.input.clone(),
+                normalized: parsed.normalized(),
+                result: None,
+                ordinal_before: None,
+                ordinal_after: None,
+                rules,
+                reasoning,
+                reason: Some(Reason::new("rule/not-applicable", format!("the `{}` system has no step rule", system.as_str()))),
+            }),
+        }
+    }
+
     /// Executes a registered conversion, including same-system normalization.
     pub fn convert(&self, operand: Operand, to: SystemId) -> Result<ConvertReport> {
         let parsed = parse_operand(&operand)?;
@@ -980,6 +1097,7 @@ fn parse_operand(operand: &Operand) -> Result<Parsed> {
         SystemId::Bocf => Value::Bocf(bocf::parse(&operand.term)?),
         SystemId::Mocf => Value::Mocf(mocf::parse(&operand.term)?),
         SystemId::Hydra => Value::Hydra(hydra::parse(&operand.term)?),
+        SystemId::Goodstein => Value::Goodstein(goodstein::parse(&operand.term)?),
     };
     Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
 }
@@ -1005,6 +1123,7 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Bocf(left), Value::Bocf(right)) => Ok(left.compare(right)),
         (Value::Mocf(left), Value::Mocf(right)) => Ok(left.compare(right)),
         (Value::Hydra(left), Value::Hydra(right)) => Ok(left.compare(right)),
+        (Value::Goodstein(left), Value::Goodstein(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
 }
@@ -1063,6 +1182,14 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
             Value::Hydra(value) => Ok(Value::Cnf(bridge::hydra_to_cnf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "hydra-to-cnf received a non-hydra value")),
         },
+        (SystemId::Cnf, SystemId::Goodstein) => match value {
+            Value::Cnf(value) => Ok(Value::Goodstein(bridge::cnf_to_goodstein(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-goodstein received a non-cnf value")),
+        },
+        (SystemId::Goodstein, SystemId::Cnf) => match value {
+            Value::Goodstein(value) => Ok(Value::Cnf(bridge::goodstein_to_cnf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "goodstein-to-cnf received a non-goodstein value")),
+        },
         (SystemId::Veblen, SystemId::Bocf) => match value {
             Value::Veblen(value) => Ok(Value::Bocf(bridge::veblen_to_bocf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "veblen-to-bocf received a non-veblen value")),
@@ -1103,6 +1230,7 @@ fn value_display(value: &Value) -> String {
         Value::Bocf(value) => value.display(),
         Value::Mocf(value) => value.display(),
         Value::Hydra(value) => value.display(),
+        Value::Goodstein(value) => value.display(),
     }
 }
 
@@ -1115,6 +1243,7 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Bocf => "bocf/order@1",
         SystemId::Mocf => "mocf/order@1",
         SystemId::Hydra => "hydra/order@1",
+        SystemId::Goodstein => "goodstein/order@1",
     }
 }
 
@@ -1127,6 +1256,7 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Bocf => "bocf/normalize@1",
         SystemId::Mocf => "mocf/normalize@1",
         SystemId::Hydra => "hydra/normalize@1",
+        SystemId::Goodstein => "goodstein/normalize@1",
     }
 }
 
