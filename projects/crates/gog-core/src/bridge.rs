@@ -156,6 +156,15 @@ pub const BRIDGES: &[BridgeMeta] = &[
         preserves: "the finite ordinal value and its order",
         description: "Reads a zero-row matrix as the finite ordinal given by its column count.",
     },
+    BridgeMeta {
+        id: "bms-to-cnf",
+        version: "1",
+        from: "bms",
+        to: "cnf",
+        domain: "canonical height-one Primitive Sequence forms",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Assigns each column an omega at the nesting depth of its value, using the PrSS isomorphism of Fish's primitive-sequence analyzer.",
+    },
 ];
 
 /// Finds a directed bridge.
@@ -256,6 +265,217 @@ pub fn bms_to_nat(value: &bms::Matrix) -> Result<NatTerm> {
         )
     })?;
     NatTerm::parse(&number.to_string())
+}
+
+/// Extracts the height-one column values of a BMS matrix, where an empty column is 0.
+fn height_one_values(value: &bms::Matrix) -> Result<Vec<i64>> {
+    if value.columns.iter().any(|column| column.len() > 1) {
+        return Err(GogError::new(
+            ErrorCode::BridgeOutOfDomain,
+            "the bridge bms-to-cnf only accepts height-one matrices; taller columns have no registered ordinal value",
+        ));
+    }
+    Ok(value.columns.iter().map(|column| i64::from(column.first().copied().unwrap_or(0))).collect())
+}
+
+/// Renders a primitive-sequence value list in matrix syntax for diagnostics.
+fn display_prss(values: &[i64]) -> String {
+    values.iter().map(|value| format!("({value})")).collect()
+}
+
+/// One pass of the standard-form normalization used by Fish's primitive-sequence analyzer.
+///
+/// Source: <https://github.com/kyodaisuu/primseq>, function `stand`.
+fn prss_stand(sequence: &[i64]) -> Vec<i64> {
+    let mut standard: Vec<i64> = Vec::new();
+    let mut next_offset = sequence[0];
+    let mut previous = 0i64;
+    for index in 0..sequence.len() {
+        let offset = next_offset;
+        let mut value = sequence[index] - offset;
+        if value < 0 {
+            value = 0;
+            next_offset = sequence[index];
+        }
+        if value == previous {
+            if index == 0 {
+                standard.push(0);
+            } else {
+                standard.push(standard[index - 1]);
+            }
+        }
+        if value > previous {
+            standard.push(standard[index - 1] + 1);
+        }
+        if value < previous {
+            for earlier in (0..index).rev() {
+                if value == sequence[earlier] - offset {
+                    standard.push(standard[earlier]);
+                    break;
+                }
+                if value > sequence[earlier] - offset {
+                    standard.push(standard[earlier] + 1);
+                    break;
+                }
+            }
+        }
+        previous = value;
+    }
+    if standard.len() < 2 {
+        return standard;
+    }
+    let mut index = standard.len() - 1;
+    while index > 1 {
+        index -= 1;
+        if standard[index - 1] == standard[index] {
+            for later in index..standard.len() {
+                if standard[later] < standard[index] {
+                    break;
+                }
+                if standard[later] > standard[index] {
+                    standard =
+                        if index == 1 { standard[1..].to_vec() } else { [&standard[..index - 1], &standard[index..]].concat() };
+                    break;
+                }
+            }
+            if index >= standard.len() {
+                break;
+            }
+        }
+        if index < standard.len() && standard[index - 1] > standard[index] {
+            let target = standard[index];
+            let mut split = None;
+            for earlier in (0..index).rev() {
+                if standard[earlier] == target {
+                    split = Some(earlier);
+                    break;
+                }
+            }
+            if let Some(split) = split {
+                let left = standard[split..index].to_vec();
+                let right = standard[index..].to_vec();
+                let padding: Vec<i64> = (0..left[0]).collect();
+                let padded = [padding.clone(), left.clone()].concat();
+                let normalized = prss_standard(&padded);
+                if padded != normalized {
+                    return [&standard[..split], &normalized[left[0] as usize..], &right].concat();
+                }
+                let mut found = false;
+                let mut equal = true;
+                for offset in 0..left.len() {
+                    if right.len() < offset + 1 {
+                        continue;
+                    }
+                    if left[offset] < right[offset] {
+                        found = true;
+                    }
+                    if left[offset] > right[offset] {
+                        equal = false;
+                        break;
+                    }
+                }
+                if equal && !found && left.len() < right.len() && right[left.len()] > right[0] {
+                    found = true;
+                }
+                if found {
+                    if split == 0 {
+                        return right;
+                    }
+                    standard = [&standard[..split], &right].concat();
+                    index = split;
+                }
+            }
+        }
+    }
+    standard
+}
+
+/// Normalizes a primitive sequence to the canonical standard form.
+fn prss_standard(sequence: &[i64]) -> Vec<i64> {
+    let mut current = sequence.to_vec();
+    let mut standard = prss_stand(&current);
+    while standard.len() < current.len() {
+        current = standard;
+        standard = prss_stand(&current);
+    }
+    standard
+}
+
+/// Ordinal text for the postfix of `sequence` starting at the split column.
+///
+/// Port of `primseq`/`prim` from <https://github.com/kyodaisuu/primseq>.
+fn prss_ordinal_text(sequence: &[i64]) -> String {
+    let standard = prss_standard(sequence);
+    let last = standard.len() - 1;
+    let mut split = 0usize;
+    let mut count = String::new();
+    let mut split_found = false;
+    for index in (0..=last).rev() {
+        if standard[index] != standard[last] {
+            split = index;
+            count = (last - index).to_string();
+            split_found = true;
+            break;
+        }
+    }
+    if !split_found && standard[0] == standard[last] {
+        return (last + 1).to_string();
+    }
+    prss_prim_text(&standard[..=split], standard[split + 1], count)
+}
+
+fn prss_prim_text(sequence: &[i64], pivot: i64, mut ordinal: String) -> String {
+    if sequence[sequence.len() - 1] < pivot {
+        ordinal = if ordinal == "1" {
+            "w".to_string()
+        } else if ordinal.contains('+') || ordinal.contains('^') {
+            format!("w^({ordinal})")
+        } else {
+            format!("w^{ordinal}")
+        };
+        if sequence.len() == 1 {
+            return ordinal;
+        }
+        return prss_prim_text(&sequence[..sequence.len() - 1], sequence[sequence.len() - 1], ordinal);
+    }
+    let mut split = 0usize;
+    for index in (0..sequence.len()).rev() {
+        if sequence[index] == pivot {
+            split = index;
+            break;
+        }
+    }
+    ordinal = format!("{}+{}", prss_ordinal_text(&sequence[split..]), ordinal);
+    if split == 0 {
+        return ordinal;
+    }
+    prss_prim_text(&sequence[..split], sequence[split], ordinal)
+}
+
+/// Converts the canonical height-one form of a primitive sequence to Cantor normal form.
+///
+/// The ordinal assignment is the PrSS isomorphism of Fish's analyzer: each column
+/// is an omega at the nesting depth of its value. Non-canonical matrices are
+/// rejected instead of collapsed, so the bridge stays strictly order-preserving.
+pub fn bms_to_cnf(value: &bms::Matrix) -> Result<Cnf> {
+    let values = height_one_values(value)?;
+    let standard = prss_standard(&values);
+    if standard != values {
+        return Err(GogError::new(
+            ErrorCode::BridgeOutOfDomain,
+            format!(
+                "the matrix is not the canonical primitive-sequence form; its canonical form is {}",
+                display_prss(&standard)
+            ),
+        ));
+    }
+    let text = prss_ordinal_text(&standard).replace('w', "ω");
+    crate::systems::cnf::parse(&text).map_err(|error| {
+        GogError::new(
+            ErrorCode::Internal,
+            format!("the primitive-sequence ordinal `{text}` is not a Cantor normal form: {error}"),
+        )
+    })
 }
 
 /// Embeds a Cantor normal form term below epsilon-zero into Veblen normal form.
@@ -521,6 +741,91 @@ mod tests {
         let matrix = crate::systems::bms::parse("(0)(1)").unwrap();
         assert_eq!(bms_to_nat(&matrix).unwrap_err().code, ErrorCode::BridgeOutOfDomain);
         assert_eq!(bms_finite_value(&matrix), None);
+    }
+
+    fn prss_matrix(values: &[i64]) -> bms::Matrix {
+        bms::parse(&display_prss(values)).unwrap()
+    }
+
+    #[test]
+    fn canonicalizes_primitive_sequences_like_the_analyzer() {
+        for (input, expected) in [
+            (vec![0, 0, 1], vec![0, 1]),
+            (vec![0, 1, 0, 0, 1], vec![0, 1, 0, 1]),
+            (vec![0, 0, 0, 1, 1, 1], vec![0, 1, 1, 1]),
+            (vec![0, 1, 2, 1, 2, 3], vec![0, 1, 2, 3]),
+            (vec![0, 1, 2, 3, 4, 2], vec![0, 1, 2, 3, 4, 2]),
+        ] {
+            assert_eq!(prss_standard(&input), expected, "normalization failed for {:?}", input);
+        }
+    }
+
+    #[test]
+    fn assigns_the_ordinals_of_the_reference_analyzer() {
+        for (values, expected) in [
+            (vec![0, 0, 0, 0, 0], "5"),
+            (vec![0, 1, 2], "ω^ω"),
+            (vec![0, 1, 0, 1, 2], "ω^ω"),
+            (vec![0, 1, 2, 1, 2, 3], "ω^ω^ω"),
+            (vec![0, 0, 0, 1, 1, 1], "ω^3"),
+            (vec![0, 1, 2, 3, 4], "ω^ω^ω^ω"),
+            (vec![0, 1, 2, 2, 1], "ω^(ω^2 + 1)"),
+            (vec![0, 1, 2, 3, 4, 2], "ω^(ω^(ω^ω + 1))"),
+            (vec![0, 1, 2, 1, 2, 1, 2], "ω^(ω·3)"),
+        ] {
+            let text = prss_ordinal_text(&values).replace('w', "ω");
+            let parsed = crate::systems::cnf::parse(&text).unwrap();
+            assert_eq!(parsed.display(), expected, "ordinal failed for {:?}", values);
+        }
+    }
+
+    #[test]
+    fn rejects_non_canonical_matrices_instead_of_collapsing_them() {
+        let matrix = bms::parse("(0)(0)(1)").unwrap();
+        let error = bms_to_cnf(&matrix).unwrap_err();
+        assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
+        assert!(error.message.contains("canonical"), "{}", error.message);
+        assert_eq!(bms_to_cnf(&bms::parse("(0)(1)(2)(1)").unwrap()).unwrap().display(), "ω^(ω + 1)");
+    }
+
+    #[test]
+    fn primitive_sequence_ordinals_preserve_the_lexicographic_order() {
+        fn generate(length: usize, out: &mut Vec<Vec<i64>>) {
+            fn extend(sequence: &mut Vec<i64>, length: usize, out: &mut Vec<Vec<i64>>) {
+                if sequence.len() == length {
+                    out.push(sequence.clone());
+                    return;
+                }
+                let limit = sequence.last().map_or(0, |value| value + 1);
+                for value in 0..=limit {
+                    sequence.push(value);
+                    extend(sequence, length, out);
+                    sequence.pop();
+                }
+            }
+            let mut sequence = vec![0];
+            extend(&mut sequence, length, out);
+        }
+
+        let mut sequences = Vec::new();
+        for length in 1..=7 {
+            generate(length, &mut sequences);
+        }
+        let canonical: Vec<Vec<i64>> = sequences.into_iter().filter(|values| prss_standard(values) == *values).collect();
+        let matrices: Vec<bms::Matrix> = canonical.iter().map(|values| prss_matrix(values)).collect();
+        let ordinals: Vec<Cnf> = matrices.iter().map(|matrix| bms_to_cnf(matrix).unwrap()).collect();
+
+        for left in 0..canonical.len() {
+            for right in 0..canonical.len() {
+                assert_eq!(
+                    matrices[left].compare(&matrices[right]),
+                    ordinals[left].compare(&ordinals[right]),
+                    "order mismatch for {:?} and {:?}",
+                    canonical[left],
+                    canonical[right]
+                );
+            }
+        }
     }
 
     #[test]
