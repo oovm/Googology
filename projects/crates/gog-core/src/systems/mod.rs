@@ -11,6 +11,7 @@ pub mod goodstein;
 pub mod hydra;
 pub mod mocf;
 pub mod nat;
+pub mod pss;
 pub mod veblen;
 
 use serde::Serialize;
@@ -37,6 +38,8 @@ pub enum SystemId {
     Hydra,
     /// Goodstein hereditary base representations below epsilon-zero.
     Goodstein,
+    /// Reduced two-row pair sequences (PSS).
+    Pss,
 }
 
 impl SystemId {
@@ -51,6 +54,7 @@ impl SystemId {
             "mocf" | "madore" | "madore-psi" => Some(SystemId::Mocf),
             "hydra" | "kirby-paris" | "kp-hydra" => Some(SystemId::Hydra),
             "goodstein" | "hereditary" | "hereditary-base" => Some(SystemId::Goodstein),
+            "pss" | "pair-sequence" | "pair-sequences" | "pss2" => Some(SystemId::Pss),
             _ => None,
         }
     }
@@ -66,6 +70,7 @@ impl SystemId {
             SystemId::Mocf => "mocf",
             SystemId::Hydra => "hydra",
             SystemId::Goodstein => "goodstein",
+            SystemId::Pss => "pss",
         }
     }
 
@@ -89,6 +94,9 @@ impl SystemId {
             SystemId::Goodstein => {
                 "Goodstein hereditary base representations g[b](E) below epsilon-zero, with every coefficient of E below b"
             }
+            SystemId::Pss => {
+                "reduced pair sequences (RTPS): two-row columns satisfying conditions (A) and (B) of the cited PSS formalization"
+            }
         }
     }
 
@@ -102,7 +110,8 @@ impl SystemId {
             | SystemId::Bocf
             | SystemId::Mocf
             | SystemId::Hydra
-            | SystemId::Goodstein => ComparisonKind::OrdinalOrder,
+            | SystemId::Goodstein
+            | SystemId::Pss => ComparisonKind::OrdinalOrder,
         }
     }
 
@@ -116,7 +125,7 @@ impl SystemId {
             | SystemId::Mocf
             | SystemId::Hydra
             | SystemId::Goodstein => "exact",
-            SystemId::Bms => "unavailable",
+            SystemId::Bms | SystemId::Pss => "unavailable",
         }
     }
 
@@ -156,6 +165,7 @@ impl SystemId {
                 "goodstein/normalize@1",
                 "goodstein/step@1",
             ],
+            SystemId::Pss => &["pss/syntax@1", "pss/order@1", "pss/fundamental-sequence@1", "pss/normalize@1"],
         };
         ids.iter().map(|id| reference(id)).collect()
     }
@@ -296,6 +306,16 @@ pub fn systems() -> Vec<SystemInfo> {
             fundamental_sequence: false,
             ordinal_value: SystemId::Goodstein.ordinal_value(),
             rules: SystemId::Goodstein.rules(),
+        },
+        SystemInfo {
+            id: "pss",
+            version: SystemId::Pss.version(),
+            domain: SystemId::Pss.domain(),
+            comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
+            operations: vec!["cmp", "fs"],
+            fundamental_sequence: true,
+            ordinal_value: SystemId::Pss.ordinal_value(),
+            rules: SystemId::Pss.rules(),
         },
     ]
 }

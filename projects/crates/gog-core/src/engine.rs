@@ -11,7 +11,7 @@ use crate::bridge::{self, BridgeMeta, BridgeReference};
 use crate::budget::{Budget, BudgetReport};
 use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::{self, Reason, ReasoningStep, RuleMeta, RuleReference};
-use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, goodstein, hydra, mocf, nat, veblen};
+use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, goodstein, hydra, mocf, nat, pss, veblen};
 
 /// One system-qualified term.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +39,7 @@ enum Value {
     Mocf(mocf::Mocf),
     Hydra(hydra::Hydra),
     Goodstein(goodstein::Goodstein),
+    Pss(pss::Pss),
 }
 
 struct Parsed {
@@ -58,6 +59,7 @@ impl Parsed {
             Value::Mocf(value) => value.display(),
             Value::Hydra(value) => value.display(),
             Value::Goodstein(value) => value.display(),
+            Value::Pss(value) => value.display(),
         }
     }
 
@@ -71,6 +73,7 @@ impl Parsed {
             SystemId::Mocf => "mocf/syntax@1",
             SystemId::Hydra => "hydra/syntax@1",
             SystemId::Goodstein => "goodstein/syntax@1",
+            SystemId::Pss => "pss/syntax@1",
         }
     }
 }
@@ -607,6 +610,16 @@ impl Engine {
                     reasoning.push(exact_step(rule, "the hereditary digits read as the exact ordinal rank", &ordinal));
                     Ok(exact_rank(&parsed, effective, ordinal, rules, reasoning))
                 }
+                Value::Pss(_) => Ok(undecided_rank(
+                    &parsed,
+                    effective,
+                    rules,
+                    reasoning,
+                    Reason::new(
+                        "rule/unavailable",
+                        "the reduced pair-sequence fragment has no registered ordinal value; its lexicographic order and fundamental sequences are implemented separately",
+                    ),
+                )),
             },
             ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
         }
@@ -932,6 +945,52 @@ impl Engine {
                     Err(error) => Err(error),
                 }
             }
+            Value::Pss(value) => {
+                let fs_rule = "pss/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match pss::expand(value, index, &mut budget, &mut reasoning) {
+                    Ok(pss::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: None,
+                    }),
+                    Ok(pss::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                        bms: None,
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        bms: None,
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
         }
     }
 
@@ -1144,6 +1203,7 @@ fn parse_operand(operand: &Operand) -> Result<Parsed> {
         SystemId::Mocf => Value::Mocf(mocf::parse(&operand.term)?),
         SystemId::Hydra => Value::Hydra(hydra::parse(&operand.term)?),
         SystemId::Goodstein => Value::Goodstein(goodstein::parse(&operand.term)?),
+        SystemId::Pss => Value::Pss(pss::parse(&operand.term)?),
     };
     Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
 }
@@ -1170,6 +1230,7 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Mocf(left), Value::Mocf(right)) => Ok(left.compare(right)),
         (Value::Hydra(left), Value::Hydra(right)) => Ok(left.compare(right)),
         (Value::Goodstein(left), Value::Goodstein(right)) => Ok(left.compare(right)),
+        (Value::Pss(left), Value::Pss(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
 }
@@ -1277,6 +1338,7 @@ fn value_display(value: &Value) -> String {
         Value::Mocf(value) => value.display(),
         Value::Hydra(value) => value.display(),
         Value::Goodstein(value) => value.display(),
+        Value::Pss(value) => value.display(),
     }
 }
 
@@ -1290,6 +1352,7 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Mocf => "mocf/order@1",
         SystemId::Hydra => "hydra/order@1",
         SystemId::Goodstein => "goodstein/order@1",
+        SystemId::Pss => "pss/order@1",
     }
 }
 
@@ -1303,6 +1366,7 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Mocf => "mocf/normalize@1",
         SystemId::Hydra => "hydra/normalize@1",
         SystemId::Goodstein => "goodstein/normalize@1",
+        SystemId::Pss => "pss/normalize@1",
     }
 }
 

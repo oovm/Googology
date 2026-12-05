@@ -5,7 +5,7 @@
 //! still run through the same system rules as the rest of the core.
 
 use crate::error::Result;
-use crate::systems::{SystemId, bms, bocf, cnf, goodstein, hydra, mocf, nat, veblen};
+use crate::systems::{SystemId, bms, bocf, cnf, goodstein, hydra, mocf, nat, pss, veblen};
 
 /// Renders one parsed term as a TeX fragment.
 pub fn render(system: SystemId, term: &str) -> Result<String> {
@@ -18,7 +18,14 @@ pub fn render(system: SystemId, term: &str) -> Result<String> {
         SystemId::Mocf => Ok(mocf_tex(&mocf::parse(term)?)),
         SystemId::Hydra => Ok(hydra_tex(&hydra::parse(term)?)),
         SystemId::Goodstein => Ok(goodstein_tex(&goodstein::parse(term)?)),
+        SystemId::Pss => Ok(pss_tex(&pss::parse(term)?)),
     }
+}
+
+fn pss_tex(term: &pss::Pss) -> String {
+    let top = term.columns.iter().map(|column| column[0].to_string()).collect::<Vec<_>>().join(" & ");
+    let bottom = term.columns.iter().map(|column| column[1].to_string()).collect::<Vec<_>>().join(" & ");
+    format!("\\begin{{pmatrix}}{top} \\\\ {bottom}\\end{{pmatrix}}")
 }
 
 fn goodstein_tex(term: &goodstein::Goodstein) -> String {
@@ -212,5 +219,11 @@ mod tests {
     fn renders_goodstein_hereditary_terms() {
         assert_eq!(render(SystemId::Goodstein, "g[2](ω + 1)").unwrap(), "g_{2}\\left(\\omega + 1\\right)");
         assert_eq!(render(SystemId::Goodstein, "g[4](3)").unwrap(), "g_{4}\\left(3\\right)");
+    }
+
+    #[test]
+    fn renders_pair_sequences() {
+        assert_eq!(render(SystemId::Pss, "(0,0)(1,1)").unwrap(), "\\begin{pmatrix}0 & 1 \\\\ 0 & 1\\end{pmatrix}");
+        assert_eq!(render(SystemId::Pss, "0").unwrap(), "\\begin{pmatrix}0 \\\\ 0\\end{pmatrix}");
     }
 }

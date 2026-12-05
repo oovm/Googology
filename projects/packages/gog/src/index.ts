@@ -6,7 +6,23 @@
  * cross-system entry. Every mathematical rule lives in the Rust core.
  */
 
-export { bms, bocf, bridges, cnf, compare, goodstein, hydra, isSystemId, mocf, nat, rules, systems, veblen, version } from './systems.js';
+export {
+    bms,
+    bocf,
+    bridges,
+    cnf,
+    compare,
+    goodstein,
+    hydra,
+    isSystemId,
+    mocf,
+    nat,
+    pss,
+    rules,
+    systems,
+    veblen,
+    version,
+} from './systems.js';
 export {
     BmsTerm,
     BocfTerm,
@@ -17,6 +33,7 @@ export {
     HydraTerm,
     MocfTerm,
     NatTerm,
+    PssTerm,
     VeblenTerm,
     isTerm,
 } from './terms.js';

@@ -28,6 +28,9 @@ release chain.
 - Goodstein hereditary base representations below ε₀ (`goodstein`): exact
   ordinal rank, total CNF bridges and a one-step derivation that strictly
   decreases the rank.
+- Reduced two-row pair sequences (`pss`): lexicographic comparison and the
+  section 5.3 fundamental sequence on the reduced fragment; no ordinal value
+  or cross-system bridge is claimed yet.
 - CNF ↔ Veblen bridges on the shared domain; Veblen → CNF only for
   `φ_0`-only terms.
 - Veblen ↔ BOCF on finite Veblen indices, using `φ_k(β) = ψ_0(Ω^k(1+β))`;

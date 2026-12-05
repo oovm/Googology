@@ -228,6 +228,25 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         },
     },
     {
+        id: 'pss',
+        name: 'Pair Sequence System (PSS)',
+        batch: 'first',
+        definition:
+            'Two-row pair sequences accepted only on the reduced fragment: conditions (A) and (B) of the cited PSS formalization hold for every column.',
+        version: 'pss@1, reduced two-row fragment',
+        scope: 'Parse, compare and expand reduced pair sequences. Comparison is lexicographic; expansion is the section 5.3 rule, with zero-like terms reported as not-applicable. No ordinal value is registered, so rank is undecided. No cross-system bridge is registered until the translation into Buchholz terms is executable and verified.',
+        operations: {
+            parse: { status: 'supported', note: 'reduced fragment only; non-reduced terms are rejected' },
+            compare: { status: 'partial', note: 'lexicographic order on the declared fragment' },
+            expand: { status: 'partial', note: 'proper-parent columns only; zero-like and one-column terms are not-applicable' },
+            trace: { status: 'partial', note: 'one expansion at a time; not a deterministic chop game' },
+            diagram: { status: 'not-supported' },
+            tex: { status: 'supported' },
+            convert: { status: 'not-supported', note: 'the Buchholz translation is not implemented, so no bridge is claimed' },
+            step: { status: 'not-supported' },
+        },
+    },
+    {
         id: '1y',
         name: '1-Y',
         batch: 'second',

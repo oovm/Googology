@@ -6,7 +6,7 @@ import { CAPABILITY_OPERATIONS, capabilityRows } from '../src/capabilities.js';
 test('the support matrix covers all operations and the first two batches', () => {
     assert.equal(CAPABILITY_OPERATIONS.length, 8);
     const ids = new Set(capabilityRows().map((row) => row.id));
-    for (const id of ['bms', 'bm33', '0y', 'bocf', 'mocf', 'hydra', 'goodstein', '1y', 'omega-y', 'zss-hydra', 'projection', 'upms', 'tbms', 'iii-y']) {
+    for (const id of ['bms', 'pss', 'bm33', '0y', 'bocf', 'mocf', 'hydra', 'goodstein', '1y', 'omega-y', 'zss-hydra', 'projection', 'upms', 'tbms', 'iii-y']) {
         assert.ok(ids.has(id), `missing ${id}`);
     }
     for (const row of capabilityRows()) {
@@ -37,6 +37,14 @@ test('planned rows do not advertise expansion support', () => {
     assert.equal(bms.operations.expand.status, 'partial');
     assert.equal(bms.operations.expand.note, 'height-one only');
     assert.match(bms.scope, /height-one/);
+    const pss = capabilityRows().find((row) => row.id === 'pss');
+    assert.ok(pss);
+    assert.equal(pss.operations.expand.status, 'partial');
+    assert.equal(pss.operations.compare.status, 'partial');
+    assert.equal(pss.operations.convert.status, 'not-supported');
+    assert.equal(pss.operations.diagram.status, 'not-supported');
+    assert.equal(pss.operations.step.status, 'not-supported');
+    assert.match(pss.scope, /lexicographic/);
 });
 
 test('baseline systems keep their delivered operations', () => {
