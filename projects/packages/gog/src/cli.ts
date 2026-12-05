@@ -15,21 +15,45 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { createCli, type CommandContext, type ParsedOptions } from '@wae/commander';
 
-import { Googology } from './engine.js';
+import { expansion, mountain, reduction } from './diagram.js';
 import { GoogologyError } from './errors.js';
 import { isSystemId, parseOperand } from './operand.js';
-import type {
-    CompareResult,
-    ComparisonKind,
-    ConvertResult,
-    DiagramKind,
-    ExpansionMode,
-    FundamentalResult,
-    RankResult,
-    RankScale,
-    SystemId,
-    Term,
-} from './types.js';
+import * as service from './service.js';
+import { bridges, compare, parseTerm, rules, systems, version } from './systems.js';
+import type { AnyTerm } from './terms.js';
+import type { CompareResult, ComparisonKind, DiagramKind, ExpansionMode, SystemId } from './types.js';
+
+type Term = AnyTerm;
+type RankScale = 'finite-size' | 'ordinal' | 'fast-growing';
+
+interface FsView {
+    readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
+    readonly index: bigint;
+    readonly result?: string;
+    readonly budget: { readonly limit: number; readonly used: number; readonly remaining: number };
+    readonly rules: readonly { readonly id: string }[];
+    readonly reason?: { readonly code: string; readonly message: string };
+}
+
+interface RankView {
+    readonly status: 'exact' | 'interval' | 'undetermined' | 'budget_exhausted';
+    readonly scale: RankScale;
+    readonly value?: string;
+    readonly lower?: { readonly value: string; readonly rule: { readonly id: string } };
+    readonly upper?: { readonly value: string; readonly rule: { readonly id: string } };
+    readonly rules: readonly { readonly id: string }[];
+    readonly reasoning?: readonly { readonly statement: string; readonly detail?: string }[];
+    readonly reason?: { readonly code: string; readonly message: string };
+}
+
+interface ConvertView {
+    readonly status: 'converted' | 'undetermined';
+    readonly term?: { readonly system: SystemId; readonly text: string };
+    readonly bridge?: { readonly id: string; readonly version: string; readonly preserves: string };
+    readonly rules: readonly { readonly id: string }[];
+    readonly reasoning?: readonly { readonly statement: string; readonly detail?: string }[];
+    readonly reason?: { readonly code: string; readonly message: string };
+}
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -224,7 +248,7 @@ function renderCompare(
     return 0;
 }
 
-function renderRank(report: RankResult, ctx: CommandContext, json: boolean): number {
+function renderRank(report: RankView, ctx: CommandContext, json: boolean): number {
     if (json) {
         printJson(report);
         return report.status === 'undetermined' || report.status === 'budget_exhausted' ? 1 : 0;
@@ -247,13 +271,13 @@ function renderRank(report: RankResult, ctx: CommandContext, json: boolean): num
     return 0;
 }
 
-function renderFs(report: FundamentalResult, term: Term, ctx: CommandContext): void {
-    if (report.status === 'decided' && report.term !== undefined) {
-        ctx.stdout(`${term.text}[${report.index}] = ${report.term.text}`);
+function renderFs(report: FsView, term: Term, ctx: CommandContext): void {
+    if (report.status === 'expanded' && report.result !== undefined) {
+        ctx.stdout(`${term.text}[${report.index}] = ${report.result}`);
         ctx.stdout(`budget: ${report.budget.used}/${report.budget.limit} units`);
         return;
     }
-    if (report.status === 'budget_exhausted') {
+    if (report.status === 'budget-exhausted') {
         ctx.stdout(`${term.text}[${report.index}]: budget exhausted`);
         ctx.stdout(`budget: ${report.budget.used}/${report.budget.limit} units`);
         if (report.reason !== undefined) {
@@ -267,13 +291,13 @@ function renderFs(report: FundamentalResult, term: Term, ctx: CommandContext): v
     }
 }
 
-function fsExit(report: FundamentalResult): number {
-    if (report.status === 'decided') return 0;
-    if (report.status === 'budget_exhausted') return 3;
+function fsExit(report: FsView): number {
+    if (report.status === 'expanded') return 0;
+    if (report.status === 'budget-exhausted') return 3;
     return 1;
 }
 
-function renderConvert(report: ConvertResult, term: Term, ctx: CommandContext, json: boolean): number {
+function renderConvert(report: ConvertView, term: Term, ctx: CommandContext, json: boolean): number {
     if (json) {
         printJson(report);
         return report.status === 'converted' ? 0 : 1;
@@ -293,8 +317,7 @@ function renderConvert(report: ConvertResult, term: Term, ctx: CommandContext, j
 }
 
 function renderSystems(ctx: CommandContext): void {
-    const gog = new Googology();
-    for (const system of gog.systems()) {
+    for (const system of systems()) {
         ctx.stdout(`${system.id}@${system.version} - ${system.domain}`);
         ctx.stdout(`  kinds: ${system.comparisonKinds.join(', ')}`);
         ctx.stdout(`  operations: ${system.operations.join(', ')}`);
@@ -302,7 +325,7 @@ function renderSystems(ctx: CommandContext): void {
         ctx.stdout(`  ordinal value: ${system.ordinalValue}`);
     }
     ctx.stdout('bridges:');
-    for (const bridge of gog.bridges()) {
+    for (const bridge of bridges()) {
         ctx.stdout(`  ${bridge.from} -> ${bridge.to}  ${bridge.id}@${bridge.version}`);
         ctx.stdout(`    domain: ${bridge.domain}`);
         ctx.stdout(`    preserves: ${bridge.preserves}`);
@@ -310,7 +333,7 @@ function renderSystems(ctx: CommandContext): void {
 }
 
 function renderRules(ctx: CommandContext): void {
-    for (const rule of new Googology().rules()) {
+    for (const rule of rules()) {
         ctx.stdout(`${rule.id}  ${rule.system}  v${rule.version}`);
         ctx.stdout(`  domain: ${rule.domain}`);
         ctx.stdout(`  preserves: ${rule.preserves}`);
@@ -342,23 +365,63 @@ function exitCode(error: GoogologyError): number {
     return 2;
 }
 
-async function parseInput(gog: Googology, raw: string, system?: SystemId): Promise<Term> {
+function parseInput(raw: string, system?: SystemId): Term {
     const operand = parseOperand(raw, system);
-    return gog.parse(operand.term, { system: operand.system });
+    return parseTerm(operand.term, operand.system);
+}
+
+function mapFs(term: Term, index: bigint, budget: number): FsView {
+    const report = service.fs(term.system, term.text, index, budget);
+    return {
+        status: report.status,
+        index,
+        result: report.result,
+        budget: report.budget,
+        rules: report.rules,
+        reason: report.reason,
+    };
+}
+
+function mapRank(term: Term, kind: ComparisonKind): RankView {
+    const report = service.rank(term.system, term.text, kind);
+    return {
+        status: report.status === 'undecided' ? 'undetermined' : report.status,
+        scale: scaleOf(kind),
+        value: report.value,
+        lower: report.lower,
+        upper: report.upper,
+        rules: report.rules,
+        reasoning: report.reasoning,
+        reason: report.reason,
+    };
+}
+
+function mapConvert(term: Term, to: SystemId): ConvertView {
+    const report = service.convert({ system: term.system, term: term.text }, to);
+    return {
+        status: report.status === 'converted' ? 'converted' : 'undetermined',
+        term:
+            report.result === undefined
+                ? undefined
+                : { system: report.to_system as SystemId, text: report.result.normalized },
+        bridge: report.bridge,
+        rules: report.rules,
+        reasoning: report.reasoning,
+        reason: report.reason,
+    };
 }
 
 cli.command('cmp', 'cli.cmd.cmp')
     .option('--system <system>', 'cli.opt.system')
     .option('--kind <kind>', 'cli.opt.kind')
     .actionCtx((options, _args, ctx) =>
-        guard(ctx, async () => {
-            const gog = new Googology();
+        guard(ctx, () => {
             const left = positional(options, 0, ctx, 'gog cmp <left> <right> [--system <id>] [--kind <kind>]');
             const right = positional(options, 1, ctx, 'gog cmp <left> <right> [--system <id>] [--kind <kind>]');
             const system = systemOption(options);
-            const leftTerm = await parseInput(gog, left, system);
-            const rightTerm = await parseInput(gog, right, system ?? leftTerm.system);
-            const report = await gog.compare(leftTerm, rightTerm, {
+            const leftTerm = parseInput(left, system);
+            const rightTerm = parseInput(right, system ?? leftTerm.system);
+            const report = compare(leftTerm, rightTerm, {
                 kind: kindOption(options),
                 details: true,
             });
@@ -370,14 +433,11 @@ cli.command('rank', 'cli.cmd.rank')
     .option('--system <system>', 'cli.opt.system')
     .option('--kind <kind>', 'cli.opt.kind')
     .actionCtx((options, _args, ctx) =>
-        guard(ctx, async () => {
-            const gog = new Googology();
+        guard(ctx, () => {
             const term = positional(options, 0, ctx, 'gog rank <term> [--system <id>] [--kind <kind>]');
-            const parsed = await parseInput(gog, term, systemOption(options));
-            const kind = kindOption(options);
-            const scale = kind === undefined ? (parsed.system === 'nat' ? 'finite-size' : 'ordinal') : scaleOf(kind);
-            const report = await gog.rank(parsed, { scale, details: true });
-            return renderRank(report, ctx, flag(options, 'json'));
+            const parsed = parseInput(term, systemOption(options));
+            const kind = kindOption(options) ?? (parsed.system === 'nat' ? 'finite-size' : 'ordinal-order');
+            return renderRank(mapRank(parsed, kind), ctx, flag(options, 'json'));
         }),
     );
 
@@ -387,32 +447,31 @@ cli.command('fs', 'cli.cmd.fs')
     .option('--steps <n>', 'cli.opt.steps')
     .option('--budget <n>', 'cli.opt.budget')
     .actionCtx((options, _args, ctx) =>
-        guard(ctx, async () => {
-            const gog = new Googology();
+        guard(ctx, () => {
             const term = positional(options, 0, ctx, 'gog fs <term> [--system <id>] [--index <n>] [--steps <k>]');
-            const parsed = await parseInput(gog, term, systemOption(options));
+            const parsed = parseInput(term, systemOption(options));
             const start = integerOption(options, 'index', 0);
             const steps = integerOption(options, 'steps', 1);
             let budget = integerOption(options, 'budget', 8192);
             if (steps < 1) {
                 throw new GoogologyError('cli/invalid-number', '--steps must be at least 1');
             }
-            const reports: FundamentalResult[] = [];
+            const reports: FsView[] = [];
             for (let step = 0; step < steps; step += 1) {
-                const report = await gog.fundamentalTerm(parsed, BigInt(start + step), { budget });
+                const report = mapFs(parsed, BigInt(start + step), budget);
                 reports.push(report);
                 budget = Math.max(0, report.budget.remaining);
                 if (!flag(options, 'json')) {
                     renderFs(report, parsed, ctx);
                 }
-                if (report.status !== 'decided') {
+                if (report.status !== 'expanded') {
                     break;
                 }
             }
             if (flag(options, 'json')) {
                 printJson(reports.length === 1 ? reports[0] : reports);
             }
-            return reports.length === 0 ? 0 : fsExit(reports[reports.length - 1] as FundamentalResult);
+            return reports.length === 0 ? 0 : fsExit(reports[reports.length - 1] as FsView);
         }),
     );
 
@@ -420,16 +479,14 @@ cli.command('conv', 'cli.cmd.conv')
     .option('--system <system>', 'cli.opt.system')
     .option('--to <system>', 'cli.opt.to')
     .actionCtx((options, _args, ctx) =>
-        guard(ctx, async () => {
-            const gog = new Googology();
+        guard(ctx, () => {
             const term = positional(options, 0, ctx, 'gog conv <term> --to <system> [--system <id>]');
             const to = requiredOption(options, ctx, 'to');
             if (!isSystemId(to)) {
                 throw new GoogologyError('system/unknown', `unknown target system \`${to}\`; use nat, cnf or bms`);
             }
-            const parsed = await parseInput(gog, term, systemOption(options));
-            const report = await gog.convert(parsed, { to, details: true });
-            return renderConvert(report, parsed, ctx, flag(options, 'json'));
+            const parsed = parseInput(term, systemOption(options));
+            return renderConvert(mapConvert(parsed, to), parsed, ctx, flag(options, 'json'));
         }),
     );
 
@@ -443,28 +500,33 @@ cli.command('draw', 'cli.cmd.draw')
     .option('--out <path>', 'cli.opt.out')
     .actionCtx((options, _args, ctx) =>
         guard(ctx, async () => {
-            const gog = new Googology();
             const raw = positional(
                 options,
                 0,
                 ctx,
                 'gog draw <term> --kind mountain|expansion [--system <id>] [--take <n>] [--out <path>]',
             );
-            const parsed = await parseInput(gog, raw, systemOption(options));
+            const parsed = parseInput(raw, systemOption(options));
             const kind = diagramKindOption(options, ctx);
             const mode = expansionModeOption(options);
             const take = integerOption(options, 'take', 4);
             const index = integerOption(options, 'index', 0);
             const budget = integerOption(options, 'budget', 8192);
-            const report = await gog.diagram(parsed, { kind, mode, take, index, budget });
+            if (take < 1) {
+                throw new GoogologyError('diagram/invalid-option', '`--take` must be at least 1');
+            }
+            const figure =
+                kind === 'mountain'
+                    ? drawMountain(parsed)
+                    : drawExpansion(parsed, mode, take, index, budget);
             const out = optionText(options, 'out');
             if (out !== undefined) {
-                await writeFile(out, report.svg, 'utf8');
+                await writeFile(out, figure.svg, 'utf8');
             }
             if (flag(options, 'json')) {
-                printJson(report.summary);
+                printJson(figure.summary);
             } else if (out === undefined) {
-                process.stdout.write(report.svg.endsWith('\n') ? report.svg : `${report.svg}\n`);
+                process.stdout.write(figure.svg.endsWith('\n') ? figure.svg : `${figure.svg}\n`);
             } else {
                 ctx.stdout(`wrote ${out}`);
             }
@@ -472,11 +534,35 @@ cli.command('draw', 'cli.cmd.draw')
         }),
     );
 
+function drawMountain(term: Term) {
+    if (term.system !== 'bms') {
+        throw new GoogologyError('diagram/unsupported', 'a mountain figure requires a term parsed by `bms.parse`', {
+            params: { system: term.system },
+        });
+    }
+    return mountain(term);
+}
+
+function drawExpansion(term: Term, mode: ExpansionMode, take: number, index: number, budget: number) {
+    if (term.system === 'nat') {
+        throw new GoogologyError(
+            'rule/not-applicable',
+            'the `nat` system has no fundamental-sequence rule; finite integers are not limit terms',
+            { params: { system: term.system } },
+        );
+    }
+    const sequence = term.fundamentalSequence({ budget });
+    if (mode === 'continuous') {
+        return reduction(sequence.reduction({ take, index: BigInt(index), budget }));
+    }
+    const samples: readonly Term[] = sequence.take(take, { budget });
+    return expansion(samples, term);
+}
+
 cli.command('systems', 'cli.cmd.systems').actionCtx((options, _args, ctx) =>
     guard(ctx, () => {
         if (flag(options, 'json')) {
-            const gog = new Googology();
-            printJson({ systems: gog.systems(), bridges: gog.bridges() });
+            printJson({ systems: systems(), bridges: bridges() });
         } else {
             renderSystems(ctx);
         }
@@ -487,7 +573,7 @@ cli.command('systems', 'cli.cmd.systems').actionCtx((options, _args, ctx) =>
 cli.command('rules', 'cli.cmd.rules').actionCtx((options, _args, ctx) =>
     guard(ctx, () => {
         if (flag(options, 'json')) {
-            printJson(new Googology().rules());
+            printJson(rules());
         } else {
             renderRules(ctx);
         }
@@ -497,7 +583,7 @@ cli.command('rules', 'cli.cmd.rules').actionCtx((options, _args, ctx) =>
 
 cli.command('version', 'cli.cmd.version').actionCtx((_options, _args, ctx) =>
     guard(ctx, () => {
-        ctx.stdout(`gog ${new Googology().version()}`);
+        ctx.stdout(`gog ${version()}`);
         return 0;
     }),
 );

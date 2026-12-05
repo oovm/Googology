@@ -52,8 +52,9 @@ Options: `--system`, `--kind`.
 - `bms` with `ordinal-order`: `undecided` (no ordinal-value rule or bridge).
 - any system with `growth-strength`: `undecided` (no growth rules).
 
-In the SDK this is `rank(term, { scale })`, where `scale` is `finite-size`,
-`ordinal` or `fast-growing`. The CLI maps `--kind` onto the same scales.
+`rank` is a CLI command over the native core. It is not part of the first
+stable author API; `rank` and `convert` return to the SDK once each has an
+independent sample and rule set.
 
 An exact report has a value and its rule. An interval report would need a
 separate justification for each bound; this build does not fabricate one.
@@ -115,7 +116,10 @@ Options: `--system`, `--kind <mountain|expansion>`, `--mode
 - `expansion` with `continuous` feeds each result into the next step at the
   requested `--index`.
 
-A not-applicable rule or a budget exhaustion is drawn as an explicit stop node
+The SDK equivalents are `mountain(matrix)`, `expansion(samples)` and
+`reduction(trace)` from `@sxo/googology/diagram`. The last two consume records
+the caller already computed and never re-run an expansion. A not-applicable
+rule or a budget exhaustion is drawn as an explicit stop node
 and reported in `summary.stop`. A truncated range is marked on the figure and
 reported in `summary.truncated`. A rendered figure exits 0 even when it
 contains a stop marker, because the stop is data, not a CLI failure.

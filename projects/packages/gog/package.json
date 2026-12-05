@@ -17,6 +17,10 @@
         ".": {
             "types": "./dist/index.d.ts",
             "import": "./dist/index.js"
+        },
+        "./diagram": {
+            "types": "./dist/diagram.d.ts",
+            "import": "./dist/diagram.js"
         }
     },
     "files": [

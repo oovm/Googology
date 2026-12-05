@@ -20,8 +20,10 @@ release chain.
 - `diagram` as deterministic SVG plus a machine-readable summary, for BMS
   mountains and the two expansion readings (samples and continuous chain).
 - Every report names its rule ids, domains and derivation steps.
-- `parse` returns an immutable `Term`; the first stable SDK path is
-  `parse → compare → fundamentalSequence`.
+- The first stable SDK path is per-system imports:
+  `cnf.parse → cnf.compare` (or the generic `compare`),
+  `term.fundamentalSequence().take(4)`, and `mountain(matrix).toSvg()` from
+  `@sxo/googology/diagram`.
 
 The three comparison kinds stay separate: **finite-integer size**, **ordinal-term
 order** and **function-growth strength**. A finite observation never claims a
@@ -43,6 +45,28 @@ pnpm gog version
 
 The published package target is `@sxo/googology`; npm publication is gated and
 not enabled in this source build.
+
+## SDK
+
+```ts
+import { bms, cnf, compare } from '@sxo/googology';
+import { expansion, mountain, reduction } from '@sxo/googology/diagram';
+
+const a = cnf.parse('ω^2 + 3');
+const b = cnf.parse('ω^3');
+
+cnf.compare(a, b); // 'less'
+compare(a, b); // decided, undetermined or budget_exhausted
+
+const samples = b.fundamentalSequence().take(4); // a normal array
+const ridge = mountain(bms.parse('(0)(1)(2)(1)')); // toSvg() draws it
+const chain = reduction(b.reduction({ take: 4 }));
+expansion(samples).toSvg();
+ridge.toSvg();
+chain.toSvg();
+```
+
+Figures consume already-computed records; they never re-run an expansion.
 
 ## Examples
 

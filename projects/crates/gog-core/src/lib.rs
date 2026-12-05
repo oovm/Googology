@@ -20,9 +20,7 @@ pub mod systems;
 
 pub use bridge::{BRIDGES, BridgeMeta, BridgeReference};
 pub use budget::{Budget, BudgetReport};
-pub use diagram::{
-    DiagramKind, DiagramRange, DiagramReport, DiagramRequest, DiagramStep, DiagramStop, DiagramSummary, ExpansionMode,
-};
+pub use diagram::{DiagramRange, DiagramReport, DiagramStep, DiagramStop, DiagramSummary};
 pub use engine::{Bound, CompareReport, ConvertReport, Engine, FsReport, Operand, OperandReport, ParseReport, RankReport};
 pub use error::{ErrorCode, GogError, Result};
 pub use reasoning::{RULES, Reason, ReasoningStep, RuleMeta, RuleReference};

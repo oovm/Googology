@@ -1,9 +1,8 @@
 # @sxo/googology
 
-`@sxo/googology` is the TypeScript SDK of OpenGoogology. It compares finite
-integers, Cantor normal forms below epsilon-zero and BM4 height-one standard
-forms, derives exact ranks where a rule exists, and observes fundamental
-sequences on demand. The same package ships the `gog` command.
+`@sxo/googology` is the TypeScript SDK of OpenGoogology. Importing a notation
+system selects it; parsing returns a term whose operations are typed. The same
+package ships the `gog` command.
 
 Every mathematical rule lives in `gog-core`; the TypeScript layer shapes
 arguments, maps statuses and owns display text. A report names the rules and
@@ -21,35 +20,78 @@ The platform addon is an optional dependency. Without it, commands report
 ## SDK
 
 ```ts
-import { Googology } from '@sxo/googology';
+import { cnf, compare } from '@sxo/googology';
 
-const gog = new Googology();
-const a = await gog.parse('ω^2 + 3', { system: 'cnf' });
-const b = await gog.parse('ω^3', { system: 'cnf' });
+const a = cnf.parse('ω^2 + 3');
+const b = cnf.parse('ω^3');
 
-const result = await gog.compare(a, b);
-if (result.status === 'decided') {
-    console.log(result.order); // 'less'
-}
+cnf.compare(a, b); // 'less'
+compare(a, b); // decided ordinal order, or a typed undetermined result
 
-for await (const { index, term } of gog.fundamentalSequence(b, { take: 3 })) {
-    console.log(index, term.text);
+const sequence = b.fundamentalSequence();
+sequence.at(5n); // the sixth sample, indexed from 0n
+sequence.take(4).map(String); // a normal array
+
+for (const term of sequence) {
+    console.log(term.toString());
+    if (term.text.length > 8) {
+        break; // later samples are not computed
+    }
 }
 ```
 
-`parse` returns an immutable `Term` with `system`, `ruleset` (`system@version`)
-and normalized `text`. Persist those three fields; re-parse with the same
-ruleset when loading. Text input always names its system, so one string never
-acquires two meanings silently.
+`parse` is synchronous and throws a structured `GoogologyError` for invalid
+input. `tryParse` returns `{ ok: true, value }` or `{ ok: false, error }` and is
+meant for user input:
 
-The first stable path is `parse → compare → fundamentalSequence`. The
-`fundamentalTerm`, `rank` and `convert` operations are available where this
-build has independent samples and rules for them.
+```ts
+const parsed = cnf.tryParse(input);
+if (parsed.ok) {
+    console.log(parsed.value.text);
+} else {
+    console.log(parsed.error.code);
+}
+```
 
-Results keep normal mathematical unknowns in the return value
-(`decided`, `undetermined`, `budget_exhausted`). Operation failures throw
-`GoogologyError` with a stable `code` and structured `params`; neither the SDK
-nor the CLI parses an error message.
+A term records `system`, `ruleset` (`system@version`) and normalized `text`, and
+`toString()` returns that text. Persist these fields and re-parse under the same
+ruleset when loading. Pass `{ version }` to `parse` to reproduce a version
+explicitly; a mismatch is `rule/unavailable` with `params.expected` and
+`params.actual`.
+
+`cnf.compare(a, b)` is typed: a `BmsTerm` is rejected at compile time. The
+generic `compare(a, b)` is the only cross-system entry. It decides only where a
+registered bridge applies; otherwise it returns `undetermined`. Finite-integer
+size, ordinal order and growth strength keep separate semantics.
+
+Same-system order is a plain `'less' | 'equal' | 'greater'`. A missing rule or
+an exhausted budget throws a typed error; a sequence never ends silently as if
+it were complete.
+
+## Diagrams
+
+Figures live on a subpath and consume facts the caller already holds:
+
+```ts
+import { bms, cnf } from '@sxo/googology';
+import { expansion, mountain, reduction } from '@sxo/googology/diagram';
+
+const matrix = bms.parse('(0)(1)(2)(1)');
+const ridge = mountain(matrix);
+const samples = expansion(cnf.parse('ω^2').fundamentalSequence().take(4));
+const steps = reduction(cnf.parse('ω^2').reduction({ take: 4 }));
+
+ridge.toSvg();
+samples.toSvg();
+steps.toSvg();
+```
+
+`mountain` derives levels and parent references from the declared BM4 rules.
+`expansion` draws supplied samples; `reduction` draws recorded steps and stop
+markers. Neither re-runs an expansion, so a script can filter, check or save the
+records first. Each figure exposes `toSvg()` and a readable `summary` with the
+ruleset, drawn range and truncation state. SVG output still goes through Boost
+Plotter; its scene types are not public.
 
 ## Commands
 
@@ -60,15 +102,12 @@ gog fs cnf:"ω^2" --index 2
 gog fs bms:"(0)(1)(2)" --index 2 --steps 3
 gog rank cnf:"ω^2 + 1" --kind ordinal
 gog conv nat:42 --to cnf
+gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
 gog systems
 gog rules
 ```
 
 A bare term needs `--system <id>`; `system:term` is explicit.
-
-`fundamentalSequence` is a bounded, on-demand observation stream. An
-inapplicable rule and budget exhaustion throw typed errors; the stream never
-ends silently as if it were complete. Stopping early stops the work.
 
 ## Exit codes
 

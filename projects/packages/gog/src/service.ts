@@ -11,13 +11,12 @@ import { nativeBinding } from './native.js';
 import type {
     BridgeInfo,
     ComparisonKind,
-    DiagramKind,
-    ExpansionMode,
     RuleInfo,
     SystemId,
     WireCompareReport,
     WireConvertReport,
     WireDiagramReport,
+    WireDiagramStep,
     WireFsReport,
     WireParseReport,
     WireRankReport,
@@ -105,18 +104,25 @@ export function fs(system: SystemId, term: string, index: bigint, budget: number
     return decode<WireFsReport>(() => binding('fs').fs(JSON.stringify(request)));
 }
 
-/** Renders one figure and returns its SVG plus the machine-readable summary. */
-export function diagram(
+/** Renders a mountain figure from a BM4 term and its derived parent references. */
+export function diagramMountain(term: string): WireDiagramReport {
+    return decode<WireDiagramReport>(() => binding('diagram_mountain').diagram_mountain(JSON.stringify({ term })));
+}
+
+/** Renders already-computed fundamental-sequence samples; no expansion runs here. */
+export function diagramExpansion(system: SystemId, samples: readonly string[], source?: string): WireDiagramReport {
+    const request = { system, source: source ?? null, samples };
+    return decode<WireDiagramReport>(() => binding('diagram_expansion').diagram_expansion(JSON.stringify(request)));
+}
+
+/** Renders already-recorded reduction steps; no expansion runs here. */
+export function diagramReduction(
     system: SystemId,
-    term: string,
-    kind: DiagramKind,
-    mode: ExpansionMode | undefined,
-    take: number,
-    index: number,
-    budget: number,
+    source: string,
+    steps: readonly WireDiagramStep[],
 ): WireDiagramReport {
-    const request = { system, term, kind, mode: mode ?? null, take, index: index.toString(), budget };
-    return decode<WireDiagramReport>(() => binding('diagram').diagram(JSON.stringify(request)));
+    const request = { system, source, steps };
+    return decode<WireDiagramReport>(() => binding('diagram_reduction').diagram_reduction(JSON.stringify(request)));
 }
 
 /** Converts one operand to a target system. */

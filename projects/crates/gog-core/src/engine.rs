@@ -9,7 +9,6 @@ use serde::Serialize;
 
 use crate::bridge::{self, BridgeMeta, BridgeReference};
 use crate::budget::{Budget, BudgetReport};
-use crate::diagram::{self, DiagramReport, DiagramRequest};
 use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::{self, Reason, ReasoningStep, RuleMeta, RuleReference};
 use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, cnf, nat};
@@ -676,15 +675,6 @@ impl Engine {
             reasoning,
             reason: None,
         })
-    }
-
-    /// Renders a deterministic figure over the rules this build owns.
-    ///
-    /// The figure carries the system, ruleset, drawn range, truncation state
-    /// and rule records. Unsupported figure families fail instead of drawing
-    /// a guessed shape.
-    pub fn diagram(&self, request: DiagramRequest) -> Result<DiagramReport> {
-        diagram::build(&request)
     }
 }
 

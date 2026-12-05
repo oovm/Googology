@@ -6,7 +6,7 @@
 | --- | --- |
 | `gog-core` | Notation systems, normalization, fundamental sequences, budgets, bridges, reasoning records. |
 | `gog-napi` | Value mapping only: JSON requests in, JSON reports out. No mathematical rule. |
-| `@sxo/googology` | SDK and CLI: argument shaping, display text, exit codes and the async observation stream. |
+| `@sxo/googology` | SDK and CLI: per-system term modules, argument shaping, display text, exit codes and the lazy observation stream. |
 | VMZ homepage | Static install, examples, support matrix and rule provenance. No engine. |
 
 ## No universal AST
@@ -39,8 +39,9 @@ rules and capability declaration. Existing systems do not get rewritten.
 
 A budget counts rule applications and produced columns. It is passed into one
 fundamental-sequence call. `fundamentalSequence` subtracts the consumed units
-and passes the remainder to the next expansion. `take` bounds how many samples
-are requested; stopping early stops the work.
+and passes the remainder to the next expansion. `take(n)` requests a finite
+array and `at(index)` takes one `bigint` index; both are separate from the
+budget. Iteration is lazy, so stopping early stops the work.
 
 Outcomes are distinct:
 
@@ -68,11 +69,16 @@ not replaced by a heuristic. Systems with no bridge report
 
 ## Parsed terms
 
-`parse` returns an immutable `Term` with `system`, `ruleset` and normalized
-`text`. The ruleset is written `system@version`. Persist these three fields and
-re-parse under the same ruleset when loading; no other field carries hidden
-state. An instance may pin ruleset versions, and a mismatch is reported as
-`rule/unavailable` with `params.expected` and `params.actual`.
+`cnf.parse`, `bms.parse` and `nat.parse` return an immutable, system-typed term
+with `system`, `ruleset` and normalized `text`. The ruleset is written
+`system@version`. Persist these three fields and re-parse under the same
+ruleset when loading; no other field carries hidden state. `parse` accepts an
+explicit `{ version }`; a mismatch is reported as `rule/unavailable` with
+`params.expected` and `params.actual`.
+
+Same-system methods are typed, so a `BmsTerm` cannot be passed to
+`cnf.compare`. The generic `compare(a, b)` is the only cross-system entry, and
+it decides only through a registered bridge.
 
 ## Reasoning records
 

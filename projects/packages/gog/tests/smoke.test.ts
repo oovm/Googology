@@ -1,165 +1,228 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { Googology, GoogologyError, isGoogologyError } from '../src/index.js';
+import * as api from '../src/index.js';
+import { bms, cnf, compare, isGoogologyError, nat } from '../src/index.js';
+import { expansion, mountain, reduction } from '../src/diagram.js';
 import { nativeBinding } from '../src/native.js';
 import { parseOperand } from '../src/operand.js';
-import type { SequenceItem } from '../src/types.js';
+import type { BmsTerm, CnfTerm } from '../src/index.js';
+
+const needsNative = { skip: nativeBinding() === undefined };
 
 test('operand parsing requires or supplies a system', () => {
     assert.deepEqual(parseOperand('cnf:ω^2 + 1'), { system: 'cnf', term: 'ω^2 + 1' });
     assert.deepEqual(parseOperand('5', 'nat'), { system: 'nat', term: '5' });
     assert.throws(
         () => parseOperand('5'),
-        (error: unknown) => error instanceof GoogologyError && error.code === 'input/system-required',
+        (error: unknown) => error instanceof api.GoogologyError && error.code === 'input/system-required',
     );
     assert.throws(
         () => parseOperand('foo:5'),
-        (error: unknown) => error instanceof GoogologyError && error.code === 'system/unknown',
+        (error: unknown) => error instanceof api.GoogologyError && error.code === 'system/unknown',
     );
 });
 
-test('the session rejects unknown and disabled systems without the native addon', async () => {
+test('the author surface exposes no service object', () => {
+    assert.equal('Googology' in api, false);
+    assert.equal('rank' in api, false);
+    assert.equal('convert' in api, false);
+});
+
+test('parse returns narrowed immutable terms', needsNative, () => {
+    const omega = cnf.parse('ω^2 + 3');
+    assert.equal(omega.system, 'cnf');
+    assert.equal(omega.ruleset, 'cnf@1');
+    assert.equal(omega.text, 'ω^2 + 3');
+    assert.equal(omega.toString(), 'ω^2 + 3');
+    assert.deepEqual(omega.toJSON(), { system: 'cnf', ruleset: 'cnf@1', text: 'ω^2 + 3' });
+    assert.ok(Object.isFrozen(omega));
+
+    const integer = nat.parse('42');
+    assert.equal(integer.ruleset, 'nat@1');
+    assert.equal(integer.toString(), '42');
+
+    const matrix = bms.parse('(0)(1)');
+    assert.equal(matrix.ruleset, 'bms@1');
+
     assert.throws(
-        () => new Googology({ systems: ['nope' as 'nat'] }),
-        (error: unknown) => error instanceof GoogologyError && error.code === 'system/unknown',
-    );
-
-    const cnfOnly = new Googology({ systems: ['cnf'] });
-    await assert.rejects(
-        cnfOnly.parse('5', { system: 'nat' }),
-        (error: unknown) => error instanceof GoogologyError && error.code === 'system/disabled',
+        () => cnf.parse('ω +'),
+        (error: unknown) => isGoogologyError(error) && error.code === 'cnf/invalid-term',
     );
 });
 
-test('native operations keep the outcome kinds separate', { skip: nativeBinding() === undefined }, async () => {
-    const gog = new Googology();
-
-    const five = await gog.parse('5', { system: 'nat' });
-    assert.equal(five.system, 'nat');
-    assert.equal(five.ruleset, 'nat@1');
-    assert.equal(five.text, '5');
-
-    const omega = await gog.parse('ω', { system: 'cnf' });
-    const comparison = await gog.compare(five, omega);
-    assert.equal(comparison.status, 'decided');
-    assert.equal(comparison.order, 'less');
-    assert.equal(comparison.comparedIn, 'cnf');
-    assert.equal(comparison.reasoning, undefined);
-
-    const detailed = await gog.compare(five, omega, { details: true });
-    assert.ok((detailed.reasoning?.length ?? 0) > 0);
-
-    const omegaSquared = await gog.parse('ω^2', { system: 'cnf' });
-    const step = await gog.fundamentalTerm(omegaSquared, 2n);
-    assert.equal(step.status, 'decided');
-    assert.equal(step.term?.text, 'ω·3');
-    assert.equal(step.index, 2n);
-
-    const samples: SequenceItem[] = [];
-    for await (const sample of gog.fundamentalSequence(omegaSquared, { take: 3 })) {
-        samples.push(sample);
+test('tryParse narrows instead of throwing', needsNative, () => {
+    const ok = cnf.tryParse('ω');
+    assert.equal(ok.ok, true);
+    if (ok.ok) {
+        assert.equal(ok.value.toString(), 'ω');
     }
-    assert.deepEqual(
-        samples.map((sample) => sample.index),
-        [0n, 1n, 2n],
-    );
-    assert.equal(samples[2]?.term.text, 'ω·3');
 
-    const successor = await gog.parse('ω^2 + 1', { system: 'cnf' });
-    const notApplicable = await gog.fundamentalTerm(successor, 0n);
-    assert.equal(notApplicable.status, 'undetermined');
-    assert.equal(notApplicable.reason?.code, 'rule/not-applicable');
-    await assert.rejects(
-        async () => {
-            for await (const _sample of gog.fundamentalSequence(successor)) {
-                // The first sample must throw instead of ending silently.
-            }
-        },
-        (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
-    );
+    const bad = cnf.tryParse('+');
+    assert.equal(bad.ok, false);
+    if (!bad.ok) {
+        assert.equal(bad.error.code, 'cnf/invalid-term');
+    }
+});
 
-    const omegaOmega = await gog.parse('ω^ω', { system: 'cnf' });
-    const exhausted = await gog.fundamentalTerm(omegaOmega, 0n, { budget: 0 });
-    assert.equal(exhausted.status, 'budget_exhausted');
-    await assert.rejects(
-        async () => {
-            for await (const _sample of gog.fundamentalSequence(omegaOmega, { budget: 0 })) {
-                // The stream must throw on budget exhaustion.
-            }
-        },
-        (error: unknown) => isGoogologyError(error) && error.code === 'budget/exhausted',
-    );
-
-    const bms = await gog.parse('(0)(1)', { system: 'bms' });
-    const undetermined = await gog.compare(bms, omega);
-    assert.equal(undetermined.status, 'undetermined');
-    assert.equal(undetermined.reason?.code, 'bridge/unregistered');
-
-    const rank = await gog.rank(omegaSquared);
-    assert.equal(rank.status, 'exact');
-    assert.equal(rank.value, 'ω^2');
-
-    const growth = await gog.rank(omegaSquared, { scale: 'fast-growing' });
-    assert.equal(growth.status, 'undetermined');
-    assert.equal(growth.reason?.code, 'rule/unavailable');
-
-    const converted = await gog.convert(five, { to: 'cnf' });
-    assert.equal(converted.status, 'converted');
-    assert.equal(converted.term?.text, '5');
-
-    const disabled = new Googology({ systems: ['cnf'] });
-    await assert.rejects(
-        disabled.parse('5', { system: 'nat' }),
-        (error: unknown) => isGoogologyError(error) && error.code === 'system/disabled',
-    );
-
-    const pinned = new Googology({ rulesets: { cnf: '2' } });
-    await assert.rejects(
-        pinned.parse('ω', { system: 'cnf' }),
+test('an explicit version must match the installed build', needsNative, () => {
+    assert.throws(
+        () => cnf.parse('ω', { version: '2' }),
         (error: unknown) =>
             isGoogologyError(error) &&
             error.code === 'rule/unavailable' &&
             error.params.expected === '2' &&
             error.params.actual === '1',
     );
+    assert.equal(cnf.parse('ω', { version: '1' }).ruleset, 'cnf@1');
 });
 
-test('diagrams pair SVG with a rule-backed summary', { skip: nativeBinding() === undefined }, async () => {
-    const gog = new Googology();
+test('same-system comparison stays inside its terms', needsNative, () => {
+    const a = cnf.parse('ω^2 + 3');
+    const b = cnf.parse('ω^3');
+    assert.equal(cnf.compare(a, b), 'less');
+    assert.equal(cnf.compare(b, a), 'greater');
+    assert.equal(cnf.compare(a, cnf.parse('ω^2 + 3')), 'equal');
+    assert.equal(nat.compare(nat.parse('5'), nat.parse('100')), 'less');
 
-    const matrix = await gog.parse('(0)(1)(2)(1)', { system: 'bms' });
-    const mountain = await gog.diagram(matrix, { kind: 'mountain' });
-    assert.deepEqual(mountain.summary.parents, [null, 0, 1, 0]);
-    assert.deepEqual(mountain.summary.levels, [0, 1, 2, 1]);
-    assert.equal(mountain.summary.ruleset, 'bms@1');
-    assert.equal(mountain.summary.nodes, 4);
-    assert.equal(mountain.summary.edges, 3);
-    assert.equal(mountain.summary.stop, undefined);
-    assert.ok(mountain.svg.includes('column-3'));
-
-    await assert.rejects(
-        gog.diagram(await gog.parse('ω^2', { system: 'cnf' }), { kind: 'mountain' }),
-        (error: unknown) => isGoogologyError(error) && error.code === 'diagram/unsupported',
+    const matrix = bms.parse('(0)(1)');
+    assert.throws(
+        () => {
+            // @ts-expect-error — a BmsTerm is not a CnfTerm.
+            cnf.compare(a, matrix);
+        },
+        (error: unknown) => isGoogologyError(error) && error.code === 'input/out-of-domain',
     );
+});
 
-    const omegaSquared = await gog.parse('ω^2', { system: 'cnf' });
-    const samples = await gog.diagram(omegaSquared, { kind: 'expansion', take: 4 });
-    assert.equal(samples.summary.mode, 'fundamental-sequence');
+test('generic compare decides only where a rule applies', needsNative, () => {
+    const five = nat.parse('5');
+    const omega = cnf.parse('ω');
+    const bridged = compare(five, omega);
+    assert.equal(bridged.status, 'decided');
+    assert.equal(bridged.order, 'less');
+    assert.equal(bridged.kind, 'ordinal-order');
+    assert.equal(bridged.comparedIn, 'cnf');
+    assert.equal(bridged.reasoning, undefined);
+
+    const detailed = compare(five, omega, { details: true });
+    assert.ok((detailed.reasoning?.length ?? 0) > 0);
+
+    const unbridged = compare(bms.parse('(0)(1)'), omega);
+    assert.equal(unbridged.status, 'undetermined');
+    assert.equal(unbridged.reason?.code, 'bridge/unregistered');
+
+    const growth = compare(omega, cnf.parse('ω^2'), { kind: 'growth-strength' });
+    assert.equal(growth.status, 'undetermined');
+    assert.equal(growth.reason?.code, 'rule/unavailable');
+
+    const starved = compare(five, omega, { budget: 0 });
+    assert.equal(starved.status, 'budget_exhausted');
+});
+
+test('a fundamental sequence is sampled synchronously', needsNative, () => {
+    const term = cnf.parse('ω^2');
+    const sequence = term.fundamentalSequence();
+
+    assert.equal(sequence.at(2n).toString(), 'ω·3');
+    assert.equal(sequence.at(5n).toString(), 'ω·6');
+
+    const samples = sequence.take(4);
     assert.deepEqual(
-        samples.summary.steps?.map((step) => step.result),
+        samples.map(String),
         ['ω', 'ω·2', 'ω·3', 'ω·4'],
     );
-    assert.equal(samples.summary.drawn.count, 4);
 
-    const chain = await gog.diagram(omegaSquared, { kind: 'expansion', mode: 'continuous', take: 4 });
-    assert.equal(chain.summary.steps?.[0]?.result, 'ω');
-    assert.equal(chain.summary.steps?.[1]?.result, '1');
-    assert.equal(chain.summary.steps?.[2]?.status, 'not-applicable');
-    assert.equal(chain.summary.stop?.code, 'rule/not-applicable');
+    const iterated: CnfTerm[] = [];
+    for (const sample of sequence) {
+        iterated.push(sample);
+        if (iterated.length === 3) {
+            break;
+        }
+    }
+    assert.deepEqual(
+        iterated.map(String),
+        ['ω', 'ω·2', 'ω·3'],
+    );
+});
 
-    await assert.rejects(
-        gog.diagram(omegaSquared, { kind: 'expansion', take: 0 }),
+test('sequence stops are typed errors, not silent ends', needsNative, () => {
+    const successor = cnf.parse('ω^2 + 1').fundamentalSequence();
+    assert.throws(
+        () => successor.at(0n),
+        (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
+    );
+    assert.throws(
+        () => successor.take(1),
+        (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
+    );
+
+    const starved = cnf.parse('ω^ω').fundamentalSequence({ budget: 0 });
+    assert.throws(
+        () => starved.at(0n),
+        (error: unknown) => isGoogologyError(error) && error.code === 'budget/exhausted',
+    );
+    assert.throws(
+        () => starved.take(1),
+        (error: unknown) => isGoogologyError(error) && error.code === 'budget/exhausted',
+    );
+});
+
+test('reduction records already-computed steps', needsNative, () => {
+    const trace = cnf.parse('ω^2').reduction({ take: 4 });
+    assert.equal(trace.system, 'cnf');
+    assert.deepEqual(
+        trace.steps.map((step) => step.result),
+        ['ω', '1', undefined],
+    );
+    assert.equal(trace.steps[2]?.status, 'not-applicable');
+    assert.equal([...trace].length, 3);
+});
+
+test('the mountain figure draws a bms matrix', needsNative, () => {
+    const ridge = mountain(bms.parse('(0)(1)(2)(1)'));
+    assert.deepEqual(ridge.summary.parents, [null, 0, 1, 0]);
+    assert.deepEqual(ridge.summary.levels, [0, 1, 2, 1]);
+    assert.equal(ridge.summary.ruleset, 'bms@1');
+    assert.equal(ridge.summary.nodes, 4);
+    assert.equal(ridge.summary.edges, 3);
+    assert.equal(ridge.summary.stop, undefined);
+    assert.ok(ridge.toSvg().includes('column-3'));
+
+    assert.throws(
+        () => mountain(cnf.parse('ω^2') as unknown as BmsTerm),
+        (error: unknown) => isGoogologyError(error) && error.code === 'diagram/unsupported',
+    );
+});
+
+test('expansion draws supplied samples without re-expanding', needsNative, () => {
+    const samples = cnf.parse('ω^2').fundamentalSequence().take(4);
+    const figure = expansion(samples);
+    assert.equal(figure.summary.mode, 'fundamental-sequence');
+    assert.deepEqual(
+        figure.summary.steps?.map((step) => step.result),
+        ['ω', 'ω·2', 'ω·3', 'ω·4'],
+    );
+    assert.equal(figure.summary.drawn.count, 4);
+    assert.ok(figure.toSvg().startsWith('<svg'));
+
+    assert.throws(
+        () => expansion([]),
         (error: unknown) => isGoogologyError(error) && error.code === 'diagram/invalid-option',
     );
+});
+
+test('reduction draws recorded steps and stop markers', needsNative, () => {
+    const trace = cnf.parse('ω^2').reduction({ take: 4 });
+    const figure = reduction(trace);
+    assert.equal(figure.summary.mode, 'continuous');
+    assert.equal(figure.summary.steps?.[0]?.result, 'ω');
+    assert.equal(figure.summary.steps?.[1]?.result, '1');
+    assert.equal(figure.summary.steps?.[2]?.status, 'not-applicable');
+    assert.equal(figure.summary.stop?.code, 'rule/not-applicable');
+
+    const filtered = { ...trace, steps: trace.steps.slice(0, 2) };
+    const short = reduction(filtered);
+    assert.equal(short.summary.steps?.length, 2);
+    assert.equal(short.summary.stop, undefined);
 });
