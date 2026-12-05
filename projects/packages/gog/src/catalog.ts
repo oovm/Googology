@@ -200,7 +200,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                 id: 'veblen',
                 name: 'Veblen φ function',
                 version: 'veblen@1, binary normal form below the small Veblen ordinal',
-                scope: 'Executable: parse, compare, rank, fundamental sequences, diagrams and TeX. CNF conversion is limited to phi_0-only terms; BOCF conversion accepts a finite index with a finite second argument.',
+                scope: 'Executable: parse, compare, rank, fundamental sequences, diagrams and TeX. CNF conversion is limited to phi_0-only terms; BOCF conversion accepts a finite index, with any phi_0-only second argument at indices 0 and 1.',
                 layers: veblenLayers,
                 sources: ['https://zhuanlan.zhihu.com/p/315714991'],
             },

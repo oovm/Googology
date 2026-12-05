@@ -81,12 +81,14 @@ closure: `ψ_0(ψ_0(ψ_1(0)))` denotes ε₀ again and is rejected as
 represent are `bocf/out-of-domain`. The `cnf-to-bocf` and `bocf-to-cnf`
 bridges cover the
 `ψ_0`-only subdomain below ε₀. The `veblen-to-bocf` and `bocf-to-veblen`
-bridges add the finite-index identity `φ_k(β) = ψ_0(Ω^k(1+β))` for
-`0 < k < ω` and finite `β`, with `φ_0(β) = ψ_0(β)`. This decides comparisons
-such as `veblen φ(2,0)` versus `bocf ψ_0(ψ_1(ψ_1(0)))` (both ζ₀). A Veblen
-index or second argument outside that finite fragment, or a `ψ_0` argument
-that is neither elementary nor a uniform finite Ω-power sum, stays `undecided`
-with `bridge/out-of-domain`.
+bridges add `φ_0(β) = ψ_0(β)` for any `φ_0`-only `β`, the index-one identity
+`φ_1(β) = ψ_0(Ω·(1+β))` with `ψ_1(γ) = Ω·ω^γ`, and
+`φ_k(β) = ψ_0(Ω^k(1+β))` for `k ≥ 2` with finite `β`. This decides comparisons
+such as `veblen φ(2,0)` versus `bocf ψ_0(ψ_1(ψ_1(0)))` (both ζ₀) and
+`veblen φ(1,ω)` versus `bocf ψ_0(ψ_1(1))` (both ε_ω). A Veblen index above one
+with an infinite second argument, or a `ψ_0` argument that is neither
+elementary nor an all-`ψ_1` elementary sum, stays `undecided` with
+`bridge/out-of-domain`.
 
 Definition source: Buchholz (1986), as summarized at
 <https://googology.fandom.com/wiki/Buchholz%27s_function>; the fundamental
@@ -135,8 +137,8 @@ first column other than 0, or an adjacent jump greater than one are rejected as
 | `bridge/veblen-to-cnf@1` | Veblen terms whose principal indices are all zero. | Ordinal value and order. |
 | `bridge/cnf-to-bocf@1` | Turns `ω^α` into `ψ_0(α)` below ε₀. | Ordinal value and order. |
 | `bridge/bocf-to-cnf@1` | Buchholz terms using only `ψ_0`. | Ordinal value and order. |
-| `bridge/veblen-to-bocf@1` | Veblen principals with a finite index and a finite second argument. | Ordinal value and order on that fragment. |
-| `bridge/bocf-to-veblen@1` | `ψ_0` principals whose argument is below ε₀ or a uniform finite Ω-power sum. | Ordinal value and order on that fragment. |
+| `bridge/veblen-to-bocf@1` | Finite Veblen index; indices 0 and 1 accept a `φ_0`-only second argument, higher indices a finite one. | Ordinal value and order on that fragment. |
+| `bridge/bocf-to-veblen@1` | `ψ_0` principals whose argument is elementary, all-`ψ_1` with elementary arguments, or a uniform finite Ω-power sum. | Ordinal value and order on that fragment. |
 
 A comparison between different systems uses registered bridges only. The engine
 tries shortest simple paths (for example `nat -> cnf -> bocf`) and reports the

@@ -153,6 +153,10 @@ test('buchholz terms parse, compare and expand below epsilon-zero', needsNative,
     assert.equal(zetaComparison.status, 'decided');
     assert.equal(zetaComparison.order, 'equal');
 
+    const epsilonOmegaComparison = compare(veblen.parse('φ(1,ω)'), api.bocf.parse('ψ_0(ψ_1(1))'));
+    assert.equal(epsilonOmegaComparison.status, 'decided');
+    assert.equal(epsilonOmegaComparison.order, 'equal');
+
     const unrelated = compare(api.bocf.parse('ψ_0(ψ_1(0)+1)'), veblen.parse('φ(ω,0)'));
     assert.equal(unrelated.status, 'undetermined');
     assert.equal(unrelated.reason?.code, 'bridge/out-of-domain');

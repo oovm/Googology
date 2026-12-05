@@ -21,8 +21,8 @@ release chain.
 - BM4 height-one standard forms (`bms`), the Primitive Sequence subdomain.
 - CNF ↔ Veblen bridges on the shared domain; Veblen → CNF only for
   `φ_0`-only terms.
-- Veblen ↔ BOCF on finite Veblen indices and finite second arguments, using
-  `φ_k(β) = ψ_0(Ω^k(1+β))`.
+- Veblen ↔ BOCF on finite Veblen indices, using `φ_k(β) = ψ_0(Ω^k(1+β))`;
+  indices 0 and 1 also accept infinite `β` below ε₀.
 - `cmp` within a system and across registered bridges.
 - `rank` as an exact size or ordinal value, or an explicit refusal.
 - `fs` as a bounded, on-demand fundamental-sequence observation.
