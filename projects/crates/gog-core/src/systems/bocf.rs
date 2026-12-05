@@ -1,4 +1,4 @@
-//! Buchholz `ψ_ν` normal forms for `ν ∈ {0, 1}`.
+//! Buchholz `ψ_ν` normal forms for `ν < ω`.
 //!
 //! The term layer follows Buchholz's 1986 definition with `Ω_0 = 1` and
 //! `Ω_1 = Ω`. A term is a descending sum of principal terms `ψ_ν(α)`, and it is
@@ -6,8 +6,9 @@
 //! condition of the source definition. Input outside that fragment is rejected;
 //! it is never rewritten into a guessed normal form.
 //!
-//! The declared fragment is `ν ≤ 1`. Subscripts above one are out of domain,
-//! not a hidden extension of this rule version.
+//! The declared fragment is `ν < ω`: every finite subscript is a Buchholz
+//! cardinal index, while the `Ω_ω` hierarchy and the Mahlo extension remain
+//! separate rule versions.
 
 use std::cmp::Ordering;
 
@@ -110,9 +111,9 @@ impl Bocf {
 
     /// Whether every principal `ψ_ν(α)` satisfies `α ∈ C_ν(α)`.
     pub fn is_standard(&self) -> bool {
-        self.terms.iter().all(|principal| {
-            principal.nu <= 1 && principal.arg.is_standard() && in_closure(principal.nu, &principal.arg, &principal.arg)
-        })
+        self.terms
+            .iter()
+            .all(|principal| principal.arg.is_standard() && in_closure(principal.nu, &principal.arg, &principal.arg))
     }
 
     /// Canonical text.
@@ -179,12 +180,10 @@ fn in_closure(nu: u32, x: &Bocf, beta: &Bocf) -> bool {
 }
 
 fn in_closure_principal(nu: u32, principal: &Principal, beta: &Bocf) -> bool {
-    if principal.nu > 1 {
-        return false;
-    }
-    // The base contains every ordinal below Ω_nu; for nu = 1 that is every
-    // psi_0 term, and for nu = 0 only zero, which is handled by in_closure.
-    if nu == 1 && principal.nu == 0 {
+    // The base contains every ordinal below Ω_nu. Since
+    // ψ_μ(ξ) < Ω_{μ+1} ≤ Ω_nu whenever μ < nu, such principals are base
+    // elements; for nu = 0 there are none and only zero is in the base.
+    if principal.nu < nu {
         return true;
     }
     let argument = &principal.arg;
@@ -368,13 +367,13 @@ impl Parser {
             }
             Some('Ω') => {
                 self.pos += 1;
-                Ok(psi(1, Bocf::zero()))
+                self.parse_omega_tail()
             }
             Some(value) if value.is_ascii_alphabetic() => {
                 let word = self.word();
                 match word.as_str() {
                     "psi" => self.parse_psi_tail(),
-                    "Omega" | "OMEGA" => Ok(psi(1, Bocf::zero())),
+                    "Omega" | "OMEGA" => self.parse_omega_tail(),
                     _ if word.eq_ignore_ascii_case("omega") => Ok(psi(0, Bocf::one())),
                     _ => Err(invalid(format!("unknown word `{word}`; expected `psi`, `omega` or `Omega`"))),
                 }
@@ -395,17 +394,24 @@ impl Parser {
         } else if self.peek().is_some_and(|value| value.is_ascii_digit()) {
             nu = self.digits().ok_or_else(|| invalid("expected a decimal subscript"))?;
         }
-        if nu > 1 {
-            return Err(GogError::new(
-                ErrorCode::BocfOutOfDomain,
-                format!("subscript {nu} is outside this build's `ν ≤ 1` fragment"),
-            ));
-        }
+        let nu = u32::try_from(nu)
+            .map_err(|_| GogError::new(ErrorCode::BocfOutOfDomain, format!("subscript {nu} is too large to represent")))?;
         self.expect('(')?;
         let argument = self.parse_sum()?;
         self.expect(')')?;
-        let nu = u32::try_from(nu).map_err(|_| invalid("subscript is too large"))?;
         Ok(psi(nu, argument))
+    }
+
+    fn parse_omega_tail(&mut self) -> Result<Bocf> {
+        let mut nu = 1u64;
+        if self.eat('_') {
+            nu = self.digits().ok_or_else(|| invalid("expected a decimal subscript after `_`"))?;
+        } else if self.peek().is_some_and(|value| value.is_ascii_digit()) {
+            nu = self.digits().ok_or_else(|| invalid("expected a decimal subscript"))?;
+        }
+        let nu = u32::try_from(nu)
+            .map_err(|_| GogError::new(ErrorCode::BocfOutOfDomain, format!("subscript {nu} is too large to represent")))?;
+        Ok(psi(nu, Bocf::zero()))
     }
 }
 
@@ -431,6 +437,9 @@ mod tests {
             "ψ_1(1)",
             "ψ_1(ψ_1(0))",
             "ψ_0(ψ_1(ψ_1(0)))",
+            "ψ_2(0)",
+            "ψ_3(0)",
+            "Ω_2",
             "omega",
             "Omega",
             "psi_0(psi_1(0))",
@@ -461,6 +470,7 @@ mod tests {
             "ψ_0(ψ_1(1))",
             "ψ_0(ψ_1(ψ_1(0)))",
             "ψ_1(0)",
+            "ψ_2(0)",
         ];
         for window in chain.windows(2) {
             let left = term(window[0]);
@@ -477,8 +487,11 @@ mod tests {
     }
 
     #[test]
-    fn rejects_subscripts_above_one() {
-        assert_eq!(parse("ψ_2(0)").unwrap_err().code, ErrorCode::BocfOutOfDomain);
+    fn orders_higher_cardinal_indices() {
+        assert_eq!(term("ψ_1(0)").compare(&term("ψ_2(0)")), Ordering::Less);
+        assert_eq!(term("Ω").compare(&term("Ω_2")), Ordering::Less);
+        assert_eq!(term("Ω_2"), term("ψ_2(0)"));
+        assert_eq!(term("ψ_0(ψ_2(0))").display(), "ψ_0(ψ_2(0))");
     }
 
     fn expanded(text: &str, index: u64) -> Option<String> {
