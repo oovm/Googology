@@ -209,7 +209,16 @@ test('generic compare decides only where a rule applies', needsNative, () => {
     assert.equal(cross.order, 'less');
     assert.equal(cross.comparedIn, 'veblen');
 
-    const unbridged = compare(bms.parse('(0)(1)'), omega);
+    const primitive = compare(bms.parse('(0)(1)'), omega);
+    assert.equal(primitive.status, 'decided');
+    assert.equal(primitive.order, 'equal');
+    assert.equal(primitive.comparedIn, 'cnf');
+
+    const tower = compare(bms.parse('(0)(1)(2)'), cnf.parse('ω^ω'));
+    assert.equal(tower.status, 'decided');
+    assert.equal(tower.order, 'equal');
+
+    const unbridged = compare(bms.parse('(0)(0)(1)'), omega);
     assert.equal(unbridged.status, 'undetermined');
     assert.equal(unbridged.reason?.code, 'bridge/out-of-domain');
 

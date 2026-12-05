@@ -270,7 +270,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                 id: 'bms',
                 name: 'BMS4 (default name BMS)',
                 version: 'bms@1, height-one subdomain',
-                scope: 'Current build: height-one standard forms. Three-row and four-row expansion are research fragments, not executable here. Zero-row matrices rank exactly as finite ordinals.',
+                scope: 'Current build: height-one standard forms. Three-row and four-row expansion are research fragments, not executable here. Canonical primitive sequences convert to CNF below ε₀; non-canonical matrices are rejected.',
                 layers: layers({
                     syntax: 'partial',
                     construct: 'partial',

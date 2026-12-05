@@ -21,6 +21,8 @@ Delivered:
   preserved relation.
 - `bridge/nat-to-bms@1` and `bridge/bms-to-nat@1` on the zero-row finite
   fragment.
+- `bridge/bms-to-cnf@1` on canonical height-one primitive sequences, so the
+  PrSS fragment compares with CNF, Veblen and BOCF through the ordinal bridge.
 - Cross-system `cmp` and `conv` over that pair.
 - Out-of-domain rejection (`bridge/out-of-domain`).
 - Undecided reporting for unbridged pairs (`bridge/unregistered`); with every
