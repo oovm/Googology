@@ -136,6 +136,9 @@ The implementation follows Definition 1.1 of the BM4 formalization:
 After all-zero bottom rows are removed, columns with more than one entry, a
 first column other than 0, or an adjacent jump greater than one are rejected as
 `bms/out-of-domain`; they are not approximated by a standard height-one term.
+A syntactically standard sequence that is not in canonical Primitive Sequence
+form, such as `(0)(0)(1)`, is also rejected with its canonical form named in the
+message; it is not silently rewritten.
 
 ## Bridges
 

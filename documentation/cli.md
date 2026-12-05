@@ -51,7 +51,8 @@ Options: `--system`, `--kind`.
 - `nat` with `ordinal-order`: exact finite ordinal.
 - `cnf` with `ordinal-order`: exact ordinal value.
 - `bms` with `ordinal-order`: exact for zero-row matrices and canonical
-  height-one Primitive Sequence forms; `undecided` for non-canonical matrices.
+  height-one Primitive Sequence forms; non-canonical sequences are rejected with
+  `bms/out-of-domain` rather than rewritten.
 - any system with `growth-strength`: `undecided` (no growth rules).
 
 `rank` is a CLI command over the native core. It is not part of the first
