@@ -150,6 +150,18 @@ const bocfLayers = layers({
     export: 'supported',
 });
 
+const mocfLayers = layers({
+    syntax: 'supported',
+    construct: 'supported',
+    compare: 'supported',
+    expand: 'not-supported',
+    termination: 'evidence-gap',
+    ordinal: 'supported',
+    convert: 'not-supported',
+    diagram: 'not-supported',
+    export: 'supported',
+});
+
 const commonLayers = layers({
     syntax: 'supported',
     construct: 'supported',
@@ -227,7 +239,17 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                     'https://neugierde.github.io/cantors-attic/Buchholz%27s_%CF%88_functions',
                 ],
             },
-            { id: 'mocf', name: 'MOCF', sources: ['https://zhuanlan.zhihu.com/p/650729032'] },
+            {
+                id: 'mocf',
+                name: 'MOCF (Madore ψ)',
+                version: 'mocf@1, normal forms below ε_{Ω+1}',
+                scope: 'Standard sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β): parse, compare, rank and TeX. Fundamental-sequence and conversion rules are not registered yet.',
+                layers: mocfLayers,
+                sources: [
+                    'https://zhuanlan.zhihu.com/p/650729032',
+                    'https://neugierde.github.io/cantors-attic/Madore%27s_%CF%88_function',
+                ],
+            },
             { id: 'nocf', name: 'NOCF' },
             { id: 'psi-z', name: 'ψZ' },
             { id: 'custom-ocf', name: 'Custom collapsing scheme', kind: 'method' },

@@ -179,6 +179,25 @@ test('buchholz terms parse, compare and expand below epsilon-zero', needsNative,
     assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs']);
 });
 
+test('madore terms parse, compare and report their capability', needsNative, () => {
+    const zeta = api.mocf.parse('ψ(Ω)');
+    assert.equal(zeta.system, 'mocf');
+    assert.equal(zeta.ruleset, 'mocf@1');
+    assert.equal(zeta.text, 'ψ(Ω)');
+    assert.equal(api.mocf.compare(zeta, api.mocf.parse('ψ(Ω+1)')), 'less');
+    assert.equal(api.mocf.compare(api.mocf.parse('Ω^2'), api.mocf.parse('Ω')), 'greater');
+
+    const rejected = api.mocf.tryParse('ψ(ψ(Ω))');
+    assert.equal(rejected.ok, false);
+    if (!rejected.ok) {
+        assert.equal(rejected.error.code, 'mocf/non-standard-term');
+    }
+
+    const info = api.systems().find((system) => system.id === 'mocf');
+    assert.equal(info?.fundamentalSequence, false);
+    assert.deepEqual(info?.operations, ['cmp', 'rank']);
+});
+
 test('a stale ruleset must be re-parsed before comparison', needsNative, () => {
     const stale = new api.CnfTerm('cnf@2', 'ω');
     assert.throws(

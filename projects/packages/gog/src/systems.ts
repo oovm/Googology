@@ -8,7 +8,7 @@
 
 import { GoogologyError } from './errors.js';
 import * as service from './service.js';
-import { BmsTerm, BocfTerm, CnfTerm, NatTerm, VeblenTerm, isTerm, makeTerm } from './terms.js';
+import { BmsTerm, BocfTerm, CnfTerm, MocfTerm, NatTerm, VeblenTerm, isTerm, makeTerm } from './terms.js';
 import type { AnyTerm } from './terms.js';
 import type {
     BridgeInfo,
@@ -23,7 +23,7 @@ import type {
     SystemInfo,
 } from './types.js';
 
-const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf'];
+const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf', 'mocf'];
 
 /** Whether `value` is a registered system id. */
 export function isSystemId(value: string): value is SystemId {
@@ -251,6 +251,31 @@ export const bocf = {
     /** Installed rule version. */
     version(): string {
         return systemInfo('bocf').version;
+    },
+} as const;
+
+/**
+ * Madore ψ normal form surface below ε_{Ω+1}.
+ *
+ * Standard-form terms only. Fundamental sequences are not registered for this
+ * fragment yet, so this surface stays parse, compare and rank.
+ */
+export const mocf = {
+    /** Parses a standard Madore ψ term. */
+    parse(text: string, options?: ParseOptions): MocfTerm {
+        return assertTermOf('mocf', parseWith('mocf', text, options)) as MocfTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<MocfTerm> {
+        return attempt(() => mocf.parse(text, options));
+    },
+    /** Compares two standard Madore terms by ordinal order. */
+    compare(left: MocfTerm, right: MocfTerm): Order {
+        return compareSame('mocf', assertTermOf('mocf', left), assertTermOf('mocf', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('mocf').version;
     },
 } as const;
 

@@ -25,6 +25,10 @@ Each system owns its representation:
 - `bocf`: descending sums of Buchholz `ψ_ν(argument)` principal terms with
   `ν ≤ ω`. Standard-form input must satisfy `argument ∈ C_ν(argument)`;
   non-standard input is rejected rather than folded into another term.
+- `mocf`: descending sums of Madore principal terms `ω^β`, `Ω`, finite `Ω^n`
+  and `ψ(β)` below `ε_{Ω+1}`. Standard-form input must satisfy `β < ω^β` and
+  `β ∈ C(β)`; non-standard input is rejected rather than folded into another
+  term.
 
 The engine keeps an enum of opaque system values only for dispatch. Parsing a
 term never requires converting it into another system's syntax.
@@ -77,7 +81,7 @@ declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
 
 ## Parsed terms
 
-`cnf.parse`, `bms.parse`, `veblen.parse`, `bocf.parse` and `nat.parse` return an immutable, system-typed term
+`cnf.parse`, `bms.parse`, `veblen.parse`, `bocf.parse`, `mocf.parse` and `nat.parse` return an immutable, system-typed term
 with `system`, `ruleset` and normalized `text`. The ruleset is written
 `system@version`. Persist these three fields and re-parse under the same
 ruleset when loading; no other field carries hidden state. `parse` accepts an
