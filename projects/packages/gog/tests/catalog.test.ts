@@ -42,7 +42,8 @@ test('planned and partial schemes do not claim executable expansion', () => {
     assert.ok(bms);
     assert.equal(bms.layers.expand, 'partial');
     assert.equal(bms.layers.termination, 'evidence-gap');
-    assert.equal(bms.layers.ordinal, 'evidence-gap');
+    assert.equal(bms.layers.ordinal, 'partial');
+    assert.equal(bms.layers.convert, 'partial');
     assert.equal(CATALOG.scheme('bm33')?.family, 'matrix');
     assert.equal(CATALOG.scheme('0y')?.family, 'y-sequence');
     assert.equal(CATALOG.scheme('bocf')?.family, 'ocf');

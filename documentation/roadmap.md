@@ -19,9 +19,13 @@ Delivered:
 
 - `bridge/nat-to-cnf@1` and `bridge/cnf-to-nat@1` with declared domains and
   preserved relation.
+- `bridge/nat-to-bms@1` and `bridge/bms-to-nat@1` on the zero-row finite
+  fragment.
 - Cross-system `cmp` and `conv` over that pair.
 - Out-of-domain rejection (`bridge/out-of-domain`).
-- Undecided reporting for unbridged pairs (`bridge/unregistered`).
+- Undecided reporting for unbridged pairs (`bridge/unregistered`); with every
+  system pair connected, inapplicable paths now report
+  `bridge/out-of-domain`.
 
 Remaining:
 

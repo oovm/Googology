@@ -211,7 +211,12 @@ test('generic compare decides only where a rule applies', needsNative, () => {
 
     const unbridged = compare(bms.parse('(0)(1)'), omega);
     assert.equal(unbridged.status, 'undetermined');
-    assert.equal(unbridged.reason?.code, 'bridge/unregistered');
+    assert.equal(unbridged.reason?.code, 'bridge/out-of-domain');
+
+    const finiteMatrix = compare(bms.parse('()()()'), cnf.parse('3'));
+    assert.equal(finiteMatrix.status, 'decided');
+    assert.equal(finiteMatrix.order, 'equal');
+    assert.equal(finiteMatrix.comparedIn, 'cnf');
 
     const growth = compare(omega, cnf.parse('ω^2'), { kind: 'growth-strength' });
     assert.equal(growth.status, 'undetermined');
