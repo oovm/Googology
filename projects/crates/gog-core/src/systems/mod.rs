@@ -26,7 +26,7 @@ pub enum SystemId {
     Bms,
     /// Binary Veblen normal form below the small Veblen ordinal.
     Veblen,
-    /// Buchholz ψ_ν normal forms with ν ≤ 1.
+    /// Buchholz ψ_ν normal forms with ν < ω.
     Bocf,
 }
 
@@ -68,7 +68,7 @@ impl SystemId {
                 "BM4 height-one standard forms (Primitive Sequence subdomain: 0-prefixed, adjacent step at most +1)"
             }
             SystemId::Veblen => "binary Veblen normal form below the small Veblen ordinal",
-            SystemId::Bocf => "Buchholz ψ_ν normal forms with ν ≤ 1 and arguments closed under α ∈ C_ν(α)",
+            SystemId::Bocf => "Buchholz ψ_ν normal forms with ν < ω and arguments closed under α ∈ C_ν(α)",
         }
     }
 
