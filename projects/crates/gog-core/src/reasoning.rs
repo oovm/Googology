@@ -383,6 +383,22 @@ pub const RULES: &[RuleMeta] = &[
         description: "Rewrites each ψ_0 principal as an omega power with the converted exponent.",
     },
     RuleMeta {
+        id: "bridge/cnf-to-mocf@1",
+        system: "bridge",
+        version: "1",
+        domain: "Cantor normal form terms below epsilon-zero",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Rewrites each omega power as the Madore principal ω^β with the same exponent.",
+    },
+    RuleMeta {
+        id: "bridge/mocf-to-cnf@1",
+        system: "bridge",
+        version: "1",
+        domain: "Madore terms whose principals are all ω^β with no Ω, Ω^n or ψ principal",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Reads each Madore ω^β principal as a Cantor normal form omega power with the converted exponent.",
+    },
+    RuleMeta {
         id: "bridge/cnf-to-veblen@1",
         system: "bridge",
         version: "1",

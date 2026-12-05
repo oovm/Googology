@@ -127,8 +127,9 @@ comparison remain planned and are not implied by these rules.
   cofinality `Ω`, such as `Ω` and `Ω^2`, have no ω-indexed sequence and report
   `rule/not-applicable`.
 - Rules: `mocf/syntax@1`, `mocf/order@1`, `mocf/fundamental-sequence@1`,
-  `mocf/ordinal-value@1`, `mocf/normalize@1`. Bridges are not registered yet
-  and report `bridge/unregistered`.
+  `mocf/ordinal-value@1`, `mocf/normalize@1`. The `cnf-to-mocf` and
+  `mocf-to-cnf` bridges cover the pure `ω^β` subdomain below ε₀; every other
+  conversion reports `bridge/out-of-domain` or `bridge/unregistered`.
 
 Syntax: `ω^α` or `omega^α`, `Ω` or `Omega`, `Ω^n` with finite `n`, `ψ(α)` or
 `psi(α)`, decimal finite terms and sums with `+`. Examples: `ψ(0)` (ε₀),
@@ -193,6 +194,8 @@ message; it is not silently rewritten.
 | `bridge/veblen-to-cnf@1` | Veblen terms whose principal indices are all zero. | Ordinal value and order. |
 | `bridge/cnf-to-bocf@1` | Turns `ω^α` into `ψ_0(α)` below ε₀. | Ordinal value and order. |
 | `bridge/bocf-to-cnf@1` | Buchholz terms using only `ψ_0`. | Ordinal value and order. |
+| `bridge/cnf-to-mocf@1` | CNF terms below ε₀; each `ω^α` is already the Madore principal `ω^α`. | Ordinal value and order. |
+| `bridge/mocf-to-cnf@1` | Madore terms whose principals are all `ω^β`, with no `Ω`, `Ω^n` or `ψ` at any depth. | Ordinal value and order. |
 | `bridge/veblen-to-bocf@1` | Finite Veblen index; indices 0 and 1 accept a `φ_0`-only second argument, higher indices a finite one. | Ordinal value and order on that fragment. |
 | `bridge/bocf-to-veblen@1` | `ψ_0` principals whose argument is elementary, all-`ψ_1` with elementary arguments, or a uniform finite Ω-power sum. | Ordinal value and order on that fragment. |
 | `bridge/nat-to-bms@1` | Non-negative finite integers up to 100000, written as empty columns. | Finite ordinal value and order. |
