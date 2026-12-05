@@ -186,6 +186,9 @@ pub struct FsReport {
     /// Present when no expansion happened.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
+    /// Structured BM4 split when the system is `bms`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bms: Option<bms::ExpansionRecord>,
 }
 
 /// Conversion report.
@@ -514,6 +517,7 @@ impl Engine {
                     "rule/not-applicable",
                     "the `nat` system has no fundamental-sequence rule; finite integers are not limit terms",
                 )),
+                bms: None,
             }),
             Value::Cnf(value) => {
                 let fs_rule = "cnf/fundamental-sequence@1";
@@ -530,6 +534,7 @@ impl Engine {
                         rules,
                         reasoning,
                         reason: None,
+                        bms: None,
                     }),
                     Ok(cnf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -542,6 +547,7 @@ impl Engine {
                         rules,
                         reasoning,
                         reason: Some(reason),
+                        bms: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -554,6 +560,7 @@ impl Engine {
                         rules,
                         reasoning,
                         reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        bms: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -562,18 +569,22 @@ impl Engine {
                 let fs_rule = "bms/fundamental-sequence@1";
                 push_rule(&mut rules, fs_rule);
                 match bms::expand(value, index, &mut budget, &mut reasoning) {
-                    Ok(bms::FsOutcome::Expanded(result)) => Ok(FsReport {
-                        status: "expanded",
-                        system: system.as_str().to_string(),
-                        input: parsed.input.clone(),
-                        normalized: parsed.normalized(),
-                        index,
-                        result: Some(result.display()),
-                        budget: budget.report(),
-                        rules,
-                        reasoning,
-                        reason: None,
-                    }),
+                    Ok(bms::FsOutcome::Expanded(result)) => {
+                        let record = bms::expansion_record(value, index, &result);
+                        Ok(FsReport {
+                            status: "expanded",
+                            system: system.as_str().to_string(),
+                            input: parsed.input.clone(),
+                            normalized: parsed.normalized(),
+                            index,
+                            result: Some(result.display()),
+                            budget: budget.report(),
+                            rules,
+                            reasoning,
+                            reason: None,
+                            bms: record,
+                        })
+                    }
                     Ok(bms::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
@@ -585,6 +596,7 @@ impl Engine {
                         rules,
                         reasoning,
                         reason: Some(reason),
+                        bms: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -597,6 +609,7 @@ impl Engine {
                         rules,
                         reasoning,
                         reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        bms: None,
                     }),
                     Err(error) => Err(error),
                 }
