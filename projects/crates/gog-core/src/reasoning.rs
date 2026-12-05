@@ -294,6 +294,38 @@ pub const RULES: &[RuleMeta] = &[
         preserves: "the ordinal value and its order below epsilon-zero",
         description: "Rewrites each ψ_0 principal as an omega power with the converted exponent.",
     },
+    RuleMeta {
+        id: "bridge/cnf-to-veblen@1",
+        system: "bridge",
+        version: "1",
+        domain: "Cantor normal form terms below epsilon-zero",
+        preserves: "the ordinal value and its order",
+        description: "Replaces each omega power by the φ_0 principal with the same exponent.",
+    },
+    RuleMeta {
+        id: "bridge/veblen-to-cnf@1",
+        system: "bridge",
+        version: "1",
+        domain: "Veblen terms whose principal indices are all zero",
+        preserves: "the ordinal value and its order",
+        description: "Extracts a Cantor normal form term from a φ_0-only Veblen normal form.",
+    },
+    RuleMeta {
+        id: "bridge/veblen-to-bocf@1",
+        system: "bridge",
+        version: "1",
+        domain: "Veblen principals with a finite index and a finite second argument",
+        preserves: "the ordinal value and its order on that fragment",
+        description: "Uses φ_0(β)=ψ_0(β) and φ_{k+1}(β)=ψ_0(Ω^{k+1}(1+β)) for a finite index.",
+    },
+    RuleMeta {
+        id: "bridge/bocf-to-veblen@1",
+        system: "bridge",
+        version: "1",
+        domain: "ψ_0 principals whose argument is below ε₀ or a finite sum of one Ω-power chain",
+        preserves: "the ordinal value and its order on that fragment",
+        description: "Rewrites an elementary argument as φ_0 and a uniform Ω-power sum as φ_k with a finite second argument.",
+    },
 ];
 
 /// Looks up a rule by id.

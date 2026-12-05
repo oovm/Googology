@@ -906,6 +906,14 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
             Value::Bocf(value) => Ok(Value::Cnf(bridge::bocf_to_cnf(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "bocf-to-cnf received a non-bocf value")),
         },
+        (SystemId::Veblen, SystemId::Bocf) => match value {
+            Value::Veblen(value) => Ok(Value::Bocf(bridge::veblen_to_bocf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "veblen-to-bocf received a non-veblen value")),
+        },
+        (SystemId::Bocf, SystemId::Veblen) => match value {
+            Value::Bocf(value) => Ok(Value::Veblen(bridge::bocf_to_veblen(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "bocf-to-veblen received a non-bocf value")),
+        },
         _ => Err(GogError::new(
             ErrorCode::BridgeUnregistered,
             format!("no conversion from `{}` to `{}` is registered", from.as_str(), to.as_str()),
