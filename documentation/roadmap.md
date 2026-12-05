@@ -67,10 +67,13 @@ sequence.
 
 Third extension delivered: `pss`, reduced two-row pair sequences. It owns
 `pss/syntax@1`, `pss/order@1`, `pss/fundamental-sequence@1` and
-`pss/normalize@1` and declares its capability row. No ordinal value and no
-bridge are registered: the lexicographic order and the section 5.3 expansion
-are implemented directly, while the source's translation into Buchholz terms
-is still required before any cross-system comparison can be claimed.
+`pss/normalize@1` and declares its capability row. `pss_trans.rs` implements
+`Trans` and `Mark` from section 7.3 on the fragment whose recursive `P`
+components are reduced and whose Buchholz image is standard, registered as
+`pss-to-bocf@1`. The bridge is conversion-only: no order-preservation claim is
+made for the wider reduced fragment, so `compare` and the CNF-valued derivation
+layer report `bridge/out-of-domain`. No ordinal value is registered; the section
+6.5 reduction map and an order-preserving fragment remain the open parts.
 
 Derivation layer delivered: `fgh@1`, `hardy@1` and `sgh@1` evaluate the
 fast-growing, Hardy and slow-growing hierarchies over the CNF ordinal value at a

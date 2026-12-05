@@ -606,6 +606,14 @@ pub const RULES: &[RuleMeta] = &[
         preserves: "the ordinal value and its order on that fragment",
         description: "Rewrites an elementary argument as φ_0, ψ_1 principals as φ_1 with the recovered finite-or-infinite second argument, and a uniform Ω-power sum as φ_k.",
     },
+    RuleMeta {
+        id: "bridge/pss-to-bocf@1",
+        system: "bridge",
+        version: "1",
+        domain: "reduced pair sequences whose recursive P components are reduced and whose Buchholz image is standard",
+        preserves: "the section 7.3 Buchholz image; no ordinal-order comparison is claimed for the reduced fragment",
+        description: "Applies Trans and Mark from section 7.3; components that need the section 6.5 reduction map are rejected.",
+    },
 ];
 
 /// Looks up a rule by id.

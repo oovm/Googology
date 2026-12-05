@@ -15,6 +15,7 @@ use crate::systems::goodstein;
 use crate::systems::hydra;
 use crate::systems::mocf;
 use crate::systems::nat::NatTerm;
+use crate::systems::pss;
 use crate::systems::veblen;
 
 /// Serializable bridge reference embedded in reports.
@@ -231,7 +232,27 @@ pub const BRIDGES: &[BridgeMeta] = &[
         preserves: "the ordinal value and its order below epsilon-zero",
         description: "Builds the canonical primitive sequence by reading each omega power as a block and shifting its exponent sequence up by one.",
     },
+    BridgeMeta {
+        id: "pss-to-bocf",
+        version: "1",
+        from: "pss",
+        to: "bocf",
+        domain: "reduced pair sequences whose recursive P components are reduced and whose Buchholz image is standard",
+        preserves: "the section 7.3 Buchholz image; no ordinal-order comparison is claimed for the reduced fragment",
+        description: "Translates a reduced pair sequence by Trans and Mark from section 7.3; components that need the section 6.5 reduction map are rejected.",
+    },
 ];
+
+/// Whether a bridge may be used for an ordinal-order comparison.
+///
+/// `pss-to-bocf` is registered as a translation: the source proves the image is
+/// a Buchholz term and that fundamental sequences descend, but it does not
+/// prove that the native lexicographic order on the wider reduced fragment is
+/// reflected by the image order. The bridge is therefore available to `convert`
+/// but not to `compare` or the CNF-valued derivation layer.
+pub fn preserves_order(bridge: &BridgeMeta) -> bool {
+    bridge.id != "pss-to-bocf"
+}
 
 /// Finds a directed bridge.
 pub fn find(from: SystemId, to: SystemId) -> Option<&'static BridgeMeta> {
@@ -778,6 +799,15 @@ pub fn cnf_to_goodstein(value: &Cnf) -> Result<goodstein::Goodstein> {
         )
     })?;
     goodstein::Goodstein::new(base, value.clone())
+}
+
+/// Translates a reduced pair sequence into a Buchholz term.
+///
+/// This is `Trans` from section 7.3 without the section 6.5 reduction map.
+/// Terms whose recursive `P` components are not reduced, or whose image is not
+/// a standard Buchholz term, are rejected as out of domain.
+pub fn pss_to_bocf(value: &pss::Pss) -> Result<bocf::Bocf> {
+    crate::pss_trans::trans(value)
 }
 
 #[cfg(test)]

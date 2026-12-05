@@ -448,9 +448,34 @@ impl Engine {
             ));
         }
 
-        let mut attempts: Vec<(Vec<&'static BridgeMeta>, bool)> =
-            paths_from_left.into_iter().map(|path| (path, true)).collect();
-        attempts.extend(paths_from_right.into_iter().map(|path| (path, false)));
+        let mut attempts: Vec<(Vec<&'static BridgeMeta>, bool)> = paths_from_left
+            .into_iter()
+            .filter(|path| path.iter().all(|edge| bridge::preserves_order(edge)))
+            .map(|path| (path, true))
+            .collect();
+        attempts.extend(
+            paths_from_right
+                .into_iter()
+                .filter(|path| path.iter().all(|edge| bridge::preserves_order(edge)))
+                .map(|path| (path, false)),
+        );
+        if attempts.is_empty() {
+            return Ok(undecided_compare(
+                "ordinal-order",
+                left_report,
+                right_report,
+                rules,
+                reasoning,
+                Reason::new(
+                    "bridge/out-of-domain",
+                    format!(
+                        "a registered bridge path connects `{}` and `{}`, but it is a translation without a proven order-preservation claim, so no ordinal-order comparison is registered",
+                        left.system.as_str(),
+                        right.system.as_str()
+                    ),
+                ),
+            ));
+        }
 
         let mut selected = None;
         let mut last_error = None;
@@ -1325,6 +1350,16 @@ fn growth_cnf(
             ),
         ));
     }
+    let paths: Vec<_> = paths.into_iter().filter(|path| path.iter().all(|edge| bridge::preserves_order(edge))).collect();
+    if paths.is_empty() {
+        return Err(Reason::new(
+            "bridge/out-of-domain",
+            format!(
+                "the registered path from `{}` to `cnf` is a translation without a proven order-preservation claim, so it cannot supply an ordinal input",
+                system.as_str()
+            ),
+        ));
+    }
     let mut last_error = None;
     for path in paths {
         match convert_path(value, system, &path) {
@@ -1480,6 +1515,10 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
         (SystemId::Cnf, SystemId::Bms) => match value {
             Value::Cnf(value) => Ok(Value::Bms(bridge::cnf_to_bms(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-bms received a non-cnf value")),
+        },
+        (SystemId::Pss, SystemId::Bocf) => match value {
+            Value::Pss(value) => Ok(Value::Bocf(bridge::pss_to_bocf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "pss-to-bocf received a non-pss value")),
         },
         _ => Err(GogError::new(
             ErrorCode::BridgeUnregistered,

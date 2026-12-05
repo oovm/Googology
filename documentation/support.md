@@ -33,7 +33,7 @@ supporting expansion.
 | `mocf` | first | Madore ψ below ε_{Ω+1}: parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11 for terms of cofinality ω; uncountable cofinality reports not-applicable; CNF bridges cover the pure ω^β subdomain below ε₀ |
 | `hydra` | first | Kirby–Paris hydras below ε₀: parse, compare, rank, TeX, the ordinal fundamental sequences, a chop step that strictly decreases the ordinal and a bounded battle trace; the tree bridges to CNF in both directions |
 | `goodstein` | first | Goodstein hereditary base representations below ε₀: parse, compare, rank, TeX, a one-step derivation that strictly decreases the ordinal rank, a bounded sequence trace, and CNF bridges in both directions; there is no fundamental sequence |
-| `pss` | first | Pair Sequence System on the reduced two-row fragment: parse, lexicographic compare and the section 5.3 fundamental sequence; no ordinal value, so rank is undecided; no bridge is registered |
+| `pss` | first | Pair Sequence System on the reduced two-row fragment: parse, lexicographic compare, the section 5.3 fundamental sequence and a `pss-to-bocf` translation for terms whose recursive `P` components are reduced and whose image is standard; no ordinal value, so rank is undecided |
 | `1y` | second | planned |
 | `omega-y` | second | planned |
 | `zss-hydra` | second | planned |
@@ -62,7 +62,9 @@ over a whole domain.
 slow-growing hierarchies on the Cantor normal form value of a parsed term. The
 CNF value is obtained through the registered bridges, so `nat`, `cnf`, `bms`,
 `veblen`, `bocf`, `mocf`, `hydra` and `goodstein` reach the layer on their
-bridged domains, while `pss` reports `bridge/unregistered`. Values are bounded
+bridged domains. `pss` has only a translation into Buchholz terms, without an
+order-preservation claim, so it does not reach this layer; the operation reports
+`bridge/out-of-domain`. Values are bounded
 by `u64`; overflow and excessive recursion are explicit outcomes. This layer
 does not decide the `growth-strength` comparison kind.
 
@@ -82,11 +84,14 @@ conversion:
   `g[2](ω^ω)` in `goodstein`, decides every ordered pair among the seven
   ordinal systems.
 
-`pss` stays outside this matrix in the current build. Its native parse,
-lexicographic comparison and fundamental sequence are implemented, but the
-source's translation into Buchholz terms is not, so no `pss` bridge is
-registered and a cross-system comparison reports `bridge/unregistered`
-instead of an unverified correspondence.
+`pss` has a translation into Buchholz through `pss-to-bocf`. On the fragment
+whose recursive `P` components are reduced and whose image is standard, the
+section 7.3 `Trans`/`Mark` map applies, for example `(0,0)(1,0)` → `ψ_0(1)` and
+`(0,0)(1,1)` → `ψ_0(ψ_1(0))`. The source does not prove that the native
+lexicographic order on `RTPS` is reflected by the image order, so the bridge is
+available to `conv` but not to `compare`; a cross-system comparison reports
+`bridge/out-of-domain`. Components that need the section 6.5 reduction map are
+rejected in the same way.
 
 The unordered pairs and the bridges they use:
 

@@ -29,8 +29,9 @@ release chain.
   ordinal rank, total CNF bridges and a one-step derivation that strictly
   decreases the rank.
 - Reduced two-row pair sequences (`pss`): lexicographic comparison and the
-  section 5.3 fundamental sequence on the reduced fragment; no ordinal value
-  or cross-system bridge is claimed yet.
+  section 5.3 fundamental sequence, plus a `pss-to-bocf` translation by `Trans`
+  and `Mark` on the fragment whose recursive components are reduced; no ordinal
+  value is registered.
 - Derivation hierarchies (`fgh@1`, `hardy@1`, `sgh@1`): `F_α(n)`, `H_α(n)` and
   `G_α(n)` evaluated on the CNF value of any bridged term at a finite index,
   with explicit overflow, depth and budget outcomes.
@@ -38,6 +39,10 @@ release chain.
   `φ_0`-only terms.
 - Veblen ↔ BOCF on finite Veblen indices, using `φ_k(β) = ψ_0(Ω^k(1+β))`;
   indices 0 and 1 also accept infinite `β` below ε₀.
+- `pss` → BOCF by `Trans`/`Mark` from section 7.3 on the reducible fragment,
+  for example `(0,0)(1,0)` → `ψ_0(1)` and `(0,0)(1,1)` → `ψ_0(ψ_1(0))`. This is
+  a conversion only; the source's order-preservation claim is not established
+  on the wider reduced fragment, so `compare` does not use it.
 - `cmp` within a system and across registered bridges.
 - `rank` as an exact size or ordinal value, or an explicit refusal.
 - `fs` as a bounded, on-demand fundamental-sequence observation.

@@ -351,7 +351,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                 id: 'pss',
                 name: 'Pair Sequence System (PSS)',
                 version: 'pss@1, reduced two-row fragment',
-                scope: 'Parse, compare and expand reduced pair sequences under the section 5.3 rule. Comparison is lexicographic; no ordinal value is registered. No bridge is claimed until the Buchholz translation is executable and verified.',
+                scope: 'Parse, compare and expand reduced pair sequences under the section 5.3 rule. Comparison is lexicographic. Trans from section 7.3 translates a subfragment into Buchholz terms as a conversion; terms that need the section 6.5 reduction map are rejected, and no order-preserving comparison or ordinal rank is claimed.',
                 layers: layers({
                     syntax: 'partial',
                     construct: 'partial',
@@ -359,7 +359,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                     expand: 'partial',
                     termination: 'evidence-gap',
                     ordinal: 'not-supported',
-                    convert: 'not-supported',
+                    convert: 'partial',
                     diagram: 'not-supported',
                     export: 'partial',
                 }),

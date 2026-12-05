@@ -312,7 +312,7 @@ pub fn systems() -> Vec<SystemInfo> {
             version: SystemId::Pss.version(),
             domain: SystemId::Pss.domain(),
             comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
-            operations: vec!["cmp", "fs"],
+            operations: vec!["cmp", "fs", "conv"],
             fundamental_sequence: true,
             ordinal_value: SystemId::Pss.ordinal_value(),
             rules: SystemId::Pss.rules(),

@@ -275,9 +275,19 @@ message; it is not silently rewritten.
   parent entry for `i < i1` and zero otherwise, and `index + 1` copies of the
   bad part, shifted by `k·δ`, are appended.
 - Rules: `pss/syntax@1`, `pss/order@1`, `pss/fundamental-sequence@1`,
-  `pss/normalize@1`. No bridge is registered: the source's translation into
-  Buchholz terms is not implemented here, so cross-system comparison reports
-  `bridge/unregistered` instead of an unverified correspondence.
+  `pss/normalize@1`.
+- Translation: `Trans` and `Mark` of section 7.3 map a pair sequence into a
+  Buchholz term. The implementation covers the clauses that do not need the
+  section 6.5 reduction map, and it accepts the image only when it satisfies the
+  Buchholz standard-form condition. The registered bridge is `pss-to-bocf@1`.
+  For example `(0,0)(1,0)` maps to `ψ_0(1)` (ω), `(0,0)(1,0)(1,0)` to `ψ_0(2)`
+  (ω²), and `(0,0)(1,1)` to `ψ_0(ψ_1(0))` (ε₀). The source proves that the image
+  is a Buchholz term and that fundamental sequences descend, but not that the
+  native lexicographic order on the wider reduced fragment is reflected by the
+  image order. The bridge is therefore a translation for `conv` only;
+  `compare`, `rank` and the CNF-valued derivation layer do not use it. A
+  recursive `P` component that is not reduced, or an image outside the standard
+  fragment, reports `bridge/out-of-domain`.
 
 Syntax examples: `(0,0)` (zero term), `(0,0)(1,1)`, `(0,0)(1,0)(2,0)`.
 `(0,0)(2,0)` and `(0,0)(0,1)` are rejected because they violate the reduced
@@ -302,8 +312,10 @@ They differ on zero and successors:
 - slow-growing: `G_0(n) = 0`, `G_{α+1}(n) = G_α(n) + 1`.
 
 A term in another system is first converted to CNF through the registered
-bridges. A system with no CNF path, currently `pss`, reports `undecided` with
-`bridge/unregistered` instead of a guessed value. Values are `u64`:
+order-preserving bridges. `pss` has a translation into Buchholz terms but no
+order-preservation claim, so it does not supply an ordinal input to this layer;
+the operation reports `bridge/out-of-domain` instead of a guessed value. Values
+are `u64`:
 `growth/value-overflow` and `growth/too-deep` are explicit outcomes, and an
 exhausted work budget reports `budget-exhausted`. Evaluating one index is not a
 `growth-strength` comparison; that kind remains unavailable.

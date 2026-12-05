@@ -36,8 +36,11 @@ Each system owns its representation:
   the base and strictly decreases that rank.
 - `pss`: non-empty lists of two-entry columns restricted to the reduced
   fragment. The term records columns only; comparison is lexicographic and the
-  section 5.3 expansion is owned by the Rust module. No ordinal value is
-  registered, so the value enum stores the term rather than a rank.
+  section 5.3 expansion is owned by the Rust module. `pss_trans.rs` owns `Trans`
+  and `Mark` from section 7.3, translating the reducible subfragment into
+  Buchholz terms as a conversion; no ordinal value or order-preserving
+  comparison is registered, so the value enum stores the term rather than a
+  rank.
 
 The engine keeps an enum of opaque system values only for dispatch. Parsing a
 term never requires converting it into another system's syntax.

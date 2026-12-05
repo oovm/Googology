@@ -305,11 +305,15 @@ test('pss terms parse, compare, expand and convert on the shared fragment', need
 
     const info = api.systems().find((system) => system.id === 'pss');
     assert.equal(info?.fundamentalSequence, true);
-    assert.deepEqual(info?.operations, ['cmp', 'fs']);
+    assert.deepEqual(info?.operations, ['cmp', 'fs', 'conv']);
+
+    const shared = compare(api.pss.parse('(0,0)(1,0)'), cnf.parse('ω'));
+    assert.equal(shared.status, 'undetermined');
+    assert.equal(shared.reason?.code, 'bridge/out-of-domain');
 
     const cross = compare(source, cnf.parse('ω^ω'));
     assert.equal(cross.status, 'undetermined');
-    assert.equal(cross.reason?.code, 'bridge/unregistered');
+    assert.equal(cross.reason?.code, 'bridge/out-of-domain');
 
     assert.equal(api.pss.tryParse('(0,0)(2,0)').ok, false);
 });
@@ -393,9 +397,13 @@ test('the fast-growing hierarchy consumes each term ordinal value', needsNative,
     assert.equal(hydra.status, 'evaluated');
     assert.equal(hydra.value, 3n);
 
+    const pssBridged = api.fgh(api.pss.parse('(0,0)(1,0)'), 0n);
+    assert.equal(pssBridged.status, 'undetermined');
+    assert.equal(pssBridged.reason?.code, 'bridge/out-of-domain');
+
     const unbridged = api.fgh(api.pss.parse('(0,0)(1,1)'), 0n);
     assert.equal(unbridged.status, 'undetermined');
-    assert.equal(unbridged.reason?.code, 'bridge/unregistered');
+    assert.equal(unbridged.reason?.code, 'bridge/out-of-domain');
 
     const starved = api.fgh(cnf.parse('ω'), 5n, { budget: 2 });
     assert.equal(starved.status, 'budget_exhausted');
