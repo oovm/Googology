@@ -1,8 +1,8 @@
-//! Fast-growing and Hardy hierarchies over Cantor normal form below epsilon-zero.
+//! Fast-growing, Hardy and slow-growing hierarchies over the ordinal systems.
 //!
 //! The hierarchies are a derivation layer, not a notation: they consume the
-//! standard CNF or Buchholz terms and the fundamental sequences that this build
-//! already implements. Both use the same limit rule
+//! standard CNF, Buchholz or Madore terms and the fundamental sequences that
+//! this build already implements. All use the same limit rule
 //!
 //! * `A_λ(n) = A_{λ[n]}(n)`
 //!
@@ -21,6 +21,7 @@ use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::ReasoningStep;
 use crate::systems::bocf::{self, Bocf, FsOutcome as BocfOutcome};
 use crate::systems::cnf::{self, Cnf, FsOutcome as CnfOutcome};
+use crate::systems::mocf::{self, FsOutcome as MocfOutcome, Mocf};
 
 /// Maximum recursion depth of one evaluation.
 ///
@@ -85,6 +86,8 @@ pub enum Ordinal {
     Cnf(Cnf),
     /// Buchholz normal form, used beyond epsilon-zero.
     Bocf(Bocf),
+    /// Madore psi normal form, used beyond epsilon-zero.
+    Mocf(Mocf),
 }
 
 impl Ordinal {
@@ -92,6 +95,7 @@ impl Ordinal {
         match self {
             Ordinal::Cnf(term) => term.is_zero(),
             Ordinal::Bocf(term) => term.is_zero(),
+            Ordinal::Mocf(term) => term.is_zero(),
         }
     }
 
@@ -99,6 +103,7 @@ impl Ordinal {
         match self {
             Ordinal::Cnf(term) => term.predecessor().map(Ordinal::Cnf),
             Ordinal::Bocf(term) => term.predecessor().map(Ordinal::Bocf),
+            Ordinal::Mocf(term) => term.predecessor().map(Ordinal::Mocf),
         }
     }
 
@@ -107,6 +112,7 @@ impl Ordinal {
         match self {
             Ordinal::Cnf(term) => term.display(),
             Ordinal::Bocf(term) => term.display(),
+            Ordinal::Mocf(term) => term.display(),
         }
     }
 
@@ -120,13 +126,17 @@ impl Ordinal {
                 BocfOutcome::Expanded(next) => Ok(ExpandOutcome::Expanded(Ordinal::Bocf(next))),
                 BocfOutcome::NotApplicable(reason) => Ok(ExpandOutcome::NotApplicable(reason.message)),
             },
+            Ordinal::Mocf(term) => match mocf::expand(term, index, budget, trace)? {
+                MocfOutcome::Expanded(next) => Ok(ExpandOutcome::Expanded(Ordinal::Mocf(next))),
+                MocfOutcome::NotApplicable(reason) => Ok(ExpandOutcome::NotApplicable(reason.message)),
+            },
         }
     }
 
     /// Returns the Buchholz representation when the value uses that layer.
     pub fn as_bocf(&self) -> Option<&Bocf> {
         match self {
-            Ordinal::Cnf(_) => None,
+            Ordinal::Cnf(_) | Ordinal::Mocf(_) => None,
             Ordinal::Bocf(term) => Some(term),
         }
     }
@@ -157,6 +167,17 @@ pub fn evaluate_bocf(
     trace: &mut Vec<ReasoningStep>,
 ) -> Result<u64> {
     evaluate_ordinal(hierarchy, &Ordinal::Bocf(term.clone()), index, budget, trace)
+}
+
+/// Evaluates `hierarchy` at a standard Madore `term` and `index`.
+pub fn evaluate_mocf(
+    hierarchy: Hierarchy,
+    term: &Mocf,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<u64> {
+    evaluate_ordinal(hierarchy, &Ordinal::Mocf(term.clone()), index, budget, trace)
 }
 
 /// Evaluates `hierarchy` at an [`Ordinal`] term and `index`.
@@ -288,6 +309,11 @@ mod tests {
         evaluate_bocf(hierarchy, &term, index, &mut Budget::new(1_000_000), &mut Vec::new()).unwrap()
     }
 
+    fn mocf_value(hierarchy: Hierarchy, text: &str, index: u64) -> u64 {
+        let term = mocf::parse(text).unwrap();
+        evaluate_mocf(hierarchy, &term, index, &mut Budget::new(1_000_000), &mut Vec::new()).unwrap()
+    }
+
     #[test]
     fn buchholz_omega_uses_its_own_observation_convention() {
         // The Buchholz rules give omega[0] = 0 and omega[1] = 1. The engine
@@ -311,6 +337,23 @@ mod tests {
     fn uncountable_buchholz_limits_report_no_fundamental_sequence() {
         let term = bocf::parse("ψ_1(0)").unwrap();
         let error = evaluate_bocf(Hierarchy::Fast, &term, 0, &mut Budget::new(1_000), &mut Vec::new()).unwrap_err();
+        assert_eq!(error.code, ErrorCode::GrowthNotApplicable);
+    }
+
+    #[test]
+    fn madore_epsilon_zero_and_higher_limits_are_evaluated() {
+        // ψ(0) = epsilon-zero and ψ(0)[0] = 1 under rule 4.
+        assert_eq!(mocf_value(Hierarchy::Fast, "ψ(0)", 0), 1);
+        assert_eq!(mocf_value(Hierarchy::Hardy, "ψ(0)", 0), 1);
+        assert_eq!(mocf_value(Hierarchy::Slow, "ψ(0)", 0), 1);
+        // ψ(Ω)[0] = 1 under rule 11.
+        assert_eq!(mocf_value(Hierarchy::Fast, "ψ(Ω)", 0), 1);
+    }
+
+    #[test]
+    fn madore_uncountable_limits_report_no_fundamental_sequence() {
+        let term = mocf::parse("Ω").unwrap();
+        let error = evaluate_mocf(Hierarchy::Fast, &term, 3, &mut Budget::new(1_000), &mut Vec::new()).unwrap_err();
         assert_eq!(error.code, ErrorCode::GrowthNotApplicable);
     }
 

@@ -60,14 +60,14 @@ over a whole domain.
 
 `fgh@1`, `hardy@1` and `sgh@1` evaluate the fast-growing, Hardy and
 slow-growing hierarchies. The engine uses the CNF value when one exists and
-otherwise the Buchholz value, so `nat`, `cnf`, `bms`, `veblen`, `bocf`, `mocf`,
-`hydra` and `goodstein` reach the layer on their bridged domains, including
-terms beyond ε₀ when a Buchholz image exists. `pss` has only a translation into
-Buchholz terms, without an order-preservation claim, so it does not reach this
-layer; the operation reports `bridge/out-of-domain`. Values are bounded by
-`u64`; overflow, excessive recursion and uncountable limits without a countable
-fundamental sequence are explicit outcomes. This layer does not decide the
-`growth-strength` comparison kind.
+otherwise the Buchholz or Madore value, so `nat`, `cnf`, `bms`, `veblen`, `bocf`,
+`mocf`, `hydra` and `goodstein` reach the layer on their bridged domains,
+including terms beyond ε₀ when a Buchholz or Madore image exists. `pss` has only
+a translation into Buchholz terms, without an order-preservation claim, so it
+does not reach this layer; the operation reports `bridge/out-of-domain`. Values
+are bounded by `u64`; overflow, excessive recursion and uncountable limits
+without a countable fundamental sequence are explicit outcomes. This layer
+does not decide the `growth-strength` comparison kind.
 
 ## Cross-system coverage
 
