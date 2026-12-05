@@ -34,7 +34,7 @@ cd OpenGoogology
 pnpm install
 pnpm exec wae native build
 pnpm build:ts
-node projects/packages/gog/dist/cli.js version
+pnpm gog version
 ```
 
 The published package target is `@wae/gog`; npm publication is gated and not
@@ -43,19 +43,19 @@ enabled in this source build.
 ## Examples
 
 ```sh
-node projects/packages/gog/dist/cli.js cmp nat:5 nat:100
+pnpm gog cmp nat:5 nat:100
 # 5 < 100
 
-node projects/packages/gog/dist/cli.js fs cnf:"ω^2" --index 2
+pnpm gog fs cnf:"ω^2" --index 2
 # ω^2[2] = ω·3
 
-node projects/packages/gog/dist/cli.js cmp nat:5 cnf:ω
+pnpm gog cmp nat:5 cnf:ω
 # 5 < ω   (bridge: nat-to-cnf@1)
 
-node projects/packages/gog/dist/cli.js rank cnf:"ω^2 + 1" --kind ordinal
+pnpm gog rank cnf:"ω^2 + 1" --kind ordinal
 # exact ordinal-order rank: ω^2 + 1
 
-node projects/packages/gog/dist/cli.js fs bms:"(0)(1)(2)" --index 2
+pnpm gog fs bms:"(0)(1)(2)" --index 2
 # (0)(1)(2)[2] = (0)(1)(1)(1)
 ```
 
