@@ -76,6 +76,61 @@
         </section>
 
         <section class="section">
+            <h2>Operation support</h2>
+            <p>
+                <code>yes</code> is executable under the named version,
+                <code>part</code> is limited to the stated subdomain,
+                <code>plan</code> has no engine yet, and <code>no</code> is not
+                applicable. A notation is not marked as supporting expansion
+                until a source sample can be replayed.
+            </p>
+            <table class="matrix">
+                <thead>
+                    <tr>
+                        <th>Notation</th>
+                        <th>Batch</th>
+                        <th>parse</th>
+                        <th>compare</th>
+                        <th>expand</th>
+                        <th>trace</th>
+                        <th>diagram</th>
+                        <th>TeX</th>
+                        <th>convert</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td class="mono">nat</td><td>baseline</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>no</td><td>yes</td><td>yes</td></tr>
+                    <tr><td class="mono">cnf</td><td>baseline</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+                    <tr><td class="mono">bms</td><td>first</td><td>part</td><td>part</td><td>part</td><td>part</td><td>part</td><td>part</td><td>no</td></tr>
+                    <tr><td class="mono">bm33</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">0y</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">bocf</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">mocf</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">1y</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">omega-y</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">zss-hydra</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">projection</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">upms</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">tbms</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">iii-y</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                </tbody>
+            </table>
+            <p class="note">
+                <code>bms</code> is BMS4 by default. Its current executable scope
+                is <code>bms@1</code> height-one; three-row and four-row matrices
+                are research fragments, not a second version name. BM3.3, 0-Y,
+                BOCF and MOCF have no executable rule in this build. Their
+                definitions must be pinned per source before any cell moves from
+                <code>plan</code> to <code>yes</code>.
+            </p>
+            <p class="note">
+                First-batch checks: BMS4/BM3.3 copy difference, 0-Y ↔ BMS
+                round-trip, and BOCF/MOCF in the Ω_ω–I_ω region. The shared CLI
+                view is <code>gog support</code>.
+            </p>
+        </section>
+
+        <section class="section">
             <h2>Bridges</h2>
             <table class="matrix">
                 <thead>

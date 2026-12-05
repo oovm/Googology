@@ -1,0 +1,221 @@
+/**
+ * Operation-level support matrix.
+ *
+ * A notation is advertised only up to the operations that are actually
+ * executable under a named rule version. Parse/render-only entries are kept
+ * separate from expansion support; planned rows have no engine yet.
+ */
+
+/** One operation shown in the matrix. */
+export type CapabilityOperation = 'parse' | 'compare' | 'expand' | 'trace' | 'diagram' | 'tex' | 'convert';
+
+/** Whether an operation is available. */
+export type CapabilityStatus = 'supported' | 'partial' | 'planned' | 'not-supported';
+
+/** One cell of the support matrix. */
+export interface CapabilityCell {
+    readonly status: CapabilityStatus;
+    readonly note?: string;
+}
+
+/** One notation row. */
+export interface CapabilityRow {
+    readonly id: string;
+    readonly name: string;
+    readonly batch: 'baseline' | 'first' | 'second' | 'experimental';
+    readonly definition: string;
+    readonly version: string;
+    readonly scope: string;
+    readonly source?: string;
+    readonly operations: Record<CapabilityOperation, CapabilityCell>;
+}
+
+/** Operations in display order. */
+export const CAPABILITY_OPERATIONS: readonly { readonly id: CapabilityOperation; readonly label: string }[] = [
+    { id: 'parse', label: 'parse / construct' },
+    { id: 'compare', label: 'compare' },
+    { id: 'expand', label: 'expand / fundamental sequence' },
+    { id: 'trace', label: 'expansion trace' },
+    { id: 'diagram', label: 'mountain / expansion figure' },
+    { id: 'tex', label: 'toTex' },
+    { id: 'convert', label: 'cross-notation conversion' },
+];
+
+function planned(): Record<CapabilityOperation, CapabilityCell> {
+    return {
+        parse: { status: 'planned' },
+        compare: { status: 'planned' },
+        expand: { status: 'planned' },
+        trace: { status: 'planned' },
+        diagram: { status: 'planned' },
+        tex: { status: 'planned' },
+        convert: { status: 'planned' },
+    };
+}
+
+/** Current support matrix. */
+export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
+    {
+        id: 'nat',
+        name: 'Finite integers',
+        batch: 'baseline',
+        definition: 'Non-negative finite integers in decimal.',
+        version: 'nat@1',
+        scope: 'All non-negative finite integers.',
+        operations: {
+            parse: { status: 'supported' },
+            compare: { status: 'supported' },
+            expand: { status: 'not-supported', note: 'no fundamental sequence' },
+            trace: { status: 'not-supported' },
+            diagram: { status: 'not-supported' },
+            tex: { status: 'supported' },
+            convert: { status: 'supported', note: 'nat-to-cnf@1 and cnf-to-nat@1' },
+        },
+    },
+    {
+        id: 'cnf',
+        name: 'Cantor normal form',
+        batch: 'baseline',
+        definition: 'Cantor normal form below ε₀.',
+        version: 'cnf@1',
+        scope: 'Limit ordinals below ε₀ for expansion.',
+        operations: {
+            parse: { status: 'supported' },
+            compare: { status: 'supported' },
+            expand: { status: 'supported' },
+            trace: { status: 'supported' },
+            diagram: { status: 'supported' },
+            tex: { status: 'supported' },
+            convert: { status: 'supported', note: 'only through finite bridges' },
+        },
+    },
+    {
+        id: 'bms',
+        name: 'BMS4 (default name BMS)',
+        batch: 'first',
+        definition: 'Bashicu Matrix System version 4; three-row and four-row matrices are research fragments sharing the expansion rule.',
+        version: 'bms@1, height-one subdomain',
+        scope: 'Current build: height-one standard forms only. Three-row and four-row expansion are not executable.',
+        source: 'https://arxiv.org/abs/2307.04606',
+        operations: {
+            parse: { status: 'partial', note: 'height-one only' },
+            compare: { status: 'partial', note: 'height-one only' },
+            expand: { status: 'partial', note: 'height-one only' },
+            trace: { status: 'partial', note: 'height-one parent split only' },
+            diagram: { status: 'partial', note: 'height-one mountain and expansion' },
+            tex: { status: 'partial', note: 'height-one matrices' },
+            convert: { status: 'not-supported' },
+        },
+    },
+    {
+        id: 'bm33',
+        name: 'BM3.3',
+        batch: 'first',
+        definition: 'Bashicu Matrix System 3.3, kept as a separate rule version and not treated as BMS4.',
+        version: 'BM3.3, definition not frozen in this build',
+        scope: 'Planned: same-matrix expansion beside BMS4, recording the first copied-column difference.',
+        source: 'https://zhuanlan.zhihu.com/p/1935149289199338477',
+        operations: planned(),
+    },
+    {
+        id: '0y',
+        name: '0-Y',
+        batch: 'first',
+        definition: '0-Y sequence representation for the BMS common domain.',
+        version: '0-Y, definition not frozen in this build',
+        scope: 'Planned: round-trip with BMS on the declared common domain; compare expand-then-convert with convert-then-expand.',
+        source: 'https://zhuanlan.zhihu.com/p/658396025',
+        operations: planned(),
+    },
+    {
+        id: 'bocf',
+        name: 'BOCF',
+        batch: 'first',
+        definition: 'Buchholz ordinal collapsing function; the definition must be pinned to the cited source.',
+        version: 'BOCF, definition not frozen in this build',
+        scope: 'Planned: Ω_ω to I_ω samples; record whether a change is in a folding parameter, a folding subscript or an outer operation.',
+        source: 'https://zhuanlan.zhihu.com/p/650729032',
+        operations: planned(),
+    },
+    {
+        id: 'mocf',
+        name: 'MOCF',
+        batch: 'first',
+        definition: 'MOCF as a separate collapsing system; do not reuse BOCF notation without its own definition.',
+        version: 'MOCF, definition not frozen in this build',
+        scope: 'Planned: the same Ω_ω to I_ω region as BOCF, with side-by-side parameter checks.',
+        source: 'https://zhuanlan.zhihu.com/p/650729032',
+        operations: planned(),
+    },
+    {
+        id: '1y',
+        name: '1-Y',
+        batch: 'second',
+        definition: '1-Y sequence system; rule version must be pinned before any comparison.',
+        version: '1-Y, definition not frozen in this build',
+        scope: 'Planned: lifting and level-crossing around Y(1,3,4,3).',
+        source: 'https://zhuanlan.zhihu.com/p/1977173571437609075',
+        operations: planned(),
+    },
+    {
+        id: 'omega-y',
+        name: 'ω-Y',
+        batch: 'second',
+        definition: 'ω-Y sequence system; kept separate from 1-Y and 0-Y.',
+        version: 'ω-Y, definition not frozen in this build',
+        scope: 'Planned: high-segment cross-check after 1-Y rules are pinned.',
+        operations: planned(),
+    },
+    {
+        id: 'zss-hydra',
+        name: 'ZSS Hydra',
+        batch: 'second',
+        definition: 'ZSS Hydra notation, separate from the Y family.',
+        version: 'ZSS Hydra, definition not frozen in this build',
+        scope: 'Planned: independent cross-check module.',
+        operations: planned(),
+    },
+    {
+        id: 'projection',
+        name: '2-Projection / upward projection',
+        batch: 'second',
+        definition: 'Independent projection research module; not a rule of BMS4.',
+        version: 'projection, definition not frozen in this build',
+        scope: 'Planned: compare with the ZSS/1-Y line from the cited source.',
+        source: 'https://zhuanlan.zhihu.com/p/1977173571437609075',
+        operations: planned(),
+    },
+    {
+        id: 'upms',
+        name: 'UPMS',
+        batch: 'experimental',
+        definition: 'UPMS variant; rules and version must be recorded per case.',
+        version: 'UPMS, definition not frozen in this build',
+        scope: 'Experimental: replay only a sourced local case.',
+        operations: planned(),
+    },
+    {
+        id: 'tbms',
+        name: 'TBMS',
+        batch: 'experimental',
+        definition: 'TBMS variant; not interchangeable with BMS4.',
+        version: 'TBMS, definition not frozen in this build',
+        scope: 'Experimental: replay only a sourced local case.',
+        operations: planned(),
+    },
+    {
+        id: 'iii-y',
+        name: 'III Y',
+        batch: 'experimental',
+        definition: 'III Y; the cited source says the formal definition is not complete.',
+        version: 'III Y, definition not frozen in this build',
+        scope: 'Experimental: deliver a note that states its assumptions; no executable rule is claimed.',
+        source: 'https://zhuanlan.zhihu.com/p/1988324592343857128',
+        operations: planned(),
+    },
+];
+
+/** Returns the matrix in display order. */
+export function capabilityRows(): readonly CapabilityRow[] {
+    return CAPABILITY_ROWS;
+}

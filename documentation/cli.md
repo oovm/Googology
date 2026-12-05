@@ -178,6 +178,21 @@ record names its blocker; the three-row and four-row cases are blocked by
 `bms/out-of-domain` because this build implements only BM4 height-one. See
 `documentation/research.md` for the state vocabulary and workflow.
 
+### `support`
+
+Prints the operation-level support matrix: parse, compare, expansion, trace,
+figures, TeX and cross-notation conversion. It also prints each notation's
+version, scope and source. `--json` returns the same data.
+
+```sh
+gog support
+gog support --json
+```
+
+A `planned` cell means no executable rule exists yet. A `partial` cell names
+its subdomain; for `bms` the current subdomain is height-one. See
+`documentation/support.md` for the gate.
+
 ### `systems`, `rules`, `version`
 
 `systems` prints the versioned capability matrix and bridges. `rules` prints each

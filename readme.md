@@ -105,6 +105,8 @@ pnpm gog example bms-single-step --out projects/sites/homepage/public/examples/b
 pnpm gog research
 pnpm gog research bms-three-row-lifting
 pnpm gog research bms-three-row-lifting --out research/bms-three-row-lifting
+
+pnpm gog support
 ```
 
 The two `example` commands are SDK and rendering checks, not mathematical
@@ -128,6 +130,7 @@ height-one.
 - [CLI contract](documentation/cli.md)
 - [Rules and provenance](documentation/rules.md)
 - [Research ledger](documentation/research.md)
+- [Notation support matrix](documentation/support.md)
 - [Development](documentation/development.md)
 - [Delivery gates](documentation/roadmap.md)
 

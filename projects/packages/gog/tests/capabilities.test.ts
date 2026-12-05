@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { CAPABILITY_OPERATIONS, capabilityRows } from '../src/capabilities.js';
+
+test('the support matrix covers all operations and the first two batches', () => {
+    assert.equal(CAPABILITY_OPERATIONS.length, 7);
+    const ids = new Set(capabilityRows().map((row) => row.id));
+    for (const id of ['bms', 'bm33', '0y', 'bocf', 'mocf', '1y', 'omega-y', 'zss-hydra', 'projection', 'upms', 'tbms', 'iii-y']) {
+        assert.ok(ids.has(id), `missing ${id}`);
+    }
+    for (const row of capabilityRows()) {
+        assert.ok(row.version.length > 0, `${row.id} needs a version`);
+        assert.ok(row.scope.length > 0, `${row.id} needs a scope`);
+        assert.equal(Object.keys(row.operations).length, CAPABILITY_OPERATIONS.length);
+    }
+});
+
+test('planned rows do not advertise expansion support', () => {
+    for (const row of capabilityRows()) {
+        if (row.batch === 'first' || row.batch === 'second' || row.batch === 'experimental') {
+            assert.notEqual(row.operations.expand.status, 'supported', `${row.id} must not claim expansion`);
+        }
+    }
+    const bms = capabilityRows().find((row) => row.id === 'bms');
+    assert.ok(bms);
+    assert.equal(bms.operations.expand.status, 'partial');
+    assert.equal(bms.operations.expand.note, 'height-one only');
+    assert.match(bms.scope, /height-one/);
+});
+
+test('baseline systems keep their delivered operations', () => {
+    const cnf = capabilityRows().find((row) => row.id === 'cnf');
+    assert.ok(cnf);
+    assert.equal(cnf.operations.expand.status, 'supported');
+    assert.equal(cnf.operations.diagram.status, 'supported');
+    assert.equal(cnf.operations.tex.status, 'supported');
+
+    const nat = capabilityRows().find((row) => row.id === 'nat');
+    assert.ok(nat);
+    assert.equal(nat.operations.expand.status, 'not-supported');
+    assert.equal(nat.operations.convert.status, 'supported');
+});
