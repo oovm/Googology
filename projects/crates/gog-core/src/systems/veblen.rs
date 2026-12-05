@@ -120,7 +120,21 @@ impl Veblen {
         if let Some(value) = self.finite_value() {
             return value.to_string();
         }
-        self.terms.iter().map(Principal::display).collect::<Vec<_>>().join(" + ")
+        let mut parts = Vec::new();
+        let mut position = 0;
+        while position < self.terms.len() {
+            if self.terms[position].is_one() {
+                let start = position;
+                while position < self.terms.len() && self.terms[position].is_one() {
+                    position += 1;
+                }
+                parts.push((position - start).to_string());
+            } else {
+                parts.push(self.terms[position].display());
+                position += 1;
+            }
+        }
+        parts.join(" + ")
     }
 }
 

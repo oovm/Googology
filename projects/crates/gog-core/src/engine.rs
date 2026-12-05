@@ -788,6 +788,14 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
             Value::Cnf(value) => Ok(Value::Nat(bridge::cnf_to_nat(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-nat received a non-cnf value")),
         },
+        (SystemId::Cnf, SystemId::Veblen) => match value {
+            Value::Cnf(value) => Ok(Value::Veblen(bridge::cnf_to_veblen(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-veblen received a non-cnf value")),
+        },
+        (SystemId::Veblen, SystemId::Cnf) => match value {
+            Value::Veblen(value) => Ok(Value::Cnf(bridge::veblen_to_cnf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "veblen-to-cnf received a non-veblen value")),
+        },
         _ => Err(GogError::new(
             ErrorCode::BridgeUnregistered,
             format!("no conversion from `{}` to `{}` is registered", from.as_str(), to.as_str()),

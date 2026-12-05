@@ -37,6 +37,12 @@ fn cross_system_comparison_requires_and_records_a_bridge() {
     assert_eq!(report.status, "decided");
     assert_eq!(report.relation, Some("gt"));
     assert_eq!(report.converted_right.as_deref(), Some("5"));
+
+    let report = engine().compare(operand("cnf", "ω^2"), operand("veblen", "φ(0,3)"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("lt"));
+    assert_eq!(report.compared_in.as_deref(), Some("veblen"));
+    assert!(report.bridge.as_ref().unwrap().id.contains("cnf-to-veblen"));
 }
 
 #[test]
