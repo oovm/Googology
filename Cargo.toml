@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["projects/crates/gog-core", "projects/crates/gog-napi"]
-default-members = ["projects/crates/gog-core", "projects/crates/gog-napi"]
+members = ["projects/crates/gog-core", "projects/crates/gog-napi", "projects/crates/gog-wasm"]
+default-members = ["projects/crates/gog-core", "projects/crates/gog-napi", "projects/crates/gog-wasm"]
 exclude = [
     "projects/.DS_Store",
     "projects/crates/",
@@ -15,6 +15,7 @@ version = "0.0.0"
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+wasm-bindgen = "0.2"
 # Deterministic scene model and SVG output from Boost Plotter. Pinned so local
 # builds and CI compose the same primitives.
 plotter-scene = { git = "https://github.com/oovm/boost.rs.git", rev = "1c802108d58b943f1fd40e21ac8a6e3cfe73418d" }

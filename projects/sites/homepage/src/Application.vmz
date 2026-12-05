@@ -261,5 +261,17 @@ pre code {
 </style>
 
 <script client>
+import { version } from '@sxo/googology-wasm';
+
+if (typeof document !== 'undefined') {
+    void version()
+        .then((value) => {
+            document.documentElement.dataset.gogWasm = value;
+        })
+        .catch(() => {
+            document.documentElement.dataset.gogWasm = 'unavailable';
+        });
+}
+
 export default class Application {}
 </script>

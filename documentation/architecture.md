@@ -6,8 +6,10 @@
 | --- | --- |
 | `gog-core` | Notation systems, normalization, fundamental sequences, budgets, bridges, reasoning records. |
 | `gog-napi` | Value mapping only: JSON requests in, JSON reports out. No mathematical rule. |
+| `gog-wasm` | Browser value mapping only: JSON requests in, JSON reports out for `wasm32`. No mathematical rule. |
 | `@sxo/googology` | SDK and CLI: per-system term modules, argument shaping, display text, exit codes and the lazy observation stream. |
-| VMZ homepage | Static install, examples, support matrix and rule provenance. No engine. |
+| `@sxo/googology-wasm` | Private workspace facade over `gog-wasm`; initializes the browser module and parses JSON. Not part of the SDK and not published. |
+| VMZ homepage | Static install, examples, support matrix and rule provenance. Its browser client consumes the WASM workspace package. |
 
 ## No universal AST
 

@@ -12,6 +12,9 @@ time-travel.*
 # Rust
 target/
 
+# Generated WASM package
+projects/packages/gog-wasm/pkg/
+
 # Node
 node_modules/
 dist/

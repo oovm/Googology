@@ -55,10 +55,15 @@ importers:
 
   projects/packages/gog-linux-x64: {}
 
+  projects/packages/gog-wasm: {}
+
   projects/packages/gog-win32-x64: {}
 
   projects/sites/homepage:
     dependencies:
+      '@sxo/googology-wasm':
+        specifier: workspace:*
+        version: link:../../packages/gog-wasm
       '@vmz/core':
         specifier: 0.3.17
         version: 0.3.17

@@ -5,11 +5,14 @@
     "type": "module",
     "description": "OpenGoogology product homepage built with VMZ",
     "scripts": {
+        "precheck": "pnpm --filter @sxo/googology-wasm run build",
         "check": "vmz check .",
+        "prebuild": "pnpm --filter @sxo/googology-wasm run build",
         "build": "vmz build . --profile static",
         "serve": "vmz serve . --profile static"
     },
     "dependencies": {
+        "@sxo/googology-wasm": "workspace:*",
         "@vmz/core": "0.3.17"
     },
     "devDependencies": {
