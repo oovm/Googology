@@ -95,7 +95,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         batch: 'baseline',
         definition: 'Finite sums of φ_index(argument) below the small Veblen ordinal.',
         version: 'veblen@1',
-        scope: 'Binary Veblen normal form. Conversion to CNF accepts phi_0-only terms; conversion to BOCF accepts a finite index with a finite second argument.',
+        scope: 'Binary Veblen normal form. Conversion to CNF accepts phi_0-only terms; conversion to BOCF accepts a finite index, with any phi_0-only second argument at indices 0 and 1.',
         operations: {
             parse: { status: 'supported' },
             compare: { status: 'supported' },
@@ -103,7 +103,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             trace: { status: 'supported' },
             diagram: { status: 'supported' },
             tex: { status: 'supported' },
-            convert: { status: 'partial', note: 'CNF for phi_0-only terms; BOCF for finite indices and finite arguments' },
+            convert: { status: 'partial', note: 'CNF for phi_0-only terms; BOCF for finite indices, with infinite second arguments at indices 0 and 1' },
         },
     },
     {
@@ -159,7 +159,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             trace: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
             diagram: { status: 'not-supported' },
             tex: { status: 'supported' },
-            convert: { status: 'partial', note: 'CNF below ε₀; Veblen on the finite-index fragment' },
+            convert: { status: 'partial', note: 'CNF below ε₀; Veblen on the indexed φ_0/φ_1 fragment and finite Ω-power chains' },
         },
     },
     {
