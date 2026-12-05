@@ -160,6 +160,11 @@
                     <code>cmp</code>, <code>rank</code> or <code>fs</code>.
                 </li>
                 <li>
+                    Whole-system order-type results do not give a fixed-height
+                    subdomain calibration. Three-row and four-row claims are
+                    research records, not engine capabilities.
+                </li>
+                <li>
                     No Lean development and no termination proof are part of build,
                     run or release.
                 </li>

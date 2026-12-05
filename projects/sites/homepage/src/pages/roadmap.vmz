@@ -50,6 +50,23 @@
         </section>
 
         <section class="section">
+            <h2>Gate R · research evidence</h2>
+            <p class="status"><span class="mark mark--partial">OPEN</span> Ledger delivered; no claim promoted to a result.</p>
+            <ul>
+                <li><span class="mark mark--done">DONE</span> <code>gog research</code> records public sources, claims under audit, reproduction blockers, first divergences and proof gaps.</li>
+                <li><span class="mark mark--done">DONE</span> Implementation retractions and mathematical claims are separate record states.</li>
+                <li><span class="mark mark--done">DONE</span> Three-row and four-row cases remain blocked by the BM4 height-one engine boundary.</li>
+                <li><span class="mark mark--pending">PENDING</span> Pin a three-row or four-row rule version and a reference expansion.</li>
+                <li><span class="mark mark--pending">PENDING</span> Record a first divergence, then decide whether it refutes a specific sentence or only exposes a missing proof.</li>
+                <li><span class="mark mark--pending">PENDING</span> Leave BMZ out until its definitions, revision order and retraction record are verified.</li>
+            </ul>
+            <p class="note">
+                A blocked record, a missing cofinality proof and an unreproduced
+                implementation difference are not counterexamples.
+            </p>
+        </section>
+
+        <section class="section">
             <h2>Exit-code contract</h2>
             <table class="matrix">
                 <thead>

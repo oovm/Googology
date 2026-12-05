@@ -102,11 +102,94 @@
         </section>
 
         <section class="section">
-            <h2>Community examples</h2>
+            <h2>Research ledger</h2>
             <p>
-                Each case is one executable script, one independent expectation
-                and one reproduction command. The input, formula, figure and
-                explanation below are generated from the same run:
+                <code>gog research</code> records public material under audit.
+                These are evidence containers, not results: a blocked expansion,
+                an unverified community claim or a page marked “contains errors”
+                is not a counterexample.
+            </p>
+            <div class="examples">
+                <div class="example">
+                    <h3>Three-row lifting · <span class="mono">claim-unverified</span></h3>
+                    <table class="matrix">
+                        <tbody>
+                            <tr><th>input</th><td class="mono">(0)(1,1,1)(2,1)(1,1,1)</td></tr>
+                            <tr><th>fixed-increment reading</th><td class="mono">ψ(Ω_ω · Ω + Ω_ω)</td></tr>
+                            <tr><th>community claim</th><td class="mono">ψ((Ω_ω)²)</td></tr>
+                        </tbody>
+                    </table>
+                    <p class="note">
+                        The source describes copied <code>(2,1)</code> columns as
+                        <code>(3,2)</code>, <code>(4,3)</code> and so on, so the
+                        suffix no longer adds one fixed term. The BOCF version and
+                        every claimed equality still need independent checking.
+                    </p>
+                    <p class="note">
+                        <b>Engine status.</b> Blocked by
+                        <code>bms/out-of-domain</code>: this build implements only
+                        BM4 height-one. No step, parent edge or first divergence is
+                        recorded. A missing cofinality proof would be a proof gap,
+                        not a counterexample.
+                    </p>
+                    <p class="note">
+                        <a href="https://wiki.googology.top/index.php/BMS" rel="noopener">BMS wiki entry</a> ·
+                        <a href="https://wiki.googology.top/index.php/提升效应" rel="noopener">提升效应</a>
+                    </p>
+                </div>
+                <div class="example">
+                    <h3>Four-row analysis · <span class="mono">source-marked-erroneous</span></h3>
+                    <p>
+                        Part 6 starts from <code>(0)(1,1,1,1)</code>; Part 7 starts
+                        from <code>(0)(1,1,1,1)(2,2)</code>. Both pages state that
+                        the analysis contains errors, with the warning added on
+                        2026-10-07 according to their histories.
+                    </p>
+                    <p class="note">
+                        <b>Open.</b> Neither page names the first wrong equation
+                        or a witness. Not every equation on a marked page is
+                        claimed false. Four-row expansion is outside this build, so
+                        no equation is re-run.
+                    </p>
+                    <p class="note">
+                        <a href="https://wiki.googology.top/index.php/BMS分析Part6" rel="noopener">Part 6</a> ·
+                        <a href="https://wiki.googology.top/index.php/BMS分析Part7" rel="noopener">Part 7</a>
+                    </p>
+                </div>
+                <div class="example">
+                    <h3>Implementation history · <span class="mono">separate from mathematics</span></h3>
+                    <p>
+                        The Cream-CN commit removes support for other BMS versions
+                        and rewrites BM4 parent logic. The yseq patch names input
+                        <code>1,2,1,2</code> and adds a positive-candidate condition.
+                        Both are implementation records.
+                    </p>
+                    <p class="note">
+                        Neither commit proves a rule false. No minimal matrix or
+                        rerun of old and new outputs is recorded here, so no first
+                        divergent parent edge is claimed.
+                    </p>
+                    <p class="note">
+                        <a href="https://github.com/Cream-CN/GoogologyExpander/commit/32ec486995c569c8b01e6174242507f77608254a" rel="noopener">Cream-CN 32ec486</a> ·
+                        <a href="https://github.com/koteitan/yseq/commit/463a12483b87a770f725572fc44ccaa46be1c5dd" rel="noopener">yseq 463a124</a>
+                    </p>
+                </div>
+            </div>
+<pre><code>gog research<br />gog research bms-three-row-lifting<br />gog research bms4-part6 --json</code></pre>
+            <p class="note">
+                Run <code>gog research</code>, or read
+                <code>documentation/research.md</code> for the state vocabulary
+                and checklist. BMZ is not in this ledger: its original rules,
+                revision order and triggering retraction are not verified.
+            </p>
+        </section>
+
+        <section class="section">
+            <h2>SDK demos</h2>
+            <p>
+                These two cases check the SDK, TeX and figure paths. Each is one
+                executable script, one independent expectation and one
+                reproduction command. They are not mathematical research results.
             </p>
 <pre><code>pnpm gog example cnf-index-conventions --out projects/sites/homepage/public/examples/cnf-index-conventions<br />pnpm gog example bms-single-step --out projects/sites/homepage/public/examples/bms-single-step</code></pre>
 
@@ -195,10 +278,9 @@
                 <a href="https://github.com/nyar-os/OpenGoogology/blob/dev/documentation/rules.md#bms-version-1-bm4-height-one-standard-forms" rel="noopener">bms@1 rule and good/bad split</a>.
             </p>
             <p class="note">
-                The bridge and literature-reading cases stay out of this release
-                until a registered rule and a checked source exist. A finite match
-                never substitutes for a bridge domain or a claim about a whole
-                system.
+                Mathematical claims and implementation differences are tracked in
+                the research ledger above. A finite match never substitutes for a
+                bridge domain, a cofinality proof or a claim about a whole system.
             </p>
         </section>
 

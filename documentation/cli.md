@@ -152,6 +152,27 @@ The SDK exposes the same TeX with `term.toTex()`, `sampling.toTex()` and
 `reduction.toTex()`. The fragment has no `$...$` or `\[...\]`; KaTeX or MathJax
 is the host's choice.
 
+These two examples are SDK and rendering checks. They are not mathematical
+research results.
+
+### `research [id]`
+
+Without an id, lists the research ledger. With an id, prints one record:
+public sources, the claim under audit, whether this build can reproduce it, the
+first recorded divergence (if any), open proof gaps and the checklist.
+`--json` returns the same data.
+
+```sh
+gog research
+gog research bms-three-row-lifting
+gog research bms4-part6 --json
+```
+
+A record with no reproduced divergence has no `firstDivergence`. A blocked
+record names its blocker; the three-row and four-row cases are blocked by
+`bms/out-of-domain` because this build implements only BM4 height-one. See
+`documentation/research.md` for the state vocabulary and workflow.
+
 ### `systems`, `rules`, `version`
 
 `systems` prints the versioned capability matrix and bridges. `rules` prints each

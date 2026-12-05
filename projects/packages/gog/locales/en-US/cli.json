@@ -22,6 +22,7 @@
             "conv": "execute a registered same-system or cross-system conversion",
             "draw": "render a deterministic SVG figure and a machine-readable summary",
             "example": "reproduce a published community example and its TeX/SVG artifacts",
+            "research": "show the research ledger and its open evidence obligations",
             "systems": "show the versioned capability matrix and bridges",
             "rules": "show rule ids, domains and preserved relations",
             "version": "show the native binding version"
