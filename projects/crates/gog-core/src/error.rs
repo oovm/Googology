@@ -51,6 +51,14 @@ pub enum ErrorCode {
     BocfOutOfDomain,
     /// A Buchholz term exceeds the representation limit.
     BocfTooLarge,
+    /// The Madore normal-form expression is malformed.
+    MocfInvalidTerm,
+    /// The Madore term is outside the standard-form fragment.
+    MocfNonStandard,
+    /// The Madore expression uses a construct outside the declared fragment.
+    MocfOutOfDomain,
+    /// A Madore term exceeds the representation limit.
+    MocfTooLarge,
     /// The requested comparison kind does not apply to this system or pair.
     CompareKindNotSupported,
     /// The requested figure family has no rule for this system.
@@ -100,6 +108,10 @@ impl ErrorCode {
             ErrorCode::BocfNonStandard => "bocf/non-standard-term",
             ErrorCode::BocfOutOfDomain => "bocf/out-of-domain",
             ErrorCode::BocfTooLarge => "bocf/too-large",
+            ErrorCode::MocfInvalidTerm => "mocf/invalid-term",
+            ErrorCode::MocfNonStandard => "mocf/non-standard-term",
+            ErrorCode::MocfOutOfDomain => "mocf/out-of-domain",
+            ErrorCode::MocfTooLarge => "mocf/too-large",
             ErrorCode::CompareKindNotSupported => "compare/kind-not-supported",
             ErrorCode::DiagramUnsupported => "diagram/unsupported",
             ErrorCode::DiagramInvalidOption => "diagram/invalid-option",

@@ -1,0 +1,585 @@
+//! Madore's ψ function in the normal forms of the source definition.
+//!
+//! The source definition is `C(α) = ⋃_n C_n(α)` with base `{0, 1, ω, Ω}`
+//! closed under addition, multiplication, exponentiation and `ξ ↦ ψ(ξ)` for
+//! `ξ < α`, and `ψ(α) = min {β < Ω : β ∉ C(α)}`
+//! (<https://neugierde.github.io/cantors-attic/Madore%27s_%CF%88_function>).
+//!
+//! Every ordinal below `ε_{Ω+1}` has a normal form that is a non-increasing sum
+//! of additively principal terms. The principal terms of this build are `Ω`,
+//! the powers `Ω^n` with finite `n ≥ 2`, the powers `ω^β`, and the collapsing
+//! terms `ψ(β)`. The source's `Ω^β·γ` clause is not a separate constructor: it
+//! is subsumed by the `ω^β` sums, which keeps every representation unique.
+//!
+//! The standard-form predicate is the source's own: sums are non-increasing,
+//! `β < ω^β` holds for every `ω^β`, no `ω^β` is a positive finite multiple of
+//! `Ω` (those are written `Ω^n`), and every `ψ(β)` satisfies `β ∈ C(β)`. The
+//! last condition is decided syntactically: `β ∈ C(β)` holds exactly when every
+//! ψ-argument occurring in `β` is below `β`, because the base of `C(β)`
+//! contains `0, 1, ω, Ω` and the closure is under addition and exponentiation.
+//!
+//! Comparison is structural. `ψ` is strictly increasing on standard arguments:
+//! for `β ∈ C(β)` and `α < β` with `α ∈ C(α)`, monotonicity gives `α ∈ C(β)`
+//! and therefore `ψ(α) ∈ C(β)`; then `ψ(α) = ψ(β)` would force
+//! `ψ(β) ∈ C(β)`. The remaining cross-kind comparisons reduce to
+//! `ω^α < Ω^n ⟺ α < Ω·n` and `ω^α < Ω ⟺ α < Ω`.
+//!
+//! This module owns the term layer only. Fundamental sequences, engine
+//! registration and bridges are separate rule versions.
+
+use std::cmp::Ordering;
+
+use crate::error::{ErrorCode, GogError, Result};
+
+/// Hard representation limit for finite materialization.
+const FINITE_LIMIT: usize = 100_000;
+
+/// One additively principal Madore term.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Principal {
+    /// The first uncountable ordinal `Ω`.
+    Omega,
+    /// A finite power `Ω^n` with `n ≥ 2`.
+    OmegaPower(u32),
+    /// A power of `ω`, including `ω^0 = 1` and `ω^1 = ω`.
+    OmegaExp(Box<Mocf>),
+    /// A collapsing term `ψ(argument)`.
+    Psi(Box<Mocf>),
+}
+
+/// A non-increasing sum of principal Madore terms.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Mocf {
+    /// Principal terms in non-increasing order.
+    pub terms: Vec<Principal>,
+}
+
+impl Mocf {
+    /// Zero.
+    pub fn zero() -> Self {
+        Self::default()
+    }
+
+    /// One, represented as the principal `ω^0`.
+    pub fn one() -> Self {
+        Self::principal(Principal::OmegaExp(Box::new(Self::zero())))
+    }
+
+    /// The ordinal `ω`, represented as the principal `ω^1`.
+    pub fn omega() -> Self {
+        Self::principal(Principal::OmegaExp(Box::new(Self::one())))
+    }
+
+    /// Finite ordinal `value`, written as `value` copies of `ω^0`.
+    pub fn finite(value: u64) -> Result<Self> {
+        let count = usize::try_from(value)
+            .ok()
+            .filter(|count| *count <= FINITE_LIMIT)
+            .ok_or_else(|| GogError::new(ErrorCode::MocfTooLarge, "the finite term is too large to materialize"))?;
+        Ok(Self::normalized(vec![one_principal(); count]))
+    }
+
+    /// A term consisting of one principal.
+    pub fn principal(principal: Principal) -> Self {
+        Self { terms: vec![principal] }
+    }
+
+    /// Sorts principal terms into non-increasing order.
+    pub fn normalized(mut terms: Vec<Principal>) -> Self {
+        terms.sort_by(|left, right| compare_principal(right, left));
+        Self { terms }
+    }
+
+    /// Whether this is zero.
+    pub fn is_zero(&self) -> bool {
+        self.terms.is_empty()
+    }
+
+    /// Whether this is exactly one.
+    pub fn is_one(&self) -> bool {
+        self.finite_value() == Some(1)
+    }
+
+    /// Returns the finite value when every principal term is `ω^0`.
+    pub fn finite_value(&self) -> Option<u64> {
+        if self.terms.iter().all(Principal::is_one) { u64::try_from(self.terms.len()).ok() } else { None }
+    }
+
+    /// Whether this is a nonzero limit ordinal.
+    pub fn is_limit(&self) -> bool {
+        self.terms.last().is_some_and(|principal| !principal.is_one())
+    }
+
+    /// Predecessor of a successor ordinal.
+    pub fn predecessor(&self) -> Option<Self> {
+        let last = self.terms.last()?;
+        if !last.is_one() {
+            return None;
+        }
+        let mut terms = self.terms.clone();
+        terms.pop();
+        Some(Self::normalized(terms))
+    }
+
+    /// Compares two terms in ordinal order.
+    ///
+    /// The comparison is only meaningful for standard terms; the parser rejects
+    /// every input outside that fragment before this method is reached.
+    pub fn compare(&self, other: &Self) -> Ordering {
+        for (left, right) in self.terms.iter().zip(other.terms.iter()) {
+            match compare_principal(left, right) {
+                Ordering::Equal => {}
+                order => return order,
+            }
+        }
+        self.terms.len().cmp(&other.terms.len())
+    }
+
+    /// Whether this is a standard Madore normal form.
+    pub fn is_standard(&self) -> bool {
+        self.terms.windows(2).all(|window| compare_principal(&window[0], &window[1]) != Ordering::Less)
+            && self.terms.iter().all(Principal::is_standard)
+    }
+
+    /// The finite term `Ω·height`, used as the ω-exponent of `Ω^height`.
+    fn omega_multiple(height: u32) -> Self {
+        Self { terms: vec![Principal::Omega; height as usize] }
+    }
+
+    /// Canonical text.
+    pub fn display(&self) -> String {
+        if let Some(value) = self.finite_value() {
+            return value.to_string();
+        }
+        let mut parts = Vec::new();
+        let mut position = 0;
+        while position < self.terms.len() {
+            if self.terms[position].is_one() {
+                let start = position;
+                while position < self.terms.len() && self.terms[position].is_one() {
+                    position += 1;
+                }
+                parts.push((position - start).to_string());
+            } else {
+                parts.push(self.terms[position].display());
+                position += 1;
+            }
+        }
+        parts.join(" + ")
+    }
+}
+
+impl Principal {
+    /// Whether this principal term is `ω^0`, which denotes one.
+    pub fn is_one(&self) -> bool {
+        matches!(self, Principal::OmegaExp(exp) if exp.is_zero())
+    }
+
+    /// Whether this principal is a standard term of its kind.
+    pub fn is_standard(&self) -> bool {
+        match self {
+            Principal::Omega => true,
+            Principal::OmegaPower(height) => *height >= 2,
+            Principal::OmegaExp(exp) => {
+                exp.is_standard() && !is_omega_multiple(exp) && compare_term_to_principal(exp, self) == Ordering::Less
+            }
+            Principal::Psi(argument) => argument.is_standard() && psi_arguments_below(argument, argument),
+        }
+    }
+
+    /// Canonical text.
+    pub fn display(&self) -> String {
+        match self {
+            Principal::Omega => "Ω".to_string(),
+            Principal::OmegaPower(height) => format!("Ω^{height}"),
+            Principal::OmegaExp(exp) => {
+                if exp.is_zero() {
+                    "1".to_string()
+                } else if exp.is_one() {
+                    "ω".to_string()
+                } else {
+                    format!("ω^({})", exp.display())
+                }
+            }
+            Principal::Psi(argument) => format!("ψ({})", argument.display()),
+        }
+    }
+}
+
+fn one_principal() -> Principal {
+    Principal::OmegaExp(Box::new(Mocf::zero()))
+}
+
+/// Whether `term` is a positive finite multiple of `Ω`, i.e. `Ω·n` for `n ≥ 1`.
+///
+/// Every such term is written with the `Ω^n` principal instead, so an `ω^β`
+/// whose exponent is one of them is rejected to keep the normal form unique.
+fn is_omega_multiple(term: &Mocf) -> bool {
+    !term.terms.is_empty() && term.terms.iter().all(|principal| matches!(principal, Principal::Omega))
+}
+
+/// Whether every ψ-argument occurring anywhere in `term` is below `bound`.
+///
+/// This is the syntactic form of the source condition `term ∈ C(term)`; the
+/// caller passes the same term as `bound`.
+fn psi_arguments_below(term: &Mocf, bound: &Mocf) -> bool {
+    term.terms.iter().all(|principal| match principal {
+        Principal::Psi(argument) => argument.compare(bound) == Ordering::Less && psi_arguments_below(argument, bound),
+        Principal::OmegaExp(exp) => psi_arguments_below(exp, bound),
+        Principal::Omega | Principal::OmegaPower(_) => true,
+    })
+}
+
+fn compare_term_to_principal(term: &Mocf, principal: &Principal) -> Ordering {
+    let Some(first) = term.terms.first() else {
+        return Ordering::Less;
+    };
+    match compare_principal(first, principal) {
+        Ordering::Equal if term.terms.len() == 1 => Ordering::Equal,
+        Ordering::Equal => Ordering::Greater,
+        order => order,
+    }
+}
+
+fn compare_principal_to_term(principal: &Principal, term: &Mocf) -> Ordering {
+    let Some(first) = term.terms.first() else {
+        return Ordering::Greater;
+    };
+    match compare_principal(principal, first) {
+        Ordering::Equal if term.terms.len() == 1 => Ordering::Equal,
+        Ordering::Equal => Ordering::Less,
+        order => order,
+    }
+}
+
+/// Compares two additively principal terms.
+///
+/// Both `Ω^β·γ` and `ω^δ` are powers of `ω`, so a cross-kind comparison can
+/// replace the principal by its ω-exponent. The only non-trivial case is
+/// `ω^α` against an `Ω` power: `Ω^β = ω^(Ω·β)`, which reduces the question to
+/// comparing `α` with the term `Ω·β`.
+fn compare_principal(left: &Principal, right: &Principal) -> Ordering {
+    match (left, right) {
+        (Principal::Omega, Principal::Omega) => Ordering::Equal,
+        (Principal::Omega, Principal::OmegaPower(_)) => Ordering::Less,
+        (Principal::Omega, Principal::OmegaExp(exp)) => compare_term_to_principal(exp, &Principal::Omega).reverse(),
+        (Principal::Omega, Principal::Psi(_)) => Ordering::Greater,
+        (Principal::OmegaPower(_), Principal::Omega) => Ordering::Greater,
+        (Principal::OmegaPower(left_height), Principal::OmegaPower(right_height)) => left_height.cmp(right_height),
+        (Principal::OmegaPower(height), Principal::OmegaExp(exp)) => Mocf::omega_multiple(*height).compare(exp),
+        (Principal::OmegaPower(_), Principal::Psi(_)) => Ordering::Greater,
+        (Principal::OmegaExp(exp), Principal::Omega) => compare_term_to_principal(exp, &Principal::Omega),
+        (Principal::OmegaExp(exp), Principal::OmegaPower(height)) => exp.compare(&Mocf::omega_multiple(*height)),
+        (Principal::OmegaExp(left_exp), Principal::OmegaExp(right_exp)) => left_exp.compare(right_exp),
+        (Principal::OmegaExp(exp), Principal::Psi(_)) => compare_term_to_principal(exp, right),
+        (Principal::Psi(_), Principal::Omega) => Ordering::Less,
+        (Principal::Psi(_), Principal::OmegaPower(_)) => Ordering::Less,
+        (Principal::Psi(_), Principal::OmegaExp(exp)) => compare_principal_to_term(left, exp),
+        (Principal::Psi(left_arg), Principal::Psi(right_arg)) => left_arg.compare(right_arg),
+    }
+}
+
+/// Parses a Madore ψ normal form in the declared fragment.
+///
+/// Accepted surface forms are `0`, decimal numerals, `+`, `ω^α`, `Ω`,
+/// `Ω^n` with finite `n`, and `ψ(α)`, in both Unicode and ASCII spellings.
+pub fn parse(input: &str) -> Result<Mocf> {
+    if input.trim().is_empty() {
+        return Err(GogError::new(ErrorCode::InputEmpty, "a Madore ψ expression is required"));
+    }
+    let mut parser = Parser::new(input);
+    let term = parser.parse_sum()?;
+    parser.skip_space();
+    if parser.peek().is_some() {
+        return Err(invalid("unexpected trailing input; expected `+` or the end of the term"));
+    }
+    if !term.is_standard() {
+        return Err(GogError::new(
+            ErrorCode::MocfNonStandard,
+            format!(
+                "`{}` is outside the standard-form fragment: a sum must be non-increasing, `ω^β` needs β < ω^β and must not be a finite multiple of Ω, and `ψ(β)` needs β ∈ C(β)",
+                term.display()
+            ),
+        ));
+    }
+    Ok(term)
+}
+
+fn invalid(message: impl Into<String>) -> GogError {
+    GogError::new(ErrorCode::MocfInvalidTerm, message)
+}
+
+struct Parser {
+    chars: Vec<char>,
+    pos: usize,
+}
+
+impl Parser {
+    fn new(input: &str) -> Self {
+        Self { chars: input.chars().collect(), pos: 0 }
+    }
+
+    fn peek(&self) -> Option<char> {
+        self.chars.get(self.pos).copied()
+    }
+
+    fn skip_space(&mut self) {
+        while self.peek().is_some_and(char::is_whitespace) {
+            self.pos += 1;
+        }
+    }
+
+    fn eat(&mut self, expected: char) -> bool {
+        self.skip_space();
+        if self.peek() == Some(expected) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect(&mut self, expected: char) -> Result<()> {
+        if self.eat(expected) { Ok(()) } else { Err(invalid(format!("expected `{expected}`"))) }
+    }
+
+    fn word(&mut self) -> String {
+        self.skip_space();
+        let start = self.pos;
+        while self.peek().is_some_and(|value| value.is_ascii_alphabetic()) {
+            self.pos += 1;
+        }
+        self.chars[start..self.pos].iter().collect()
+    }
+
+    fn digits(&mut self) -> Option<u64> {
+        self.skip_space();
+        let start = self.pos;
+        while self.peek().is_some_and(|value| value.is_ascii_digit()) {
+            self.pos += 1;
+        }
+        if start == self.pos {
+            return None;
+        }
+        self.chars[start..self.pos].iter().collect::<String>().parse().ok()
+    }
+
+    fn number(&mut self) -> Result<Mocf> {
+        self.skip_space();
+        let value = self.digits().ok_or_else(|| invalid("expected a decimal finite term"))?;
+        Mocf::finite(value)
+    }
+
+    fn parse_sum(&mut self) -> Result<Mocf> {
+        let mut terms = self.parse_atom()?.terms;
+        while self.eat('+') {
+            terms.extend(self.parse_atom()?.terms);
+        }
+        Ok(Mocf::normalized(terms))
+    }
+
+    fn parse_atom(&mut self) -> Result<Mocf> {
+        self.skip_space();
+        match self.peek() {
+            Some('(') => {
+                self.pos += 1;
+                let value = self.parse_sum()?;
+                self.expect(')')?;
+                Ok(value)
+            }
+            Some(value) if value.is_ascii_digit() => self.number(),
+            Some('ω') => {
+                self.pos += 1;
+                self.parse_omega_tail()
+            }
+            Some('Ω') => {
+                self.pos += 1;
+                self.parse_capital_omega_tail()
+            }
+            Some('ψ') => {
+                self.pos += 1;
+                self.parse_psi_tail()
+            }
+            Some(value) if value.is_ascii_alphabetic() => {
+                let word = self.word();
+                match word.as_str() {
+                    "Omega" | "OMEGA" => self.parse_capital_omega_tail(),
+                    "psi" | "Psi" | "PSI" => self.parse_psi_tail(),
+                    _ if word.eq_ignore_ascii_case("omega") => self.parse_omega_tail(),
+                    _ => Err(invalid(format!("unknown word `{word}`; expected `omega`, `Omega` or `psi`"))),
+                }
+            }
+            Some(value) => Err(invalid(format!("unexpected character `{value}`"))),
+            None => Err(invalid("expected a Madore ψ term")),
+        }
+    }
+
+    /// Tail after `ω`: an optional exponent.
+    fn parse_omega_tail(&mut self) -> Result<Mocf> {
+        if !self.eat('^') {
+            return Ok(Mocf::omega());
+        }
+        let exp = self.parse_atom()?;
+        Ok(Mocf::principal(Principal::OmegaExp(Box::new(exp))))
+    }
+
+    /// Tail after `Ω`: the fragment only allows a finite height.
+    fn parse_capital_omega_tail(&mut self) -> Result<Mocf> {
+        if !self.eat('^') {
+            return Ok(Mocf::principal(Principal::Omega));
+        }
+        let height = self.digits().ok_or_else(|| {
+            GogError::new(
+                ErrorCode::MocfOutOfDomain,
+                "an Ω-power in this fragment has a finite exponent; write larger exponents through ω^(...)",
+            )
+        })?;
+        if height == 0 {
+            return Ok(Mocf::one());
+        }
+        if height == 1 {
+            return Ok(Mocf::principal(Principal::Omega));
+        }
+        let height = u32::try_from(height)
+            .ok()
+            .filter(|height| *height as usize <= FINITE_LIMIT)
+            .ok_or_else(|| GogError::new(ErrorCode::MocfTooLarge, "the Ω-power height is too large to materialize"))?;
+        Ok(Mocf::principal(Principal::OmegaPower(height)))
+    }
+
+    fn parse_psi_tail(&mut self) -> Result<Mocf> {
+        self.expect('(')?;
+        let argument = self.parse_sum()?;
+        self.expect(')')?;
+        Ok(Mocf::principal(Principal::Psi(Box::new(argument))))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn term(text: &str) -> Mocf {
+        parse(text).unwrap()
+    }
+
+    #[test]
+    fn parses_and_displays_canonical_forms() {
+        for text in [
+            "0",
+            "1",
+            "42",
+            "ω",
+            "ω^2",
+            "ω^(ω)",
+            "ω^(ω^2)",
+            "ω^(Ω+1)",
+            "Ω",
+            "Ω^2",
+            "Ω^3",
+            "ψ(0)",
+            "ψ(1)",
+            "ψ(ω)",
+            "ψ(Ω)",
+            "ψ(Ω+1)",
+            "ψ(Ω+Ω)",
+            "ψ(ω^(Ω+1))",
+            "ψ(ω^(Ω+1)) + Ω^2 + ω + 2",
+            "Omega^3 + psi(Omega+1)",
+        ] {
+            let parsed = term(text);
+            let printed = parsed.display();
+            let reparsed = term(&printed);
+            assert_eq!(parsed, reparsed, "round trip failed for {text} -> {printed}");
+        }
+    }
+
+    #[test]
+    fn normalizes_unordered_summands() {
+        let value = term("1 + ψ(Ω) + ω + 1");
+        assert_eq!(value.display(), "ψ(Ω) + ω + 2");
+        assert_eq!(term("ω + Ω + ω"), term("Ω + ω + ω"));
+    }
+
+    #[test]
+    fn orders_the_source_value_chain() {
+        let chain = [
+            "0",
+            "1",
+            "2",
+            "ω",
+            "ω^2",
+            "ω^(ω)",
+            "ω^(ω^2)",
+            "ψ(0)",
+            "ψ(1)",
+            "ψ(ω)",
+            "ψ(Ω)",
+            "ψ(Ω^2)",
+            "ψ(Ω^3)",
+            "Ω",
+            "Ω^2",
+            "Ω^3",
+            "Ω^4",
+        ];
+        for window in chain.windows(2) {
+            let left = term(window[0]);
+            let right = term(window[1]);
+            assert_eq!(left.compare(&right), Ordering::Less, "{} should be below {}", window[0], window[1]);
+        }
+    }
+
+    #[test]
+    fn keeps_omega_powers_and_their_scaled_forms_unique() {
+        assert_eq!(term("Ω^0"), term("1"));
+        assert_eq!(term("Ω^1"), term("Ω"));
+        assert_eq!(term("Ω^2").display(), "Ω^2");
+        // Ω^2 is ω^(Ω·2); the exponent Ω+Ω is a finite multiple of Ω and is
+        // therefore rejected instead of creating a second representation.
+        assert_eq!(parse("ω^(Ω+Ω)").unwrap_err().code, ErrorCode::MocfNonStandard);
+        // ω^(Ω+1) = Ω·ω is not a multiple of Ω and stays a normal form.
+        assert_eq!(term("ω^(Ω+1)").compare(&term("Ω")), Ordering::Greater);
+        assert_eq!(term("ω^(Ω+1)").compare(&term("Ω^2")), Ordering::Less);
+    }
+
+    #[test]
+    fn rejects_non_standard_terms() {
+        // ω^Ω = Ω, so the exponent is not below the term.
+        assert_eq!(parse("ω^Ω").unwrap_err().code, ErrorCode::MocfNonStandard);
+        // ψ(ζ₀) = ζ₀, but ψ(ζ₀) requires ζ₀ ∈ C(ζ₀), which fails.
+        assert_eq!(parse("ψ(ψ(Ω))").unwrap_err().code, ErrorCode::MocfNonStandard);
+        assert_eq!(parse("ψ(ψ(Ω)+1)").unwrap_err().code, ErrorCode::MocfNonStandard);
+        // ψ(0) = ε₀ is a fixed point of ω^, so ω^(ψ(0)) is not a normal form.
+        assert_eq!(parse("ω^(ψ(0))").unwrap_err().code, ErrorCode::MocfNonStandard);
+    }
+
+    #[test]
+    fn compares_cross_kind_principals() {
+        assert_eq!(term("ψ(Ω)").compare(&term("Ω")), Ordering::Less);
+        assert_eq!(term("Ω^2").compare(&term("ψ(Ω^2)")), Ordering::Greater);
+        assert_eq!(term("ω^(ω^2)").compare(&term("Ω")), Ordering::Less);
+        assert_eq!(term("ψ(Ω)").compare(&term("ψ(Ω+1)")), Ordering::Less);
+        assert_eq!(term("ψ(Ω+1)").compare(&term("Ω")), Ordering::Less);
+    }
+
+    #[test]
+    fn finite_terms_compare_by_value() {
+        assert_eq!(term("7").compare(&term("8")), Ordering::Less);
+        assert_eq!(term("7").finite_value(), Some(7));
+        assert_eq!(term("ω").finite_value(), None);
+        assert_eq!(term("0").finite_value(), Some(0));
+        assert_eq!(term("3").predecessor().map(|value| value.display()).as_deref(), Some("2"));
+        assert!(term("ω").is_limit());
+        assert!(!term("ω+1").is_limit());
+    }
+
+    #[test]
+    fn supports_ascii_spellings_and_reports_malformed_input() {
+        assert_eq!(term("Omega + 1"), term("Ω + 1"));
+        assert_eq!(term("psi(Omega+1)"), term("ψ(Ω+1)"));
+        assert_eq!(term("omega^2"), term("ω^2"));
+        assert_eq!(parse("").unwrap_err().code, ErrorCode::InputEmpty);
+        assert_eq!(parse("ω^").unwrap_err().code, ErrorCode::MocfInvalidTerm);
+        assert_eq!(parse("Ω^ω").unwrap_err().code, ErrorCode::MocfOutOfDomain);
+    }
+}
