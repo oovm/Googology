@@ -10,16 +10,15 @@
 //! ordinal magnitude or a growth-strength claim. A missing rule is a stop
 //! marker on the figure, not an invented edge.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use plotter_scene::{
     Color, DisplayScene, NodeKind, Point, Rect, SceneNode, SemanticRole, ShapeStyle, Size, TextAnchor, TextStyle,
 };
 
-use crate::budget::Budget;
 use crate::error::{ErrorCode, GogError, Result};
-use crate::reasoning::{self, ReasoningStep, RuleReference};
-use crate::systems::{SystemId, bms, cnf, nat};
+use crate::reasoning::{self, RuleReference};
+use crate::systems::{SystemId, bms};
 
 const FONT_FAMILY: &str = "ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif";
 const INK: Color = Color::rgb(17, 24, 39);
@@ -40,82 +39,6 @@ const MAX_MOUNTAIN_COLUMNS: usize = 32;
 const MAX_EXPANSION_SAMPLES: u32 = 8;
 /// Maximum steps drawn in one continuous-expansion figure.
 const MAX_CONTINUOUS_STEPS: u32 = 6;
-
-/// Figure families implemented by this build.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DiagramKind {
-    /// Mountain view of a BMS matrix: levels, parent references and the last
-    /// column boundary.
-    Mountain,
-    /// Fundamental-sequence samples or a continuous expansion chain.
-    Expansion,
-}
-
-impl DiagramKind {
-    /// Parses a documented spelling.
-    pub fn parse(raw: &str) -> Option<Self> {
-        match raw.trim().to_ascii_lowercase().replace('_', "-").as_str() {
-            "mountain" => Some(DiagramKind::Mountain),
-            "expansion" => Some(DiagramKind::Expansion),
-            _ => None,
-        }
-    }
-
-    /// Canonical spelling.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            DiagramKind::Mountain => "mountain",
-            DiagramKind::Expansion => "expansion",
-        }
-    }
-}
-
-/// How an expansion figure reads its edges.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExpansionMode {
-    /// Every child samples the same term at a different index.
-    FundamentalSequence,
-    /// Each result becomes the input of the next step.
-    Continuous,
-}
-
-impl ExpansionMode {
-    /// Parses a documented spelling.
-    pub fn parse(raw: &str) -> Option<Self> {
-        match raw.trim().to_ascii_lowercase().replace('_', "-").as_str() {
-            "fundamental-sequence" | "samples" => Some(ExpansionMode::FundamentalSequence),
-            "continuous" | "chain" => Some(ExpansionMode::Continuous),
-            _ => None,
-        }
-    }
-
-    /// Canonical spelling.
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            ExpansionMode::FundamentalSequence => "fundamental-sequence",
-            ExpansionMode::Continuous => "continuous",
-        }
-    }
-}
-
-/// One figure request.
-#[derive(Debug, Clone)]
-pub struct DiagramRequest {
-    /// Notation system of the input.
-    pub system: SystemId,
-    /// Surface text of the input.
-    pub term: String,
-    /// Requested figure family.
-    pub kind: DiagramKind,
-    /// Expansion reading; ignored by the mountain figure.
-    pub mode: Option<ExpansionMode>,
-    /// Requested sample or step count; ignored by the mountain figure.
-    pub take: u32,
-    /// Observation index used by a continuous expansion.
-    pub index: u64,
-    /// Work budget for expansion rules.
-    pub budget: u64,
-}
 
 /// Inclusive range of observations actually drawn.
 #[derive(Debug, Clone, Serialize)]
@@ -141,7 +64,7 @@ pub struct DiagramStop {
 }
 
 /// One expansion record behind an edge.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiagramStep {
     /// Observation index used by the rule.
     pub index: u64,
@@ -154,7 +77,7 @@ pub struct DiagramStep {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rule: Option<String>,
     /// `expanded`, `not-applicable` or `budget-exhausted`.
-    pub status: &'static str,
+    pub status: String,
 }
 
 /// Machine-readable description of one rendered figure.
@@ -206,30 +129,39 @@ pub struct DiagramReport {
     pub summary: DiagramSummary,
 }
 
-/// Renders one figure under the rules of the requested system.
-pub fn build(request: &DiagramRequest) -> Result<DiagramReport> {
-    match request.kind {
-        DiagramKind::Mountain => mountain(request),
-        DiagramKind::Expansion => expansion(request),
+/// Renders the mountain view of a BM4 height-one matrix.
+///
+/// The parent references and column entries come from the declared BMS rules.
+pub fn mountain(term: &str) -> Result<DiagramReport> {
+    mountain_figure(term)
+}
+
+/// Renders already-computed fundamental-sequence samples.
+///
+/// The samples are drawn as recorded; this function never runs an expansion.
+pub fn samples(system: SystemId, source: Option<&str>, samples: &[String]) -> Result<DiagramReport> {
+    if system == SystemId::Nat {
+        return Err(GogError::new(
+            ErrorCode::DiagramUnsupported,
+            "the `nat` system has no fundamental-sequence rule; it has no samples to draw",
+        ));
     }
+    samples_figure(system, source, samples)
+}
+
+/// Renders already-recorded continuous expansion steps.
+///
+/// Stop records become stop markers. This function never runs an expansion.
+pub fn reduction(system: SystemId, source: &str, steps: &[DiagramStep]) -> Result<DiagramReport> {
+    chain_figure(system, source, steps)
 }
 
 /* ------------------------------------------------------------------------- */
 /* Mountain                                                                  */
 /* ------------------------------------------------------------------------- */
 
-fn mountain(request: &DiagramRequest) -> Result<DiagramReport> {
-    if request.system != SystemId::Bms {
-        return Err(GogError::new(
-            ErrorCode::DiagramUnsupported,
-            format!(
-                "no mountain rule is registered for `{}`; the mountain view requires the declared BM4 height-one subdomain",
-                request.system.as_str()
-            ),
-        ));
-    }
-
-    let matrix = bms::parse(&request.term)?;
+fn mountain_figure(term: &str) -> Result<DiagramReport> {
+    let matrix = bms::parse(term)?;
     let normalized = matrix.display();
     let mut levels: Vec<u32> = matrix.columns.iter().map(|column| column.first().copied().unwrap_or(0)).collect();
     let mut parents = matrix.parents();
@@ -429,7 +361,7 @@ fn mountain(request: &DiagramRequest) -> Result<DiagramReport> {
         mode: None,
         system: SystemId::Bms.as_str().to_string(),
         ruleset: format!("{}@{}", SystemId::Bms.as_str(), SystemId::Bms.version()),
-        input: request.term.clone(),
+        input: term.to_string(),
         normalized,
         nodes: drawn,
         edges,
@@ -448,31 +380,8 @@ fn mountain(request: &DiagramRequest) -> Result<DiagramReport> {
 /* Expansion                                                                 */
 /* ------------------------------------------------------------------------- */
 
-#[derive(Clone)]
-enum SourceTerm {
-    Nat(nat::NatTerm),
-    Cnf(cnf::Cnf),
-    Bms(bms::Matrix),
-}
-
-impl SourceTerm {
-    fn display(&self) -> String {
-        match self {
-            SourceTerm::Nat(value) => value.display(),
-            SourceTerm::Cnf(value) => value.display(),
-            SourceTerm::Bms(value) => value.display(),
-        }
-    }
-}
-
-enum StepOutcome {
-    Expanded { text: String, next: SourceTerm },
-    Stop { code: String, message: String },
-}
-
 enum Sample {
     Term(String),
-    Stop { label: String, detail: String },
 }
 
 enum ChainNode {
@@ -480,70 +389,35 @@ enum ChainNode {
     Stop { label: String, detail: String },
 }
 
-fn expansion(request: &DiagramRequest) -> Result<DiagramReport> {
-    if request.take == 0 {
-        return Err(GogError::new(ErrorCode::DiagramInvalidOption, "`take` must be at least 1"));
+fn samples_figure(system: SystemId, source: Option<&str>, samples: &[String]) -> Result<DiagramReport> {
+    if samples.is_empty() {
+        return Err(GogError::new(ErrorCode::DiagramInvalidOption, "`expansion` needs at least one computed sample"));
     }
-    let mode = request.mode.unwrap_or(ExpansionMode::FundamentalSequence);
-    let source = parse_source(request.system, &request.term)?;
-    let normalized = source.display();
-    let mut budget = Budget::new(request.budget);
-    let mut trace = Vec::new();
-    let rules = expansion_rules(request.system);
-    let fs_rule = fundamental_sequence_rule(request.system);
-
-    match mode {
-        ExpansionMode::FundamentalSequence => {
-            samples_figure(request, mode, source, normalized, &mut budget, &mut trace, rules, fs_rule)
-        }
-        ExpansionMode::Continuous => chain_figure(request, mode, source, normalized, &mut budget, &mut trace, rules, fs_rule),
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn samples_figure(
-    request: &DiagramRequest,
-    mode: ExpansionMode,
-    source: SourceTerm,
-    normalized: String,
-    budget: &mut Budget,
-    trace: &mut Vec<ReasoningStep>,
-    rules: Vec<RuleReference>,
-    fs_rule: &'static str,
-) -> Result<DiagramReport> {
-    let limit = request.take.min(MAX_EXPANSION_SAMPLES);
-    let mut samples = Vec::new();
-    let mut steps = Vec::new();
-    let mut stop = None;
-    for offset in 0..limit {
-        let index = offset as u64;
-        match expand_once(&source, index, budget, trace)? {
-            StepOutcome::Expanded { text, .. } => {
-                steps.push(DiagramStep {
-                    index,
-                    from: normalized.clone(),
-                    result: Some(text.clone()),
-                    rule: Some(fs_rule.to_string()),
-                    status: "expanded",
-                });
-                samples.push(Sample::Term(text));
-            }
-            StepOutcome::Stop { code, message } => {
-                steps.push(DiagramStep { index, from: normalized.clone(), result: None, rule: None, status: status_of(&code) });
-                samples.push(Sample::Stop { label: outcome_label(&code).to_string(), detail: message.clone() });
-                stop = Some(DiagramStop { code, message, at_index: Some(index) });
-                break;
-            }
-        }
-    }
-    let truncated = stop.is_none() && request.take > limit;
-    if truncated {
-        stop = Some(DiagramStop {
-            code: "diagram/truncated".to_string(),
-            message: format!("the figure draws at most {MAX_EXPANSION_SAMPLES} samples; {} were requested", request.take),
-            at_index: Some(limit as u64),
-        });
-    }
+    let requested = samples.len();
+    let limit = requested.min(MAX_EXPANSION_SAMPLES as usize);
+    let drawn_samples = &samples[..limit];
+    let truncated = requested > limit;
+    let input = source.unwrap_or_default().to_string();
+    let normalized = source.map(str::to_string).unwrap_or_else(|| "α".to_string());
+    let rules = expansion_rules(system);
+    let fs_rule = fundamental_sequence_rule(system);
+    let steps: Vec<DiagramStep> = drawn_samples
+        .iter()
+        .enumerate()
+        .map(|(index, text)| DiagramStep {
+            index: index as u64,
+            from: normalized.clone(),
+            result: Some(text.clone()),
+            rule: Some(fs_rule.to_string()),
+            status: "expanded".to_string(),
+        })
+        .collect();
+    let samples: Vec<Sample> = drawn_samples.iter().cloned().map(Sample::Term).collect();
+    let stop = truncated.then(|| DiagramStop {
+        code: "diagram/truncated".to_string(),
+        message: format!("the figure draws at most {MAX_EXPANSION_SAMPLES} samples; {requested} were supplied"),
+        at_index: Some(limit as u64),
+    });
 
     let count = samples.len();
     let width = 760.0f64.max(96.0 + count as f64 * 150.0 + count.saturating_sub(1) as f64 * 28.0);
@@ -555,7 +429,7 @@ fn samples_figure(
         "subtitle",
         32.0,
         58.0,
-        format!("{} · {normalized} · indices 0..{} from the same term", ruleset(request.system), count.saturating_sub(1)),
+        format!("{} · {normalized} · indices 0..{} from the same term", ruleset(system), count.saturating_sub(1)),
         12.0,
         MUTED,
         TextAnchor::Start,
@@ -566,7 +440,7 @@ fn samples_figure(
             "truncated",
             width - 32.0,
             36.0,
-            format!("truncated: {count} of {} samples drawn", request.take),
+            format!("truncated: {count} of {requested} samples drawn"),
             10.0,
             LAST,
             TextAnchor::End,
@@ -616,10 +490,7 @@ fn samples_figure(
     for (offset, sample) in samples.iter().enumerate() {
         let center = child_center(offset, count, first, last);
         let index = offset as u64;
-        let top_y = match sample {
-            Sample::Term(_) => child_y - 25.0,
-            Sample::Stop { .. } => child_y - 30.0,
-        };
+        let top_y = child_y - 25.0;
         scene.push(line(
             &format!("edge-{index}"),
             Point::new(width / 2.0, root_y + 23.0),
@@ -633,66 +504,29 @@ fn samples_figure(
         let label_y = root_y + 23.0 + (top_y - (root_y + 23.0)) * 0.55 + 4.0;
         edge_label(&mut scene, &format!("edge-{index}-label"), label_x, label_y, format!("[{index}]"));
 
-        match sample {
-            Sample::Term(text) => {
-                scene.push(box_node(
-                    &format!("sample-{index}"),
-                    center - box_width / 2.0,
-                    child_y - 25.0,
-                    box_width,
-                    50.0,
-                    Some(NODE_WASH),
-                    Some(NODE),
-                    None,
-                    10.0,
-                    SemanticRole::Node,
-                ));
-                scene.push(label(
-                    &format!("sample-{index}-text"),
-                    center,
-                    child_y + 4.0,
-                    fit_text(text, box_width - 16.0, 12.0),
-                    12.0,
-                    INK,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-            }
-            Sample::Stop { label: stop_label, detail } => {
-                scene.push(box_node(
-                    &format!("sample-{index}"),
-                    center - box_width / 2.0,
-                    child_y - 30.0,
-                    box_width,
-                    60.0,
-                    Some(STOP_WASH),
-                    Some(LAST),
-                    Some([5.0, 4.0]),
-                    10.0,
-                    SemanticRole::Node,
-                ));
-                scene.push(label(
-                    &format!("sample-{index}-stop"),
-                    center,
-                    child_y - 4.0,
-                    stop_label.clone(),
-                    12.0,
-                    LAST,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-                scene.push(label(
-                    &format!("sample-{index}-detail"),
-                    center,
-                    child_y + 14.0,
-                    fit_text(detail, box_width - 16.0, 9.0),
-                    9.0,
-                    MUTED,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-            }
-        }
+        let Sample::Term(text) = sample;
+        scene.push(box_node(
+            &format!("sample-{index}"),
+            center - box_width / 2.0,
+            child_y - 25.0,
+            box_width,
+            50.0,
+            Some(NODE_WASH),
+            Some(NODE),
+            None,
+            10.0,
+            SemanticRole::Node,
+        ));
+        scene.push(label(
+            &format!("sample-{index}-text"),
+            center,
+            child_y + 4.0,
+            fit_text(text, box_width - 16.0, 12.0),
+            12.0,
+            INK,
+            TextAnchor::Middle,
+            SemanticRole::Label,
+        ));
         scene.push(label(
             &format!("sample-{index}-name"),
             center,
@@ -709,7 +543,7 @@ fn samples_figure(
             "truncated-note",
             width / 2.0,
             child_y + 70.0,
-            format!("only {count} of {} requested samples are drawn; the summary reports truncated=true", request.take),
+            format!("only {count} of {requested} supplied samples are drawn; the summary reports truncated=true"),
             10.0,
             LAST,
             TextAnchor::Middle,
@@ -723,19 +557,16 @@ fn samples_figure(
         &[
             (LegendMark::Dot(NODE), "same α: each child is α[i] for a different index i; samples do not feed each other"),
             (LegendMark::Line, "edge label [i] = observation index used by the fundamental-sequence rule"),
-            (
-                LegendMark::Dot(LAST),
-                "dashed red = rule not applicable or budget exhausted; a truncated range is marked on the figure",
-            ),
+            (LegendMark::Dot(LAST), "a truncated range is marked on the figure; reduction figures also show stop markers"),
         ],
     );
 
     let summary = DiagramSummary {
         kind: "expansion",
-        mode: Some(mode.as_str()),
-        system: request.system.as_str().to_string(),
-        ruleset: ruleset(request.system),
-        input: request.term.clone(),
+        mode: Some("fundamental-sequence"),
+        system: system.as_str().to_string(),
+        ruleset: ruleset(system),
+        input,
         normalized,
         nodes: 1 + count,
         edges: count,
@@ -750,52 +581,63 @@ fn samples_figure(
     render(scene, summary)
 }
 
-#[allow(clippy::too_many_arguments)]
-fn chain_figure(
-    request: &DiagramRequest,
-    mode: ExpansionMode,
-    source: SourceTerm,
-    normalized: String,
-    budget: &mut Budget,
-    trace: &mut Vec<ReasoningStep>,
-    rules: Vec<RuleReference>,
-    fs_rule: &'static str,
-) -> Result<DiagramReport> {
-    let limit = request.take.min(MAX_CONTINUOUS_STEPS);
-    let mut chain = vec![ChainNode::Term(normalized.clone())];
-    let mut steps = Vec::new();
-    let mut stop = None;
-    let mut current = source;
-    for step in 0..limit {
-        let from = current.display();
-        match expand_once(&current, request.index, budget, trace)? {
-            StepOutcome::Expanded { text, next } => {
-                steps.push(DiagramStep {
-                    index: request.index,
-                    from,
-                    result: Some(text.clone()),
-                    rule: Some(fs_rule.to_string()),
-                    status: "expanded",
-                });
-                chain.push(ChainNode::Term(text));
-                current = next;
+fn chain_figure(system: SystemId, source: &str, steps: &[DiagramStep]) -> Result<DiagramReport> {
+    for (position, step) in steps.iter().enumerate() {
+        match step.status.as_str() {
+            "expanded" => {
+                if step.result.is_none() {
+                    return Err(GogError::new(ErrorCode::DiagramInvalidOption, "an expanded step must carry a result"));
+                }
             }
-            StepOutcome::Stop { code, message } => {
-                steps.push(DiagramStep { index: request.index, from, result: None, rule: None, status: status_of(&code) });
-                chain.push(ChainNode::Stop { label: outcome_label(&code).to_string(), detail: message.clone() });
-                stop = Some(DiagramStop { code, message, at_index: Some(step as u64) });
-                break;
+            "not-applicable" | "budget-exhausted" => {
+                if position + 1 != steps.len() {
+                    return Err(GogError::new(
+                        ErrorCode::DiagramInvalidOption,
+                        "a stop record must be the last step of a reduction trace",
+                    ));
+                }
+            }
+            other => {
+                return Err(GogError::new(
+                    ErrorCode::DiagramInvalidOption,
+                    format!("unknown step status `{other}`; use expanded, not-applicable or budget-exhausted"),
+                ));
             }
         }
     }
-    let truncated = stop.is_none() && request.take > limit;
-    if truncated {
-        stop = Some(DiagramStop {
-            code: "diagram/truncated".to_string(),
-            message: format!("the figure draws at most {MAX_CONTINUOUS_STEPS} steps; {} were requested", request.take),
-            at_index: Some(limit as u64),
-        });
+    let requested = steps.len();
+    let limit = requested.min(MAX_CONTINUOUS_STEPS as usize);
+    let drawn_steps = &steps[..limit];
+    let normalized = source.to_string();
+    let mut chain = vec![ChainNode::Term(normalized.clone())];
+    for step in drawn_steps {
+        match step.status.as_str() {
+            "expanded" => chain.push(ChainNode::Term(step.result.clone().unwrap_or_default())),
+            "budget-exhausted" => chain.push(ChainNode::Stop {
+                label: "budget exhausted".to_string(),
+                detail: step.result.clone().unwrap_or_default(),
+            }),
+            _ => chain
+                .push(ChainNode::Stop { label: "not applicable".to_string(), detail: step.result.clone().unwrap_or_default() }),
+        }
     }
+    let truncated = requested > limit;
+    let stop = if truncated {
+        Some(DiagramStop {
+            code: "diagram/truncated".to_string(),
+            message: format!("the figure draws at most {MAX_CONTINUOUS_STEPS} steps; {requested} were supplied"),
+            at_index: Some(limit as u64),
+        })
+    } else {
+        drawn_steps.last().and_then(|step| match step.status.as_str() {
+            "expanded" => None,
+            status => Some(DiagramStop {
+                code: if status == "budget-exhausted" { "budget/exhausted" } else { "rule/not-applicable" }.to_string(),
+                message: step.result.clone().unwrap_or_else(|| "the rule stopped before this step".to_string()),
+                at_index: Some(step.index),
+            }),
+        })
+    };
 
     let count = chain.len();
     let width = 760.0f64.max(64.0 + count as f64 * 150.0 + count.saturating_sub(1) as f64 * 30.0);
@@ -807,7 +649,11 @@ fn chain_figure(
         "subtitle",
         32.0,
         58.0,
-        format!("{} · {normalized} · index {} at every step", ruleset(request.system), request.index),
+        format!(
+            "{} · {normalized} · index {} recorded at every step",
+            ruleset(system),
+            drawn_steps.first().map_or(0, |step| step.index)
+        ),
         12.0,
         MUTED,
         TextAnchor::Start,
@@ -818,7 +664,7 @@ fn chain_figure(
             "truncated",
             width - 32.0,
             36.0,
-            format!("truncated: {} of {} steps drawn", steps.len(), request.take),
+            format!("truncated: {} of {requested} steps drawn", drawn_steps.len()),
             10.0,
             LAST,
             TextAnchor::End,
@@ -850,7 +696,7 @@ fn chain_figure(
                 &format!("edge-{offset}-label"),
                 (previous + center) / 2.0,
                 row_y - 9.0,
-                format!("[{}]", request.index),
+                format!("[{}]", drawn_steps[offset - 1].index),
             );
         }
         match node {
@@ -929,7 +775,7 @@ fn chain_figure(
             "truncated-note",
             width / 2.0,
             row_y + 86.0,
-            format!("only {} of {} requested steps are drawn; the summary reports truncated=true", steps.len(), request.take),
+            format!("only {} of {requested} supplied steps are drawn; the summary reports truncated=true", drawn_steps.len()),
             10.0,
             LAST,
             TextAnchor::Middle,
@@ -950,59 +796,24 @@ fn chain_figure(
         ],
     );
 
-    let drawn_steps = steps.len();
     let summary = DiagramSummary {
         kind: "expansion",
-        mode: Some(mode.as_str()),
-        system: request.system.as_str().to_string(),
-        ruleset: ruleset(request.system),
-        input: request.term.clone(),
+        mode: Some("continuous"),
+        system: system.as_str().to_string(),
+        ruleset: ruleset(system),
+        input: source.to_string(),
         normalized,
         nodes: count,
         edges: count.saturating_sub(1),
-        drawn: DiagramRange { from: 0, to: drawn_steps.saturating_sub(1) as u64, count: drawn_steps as u32 },
+        drawn: DiagramRange { from: 0, to: drawn_steps.len().saturating_sub(1) as u64, count: drawn_steps.len() as u32 },
         truncated,
         stop,
-        rules,
+        rules: expansion_rules(system),
         levels: Vec::new(),
         parents: Vec::new(),
-        steps,
+        steps: drawn_steps.to_vec(),
     };
     render(scene, summary)
-}
-
-fn parse_source(system: SystemId, text: &str) -> Result<SourceTerm> {
-    Ok(match system {
-        SystemId::Nat => SourceTerm::Nat(nat::NatTerm::parse(text)?),
-        SystemId::Cnf => SourceTerm::Cnf(cnf::parse(text)?),
-        SystemId::Bms => SourceTerm::Bms(bms::parse(text)?),
-    })
-}
-
-fn expand_once(term: &SourceTerm, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<StepOutcome> {
-    let outcome = match term {
-        SourceTerm::Nat(_) => {
-            return Ok(StepOutcome::Stop {
-                code: "rule/not-applicable".to_string(),
-                message: "the `nat` system has no fundamental-sequence rule; finite integers are not limit terms".to_string(),
-            });
-        }
-        SourceTerm::Cnf(value) => cnf::expand(value, index, budget, trace).map(|outcome| match outcome {
-            cnf::FsOutcome::Expanded(next) => StepOutcome::Expanded { text: next.display(), next: SourceTerm::Cnf(next) },
-            cnf::FsOutcome::NotApplicable(reason) => StepOutcome::Stop { code: reason.code, message: reason.message },
-        }),
-        SourceTerm::Bms(value) => bms::expand(value, index, budget, trace).map(|outcome| match outcome {
-            bms::FsOutcome::Expanded(next) => StepOutcome::Expanded { text: next.display(), next: SourceTerm::Bms(next) },
-            bms::FsOutcome::NotApplicable(reason) => StepOutcome::Stop { code: reason.code, message: reason.message },
-        }),
-    };
-    match outcome {
-        Ok(outcome) => Ok(outcome),
-        Err(error) if error.code == ErrorCode::BudgetExhausted => {
-            Ok(StepOutcome::Stop { code: error.code.as_str().to_string(), message: error.message })
-        }
-        Err(error) => Err(error),
-    }
 }
 
 fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
@@ -1024,14 +835,6 @@ fn fundamental_sequence_rule(system: SystemId) -> &'static str {
         SystemId::Cnf => "cnf/fundamental-sequence@1",
         SystemId::Bms => "bms/fundamental-sequence@1",
     }
-}
-
-fn status_of(code: &str) -> &'static str {
-    if code == "budget/exhausted" { "budget-exhausted" } else { "not-applicable" }
-}
-
-fn outcome_label(code: &str) -> &'static str {
-    if code == "budget/exhausted" { "budget exhausted" } else { "not applicable" }
 }
 
 fn ruleset(system: SystemId) -> String {
@@ -1212,15 +1015,22 @@ fn fit_text(text: &str, max_width: f64, size: f64) -> String {
 mod tests {
     use super::*;
 
-    fn request(kind: DiagramKind, system: SystemId, term: &str) -> DiagramRequest {
-        DiagramRequest { system, term: term.to_string(), kind, mode: None, take: 4, index: 0, budget: 8192 }
+    fn step(index: u64, from: &str, result: Option<&str>, status: &str) -> DiagramStep {
+        DiagramStep {
+            index,
+            from: from.to_string(),
+            result: result.map(str::to_string),
+            rule: (status == "expanded").then(|| "cnf/fundamental-sequence@1".to_string()),
+            status: status.to_string(),
+        }
     }
 
     #[test]
     fn mountain_records_parents_and_draws_an_svg() {
-        let report = build(&request(DiagramKind::Mountain, SystemId::Bms, "(0)(1)(2)(1)")).unwrap();
+        let report = mountain("(0)(1)(2)(1)").unwrap();
         assert_eq!(report.summary.parents, vec![None, Some(0), Some(1), Some(0)]);
         assert_eq!(report.summary.levels, vec![0, 1, 2, 1]);
+        assert_eq!(report.summary.system, "bms");
         assert_eq!(report.summary.nodes, 4);
         assert_eq!(report.summary.edges, 3);
         assert!(report.svg.contains("column-3"));
@@ -1228,47 +1038,69 @@ mod tests {
     }
 
     #[test]
-    fn mountain_is_unsupported_outside_bms() {
-        let error = build(&request(DiagramKind::Mountain, SystemId::Cnf, "omega^2")).unwrap_err();
-        assert_eq!(error.code, ErrorCode::DiagramUnsupported);
+    fn mountain_requires_a_matrix() {
+        let error = mountain("omega^2").unwrap_err();
+        assert_eq!(error.code, ErrorCode::BmsInvalidTerm);
     }
 
     #[test]
-    fn samples_do_not_feed_each_other() {
-        let report = build(&request(DiagramKind::Expansion, SystemId::Cnf, "ω^2")).unwrap();
+    fn samples_are_drawn_as_supplied() {
+        let inputs = vec!["ω".to_string(), "ω·2".to_string(), "ω·3".to_string(), "ω·4".to_string()];
+        let report = samples(SystemId::Cnf, Some("ω^2"), &inputs).unwrap();
         assert_eq!(report.summary.mode, Some("fundamental-sequence"));
         let results: Vec<_> = report.summary.steps.iter().map(|step| step.result.clone().unwrap()).collect();
-        assert_eq!(results, vec!["ω", "ω·2", "ω·3", "ω·4"]);
+        assert_eq!(results, inputs);
         assert_eq!(report.summary.nodes, 5);
         assert_eq!(report.summary.drawn.count, 4);
     }
 
     #[test]
-    fn continuous_chain_feeds_the_next_step_and_stops() {
-        let mut request = request(DiagramKind::Expansion, SystemId::Cnf, "ω^2");
-        request.mode = Some(ExpansionMode::Continuous);
-        let report = build(&request).unwrap();
-        assert_eq!(report.summary.mode, Some("continuous"));
-        assert_eq!(report.summary.steps[0].result.as_deref(), Some("ω"));
-        assert_eq!(report.summary.steps[1].result.as_deref(), Some("1"));
-        assert_eq!(report.summary.steps[2].status, "not-applicable");
-        assert_eq!(report.summary.stop.as_ref().unwrap().code, "rule/not-applicable");
+    fn empty_samples_are_rejected() {
+        let error = samples(SystemId::Cnf, Some("ω^2"), &[]).unwrap_err();
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
     }
 
     #[test]
-    fn budget_exhaustion_becomes_a_stop_marker() {
-        let mut request = request(DiagramKind::Expansion, SystemId::Cnf, "ω^2");
-        request.budget = 0;
-        let report = build(&request).unwrap();
+    fn reduction_records_stop_markers_without_expanding() {
+        let steps = vec![
+            step(0, "ω^2", Some("ω"), "expanded"),
+            step(0, "ω", Some("1"), "expanded"),
+            step(0, "1", None, "not-applicable"),
+        ];
+        let report = reduction(SystemId::Cnf, "ω^2", &steps).unwrap();
+        assert_eq!(report.summary.mode, Some("continuous"));
+        assert_eq!(report.summary.steps.len(), 3);
+        assert_eq!(report.summary.steps[2].status, "not-applicable");
+        assert_eq!(report.summary.stop.as_ref().unwrap().code, "rule/not-applicable");
+        assert_eq!(report.summary.nodes, 4);
+    }
+
+    #[test]
+    fn budget_stop_is_marked_on_the_figure() {
+        let steps = vec![step(0, "ω^2", None, "budget-exhausted")];
+        let report = reduction(SystemId::Cnf, "ω^2", &steps).unwrap();
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "budget/exhausted");
         assert_eq!(report.summary.steps[0].status, "budget-exhausted");
     }
 
     #[test]
-    fn truncation_is_marked_on_the_figure() {
-        let mut request = request(DiagramKind::Expansion, SystemId::Cnf, "ω^2");
-        request.take = 20;
-        let report = build(&request).unwrap();
+    fn a_stop_must_end_the_trace() {
+        let steps = vec![step(0, "ω", None, "not-applicable"), step(0, "ω", Some("1"), "expanded")];
+        let error = reduction(SystemId::Cnf, "ω^2", &steps).unwrap_err();
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+    }
+
+    #[test]
+    fn unknown_step_status_is_rejected() {
+        let steps = vec![step(0, "ω^2", None, "surprise")];
+        let error = reduction(SystemId::Cnf, "ω^2", &steps).unwrap_err();
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+    }
+
+    #[test]
+    fn too_many_samples_are_truncated_and_marked() {
+        let inputs: Vec<String> = (0..20).map(|value| format!("s{value}")).collect();
+        let report = samples(SystemId::Cnf, Some("ω^2"), &inputs).unwrap();
         assert!(report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "diagram/truncated");
         assert_eq!(report.summary.steps.len(), MAX_EXPANSION_SAMPLES as usize);
@@ -1276,28 +1108,20 @@ mod tests {
     }
 
     #[test]
-    fn a_rule_stop_before_the_limit_is_not_truncation() {
-        let mut request = request(DiagramKind::Expansion, SystemId::Cnf, "ω");
-        request.mode = Some(ExpansionMode::Continuous);
-        request.take = 20;
-        let report = build(&request).unwrap();
-        assert!(!report.summary.truncated);
-        assert_eq!(report.summary.stop.as_ref().unwrap().code, "rule/not-applicable");
+    fn too_many_steps_are_truncated_and_marked() {
+        let steps: Vec<DiagramStep> = (0..20).map(|value| step(value, "x", Some("y"), "expanded")).collect();
+        let report = reduction(SystemId::Cnf, "ω^2", &steps).unwrap();
+        assert!(report.summary.truncated);
+        assert_eq!(report.summary.stop.as_ref().unwrap().code, "diagram/truncated");
+        assert_eq!(report.summary.steps.len(), MAX_CONTINUOUS_STEPS as usize);
     }
 
     #[test]
     fn a_long_mountain_is_truncated_and_labelled() {
         let term: String = (0..=32).map(|value| format!("({value})")).collect();
-        let report = build(&request(DiagramKind::Mountain, SystemId::Bms, &term)).unwrap();
+        let report = mountain(&term).unwrap();
         assert!(report.summary.truncated);
         assert_eq!(report.summary.nodes, MAX_MOUNTAIN_COLUMNS);
         assert!(report.svg.contains("truncated:"));
-    }
-
-    #[test]
-    fn nat_expansion_is_drawn_as_not_applicable() {
-        let report = build(&request(DiagramKind::Expansion, SystemId::Nat, "42")).unwrap();
-        assert_eq!(report.summary.stop.as_ref().unwrap().code, "rule/not-applicable");
-        assert_eq!(report.summary.rules.len(), 1);
     }
 }

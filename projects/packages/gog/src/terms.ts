@@ -1,0 +1,314 @@
+/**
+ * Immutable, system-qualified terms and the operations each system supports.
+ *
+ * A term knows its system at the type level: `cnf.compare` accepts only
+ * `CnfTerm`, so mixing systems is a compile error. Every mathematical step
+ * still runs in the native core.
+ */
+
+import { GoogologyError, throwIfAborted } from './errors.js';
+import * as service from './service.js';
+import type {
+    FundamentalAtOptions,
+    FundamentalSequenceOptions,
+    ReductionOptions,
+    SequenceTakeOptions,
+    SystemId,
+    WireFsReport,
+} from './types.js';
+
+/** Default work budget of one sampling operation. */
+export const DEFAULT_BUDGET = 8192;
+
+/** Serializable form of a term. */
+export interface TermRecord {
+    readonly system: SystemId;
+    readonly ruleset: string;
+    readonly text: string;
+}
+
+/** One fundamental-sequence sample derived from a recorded step. */
+export interface ExpansionStep {
+    readonly index: bigint;
+    readonly from: string;
+    readonly result?: string;
+    readonly rule?: string;
+    readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
+}
+
+/** Data a reduction figure needs. A plain object with these fields is accepted. */
+export interface ReductionTrace {
+    readonly system: SystemId;
+    readonly ruleset: string;
+    readonly source: string;
+    readonly steps: readonly ExpansionStep[];
+}
+
+/** A recorded continuous expansion; iterable over its steps. */
+export class ExpansionTrace implements ReductionTrace {
+    constructor(
+        readonly system: SystemId,
+        readonly ruleset: string,
+        readonly source: string,
+        readonly steps: readonly ExpansionStep[],
+    ) {
+        Object.freeze(this);
+    }
+
+    *[Symbol.iterator](): Iterator<ExpansionStep> {
+        yield* this.steps;
+    }
+}
+
+/** Lazy fundamental-sequence view of one term. */
+export interface FundamentalSequence<T extends OrdinalTerm> {
+    /** Term every sample starts from. */
+    readonly source: T;
+    /** Pinned ruleset of the samples. */
+    readonly ruleset: string;
+    /** Takes one sample by index; `0n` is the first sample. */
+    at(index: bigint, options?: FundamentalAtOptions): T;
+    /** Takes the first `count` samples as a normal array. */
+    take(count: number, options?: SequenceTakeOptions): readonly T[];
+    /** Records a continuous expansion: each result feeds the next step. */
+    reduction(options?: ReductionOptions): ExpansionTrace;
+    [Symbol.iterator](): Iterator<T>;
+}
+
+/** Base shape shared by every parsed term. */
+abstract class TermBase<S extends SystemId> {
+    protected constructor(
+        readonly system: S,
+        readonly ruleset: string,
+        readonly text: string,
+    ) {
+        Object.freeze(this);
+    }
+
+    toString(): string {
+        return this.text;
+    }
+
+    toJSON(): TermRecord {
+        return { system: this.system, ruleset: this.ruleset, text: this.text };
+    }
+}
+
+/** A parsed finite integer. */
+export class NatTerm extends TermBase<'nat'> {
+    constructor(ruleset: string, text: string) {
+        super('nat', ruleset, text);
+    }
+}
+
+/** A parsed Cantor normal form below epsilon-zero. */
+export class CnfTerm extends TermBase<'cnf'> {
+    constructor(ruleset: string, text: string) {
+        super('cnf', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<CnfTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new CnfTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
+}
+
+/** A parsed BM4 height-one standard form. */
+export class BmsTerm extends TermBase<'bms'> {
+    constructor(ruleset: string, text: string) {
+        super('bms', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<BmsTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new BmsTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
+}
+
+/** Terms that own a fundamental sequence. */
+export type OrdinalTerm = CnfTerm | BmsTerm;
+
+/** Every parsed term. */
+export type AnyTerm = NatTerm | CnfTerm | BmsTerm;
+
+/** Whether `value` looks like a parsed term. */
+export function isTerm(value: unknown): value is AnyTerm {
+    if (typeof value !== 'object' || value === null) {
+        return false;
+    }
+    const candidate = value as { system?: unknown; ruleset?: unknown; text?: unknown; toString?: unknown };
+    return (
+        (candidate.system === 'nat' || candidate.system === 'cnf' || candidate.system === 'bms') &&
+        typeof candidate.ruleset === 'string' &&
+        typeof candidate.text === 'string' &&
+        typeof candidate.toString === 'function'
+    );
+}
+
+/** Builds the concrete term class for a system. */
+export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTerm {
+    switch (system) {
+        case 'nat':
+            return new NatTerm(ruleset, text);
+        case 'cnf':
+            return new CnfTerm(ruleset, text);
+        case 'bms':
+            return new BmsTerm(ruleset, text);
+    }
+}
+
+function checkBudget(value: number, name: string): number {
+    if (!Number.isSafeInteger(value) || value < 0) {
+        throw new GoogologyError('input/out-of-domain', `${name} must be a non-negative safe integer`, {
+            params: { name, value },
+        });
+    }
+    return value;
+}
+
+function checkCount(value: number, name: string): number {
+    if (!Number.isSafeInteger(value) || value < 0) {
+        throw new GoogologyError('input/out-of-domain', `${name} must be a non-negative safe integer`, {
+            params: { name, value },
+        });
+    }
+    return value;
+}
+
+function checkIndex(value: bigint): bigint {
+    if (typeof value !== 'bigint' || value < 0n || value > 0xffff_ffff_ffff_ffffn) {
+        throw new GoogologyError('input/out-of-domain', 'the fundamental-sequence index must be a non-negative u64 bigint', {
+            params: { index: String(value) },
+        });
+    }
+    return value;
+}
+
+function fsRule(report: WireFsReport): string | undefined {
+    return report.rules.find((rule) => rule.id.includes('fundamental-sequence'))?.id;
+}
+
+function stopError(report: WireFsReport, index: bigint, system: SystemId): GoogologyError {
+    if (report.status === 'budget-exhausted') {
+        return new GoogologyError('budget/exhausted', `the budget ran out at index ${index}; the sample is missing`, {
+            recoverable: true,
+            params: { system, index: index.toString() },
+        });
+    }
+    return new GoogologyError('rule/not-applicable', report.reason?.message ?? 'no fundamental-sequence rule applies', {
+        recoverable: true,
+        params: { system, index: index.toString(), reason: report.reason?.code },
+    });
+}
+
+class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
+    readonly ruleset: string;
+    private readonly budget: number;
+    private readonly signal: AbortSignal | undefined;
+
+    constructor(
+        readonly source: T,
+        private readonly make: (ruleset: string, text: string) => T,
+        options: FundamentalSequenceOptions,
+    ) {
+        this.ruleset = source.ruleset;
+        this.budget = checkBudget(options.budget ?? DEFAULT_BUDGET, 'budget');
+        this.signal = options.signal;
+    }
+
+    at(index: bigint, options: FundamentalAtOptions = {}): T {
+        throwIfAborted(options.signal);
+        checkIndex(index);
+        const budget = checkBudget(options.budget ?? this.budget, 'budget');
+        const report = service.fs(this.source.system, this.source.text, index, budget);
+        if (report.status === 'expanded' && report.result !== undefined) {
+            return this.make(this.ruleset, report.result);
+        }
+        throw stopError(report, index, this.source.system);
+    }
+
+    take(count: number, options: SequenceTakeOptions = {}): readonly T[] {
+        throwIfAborted(options.signal);
+        checkCount(count, 'count');
+        let remaining = checkBudget(options.budget ?? this.budget, 'budget');
+        const samples: T[] = [];
+        for (let offset = 0; offset < count; offset += 1) {
+            throwIfAborted(options.signal);
+            const index = BigInt(offset);
+            const report = service.fs(this.source.system, this.source.text, index, remaining);
+            remaining = Math.max(0, report.budget.remaining);
+            if (report.status === 'expanded' && report.result !== undefined) {
+                samples.push(this.make(this.ruleset, report.result));
+                continue;
+            }
+            throw stopError(report, index, this.source.system);
+        }
+        return samples;
+    }
+
+    *[Symbol.iterator](): Iterator<T> {
+        let remaining = this.budget;
+        for (let index = 0n; ; index += 1n) {
+            throwIfAborted(this.signal);
+            const report = service.fs(this.source.system, this.source.text, index, remaining);
+            remaining = Math.max(0, report.budget.remaining);
+            if (report.status === 'expanded' && report.result !== undefined) {
+                yield this.make(this.ruleset, report.result);
+                continue;
+            }
+            throw stopError(report, index, this.source.system);
+        }
+    }
+
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this.source, options, (ruleset, text) => this.make(ruleset, text));
+    }
+}
+
+function reduce<T extends OrdinalTerm>(
+    source: T,
+    options: ReductionOptions,
+    make: (ruleset: string, text: string) => T = (ruleset, text) => makeTerm(source.system, ruleset, text) as T,
+): ExpansionTrace {
+    throwIfAborted(options.signal);
+    const take = checkCount(options.take ?? 4, 'take');
+    const index = checkIndex(options.index ?? 0n);
+    let remaining = checkBudget(options.budget ?? DEFAULT_BUDGET, 'budget');
+
+    const steps: ExpansionStep[] = [];
+    let current: T = source;
+    for (let step = 0; step < take; step += 1) {
+        throwIfAborted(options.signal);
+        const report = service.fs(current.system, current.text, index, remaining);
+        remaining = Math.max(0, report.budget.remaining);
+        if (report.status === 'expanded' && report.result !== undefined) {
+            steps.push({
+                index,
+                from: current.text,
+                result: report.result,
+                rule: fsRule(report),
+                status: 'expanded',
+            });
+            current = make(current.ruleset, report.result);
+            continue;
+        }
+        steps.push({
+            index,
+            from: current.text,
+            status: report.status === 'budget-exhausted' ? 'budget-exhausted' : 'not-applicable',
+        });
+        break;
+    }
+
+    return new ExpansionTrace(source.system, source.ruleset, source.text, steps);
+}

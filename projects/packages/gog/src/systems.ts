@@ -1,0 +1,243 @@
+/**
+ * Per-system author surface and the generic cross-system comparison.
+ *
+ * Importing `cnf`, `bms` or `nat` selects a notation system. Same-system
+ * operations return narrowed terms and orders; `compare` is the only generic
+ * entry and decides only where a registered rule applies.
+ */
+
+import { GoogologyError } from './errors.js';
+import * as service from './service.js';
+import { BmsTerm, CnfTerm, NatTerm, isTerm, makeTerm } from './terms.js';
+import type { AnyTerm } from './terms.js';
+import type {
+    BridgeInfo,
+    CompareOptions,
+    CompareResult,
+    ComparisonKind,
+    Order,
+    ParseAttempt,
+    ParseOptions,
+    RuleInfo,
+    SystemId,
+    SystemInfo,
+} from './types.js';
+
+const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms'];
+
+/** Whether `value` is a registered system id. */
+export function isSystemId(value: string): value is SystemId {
+    return (SYSTEM_IDS as readonly string[]).includes(value);
+}
+
+let registryCache: readonly SystemInfo[] | undefined;
+
+/** Lists installed systems, their rule versions and supported operations. */
+export function systems(): readonly SystemInfo[] {
+    if (registryCache === undefined) {
+        registryCache = service.systems().map((system) => ({
+            id: system.id,
+            version: system.version,
+            domain: system.domain,
+            comparisonKinds: system.comparison_kinds,
+            operations: system.operations,
+            fundamentalSequence: system.fundamental_sequence,
+            ordinalValue: system.ordinal_value,
+            rules: system.rules,
+        }));
+    }
+    return registryCache;
+}
+
+/** Lists every registered rule. */
+export function rules(): readonly RuleInfo[] {
+    return service.rules();
+}
+
+/** Lists every registered cross-system bridge. */
+export function bridges(): readonly BridgeInfo[] {
+    return service.bridges();
+}
+
+/** Version of the installed native core. */
+export function version(): string {
+    return service.version();
+}
+
+function systemInfo(system: SystemId): SystemInfo {
+    const info = systems().find((candidate) => candidate.id === system);
+    if (info === undefined) {
+        throw new GoogologyError('system/unknown', `unknown system \`${String(system)}\`; use nat, cnf or bms`, {
+            params: { system },
+        });
+    }
+    return info;
+}
+
+function parseWith(system: SystemId, text: string, options: ParseOptions = {}): AnyTerm {
+    const report = service.parse(system, text);
+    if (report.system !== system) {
+        throw new GoogologyError('internal', `the native core parsed \`${system}\` as \`${report.system}\``);
+    }
+    if (options.version !== undefined && options.version !== report.version) {
+        throw new GoogologyError(
+            'rule/unavailable',
+            `this build provides \`${system}@${report.version}\`, not the requested \`${system}@${options.version}\``,
+            { params: { system, expected: options.version, actual: report.version } },
+        );
+    }
+    return makeTerm(system, `${system}@${report.version}`, report.normalized);
+}
+
+/** Parses into the concrete term class, or reports an internal mismatch. */
+export function parseTerm(text: string, system: SystemId, options: ParseOptions = {}): AnyTerm {
+    return parseWith(system, text, options);
+}
+
+function attempt<T>(work: () => T): ParseAttempt<T> {
+    try {
+        return { ok: true, value: work() };
+    } catch (error) {
+        if (error instanceof GoogologyError) {
+            return { ok: false, error };
+        }
+        throw error;
+    }
+}
+
+function assertTermOf(system: SystemId, term: AnyTerm): AnyTerm {
+    if (!isTerm(term) || term.system !== system) {
+        throw new GoogologyError('input/out-of-domain', `expected a term produced by \`${system}.parse\``, {
+            params: { expected: system, actual: isTerm(term) ? term.system : typeof term },
+        });
+    }
+    return term;
+}
+
+function mapOrder(relation: 'lt' | 'eq' | 'gt' | undefined): Order | undefined {
+    if (relation === 'lt') return 'less';
+    if (relation === 'eq') return 'equal';
+    if (relation === 'gt') return 'greater';
+    return undefined;
+}
+
+function compareSame(system: SystemId, left: AnyTerm, right: AnyTerm): Order {
+    const report = service.compare({ system, term: left.text }, { system, term: right.text });
+    const order = mapOrder(report.relation);
+    if (report.status !== 'decided' || order === undefined) {
+        throw new GoogologyError('rule/unavailable', report.reason?.message ?? 'no rule decided this pair', {
+            params: { system, reason: report.reason?.code },
+        });
+    }
+    return order;
+}
+
+function nativeKind(system: SystemId): ComparisonKind {
+    return system === 'nat' ? 'finite-size' : 'ordinal-order';
+}
+
+/** Finite-integer surface. */
+export const nat = {
+    /** Parses a finite integer. */
+    parse(text: string, options?: ParseOptions): NatTerm {
+        return assertTermOf('nat', parseWith('nat', text, options)) as NatTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<NatTerm> {
+        return attempt(() => nat.parse(text, options));
+    },
+    /** Compares two finite integers by size. */
+    compare(left: NatTerm, right: NatTerm): Order {
+        return compareSame('nat', assertTermOf('nat', left), assertTermOf('nat', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('nat').version;
+    },
+} as const;
+
+/** Cantor-normal-form surface. */
+export const cnf = {
+    /** Parses a CNF term below epsilon-zero. */
+    parse(text: string, options?: ParseOptions): CnfTerm {
+        return assertTermOf('cnf', parseWith('cnf', text, options)) as CnfTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<CnfTerm> {
+        return attempt(() => cnf.parse(text, options));
+    },
+    /** Compares two CNF terms by ordinal order. */
+    compare(left: CnfTerm, right: CnfTerm): Order {
+        return compareSame('cnf', assertTermOf('cnf', left), assertTermOf('cnf', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('cnf').version;
+    },
+} as const;
+
+/** BM4 height-one surface. */
+export const bms = {
+    /** Parses a BM4 height-one standard form. */
+    parse(text: string, options?: ParseOptions): BmsTerm {
+        return assertTermOf('bms', parseWith('bms', text, options)) as BmsTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<BmsTerm> {
+        return attempt(() => bms.parse(text, options));
+    },
+    /** Compares two BM4 height-one terms by ordinal order. */
+    compare(left: BmsTerm, right: BmsTerm): Order {
+        return compareSame('bms', assertTermOf('bms', left), assertTermOf('bms', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('bms').version;
+    },
+} as const;
+
+/**
+ * Compares two terms across systems.
+ *
+ * A decided order is returned only when a registered rule applies. Otherwise
+ * the result is `undetermined`; no bridge or growth rule is guessed.
+ */
+export function compare(left: AnyTerm, right: AnyTerm, options: CompareOptions = {}): CompareResult {
+    if (!isTerm(left) || !isTerm(right)) {
+        throw new GoogologyError('input/out-of-domain', 'expected terms produced by a system `parse`');
+    }
+    if (options.budget !== undefined) {
+        if (!Number.isSafeInteger(options.budget) || options.budget < 0) {
+            throw new GoogologyError('input/out-of-domain', '`budget` must be a non-negative safe integer', {
+                params: { budget: options.budget },
+            });
+        }
+        if (options.budget === 0) {
+            return {
+                status: 'budget_exhausted',
+                kind: options.kind ?? (left.system === right.system ? nativeKind(left.system) : 'ordinal-order'),
+                rules: [],
+                reason: {
+                    code: 'budget/exhausted',
+                    message: 'a zero budget permits no comparison work; raise `budget` to run the bounded comparison',
+                },
+            };
+        }
+    }
+
+    const report = service.compare(
+        { system: left.system, term: left.text },
+        { system: right.system, term: right.text },
+        options.kind,
+    );
+    return {
+        status: report.status === 'decided' ? 'decided' : 'undetermined',
+        kind: report.kind,
+        order: mapOrder(report.relation),
+        comparedIn: report.compared_in === undefined ? undefined : (report.compared_in as SystemId),
+        bridge: report.bridge,
+        rules: report.rules,
+        reasoning: options.details === true ? report.reasoning : undefined,
+        reason: report.reason,
+    };
+}

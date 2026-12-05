@@ -1,12 +1,21 @@
 /**
  * Public API of `@sxo/googology`.
  *
- * `new Googology()` owns the session. `parse` produces immutable `Term`
- * values, and the Rust core remains the only place where mathematical rules
- * live.
+ * Importing a system selects it: `cnf.parse` returns a `CnfTerm`, `bms.parse`
+ * returns a `BmsTerm`. Same-system methods are typed; `compare` is the generic
+ * cross-system entry. Every mathematical rule lives in the Rust core.
  */
 
-export { Googology } from './engine.js';
+export { bms, bridges, cnf, compare, isSystemId, nat, rules, systems, version } from './systems.js';
+export { BmsTerm, CnfTerm, DEFAULT_BUDGET, ExpansionTrace, NatTerm, isTerm } from './terms.js';
+export type {
+    AnyTerm,
+    ExpansionStep,
+    FundamentalSequence,
+    OrdinalTerm,
+    ReductionTrace,
+    TermRecord,
+} from './terms.js';
 export { GoogologyError, NotImplementedError, errorCodes, isGoogologyError } from './errors.js';
 export type { GoogologyErrorCode, GoogologyErrorOptions, GoogologyErrorParams } from './errors.js';
 export type {
@@ -16,32 +25,25 @@ export type {
     CompareOptions,
     CompareResult,
     ComparisonKind,
-    ConvertOptions,
-    ConvertResult,
     DiagramKind,
-    DiagramOptions,
     DiagramRange,
     DiagramResult,
     DiagramStep,
     DiagramStop,
     DiagramSummary,
     ExpansionMode,
-    FundamentalOptions,
-    FundamentalResult,
-    GoogologyOptions,
+    Figure,
+    FundamentalAtOptions,
+    FundamentalSequenceOptions,
     Order,
+    ParseAttempt,
     ParseOptions,
-    RankBound,
-    RankOptions,
-    RankResult,
-    RankScale,
     Reason,
     ReasoningStep,
+    ReductionOptions,
     RuleInfo,
     RuleReference,
-    SequenceItem,
-    SequenceOptions,
+    SequenceTakeOptions,
     SystemId,
     SystemInfo,
-    Term,
 } from './types.js';

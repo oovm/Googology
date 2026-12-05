@@ -85,13 +85,32 @@
         </section>
 
         <section class="section">
+            <h2>Three lines of TypeScript</h2>
+            <p>
+                Importing a system selects it. Parsing returns a typed term, so
+                same-system operations need no repeated <code>system</code>
+                argument and no <code>await</code>.
+            </p>
+<pre><code>import { bms, cnf, compare } from '@sxo/googology';<br />import { expansion, mountain, reduction } from '@sxo/googology/diagram';<br /><br />const a = cnf.parse('ω^2 + 3');<br />const b = cnf.parse('ω^3');<br />cnf.compare(a, b); // 'less'<br />compare(a, b); // decided, undetermined or budget_exhausted<br /><br />const samples = b.fundamentalSequence().take(4); // a normal array<br />samples.map(String);<br /><br />const ridge = mountain(bms.parse('(0)(1)(2)(1)'));<br />ridge.toSvg();<br />expansion(samples).toSvg();<br />reduction(b.reduction({ take: 4 })).toSvg();</code></pre>
+            <p class="note">
+                The first line compares terms inside one system. The second takes
+                four samples and handles them as an array. The third draws a
+                figure from records the script already holds. A cross-system
+                comparison exists only where a registered bridge applies.
+            </p>
+        </section>
+
+        <section class="section">
             <h2>Figures drawn from the rules</h2>
             <p>
                 These figures come from the published <code>gog draw</code> command.
                 The Rust core decides the parent references, the expansion records
                 and the rules used. The figure layer only maps those facts to stable
-                node, edge and label ids, and Boost Plotter emits the SVG. Animation
-                is not part of this gate.
+                node, edge and label ids, and Boost Plotter emits the SVG. The SDK
+                draws the same figures with <code>mountain(matrix)</code>,
+                <code>expansion(samples)</code> and <code>reduction(trace)</code>;
+                none of them re-runs an expansion. Animation is not part of this
+                gate.
             </p>
 
             <div class="figure">

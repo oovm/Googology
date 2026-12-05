@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use wae::{CallContext, Error, JsValue, Result, function, register_module};
 
-use gog_core::{ComparisonKind, DiagramKind, DiagramRequest, Engine, ExpansionMode, GogError, Operand, SystemId};
+use gog_core::{ComparisonKind, DiagramStep, Engine, GogError, Operand, SystemId, diagram};
 
 fn argument_error(message: impl Into<String>) -> Error {
     Error::new(format!("native/argument-invalid: {}", message.into()))
@@ -136,29 +136,41 @@ fn fs(ctx: CallContext) -> Result<JsValue> {
     Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
-/// Renders a deterministic figure and its machine-readable summary.
+/// Renders a mountain figure from a BM4 term.
 #[function]
-fn diagram(ctx: CallContext) -> Result<JsValue> {
+fn diagram_mountain(ctx: CallContext) -> Result<JsValue> {
+    let request = request(&ctx)?;
+    let term = term_field(&request)?;
+    diagram::mountain(&term).map_err(fail).and_then(|report| respond(&ctx, &report))
+}
+
+/// Renders already-computed fundamental-sequence samples.
+#[function]
+fn diagram_expansion(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
     let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    let raw_kind = request.get("kind").and_then(Value::as_str).ok_or_else(|| argument_error("`kind` must be a figure kind"))?;
-    let kind = DiagramKind::parse(raw_kind).ok_or_else(|| argument_error(format!("unknown figure kind `{raw_kind}`")))?;
-    let mode = match request.get("mode") {
-        None | Some(Value::Null) => None,
-        Some(Value::String(raw)) => {
-            Some(ExpansionMode::parse(raw).ok_or_else(|| argument_error(format!("unknown expansion mode `{raw}`")))?)
-        }
-        Some(_) => return Err(argument_error("`mode` must be a string or null")),
-    };
-    let take = optional_u64(&request, "take", 4)?;
-    let index = optional_u64(&request, "index", 0)?;
-    let budget = optional_u64(&request, "budget", 8192)?;
-    let take = u32::try_from(take).map_err(|_| argument_error("`take` is too large"))?;
-    Engine
-        .diagram(DiagramRequest { system, term, kind, mode, take, index, budget })
-        .map_err(fail)
-        .and_then(|report| respond(&ctx, &report))
+    let source = request.get("source").and_then(Value::as_str);
+    let samples = request
+        .get("samples")
+        .and_then(Value::as_array)
+        .ok_or_else(|| argument_error("`samples` must be an array of strings"))?
+        .iter()
+        .map(|value| value.as_str().map(str::to_string))
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| argument_error("`samples` must contain only strings"))?;
+    diagram::samples(system, source, &samples).map_err(fail).and_then(|report| respond(&ctx, &report))
+}
+
+/// Renders already-recorded continuous expansion steps.
+#[function]
+fn diagram_reduction(ctx: CallContext) -> Result<JsValue> {
+    let request = request(&ctx)?;
+    let system = system_field(&request, "system")?;
+    let source = request.get("source").and_then(Value::as_str).ok_or_else(|| argument_error("`source` must be a string"))?;
+    let steps = request.get("steps").cloned().ok_or_else(|| argument_error("`steps` is required")).and_then(|value| {
+        serde_json::from_value::<Vec<DiagramStep>>(value).map_err(|error| argument_error(format!("invalid `steps`: {error}")))
+    })?;
+    diagram::reduction(system, source, &steps).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// Converts one operand to a target system.
@@ -171,4 +183,17 @@ fn convert(ctx: CallContext) -> Result<JsValue> {
     Engine.convert(operand, to).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
-register_module![version, systems, rules, bridges, parse, compare, rank, fs, convert, diagram];
+register_module![
+    version,
+    systems,
+    rules,
+    bridges,
+    parse,
+    compare,
+    rank,
+    fs,
+    convert,
+    diagram_mountain,
+    diagram_expansion,
+    diagram_reduction
+];

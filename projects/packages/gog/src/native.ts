@@ -21,7 +21,9 @@ export interface NativeBinding {
     rank(requestJson: string): string;
     fs(requestJson: string): string;
     convert(requestJson: string): string;
-    diagram(requestJson: string): string;
+    diagram_mountain(requestJson: string): string;
+    diagram_expansion(requestJson: string): string;
+    diagram_reduction(requestJson: string): string;
 }
 
 let cached: NativeBinding | null | undefined;
