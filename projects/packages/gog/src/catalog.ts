@@ -138,6 +138,18 @@ const veblenLayers = layers({
     export: 'supported',
 });
 
+const bocfLayers = layers({
+    syntax: 'supported',
+    construct: 'supported',
+    compare: 'supported',
+    expand: 'evidence-gap',
+    termination: 'evidence-gap',
+    ordinal: 'supported',
+    convert: 'planned',
+    diagram: 'not-supported',
+    export: 'supported',
+});
+
 const commonLayers = layers({
     syntax: 'supported',
     construct: 'supported',
@@ -203,7 +215,14 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
         kind: 'collapse',
         sources: ['https://zhuanlan.zhihu.com/p/614029039', 'https://zhuanlan.zhihu.com/p/1928160006743789750'],
         schemes: [
-            { id: 'bocf', name: 'BOCF', sources: ['https://zhuanlan.zhihu.com/p/650729032'] },
+            {
+                id: 'bocf',
+                name: 'BOCF (Buchholz ψ)',
+                version: 'bocf@1, Buchholz ψ_ν with ν ≤ 1',
+                scope: 'Standard ψ_0/ψ_1 terms: parse, compare, rank and TeX. No fundamental-sequence or conversion rule is registered for this fragment yet.',
+                layers: bocfLayers,
+                sources: ['https://zhuanlan.zhihu.com/p/650729032', 'https://googology.fandom.com/wiki/Buchholz%27s_function'],
+            },
             { id: 'mocf', name: 'MOCF', sources: ['https://zhuanlan.zhihu.com/p/650729032'] },
             { id: 'nocf', name: 'NOCF' },
             { id: 'psi-z', name: 'ψZ' },

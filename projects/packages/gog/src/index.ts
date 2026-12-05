@@ -6,8 +6,8 @@
  * cross-system entry. Every mathematical rule lives in the Rust core.
  */
 
-export { bms, bridges, cnf, compare, isSystemId, nat, rules, systems, veblen, version } from './systems.js';
-export { BmsTerm, CnfTerm, DEFAULT_BUDGET, ExpansionTrace, NatTerm, VeblenTerm, isTerm } from './terms.js';
+export { bms, bocf, bridges, cnf, compare, isSystemId, nat, rules, systems, veblen, version } from './systems.js';
+export { BmsTerm, BocfTerm, CnfTerm, DEFAULT_BUDGET, ExpansionTrace, NatTerm, VeblenTerm, isTerm } from './terms.js';
 export type {
     AnyTerm,
     BmsExpansion,

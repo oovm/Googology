@@ -8,7 +8,7 @@
 
 import { GoogologyError } from './errors.js';
 import * as service from './service.js';
-import { BmsTerm, CnfTerm, NatTerm, VeblenTerm, isTerm, makeTerm } from './terms.js';
+import { BmsTerm, BocfTerm, CnfTerm, NatTerm, VeblenTerm, isTerm, makeTerm } from './terms.js';
 import type { AnyTerm } from './terms.js';
 import type {
     BridgeInfo,
@@ -23,7 +23,7 @@ import type {
     SystemInfo,
 } from './types.js';
 
-const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen'];
+const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf'];
 
 /** Whether `value` is a registered system id. */
 export function isSystemId(value: string): value is SystemId {
@@ -67,7 +67,7 @@ export function version(): string {
 function systemInfo(system: SystemId): SystemInfo {
     const info = systems().find((candidate) => candidate.id === system);
     if (info === undefined) {
-        throw new GoogologyError('system/unknown', `unknown system \`${String(system)}\`; use nat, cnf, bms or veblen`, {
+        throw new GoogologyError('system/unknown', `unknown system \`${String(system)}\`; use a registered system id`, {
             params: { system },
         });
     }
@@ -226,6 +226,31 @@ export const veblen = {
     /** Installed rule version. */
     version(): string {
         return systemInfo('veblen').version;
+    },
+} as const;
+
+/**
+ * Buchholz ψ normal-form surface with ν ≤ 1.
+ *
+ * Standard-form terms only. Expansion and cross-system conversion are not
+ * registered for this fragment, so this surface stays parse, compare and rank.
+ */
+export const bocf = {
+    /** Parses a standard Buchholz ψ term with ν ≤ 1. */
+    parse(text: string, options?: ParseOptions): BocfTerm {
+        return assertTermOf('bocf', parseWith('bocf', text, options)) as BocfTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<BocfTerm> {
+        return attempt(() => bocf.parse(text, options));
+    },
+    /** Compares two standard Buchholz terms by ordinal order. */
+    compare(left: BocfTerm, right: BocfTerm): Order {
+        return compareSame('bocf', assertTermOf('bocf', left), assertTermOf('bocf', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('bocf').version;
     },
 } as const;
 

@@ -46,6 +46,8 @@ test('planned and partial schemes do not claim executable expansion', () => {
     assert.equal(CATALOG.scheme('bm33')?.family, 'matrix');
     assert.equal(CATALOG.scheme('0y')?.family, 'y-sequence');
     assert.equal(CATALOG.scheme('bocf')?.family, 'ocf');
+    assert.equal(CATALOG.scheme('bocf')?.layers.compare, 'supported');
+    assert.equal(CATALOG.scheme('bocf')?.layers.expand, 'evidence-gap');
     assert.equal(CATALOG.scheme('mocf')?.family, 'ocf');
 });
 

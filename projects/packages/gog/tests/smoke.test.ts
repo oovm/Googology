@@ -102,6 +102,37 @@ test('same-system comparison stays inside its terms', needsNative, () => {
     assert.equal(veblen.compare(veblen.parse('ω'), veblen.parse('φ(1,0)')), 'less');
 });
 
+test('buchholz terms parse, compare and stay expansion-free', needsNative, () => {
+    const epsilonZero = api.bocf.parse('psi_0(psi_1(0))');
+    assert.equal(epsilonZero.system, 'bocf');
+    assert.equal(epsilonZero.ruleset, 'bocf@1');
+    assert.equal(epsilonZero.text, 'ψ_0(ψ_1(0))');
+    assert.equal(epsilonZero.toTex(), '\\psi_{0}(\\psi_{1}(0))');
+    assert.equal('fundamentalSequence' in epsilonZero, false);
+
+    assert.equal(api.bocf.compare(epsilonZero, api.bocf.parse('ψ_0(ψ_1(0)+1)')), 'less');
+    assert.equal(api.bocf.compare(epsilonZero, api.bocf.parse('ψ_1(0)')), 'less');
+    assert.equal(api.bocf.compare(epsilonZero, api.bocf.parse('Omega')), 'less');
+
+    const rejected = api.bocf.tryParse('ψ_0(ψ_0(ψ_1(0)))');
+    assert.equal(rejected.ok, false);
+    if (!rejected.ok) {
+        assert.equal(rejected.error.code, 'bocf/non-standard-term');
+    }
+    assert.throws(
+        () => api.bocf.parse('ψ_2(0)'),
+        (error: unknown) => isGoogologyError(error) && error.code === 'bocf/out-of-domain',
+    );
+
+    const cross = compare(epsilonZero, veblen.parse('φ(1,0)'));
+    assert.equal(cross.status, 'undetermined');
+    assert.equal(cross.reason?.code, 'bridge/unregistered');
+
+    const info = api.systems().find((system) => system.id === 'bocf');
+    assert.equal(info?.fundamentalSequence, false);
+    assert.deepEqual(info?.operations, ['cmp', 'rank']);
+});
+
 test('a stale ruleset must be re-parsed before comparison', needsNative, () => {
     const stale = new api.CnfTerm('cnf@2', 'ω');
     assert.throws(
