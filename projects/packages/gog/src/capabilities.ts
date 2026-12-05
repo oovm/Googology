@@ -7,7 +7,7 @@
  */
 
 /** One operation shown in the matrix. */
-export type CapabilityOperation = 'parse' | 'compare' | 'expand' | 'trace' | 'diagram' | 'tex' | 'convert';
+export type CapabilityOperation = 'parse' | 'compare' | 'expand' | 'trace' | 'step' | 'diagram' | 'tex' | 'convert';
 
 /** Whether an operation is available. */
 export type CapabilityStatus = 'supported' | 'partial' | 'planned' | 'not-supported';
@@ -36,6 +36,7 @@ export const CAPABILITY_OPERATIONS: readonly { readonly id: CapabilityOperation;
     { id: 'compare', label: 'compare' },
     { id: 'expand', label: 'expand / fundamental sequence' },
     { id: 'trace', label: 'expansion trace' },
+    { id: 'step', label: 'one derivation step' },
     { id: 'diagram', label: 'mountain / expansion figure' },
     { id: 'tex', label: 'toTex' },
     { id: 'convert', label: 'cross-notation conversion' },
@@ -47,6 +48,7 @@ function planned(): Record<CapabilityOperation, CapabilityCell> {
         compare: { status: 'planned' },
         expand: { status: 'planned' },
         trace: { status: 'planned' },
+        step: { status: 'planned' },
         diagram: { status: 'planned' },
         tex: { status: 'planned' },
         convert: { status: 'planned' },
@@ -70,6 +72,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             diagram: { status: 'not-supported' },
             tex: { status: 'supported' },
             convert: { status: 'supported', note: 'nat-to-cnf@1 and cnf-to-nat@1' },
+            step: { status: 'not-supported' },
         },
     },
     {
@@ -87,6 +90,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             diagram: { status: 'supported' },
             tex: { status: 'supported' },
             convert: { status: 'supported', note: 'only through finite bridges' },
+            step: { status: 'not-supported' },
         },
     },
     {
@@ -104,6 +108,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             diagram: { status: 'supported' },
             tex: { status: 'supported' },
             convert: { status: 'partial', note: 'CNF for phi_0-only terms; BOCF for finite indices, with infinite second arguments at indices 0 and 1' },
+            step: { status: 'not-supported' },
         },
     },
     {
@@ -122,6 +127,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             diagram: { status: 'partial', note: 'height-one mountain and expansion' },
             tex: { status: 'partial', note: 'height-one matrices' },
             convert: { status: 'partial', note: 'canonical primitive sequences to CNF; zero-row matrices also to nat' },
+            step: { status: 'not-supported' },
         },
     },
     {
@@ -160,6 +166,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             diagram: { status: 'not-supported' },
             tex: { status: 'supported' },
             convert: { status: 'partial', note: 'CNF below ε₀; Veblen on the indexed φ_0/φ_1 fragment and finite Ω-power chains' },
+            step: { status: 'not-supported' },
         },
     },
     {
@@ -179,6 +186,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             diagram: { status: 'not-supported' },
             tex: { status: 'supported' },
             convert: { status: 'partial', note: 'CNF below ε₀ when every principal is ω^β' },
+            step: { status: 'not-supported' },
         },
     },
     {
@@ -187,7 +195,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         batch: 'first',
         definition: 'Finite ordered rooted trees written with parentheses, where a node with child forest F denotes the sum of ω raised to the ordinal of each child.',
         version: 'hydra@1, canonical trees below ε₀',
-        scope: 'Parse, compare, rank, TeX and the ordinal fundamental sequences of limit hydras below ε₀. Canonical trees bridge to CNF both ways; the chop game is not exposed as an ω-indexed sequence.',
+        scope: 'Parse, compare, rank, TeX and the ordinal fundamental sequences of limit hydras below ε₀. Canonical trees bridge to CNF both ways; the chop game is a separate derivation step, not an ω-indexed sequence.',
         source: 'https://wiki.googology.top/index.php/Kirby-Paris_Hydra',
         operations: {
             parse: { status: 'supported' },
@@ -197,6 +205,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             diagram: { status: 'not-supported' },
             tex: { status: 'supported' },
             convert: { status: 'supported', note: 'hydra-to-cnf@1 and cnf-to-hydra@1 below ε₀' },
+            step: { status: 'supported', note: 'chops the rightmost head and copies the parent subtree' },
         },
     },
     {
@@ -215,6 +224,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             diagram: { status: 'not-supported' },
             tex: { status: 'supported' },
             convert: { status: 'supported', note: 'goodstein-to-cnf@1 and cnf-to-goodstein@1 below ε₀' },
+            step: { status: 'supported', note: 'bumps the base and strictly decreases the ordinal rank' },
         },
     },
     {

@@ -936,7 +936,10 @@ impl Engine {
     }
 
     /// Performs one deterministic derivation step.
-    pub fn step(&self, system: SystemId, term: &str) -> Result<StepReport> {
+    pub fn step(&self, system: SystemId, term: &str, copies: u64) -> Result<StepReport> {
+        if system == SystemId::Hydra {
+            return self.step_hydra(term, copies);
+        }
         let parsed = parse_operand(&Operand::new(system, term))?;
         let mut rules = Vec::new();
         push_rule(&mut rules, parsed.rule_id());
@@ -993,6 +996,49 @@ impl Engine {
                 rules,
                 reasoning,
                 reason: Some(Reason::new("rule/not-applicable", format!("the `{}` system has no step rule", system.as_str()))),
+            }),
+        }
+    }
+
+    /// Chops one head of a literal hydra tree.
+    fn step_hydra(&self, term: &str, copies: u64) -> Result<StepReport> {
+        let value = hydra::parse_raw(term)?;
+        let mut rules = Vec::new();
+        push_rule(&mut rules, "hydra/syntax@1");
+        push_rule(&mut rules, "hydra/step@1");
+        let before = value.to_cnf().display();
+        match value.chop(copies)? {
+            hydra::ChopOutcome::Chopped(next) => Ok(StepReport {
+                status: "stepped",
+                system: "hydra".to_string(),
+                input: term.to_string(),
+                normalized: value.display(),
+                result: Some(next.display()),
+                ordinal_before: Some(before),
+                ordinal_after: Some(next.to_cnf().display()),
+                rules,
+                reasoning: vec![ReasoningStep {
+                    rule: "hydra/step@1".to_string(),
+                    statement: "chopped the rightmost head and copied the parent subtree after removal".to_string(),
+                    detail: Some(format!("{} -> {} with {copies} copies", value.display(), next.display())),
+                }],
+                reason: None,
+            }),
+            hydra::ChopOutcome::Finished => Ok(StepReport {
+                status: "finished",
+                system: "hydra".to_string(),
+                input: term.to_string(),
+                normalized: value.display(),
+                result: None,
+                ordinal_before: Some(before),
+                ordinal_after: None,
+                rules,
+                reasoning: vec![ReasoningStep {
+                    rule: "hydra/step@1".to_string(),
+                    statement: "the hydra is already the bare root".to_string(),
+                    detail: None,
+                }],
+                reason: Some(Reason::new("hydra/finished", "the hydra is already the bare root")),
             }),
         }
     }

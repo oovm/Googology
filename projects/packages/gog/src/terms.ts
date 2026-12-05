@@ -273,7 +273,7 @@ export class MocfTerm extends TermBase<'mocf'> {
  *
  * The term is the canonical tree of its ordinal value. Fundamental sequences
  * expand the ordinal and convert the result back to the canonical tree; the
- * chop game is not exposed as an ω-indexed sequence.
+ * chop game is exposed as `step`, not as an ω-indexed sequence.
  */
 export class HydraTerm extends TermBase<'hydra'> {
     constructor(ruleset: string, text: string) {
@@ -288,6 +288,20 @@ export class HydraTerm extends TermBase<'hydra'> {
     /** Continuous expansion starting from this term. */
     reduction(options: ReductionOptions = {}): ExpansionTrace {
         return reduce(this, options);
+    }
+
+    /**
+     * One Kirby–Paris chop step; `null` once only the bare root remains.
+     *
+     * The literal tree is preserved across steps, so successive calls follow
+     * the battle shape rather than a normalized representative.
+     */
+    step(copies = 1n): HydraTerm | null {
+        const report = service.step('hydra', this.text, copies);
+        if (report.status === 'stepped' && report.result !== undefined) {
+            return new HydraTerm(this.ruleset, report.result);
+        }
+        return null;
     }
 }
 

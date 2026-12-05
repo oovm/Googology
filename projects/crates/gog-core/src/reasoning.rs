@@ -332,7 +332,15 @@ pub const RULES: &[RuleMeta] = &[
         version: "1",
         domain: "Kirby–Paris hydras below epsilon-zero",
         preserves: "the ordinal order below epsilon-zero",
-        description: "Compares the exact Cantor normal form values of the two canonical trees.",
+        description: "Compares the exact Cantor normal form values of the two trees.",
+    },
+    RuleMeta {
+        id: "hydra/step@1",
+        system: "hydra",
+        version: "1",
+        domain: "non-zero Kirby–Paris hydras below epsilon-zero",
+        preserves: "a strictly smaller ordinal value",
+        description: "Chops the rightmost head and copies the parent subtree after removal the requested number of times after its parent.",
     },
     RuleMeta {
         id: "hydra/fundamental-sequence@1",

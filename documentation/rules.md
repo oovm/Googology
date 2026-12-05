@@ -157,13 +157,17 @@ versions.
 - Fundamental sequences: the ordinal value is expanded by
   `cnf/fundamental-sequence@1` and the result is converted back to the
   canonical tree, giving a cofinal ω-sequence of the same ordinal. Zero and
-  successor hydras report `rule/not-applicable`. The chop game deletes the
-  rightmost leaf and copies the remaining parent subtree after it; that step is
-  not an ω-indexed fundamental sequence and is not exposed here.
+  successor hydras report `rule/not-applicable`.
+- Derivation: `hydra/step@1` chops the rightmost head. When its parent is not
+  the root, the parent subtree after removal is copied the requested number of
+  times and inserted immediately after the parent. The literal tree is
+  preserved across steps and the ordinal value strictly decreases. The chop is
+  not an ω-indexed fundamental sequence, so it is exposed as `step`, not `fs`.
 - Rules: `hydra/syntax@1`, `hydra/order@1`,
   `hydra/fundamental-sequence@1`, `hydra/ordinal-value@1`,
-  `hydra/normalize@1`. The `hydra-to-cnf` and `cnf-to-hydra` bridges are total
-  on the ordinals below ε₀, so hydras compare with every other ordinal system.
+  `hydra/normalize@1`, `hydra/step@1`. The `hydra-to-cnf` and `cnf-to-hydra`
+  bridges are total on the ordinals below ε₀, so hydras compare with every
+  other ordinal system.
 
 Syntax: concatenated parenthesized trees under one root. Examples: `()` (0),
 `(())` (1), `(()()())` (3), `((()))` (ω), `((()()))` (ω²), `(((())))` (ω^ω),

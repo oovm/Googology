@@ -196,7 +196,8 @@ fn step(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
     let system = system_field(&request, "system")?;
     let term = term_field(&request)?;
-    Engine.step(system, &term).map_err(fail).and_then(|report| respond(&ctx, &report))
+    let copies = optional_u64(&request, "copies", 1)?;
+    Engine.step(system, &term, copies).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// Converts one operand to a target system.

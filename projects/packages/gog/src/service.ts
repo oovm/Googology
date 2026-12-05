@@ -106,8 +106,8 @@ export function fs(system: SystemId, term: string, index: bigint, budget: number
 }
 
 /** Performs one deterministic derivation step. */
-export function step(system: SystemId, term: string): WireStepReport {
-    const request = { system, term };
+export function step(system: SystemId, term: string, copies = 1n): WireStepReport {
+    const request = { system, term, copies: copies.toString() };
     return decode<WireStepReport>(() => binding('step').step(JSON.stringify(request)));
 }
 

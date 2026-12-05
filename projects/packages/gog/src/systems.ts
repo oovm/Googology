@@ -311,6 +311,11 @@ export const hydra = {
     compare(left: HydraTerm, right: HydraTerm): Order {
         return compareSame('hydra', assertTermOf('hydra', left), assertTermOf('hydra', right));
     },
+    /** Chops one head of a hydra; `null` once only the bare root remains. */
+    step(term: HydraTerm, copies = 1n): HydraTerm | null {
+        assertTermOf('hydra', term);
+        return term.step(copies);
+    },
     /** Installed rule version. */
     version(): string {
         return systemInfo('hydra').version;
