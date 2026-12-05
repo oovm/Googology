@@ -8,13 +8,18 @@
             "index": "观察下标（默认 0）",
             "steps": "按需展开步数（默认 1）",
             "budget": "以规则应用单位计的工作预算（默认 8192）",
-            "to": "目标体系"
+            "to": "目标体系",
+            "diagramKind": "图示类型（mountain 或 expansion）",
+            "mode": "展开读法（fundamental-sequence 或 continuous）",
+            "take": "绘制的取样数或步数（默认 4）",
+            "out": "把 SVG 写入该路径，而不是标准输出"
         },
         "cmd": {
             "cmp": "比较两个项；项可写成 system:term",
             "rank": "推导精确等级，或报告当前规则无法判定",
             "fs": "观察一步基本列，或有限步展开",
             "conv": "执行已登记的同体系或跨体系转换",
+            "draw": "生成确定性 SVG 图示与机器可读摘要",
             "systems": "显示带版本的能力矩阵与桥接",
             "rules": "显示规则编号、适用域与保持的关系",
             "version": "显示原生绑定版本"
@@ -34,6 +39,8 @@
             "bmsOutOfDomain": "本构建只实现 BM4 高度 1 子域",
             "valueOutOfRange": "矩阵元素超出支持范围",
             "kindNotSupported": "该比较类型在此不适用",
+            "diagramUnsupported": "该体系没有已登记的图示规则",
+            "diagramInvalidOption": "图示选项超出声明范围",
             "unregisteredBridge": "没有连接这两个体系的已登记桥接",
             "bridgeOutOfDomain": "输入超出桥接适用域",
             "notApplicable": "规则不适用于该项",

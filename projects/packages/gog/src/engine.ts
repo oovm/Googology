@@ -15,6 +15,8 @@ import type {
     CompareResult,
     ConvertOptions,
     ConvertResult,
+    DiagramOptions,
+    DiagramResult,
     FundamentalOptions,
     FundamentalResult,
     GoogologyOptions,
@@ -219,6 +221,71 @@ export class Googology {
             bridge: report.bridge,
             rules: report.rules,
             reasoning: options.details === true ? report.reasoning : undefined,
+        };
+    }
+
+    /**
+     * Renders a deterministic figure from the rules this build owns.
+     *
+     * The SVG and its summary are generated together, so the drawn range,
+     * truncation state and rule records always match the picture. Plotter
+     * scene types are not part of this surface.
+     */
+    async diagram(term: Term, options: DiagramOptions): Promise<DiagramResult> {
+        throwIfAborted(options.signal);
+        this.assertTerm(term);
+        const kind = options.kind;
+        if (kind !== 'mountain' && kind !== 'expansion') {
+            throw new GoogologyError('diagram/invalid-option', `unknown figure kind \`${String(kind)}\``, {
+                params: { kind },
+            });
+        }
+        const mode = options.mode;
+        if (mode !== undefined && mode !== 'fundamental-sequence' && mode !== 'continuous') {
+            throw new GoogologyError('diagram/invalid-option', `unknown expansion mode \`${String(mode)}\``, {
+                params: { mode },
+            });
+        }
+        const take = options.take ?? 4;
+        if (!Number.isSafeInteger(take) || take < 1) {
+            throw new GoogologyError('diagram/invalid-option', '`take` must be a positive safe integer', {
+                params: { take },
+            });
+        }
+        const index = options.index ?? 0;
+        if (!Number.isSafeInteger(index) || index < 0) {
+            throw new GoogologyError('diagram/invalid-option', '`index` must be a non-negative safe integer', {
+                params: { index },
+            });
+        }
+        const budget = checkBudget(options.budget ?? this.budget, 'budget');
+        const report = service.diagram(term.system, term.text, kind, mode, take, index, budget);
+        return {
+            svg: report.svg,
+            summary: {
+                kind: report.summary.kind,
+                mode: report.summary.mode,
+                system: report.summary.system as SystemId,
+                ruleset: report.summary.ruleset,
+                input: report.summary.input,
+                normalized: report.summary.normalized,
+                nodes: report.summary.nodes,
+                edges: report.summary.edges,
+                drawn: report.summary.drawn,
+                truncated: report.summary.truncated,
+                stop:
+                    report.summary.stop === undefined
+                        ? undefined
+                        : {
+                              code: report.summary.stop.code,
+                              message: report.summary.stop.message,
+                              atIndex: report.summary.stop.at_index,
+                          },
+                rules: report.summary.rules,
+                levels: report.summary.levels,
+                parents: report.summary.parents,
+                steps: report.summary.steps,
+            },
         };
     }
 

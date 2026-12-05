@@ -139,6 +139,77 @@ export interface ConvertResult {
     readonly reason?: Reason;
 }
 
+/** Figure families implemented by the current build. */
+export type DiagramKind = 'mountain' | 'expansion';
+
+/** How an expansion figure reads its edges. */
+export type ExpansionMode = 'fundamental-sequence' | 'continuous';
+
+/** Inclusive range of observations actually drawn. */
+export interface DiagramRange {
+    readonly from: number;
+    readonly to: number;
+    readonly count: number;
+}
+
+/** Why a figure stopped before the requested range. */
+export interface DiagramStop {
+    readonly code: string;
+    readonly message: string;
+    readonly atIndex?: number;
+}
+
+/** One expansion record behind an edge. */
+export interface DiagramStep {
+    readonly index: number;
+    readonly from: string;
+    readonly result?: string;
+    readonly rule?: string;
+    readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
+}
+
+/** Machine-readable description of one rendered figure. */
+export interface DiagramSummary {
+    readonly kind: DiagramKind;
+    readonly mode?: ExpansionMode;
+    readonly system: SystemId;
+    readonly ruleset: string;
+    readonly input: string;
+    readonly normalized: string;
+    readonly nodes: number;
+    readonly edges: number;
+    readonly drawn: DiagramRange;
+    readonly truncated: boolean;
+    readonly stop?: DiagramStop;
+    readonly rules: readonly RuleReference[];
+    /** Column entries, indexed by column, for a mountain figure. */
+    readonly levels?: readonly number[];
+    /** Parent references, indexed by column, for a mountain figure. */
+    readonly parents?: readonly (number | null)[];
+    /** Expansion records, for an expansion figure. */
+    readonly steps?: readonly DiagramStep[];
+}
+
+/** Rendered figure and its machine-readable summary. */
+export interface DiagramResult {
+    readonly svg: string;
+    readonly summary: DiagramSummary;
+}
+
+/** Options accepted by {@link Googology.diagram}. */
+export interface DiagramOptions {
+    readonly kind: DiagramKind;
+    /** Expansion reading. Defaults to `fundamental-sequence`. */
+    readonly mode?: ExpansionMode;
+    /** Samples or steps to draw. Defaults to 4. */
+    readonly take?: number;
+    /** Observation index used by a continuous expansion. Defaults to 0. */
+    readonly index?: number;
+    /** Work budget for expansion rules. */
+    readonly budget?: number;
+    readonly signal?: AbortSignal;
+}
+
 /** Capability declaration of one system. */
 export interface SystemInfo {
     readonly id: SystemId;
@@ -284,6 +355,47 @@ export interface WireConvertReport {
     readonly rules: readonly RuleReference[];
     readonly reasoning: readonly ReasoningStep[];
     readonly reason?: Reason;
+}
+
+/** Wire diagram stop record. */
+export interface WireDiagramStop {
+    readonly code: string;
+    readonly message: string;
+    readonly at_index?: number;
+}
+
+/** Wire expansion record. */
+export interface WireDiagramStep {
+    readonly index: number;
+    readonly from: string;
+    readonly result?: string;
+    readonly rule?: string;
+    readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
+}
+
+/** Wire diagram summary. */
+export interface WireDiagramSummary {
+    readonly kind: 'mountain' | 'expansion';
+    readonly mode?: 'fundamental-sequence' | 'continuous';
+    readonly system: string;
+    readonly ruleset: string;
+    readonly input: string;
+    readonly normalized: string;
+    readonly nodes: number;
+    readonly edges: number;
+    readonly drawn: DiagramRange;
+    readonly truncated: boolean;
+    readonly stop?: WireDiagramStop;
+    readonly rules: readonly RuleReference[];
+    readonly levels?: readonly number[];
+    readonly parents?: readonly (number | null)[];
+    readonly steps?: readonly WireDiagramStep[];
+}
+
+/** Wire diagram report. */
+export interface WireDiagramReport {
+    readonly svg: string;
+    readonly summary: WireDiagramSummary;
 }
 
 /** Wire system capability declaration. */

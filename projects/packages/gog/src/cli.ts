@@ -8,6 +8,7 @@
  * display text and the exit-code contract.
  */
 
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,6 +22,8 @@ import type {
     CompareResult,
     ComparisonKind,
     ConvertResult,
+    DiagramKind,
+    ExpansionMode,
     FundamentalResult,
     RankResult,
     RankScale,
@@ -53,6 +56,8 @@ const errorKeys: Record<string, string> = {
     'bms/value-out-of-range': 'valueOutOfRange',
     'bms/too-large': 'tooLarge',
     'compare/kind-not-supported': 'kindNotSupported',
+    'diagram/unsupported': 'diagramUnsupported',
+    'diagram/invalid-option': 'diagramInvalidOption',
     'bridge/unregistered': 'unregisteredBridge',
     'bridge/out-of-domain': 'bridgeOutOfDomain',
     'rule/not-applicable': 'notApplicable',
@@ -133,6 +138,26 @@ function scaleOf(kind: ComparisonKind | undefined): RankScale {
     if (kind === undefined || kind === 'ordinal-order') return 'ordinal';
     if (kind === 'finite-size') return 'finite-size';
     return 'fast-growing';
+}
+
+function diagramKindOption(options: ParsedOptions, ctx: CommandContext): DiagramKind {
+    const raw = requiredOption(options, ctx, 'kind');
+    const normalized = raw.trim().toLowerCase().replace(/_/g, '-');
+    if (normalized === 'mountain') return 'mountain';
+    if (normalized === 'expansion') return 'expansion';
+    throw new GoogologyError('cli/invalid-option', `unknown figure kind \`${raw}\`; use mountain or expansion`);
+}
+
+function expansionModeOption(options: ParsedOptions): ExpansionMode {
+    const raw = optionText(options, 'mode');
+    if (raw === undefined) return 'fundamental-sequence';
+    const normalized = raw.trim().toLowerCase().replace(/_/g, '-');
+    if (normalized === 'fundamental-sequence' || normalized === 'samples') return 'fundamental-sequence';
+    if (normalized === 'continuous' || normalized === 'chain') return 'continuous';
+    throw new GoogologyError(
+        'cli/invalid-option',
+        `unknown expansion mode \`${raw}\`; use fundamental-sequence or continuous`,
+    );
 }
 
 function systemOption(options: ParsedOptions): SystemId | undefined {
@@ -405,6 +430,45 @@ cli.command('conv', 'cli.cmd.conv')
             const parsed = await parseInput(gog, term, systemOption(options));
             const report = await gog.convert(parsed, { to, details: true });
             return renderConvert(report, parsed, ctx, flag(options, 'json'));
+        }),
+    );
+
+cli.command('draw', 'cli.cmd.draw')
+    .option('--system <system>', 'cli.opt.system')
+    .option('--kind <kind>', 'cli.opt.diagramKind')
+    .option('--mode <mode>', 'cli.opt.mode')
+    .option('--take <n>', 'cli.opt.take')
+    .option('--index <n>', 'cli.opt.index')
+    .option('--budget <n>', 'cli.opt.budget')
+    .option('--out <path>', 'cli.opt.out')
+    .actionCtx((options, _args, ctx) =>
+        guard(ctx, async () => {
+            const gog = new Googology();
+            const raw = positional(
+                options,
+                0,
+                ctx,
+                'gog draw <term> --kind mountain|expansion [--system <id>] [--take <n>] [--out <path>]',
+            );
+            const parsed = await parseInput(gog, raw, systemOption(options));
+            const kind = diagramKindOption(options, ctx);
+            const mode = expansionModeOption(options);
+            const take = integerOption(options, 'take', 4);
+            const index = integerOption(options, 'index', 0);
+            const budget = integerOption(options, 'budget', 8192);
+            const report = await gog.diagram(parsed, { kind, mode, take, index, budget });
+            const out = optionText(options, 'out');
+            if (out !== undefined) {
+                await writeFile(out, report.svg, 'utf8');
+            }
+            if (flag(options, 'json')) {
+                printJson(report.summary);
+            } else if (out === undefined) {
+                process.stdout.write(report.svg.endsWith('\n') ? report.svg : `${report.svg}\n`);
+            } else {
+                ctx.stdout(`wrote ${out}`);
+            }
+            return 0;
         }),
     );
 
