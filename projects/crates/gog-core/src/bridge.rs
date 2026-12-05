@@ -126,6 +126,40 @@ pub fn find(from: SystemId, to: SystemId) -> Option<&'static BridgeMeta> {
     BRIDGES.iter().find(|bridge| bridge.from == from.as_str() && bridge.to == to.as_str())
 }
 
+/// Finds simple bridge paths from `from` to `to`, shortest first.
+///
+/// A path is only a candidate: each edge still has to accept the value it
+/// receives, so callers must handle `BridgeOutOfDomain` per attempt.
+pub fn paths(from: SystemId, to: SystemId) -> Vec<Vec<&'static BridgeMeta>> {
+    let mut results = Vec::new();
+    if from == to {
+        return results;
+    }
+    let mut queue: std::collections::VecDeque<(&'static str, Vec<&'static BridgeMeta>)> = std::collections::VecDeque::new();
+    queue.push_back((from.as_str(), Vec::new()));
+    while let Some((current, path)) = queue.pop_front() {
+        for bridge in BRIDGES {
+            if bridge.from != current || path.iter().any(|edge| edge.id == bridge.id) {
+                continue;
+            }
+            let mut visited: Vec<&str> = vec![from.as_str()];
+            visited.extend(path.iter().map(|edge| edge.to));
+            if visited.contains(&bridge.to) {
+                continue;
+            }
+            let mut next = path.clone();
+            next.push(bridge);
+            if bridge.to == to.as_str() {
+                results.push(next);
+            } else {
+                queue.push_back((bridge.to, next));
+            }
+        }
+    }
+    results.sort_by_key(|path| path.len());
+    results
+}
+
 /// Converts a finite integer to Cantor normal form.
 pub fn nat_to_cnf(value: &NatTerm) -> Result<Cnf> {
     let number = value.to_u64().ok_or_else(|| {
@@ -232,6 +266,15 @@ mod tests {
         let veblen = cnf_to_veblen(&cnf).unwrap();
         assert_eq!(veblen.display(), "φ_0(2) + φ_0(1) + φ_0(1) + 7");
         assert_eq!(veblen_to_cnf(&veblen).unwrap().display(), "ω^2 + ω·2 + 7");
+    }
+
+    #[test]
+    fn finds_shortest_bridge_paths() {
+        let found = paths(SystemId::Nat, SystemId::Bocf);
+        assert!(found.iter().any(|path| path.len() == 2));
+        assert!(found.iter().all(|path| path.last().is_some_and(|edge| edge.to == "bocf")));
+        assert!(paths(SystemId::Bms, SystemId::Cnf).is_empty());
+        assert!(paths(SystemId::Nat, SystemId::Nat).is_empty());
     }
 
     #[test]
