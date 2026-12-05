@@ -112,7 +112,9 @@ impl SystemId {
             SystemId::Bocf => {
                 &["bocf/syntax@1", "bocf/order@1", "bocf/fundamental-sequence@2", "bocf/ordinal-value@1", "bocf/normalize@1"]
             }
-            SystemId::Mocf => &["mocf/syntax@1", "mocf/order@1", "mocf/ordinal-value@1", "mocf/normalize@1"],
+            SystemId::Mocf => {
+                &["mocf/syntax@1", "mocf/order@1", "mocf/fundamental-sequence@1", "mocf/ordinal-value@1", "mocf/normalize@1"]
+            }
         };
         ids.iter().map(|id| reference(id)).collect()
     }
@@ -229,8 +231,8 @@ pub fn systems() -> Vec<SystemInfo> {
             version: SystemId::Mocf.version(),
             domain: SystemId::Mocf.domain(),
             comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
-            operations: vec!["cmp", "rank"],
-            fundamental_sequence: false,
+            operations: vec!["cmp", "rank", "fs"],
+            fundamental_sequence: true,
             ordinal_value: SystemId::Mocf.ordinal_value(),
             rules: SystemId::Mocf.rules(),
         },

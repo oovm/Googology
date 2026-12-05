@@ -194,8 +194,15 @@ test('madore terms parse, compare and report their capability', needsNative, () 
     }
 
     const info = api.systems().find((system) => system.id === 'mocf');
-    assert.equal(info?.fundamentalSequence, false);
-    assert.deepEqual(info?.operations, ['cmp', 'rank']);
+    assert.equal(info?.fundamentalSequence, true);
+    assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs']);
+
+    const sequence = api.mocf.parse('ψ(Ω)').fundamentalSequence({ budget: 100 });
+    assert.equal(sequence.at(2n).text, 'ψ(ψ(1))');
+    assert.throws(
+        () => api.mocf.parse('Ω^2').fundamentalSequence({ budget: 100 }).at(2n),
+        (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
+    );
 });
 
 test('a stale ruleset must be re-parsed before comparison', needsNative, () => {

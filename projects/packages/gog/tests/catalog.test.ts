@@ -51,7 +51,7 @@ test('planned and partial schemes do not claim executable expansion', () => {
     assert.equal(CATALOG.scheme('bocf')?.layers.expand, 'partial');
     assert.equal(CATALOG.scheme('mocf')?.family, 'ocf');
     assert.equal(CATALOG.scheme('mocf')?.layers.compare, 'supported');
-    assert.equal(CATALOG.scheme('mocf')?.layers.expand, 'not-supported');
+    assert.equal(CATALOG.scheme('mocf')?.layers.expand, 'partial');
 });
 
 test('the registry rejects duplicate family and scheme ids', () => {

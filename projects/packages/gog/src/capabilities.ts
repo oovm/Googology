@@ -169,13 +169,13 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         definition:
             'Madore ψ_ν normal forms: C(α) is the closure of {0, 1, ω, Ω} under addition, multiplication, exponentiation and ξ ↦ ψ(ξ) for ξ < α, with ψ(α) = min {β < Ω : β ∉ C(α)}.',
         version: 'mocf@1, normal forms below ε_{Ω+1}',
-        scope: 'Standard sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β): parse, compare, rank and TeX. Fundamental sequences and cross-notation conversion are not registered for this fragment yet.',
+        scope: 'Standard sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β): parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11. Terms of cofinality Ω report not-applicable; cross-notation conversion is not registered for this fragment yet.',
         source: 'https://neugierde.github.io/cantors-attic/Madore%27s_%CF%88_function',
         operations: {
             parse: { status: 'supported' },
             compare: { status: 'supported' },
-            expand: { status: 'not-supported', note: 'fundamental-sequence rule not registered yet' },
-            trace: { status: 'not-supported' },
+            expand: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
+            trace: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
             diagram: { status: 'not-supported' },
             tex: { status: 'supported' },
             convert: { status: 'not-supported', note: 'no MOCF bridge is registered yet' },

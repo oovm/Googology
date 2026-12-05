@@ -568,22 +568,52 @@ impl Engine {
         let mut budget = Budget::new(budget_limit);
 
         match &parsed.value {
-            Value::Mocf(_) => Ok(FsReport {
-                status: "not-applicable",
-                system: system.as_str().to_string(),
-                input: parsed.input.clone(),
-                normalized: parsed.normalized(),
-                index,
-                result: None,
-                budget: budget.report(),
-                rules,
-                reasoning,
-                reason: Some(Reason::new(
-                    "rule/unavailable",
-                    "the `mocf` fragment registers comparison and order only; fundamental sequences are a later rule version",
-                )),
-                bms: None,
-            }),
+            Value::Mocf(value) => {
+                let fs_rule = "mocf/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match mocf::expand(value, index, &mut budget, &mut reasoning) {
+                    Ok(mocf::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: None,
+                    }),
+                    Ok(mocf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                        bms: None,
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        bms: None,
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
             Value::Nat(_) => Ok(FsReport {
                 status: "not-applicable",
                 system: system.as_str().to_string(),

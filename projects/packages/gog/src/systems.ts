@@ -257,8 +257,8 @@ export const bocf = {
 /**
  * Madore ψ normal form surface below ε_{Ω+1}.
  *
- * Standard-form terms only. Fundamental sequences are not registered for this
- * fragment yet, so this surface stays parse, compare and rank.
+ * Standard-form terms only. The source rules 1–8, 10 and 11 expand terms of
+ * cofinality ω; terms of cofinality Ω report `rule/not-applicable`.
  */
 export const mocf = {
     /** Parses a standard Madore ψ term. */

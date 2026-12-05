@@ -227,8 +227,12 @@ fn madore_terms_parse_compare_and_rank() {
     assert_eq!(report.value.as_deref(), Some("ψ(Ω)"));
 
     let report = engine().fs(SystemId::Mocf, "ψ(Ω)", 2, 100).unwrap();
+    assert_eq!(report.status, "expanded");
+    assert_eq!(report.result.as_deref(), Some("ψ(ψ(1))"));
+
+    let report = engine().fs(SystemId::Mocf, "Ω^2", 2, 100).unwrap();
     assert_eq!(report.status, "not-applicable");
-    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+    assert_eq!(report.reason.unwrap().code, "rule/not-applicable");
 
     let error = engine().parse(operand("mocf", "ψ(ψ(Ω))")).unwrap_err();
     assert_eq!(error.code, ErrorCode::MocfNonStandard);

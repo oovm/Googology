@@ -243,17 +243,28 @@ export class BocfTerm extends TermBase<'bocf'> {
 }
 
 /** Terms that own a fundamental sequence. */
-export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm;
+export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm;
 
 /**
  * A parsed Madore ψ normal form below ε_{Ω+1}.
  *
- * Standard-form terms only. Fundamental sequences are not registered for this
- * fragment yet, so this surface stays parse, compare and rank.
+ * Standard-form terms only. The source's rules 1–8, 10 and 11 expand terms of
+ * cofinality ω; terms of cofinality Ω, such as Ω and Ω^2, report
+ * `rule/not-applicable` instead of an approximation.
  */
 export class MocfTerm extends TermBase<'mocf'> {
     constructor(ruleset: string, text: string) {
         super('mocf', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<MocfTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new MocfTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
     }
 }
 
