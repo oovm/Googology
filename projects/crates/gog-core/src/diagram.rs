@@ -263,6 +263,18 @@ fn mountain(request: &DiagramRequest) -> Result<DiagramReport> {
         TextAnchor::Start,
         SemanticRole::Label,
     ));
+    if truncated {
+        scene.push(label(
+            "truncated",
+            width - 28.0,
+            36.0,
+            format!("truncated: {drawn} of {total} columns drawn"),
+            10.0,
+            LAST,
+            TextAnchor::End,
+            SemanticRole::Label,
+        ));
+    }
 
     if drawn == 0 {
         scene.push(label(
@@ -524,8 +536,8 @@ fn samples_figure(
             }
         }
     }
-    let truncated = request.take > limit;
-    if stop.is_none() && truncated {
+    let truncated = stop.is_none() && request.take > limit;
+    if truncated {
         stop = Some(DiagramStop {
             code: "diagram/truncated".to_string(),
             message: format!("the figure draws at most {MAX_EXPANSION_SAMPLES} samples; {} were requested", request.take),
@@ -549,6 +561,18 @@ fn samples_figure(
         TextAnchor::Start,
         SemanticRole::Label,
     ));
+    if truncated {
+        scene.push(label(
+            "truncated",
+            width - 32.0,
+            36.0,
+            format!("truncated: {count} of {} samples drawn", request.take),
+            10.0,
+            LAST,
+            TextAnchor::End,
+            SemanticRole::Label,
+        ));
+    }
 
     let root_y = 118.0;
     let root_width = (text_width(&normalized, 13.0) + 32.0).clamp(120.0, 300.0);
@@ -680,6 +704,18 @@ fn samples_figure(
             SemanticRole::Label,
         ));
     }
+    if truncated {
+        scene.push(label(
+            "truncated-note",
+            width / 2.0,
+            child_y + 76.0,
+            format!("only {count} of {} requested samples are drawn; the summary reports truncated=true", request.take),
+            10.0,
+            LAST,
+            TextAnchor::Middle,
+            SemanticRole::Label,
+        ));
+    }
 
     legend(
         &mut scene,
@@ -689,7 +725,7 @@ fn samples_figure(
             (LegendMark::Line, "edge label [i] = observation index used by the fundamental-sequence rule"),
             (
                 LegendMark::Dot(LAST),
-                "dashed red = rule not applicable or budget exhausted; truncation is reported in the summary",
+                "dashed red = rule not applicable or budget exhausted; a truncated range is marked on the figure",
             ),
         ],
     );
@@ -752,8 +788,8 @@ fn chain_figure(
             }
         }
     }
-    let truncated = request.take > limit;
-    if stop.is_none() && truncated {
+    let truncated = stop.is_none() && request.take > limit;
+    if truncated {
         stop = Some(DiagramStop {
             code: "diagram/truncated".to_string(),
             message: format!("the figure draws at most {MAX_CONTINUOUS_STEPS} steps; {} were requested", request.take),
@@ -777,6 +813,18 @@ fn chain_figure(
         TextAnchor::Start,
         SemanticRole::Label,
     ));
+    if truncated {
+        scene.push(label(
+            "truncated",
+            width - 32.0,
+            36.0,
+            format!("truncated: {} of {} steps drawn", steps.len(), request.take),
+            10.0,
+            LAST,
+            TextAnchor::End,
+            SemanticRole::Label,
+        ));
+    }
 
     let row_y = 220.0;
     let box_width = ((width - 96.0 - (count as f64 - 1.0) * 30.0) / count as f64).clamp(90.0, 170.0);
@@ -876,6 +924,18 @@ fn chain_figure(
             SemanticRole::Label,
         ));
     }
+    if truncated {
+        scene.push(label(
+            "truncated-note",
+            width / 2.0,
+            row_y + 86.0,
+            format!("only {} of {} requested steps are drawn; the summary reports truncated=true", steps.len(), request.take),
+            10.0,
+            LAST,
+            TextAnchor::Middle,
+            SemanticRole::Label,
+        ));
+    }
 
     legend(
         &mut scene,
@@ -885,7 +945,7 @@ fn chain_figure(
             (LegendMark::Dot(EDGE), "edge label [i] = observation index used on that step; the summary lists every record"),
             (
                 LegendMark::Dot(LAST),
-                "dashed red = rule not applicable or budget exhausted; truncation is reported in the summary",
+                "dashed red = rule not applicable or budget exhausted; a truncated range is marked on the figure",
             ),
         ],
     );
@@ -1202,6 +1262,36 @@ mod tests {
         let report = build(&request).unwrap();
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "budget/exhausted");
         assert_eq!(report.summary.steps[0].status, "budget-exhausted");
+    }
+
+    #[test]
+    fn truncation_is_marked_on_the_figure() {
+        let mut request = request(DiagramKind::Expansion, SystemId::Cnf, "ω^2");
+        request.take = 20;
+        let report = build(&request).unwrap();
+        assert!(report.summary.truncated);
+        assert_eq!(report.summary.stop.as_ref().unwrap().code, "diagram/truncated");
+        assert_eq!(report.summary.steps.len(), MAX_EXPANSION_SAMPLES as usize);
+        assert!(report.svg.contains("truncated-note"));
+    }
+
+    #[test]
+    fn a_rule_stop_before_the_limit_is_not_truncation() {
+        let mut request = request(DiagramKind::Expansion, SystemId::Cnf, "ω");
+        request.mode = Some(ExpansionMode::Continuous);
+        request.take = 20;
+        let report = build(&request).unwrap();
+        assert!(!report.summary.truncated);
+        assert_eq!(report.summary.stop.as_ref().unwrap().code, "rule/not-applicable");
+    }
+
+    #[test]
+    fn a_long_mountain_is_truncated_and_labelled() {
+        let term: String = (0..=32).map(|value| format!("({value})")).collect();
+        let report = build(&request(DiagramKind::Mountain, SystemId::Bms, &term)).unwrap();
+        assert!(report.summary.truncated);
+        assert_eq!(report.summary.nodes, MAX_MOUNTAIN_COLUMNS);
+        assert!(report.svg.contains("truncated:"));
     }
 
     #[test]
