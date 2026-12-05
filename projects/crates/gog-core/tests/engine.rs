@@ -244,8 +244,10 @@ fn madore_terms_parse_compare_and_rank() {
     assert_eq!(report.bridge.unwrap().id, "mocf-to-cnf");
 
     let report = engine().compare(operand("mocf", "ψ(0)"), operand("bocf", "ψ_0(ψ_1(0))"), None).unwrap();
-    assert_eq!(report.status, "undecided");
-    assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("eq"));
+    assert_eq!(report.compared_in.as_deref(), Some("bocf"));
+    assert_eq!(report.bridges.len(), 2);
 }
 
 #[test]
@@ -478,8 +480,8 @@ fn growth_strength_is_undecided_across_every_system_pair() {
 fn ordinal_system_pairs_report_out_of_domain_on_unbridged_fragments() {
     let pairs = [
         (("bocf", "ψ_0(Ω + 1)"), ("veblen", "φ(ω,0)")),
-        (("mocf", "ψ(0)"), ("veblen", "φ(1,0)")),
-        (("mocf", "ψ(0)"), ("bocf", "ψ_0(ψ_1(0))")),
+        (("mocf", "ψ(Ω+1)"), ("veblen", "φ(2,ω)")),
+        (("mocf", "Ω"), ("veblen", "φ(2,ω)")),
     ];
     for ((left_system, left_term), (right_system, right_term)) in pairs {
         let report = engine().compare(operand(left_system, left_term), operand(right_system, right_term), None).unwrap();
@@ -578,6 +580,31 @@ fn growth_evaluates_buchholz_beyond_cnf_and_rejects_uncountable_limits() {
     let report = engine().growth(operand("bocf", "ψ_1(0)"), Hierarchy::Fast, 0, 10_000).unwrap();
     assert_eq!(report.status, "undecided");
     assert_eq!(report.reason.unwrap().code, "growth/no-fundamental-sequence");
+}
+
+#[test]
+fn veblen_and_madore_share_fixed_points_and_omega_power_collapses() {
+    for (veblen_text, mocf_text) in [
+        ("φ(1,0)", "ψ(0)"),
+        ("φ(1,ω)", "ψ(ω)"),
+        ("φ(1,ω+1)", "ψ(ω+1)"),
+        ("φ(1,φ(0,ω))", "ψ(ω^ω)"),
+        ("φ(2,0)", "ψ(Ω)"),
+        ("φ(2,2)", "ψ(Ω+Ω+Ω)"),
+        ("φ(3,0)", "ψ(Ω^2)"),
+        ("φ(4,1)", "ψ(Ω^3+Ω^3)"),
+    ] {
+        let report = engine().compare(operand("veblen", veblen_text), operand("mocf", mocf_text), None).unwrap();
+        assert_eq!(report.status, "decided", "{veblen_text} vs {mocf_text}: {report:?}");
+        assert_eq!(report.relation, Some("eq"), "{veblen_text} vs {mocf_text}");
+    }
+
+    let report = engine().compare(operand("veblen", "φ(2,0)"), operand("mocf", "ψ(Ω^2)"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("lt"));
+
+    let report = engine().convert(operand("mocf", "Ω"), SystemId::Veblen).unwrap_err();
+    assert_eq!(report.code, ErrorCode::BridgeOutOfDomain);
 }
 
 #[test]

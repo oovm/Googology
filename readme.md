@@ -40,6 +40,9 @@ release chain.
   `φ_0`-only terms.
 - Veblen ↔ BOCF on finite Veblen indices, using `φ_k(β) = ψ_0(Ω^k(1+β))`;
   indices 0 and 1 also accept infinite `β` below ε₀.
+- Veblen ↔ MOCF on `φ_0(β) = ω^β`, `φ_1(β) = ψ(β)` below ε₀ and
+  `φ_k(n) = ψ(Ω^{k-1}·(n+1))` for finite `k ≥ 2`; the inverse also accepts
+  countable mixed `ω`/`ψ` sums, but excludes bare `Ω` and mixed Ω arguments.
 - `pss` → BOCF by `Trans`/`Mark` from section 7.3 on the reducible fragment,
   for example `(0,0)(1,0)` → `ψ_0(1)` and `(0,0)(1,1)` → `ψ_0(ψ_1(0))`. This is
   a conversion only; the source's order-preservation claim is not established

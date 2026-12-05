@@ -607,6 +607,22 @@ pub const RULES: &[RuleMeta] = &[
         description: "Rewrites an elementary argument as φ_0, ψ_1 principals as φ_1 with the recovered finite-or-infinite second argument, and a uniform Ω-power sum as φ_k.",
     },
     RuleMeta {
+        id: "bridge/veblen-to-mocf@1",
+        system: "bridge",
+        version: "1",
+        domain: "finite Veblen indices; indices 0 and 1 accept a φ_0-only argument below ε₀, indices k≥2 a finite argument",
+        preserves: "the ordinal value and its order on that fragment",
+        description: "Uses φ_0(β)=ω^β, φ_1(β)=ψ(β) and φ_k(n)=ψ(Ω^{k-1}·(n+1)) for k≥2.",
+    },
+    RuleMeta {
+        id: "bridge/mocf-to-veblen@1",
+        system: "bridge",
+        version: "1",
+        domain: "sums of ψ(β) and ω^γ with β,γ below ε₀; ψ also accepts uniform finite Ω-power sums; bare Ω, Ω^n and mixed arguments are excluded",
+        preserves: "the ordinal value and its order on that fragment",
+        description: "Maps ω^γ to φ_0(γ), ψ(β) below ε₀ to φ_1(β), and ψ(Ω^{k-1}·(n+1)) to φ_k(n) for k≥2.",
+    },
+    RuleMeta {
         id: "bridge/pss-to-bocf@1",
         system: "bridge",
         version: "1",

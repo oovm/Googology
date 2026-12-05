@@ -128,8 +128,13 @@ comparison remain planned and are not implied by these rules.
   `rule/not-applicable`.
 - Rules: `mocf/syntax@1`, `mocf/order@1`, `mocf/fundamental-sequence@1`,
   `mocf/ordinal-value@1`, `mocf/normalize@1`. The `cnf-to-mocf` and
-  `mocf-to-cnf` bridges cover the pure `ω^β` subdomain below ε₀; every other
-  conversion reports `bridge/out-of-domain` or `bridge/unregistered`.
+  `mocf-to-cnf` bridges cover the pure `ω^β` subdomain below ε₀. The
+  `veblen-to-mocf` and `mocf-to-veblen` bridges additionally cover
+  `φ_0(β) = ω^β`, `φ_1(β) = ψ(β)` for a `φ_0`-only `β < ε₀`, and
+  `φ_k(n) = ψ(Ω^{k-1}·(n+1))` for finite `k ≥ 2`. The inverse accepts sums of
+  `ω^γ` and `ψ(β)` with `β,γ < ε₀`, plus the uniform finite `Ω`-power arguments
+  of `ψ`; bare `Ω`, `Ω^n`, and mixed or transfinite `Ω`-power arguments are
+  outside this bridge and report `bridge/out-of-domain`.
 
 Syntax: `ω^α` or `omega^α`, `Ω` or `Omega`, `Ω^n` with finite `n`, `ψ(α)` or
 `psi(α)`, decimal finite terms and sums with `+`. Examples: `ψ(0)` (ε₀),
@@ -351,6 +356,8 @@ unavailable.
 | `bridge/cnf-to-hydra@1` | CNF terms below ε₀; each `ω^β·c` becomes `c` child subtrees of ordinal `β`. | Ordinal value and order. |
 | `bridge/goodstein-to-cnf@1` | Hereditary base representations below ε₀. | Ordinal rank and order. |
 | `bridge/cnf-to-goodstein@1` | CNF terms whose maximum coefficient fits the base limit; the least admissible base is chosen. | Ordinal value and order. |
+| `bridge/veblen-to-mocf@1` | Finite Veblen index; indices 0 and 1 accept a `φ_0`-only argument below ε₀, indices `k ≥ 2` a finite argument. | Ordinal value and order on that fragment. |
+| `bridge/mocf-to-veblen@1` | Sums of `ψ(β)` and `ω^γ` with `β,γ < ε₀`; `ψ` also accepts uniform finite Ω-power sums. Excludes bare `Ω`, `Ω^n` and mixed arguments. | Ordinal value and order on that fragment. |
 | `bridge/veblen-to-bocf@1` | Finite Veblen index; indices 0 and 1 accept a `φ_0`-only second argument, higher indices a finite one. | Ordinal value and order on that fragment. |
 | `bridge/bocf-to-veblen@1` | `ψ_0` principals whose argument is elementary, all-`ψ_1` with elementary arguments, or a uniform finite Ω-power sum. | Ordinal value and order on that fragment. |
 | `bridge/nat-to-bms@1` | Non-negative finite integers up to 100000, written as empty columns. | Finite ordinal value and order. |

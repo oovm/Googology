@@ -179,6 +179,24 @@ pub const BRIDGES: &[BridgeMeta] = &[
         description: "Chooses the least base above every coefficient and pairs it with the term.",
     },
     BridgeMeta {
+        id: "veblen-to-mocf",
+        version: "1",
+        from: "veblen",
+        to: "mocf",
+        domain: "finite Veblen indices; indices 0 and 1 accept a φ_0-only argument below ε₀, indices k≥2 a finite argument",
+        preserves: "the ordinal value and its order on that fragment",
+        description: "Uses φ_0(β)=ω^β, φ_1(β)=ψ(β) and φ_k(n)=ψ(Ω^{k-1}·(n+1)) for k≥2.",
+    },
+    BridgeMeta {
+        id: "mocf-to-veblen",
+        version: "1",
+        from: "mocf",
+        to: "veblen",
+        domain: "sums of ψ(β) and ω^γ with β,γ below ε₀; ψ also accepts uniform finite Ω-power sums; bare Ω, Ω^n and mixed arguments are excluded",
+        preserves: "the ordinal value and its order on that fragment",
+        description: "Maps ω^γ to φ_0(γ), ψ(β) below ε₀ to φ_1(β), and ψ(Ω^{k-1}·(n+1)) to φ_k(n) for k≥2.",
+    },
+    BridgeMeta {
         id: "veblen-to-bocf",
         version: "1",
         from: "veblen",
@@ -653,6 +671,119 @@ pub fn veblen_to_bocf(value: &veblen::Veblen) -> Result<bocf::Bocf> {
     Ok(result)
 }
 
+/// Embeds finite-index Veblen principals into Madore ψ form.
+pub fn veblen_to_mocf(value: &veblen::Veblen) -> Result<mocf::Mocf> {
+    let mut terms = Vec::new();
+    for principal in &value.terms {
+        let index = principal
+            .index
+            .finite_value()
+            .ok_or_else(|| GogError::new(ErrorCode::BridgeOutOfDomain, "veblen-to-mocf requires a finite Veblen index"))?;
+        let psi_argument = if index == 0 {
+            // φ_0(β) = ω^β, so β is the exponent of one Madore ω principal.
+            let beta = cnf_to_mocf(&veblen_to_cnf(&principal.arg)?)?;
+            terms.push(mocf::Principal::OmegaExp(Box::new(beta)));
+            continue;
+        } else if index == 1 {
+            // φ_1(β) = ε_β = ψ(β) on the declared β < ε₀ fragment.
+            cnf_to_mocf(&veblen_to_cnf(&principal.arg)?)?
+        } else {
+            let n = principal.arg.finite_value().ok_or_else(|| {
+                GogError::new(ErrorCode::BridgeOutOfDomain, "indices above one require a finite Veblen argument")
+            })?;
+            let height = u32::try_from(index - 1)
+                .map_err(|_| GogError::new(ErrorCode::MocfTooLarge, "the Veblen index is too large for the Madore Ω-power"))?;
+            let copies =
+                n.checked_add(1).and_then(|count| usize::try_from(count).ok()).filter(|count| *count <= 100_000).ok_or_else(
+                    || GogError::new(ErrorCode::MocfTooLarge, "the finite Veblen argument is too large to materialize"),
+                )?;
+            let power = if height == 1 {
+                mocf::Mocf::principal(mocf::Principal::Omega)
+            } else {
+                mocf::Mocf::principal(mocf::Principal::OmegaPower(height))
+            };
+            let mut argument_terms = Vec::new();
+            for _ in 0..copies {
+                argument_terms.extend(power.terms.iter().cloned());
+            }
+            mocf::Mocf::normalized(argument_terms)
+        };
+        terms.push(mocf::Principal::Psi(Box::new(psi_argument)));
+    }
+    let result = mocf::Mocf::normalized(terms);
+    if !result.is_standard() {
+        return Err(GogError::new(ErrorCode::BridgeOutOfDomain, "the Veblen term has no standard Madore image"));
+    }
+    Ok(result)
+}
+
+/// Embeds the supported countable Madore terms into finite-index Veblen form.
+pub fn mocf_to_veblen(value: &mocf::Mocf) -> Result<veblen::Veblen> {
+    let mut terms = Vec::new();
+    for principal in &value.terms {
+        let converted = match principal {
+            mocf::Principal::OmegaExp(exponent) => {
+                let cnf = mocf_to_cnf(exponent)?;
+                veblen::phi(veblen::Veblen::zero(), cnf_to_veblen(&cnf)?)
+            }
+            mocf::Principal::Psi(argument) => {
+                if let Some(beta) = below_epsilon_zero(argument)? {
+                    veblen::phi(veblen::Veblen::one(), beta)
+                } else {
+                    let (height, copies) = uniform_omega_power_sum(argument).ok_or_else(|| {
+                        GogError::new(
+                            ErrorCode::BridgeOutOfDomain,
+                            "ψ(β) needs β below epsilon-zero or a uniform finite sum of Ω powers",
+                        )
+                    })?;
+                    if height < 1 || copies == 0 {
+                        return Err(GogError::new(ErrorCode::BridgeOutOfDomain, "the Ω-power sum has no Veblen index"));
+                    }
+                    let index = u64::from(height) + 1;
+                    let n = copies - 1;
+                    veblen::phi(veblen::Veblen::finite(index)?, veblen::Veblen::finite(n)?)
+                }
+            }
+            mocf::Principal::Omega | mocf::Principal::OmegaPower(_) => {
+                return Err(GogError::new(
+                    ErrorCode::BridgeOutOfDomain,
+                    "mocf-to-veblen excludes the uncountable Ω and Ω^n principals",
+                ));
+            }
+        };
+        terms.extend(converted.terms);
+    }
+    Ok(veblen::Veblen::normalized(terms))
+}
+
+fn below_epsilon_zero(value: &mocf::Mocf) -> Result<Option<veblen::Veblen>> {
+    match mocf_to_cnf(value) {
+        Ok(cnf) => Ok(Some(cnf_to_veblen(&cnf)?)),
+        Err(error) if error.code == ErrorCode::BridgeOutOfDomain => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+fn uniform_omega_power_sum(value: &mocf::Mocf) -> Option<(u32, u64)> {
+    if value.terms.is_empty() {
+        return Some((0, 0));
+    }
+    let mut copies = 0u64;
+    let mut height = None;
+    for principal in &value.terms {
+        let principal_height = match principal {
+            mocf::Principal::Omega => 1,
+            mocf::Principal::OmegaPower(height) if *height >= 2 => *height,
+            _ => return None,
+        };
+        if *height.get_or_insert(principal_height) != principal_height {
+            return None;
+        }
+        copies = copies.checked_add(1)?;
+    }
+    Some((height.unwrap_or(0), copies))
+}
+
 /// Embeds a `ψ_0` Buchholz term into Veblen form on the declared fragment.
 ///
 /// An elementary argument maps through CNF as `φ_0(β)`. A non-elementary
@@ -1004,6 +1135,99 @@ mod tests {
         for text in ["ψ(0)", "Ω", "Ω^2", "ω^(Ω + 1)"] {
             let value = mocf::parse(text).unwrap();
             assert_eq!(mocf_to_cnf(&value).unwrap_err().code, ErrorCode::BridgeOutOfDomain, "accepted {text}");
+        }
+    }
+
+    #[test]
+    fn veblen_and_mocf_round_trip_on_the_declared_fragment() {
+        for text in [
+            "0",
+            "3",
+            "φ(0,1)",
+            "φ(0,2)",
+            "φ(0,ω)",
+            "φ(0,φ(0,2)+1)",
+            "φ(1,0)",
+            "φ(1,3)",
+            "φ(1,ω)",
+            "φ(1,ω+1)",
+            "φ(1,ω+ω)",
+            "φ(2,0)",
+            "φ(2,2)",
+            "φ(3,0)",
+            "φ(4,1)",
+            "φ(2,0) + φ(1,0) + ω + 3",
+        ] {
+            let veblen = veblen::parse(text).unwrap();
+            let mocf = veblen_to_mocf(&veblen).unwrap_or_else(|error| panic!("convert {text}: {error}"));
+            assert!(mocf.is_standard(), "non-standard image for {text}: {}", mocf.display());
+            let back = mocf_to_veblen(&mocf).unwrap_or_else(|error| panic!("convert back {text}: {error}"));
+            assert_eq!(back.display(), veblen.display(), "round trip failed for {text} through {}", mocf.display());
+        }
+        assert_eq!(veblen_to_mocf(&veblen::parse("φ(0,2)").unwrap()).unwrap().display(), "ω^(2)");
+        assert_eq!(veblen_to_mocf(&veblen::parse("φ(1,3)").unwrap()).unwrap().display(), "ψ(3)");
+        assert_eq!(veblen_to_mocf(&veblen::parse("φ(2,2)").unwrap()).unwrap().display(), "ψ(Ω + Ω + Ω)");
+        assert_eq!(veblen_to_mocf(&veblen::parse("φ(4,1)").unwrap()).unwrap().display(), "ψ(Ω^3 + Ω^3)");
+    }
+
+    #[test]
+    fn mocf_and_veblen_round_trip_countable_sums() {
+        for text in ["1", "ω", "ω^2 + ω + 3", "ψ(0)", "ψ(ω+1)", "ψ(Ω) + ψ(0) + ω + 2", "ψ(Ω^2+Ω^2) + ψ(1)"] {
+            let mocf = mocf::parse(text).unwrap();
+            let veblen = mocf_to_veblen(&mocf).unwrap_or_else(|error| panic!("convert {text}: {error}"));
+            let back = veblen_to_mocf(&veblen).unwrap_or_else(|error| panic!("convert back {text}: {error}"));
+            assert_eq!(back.display(), mocf.display(), "round trip failed for {text} through {}", veblen.display());
+        }
+    }
+
+    #[test]
+    fn veblen_mocf_bridges_preserve_order_across_kinds() {
+        let chain = [
+            "φ(0,0)",
+            "φ(0,1)",
+            "φ(0,2)",
+            "φ(0,ω)",
+            "φ(1,0)",
+            "φ(1,1)",
+            "φ(1,ω)",
+            "φ(1,ω+1)",
+            "φ(2,0)",
+            "φ(2,1)",
+            "φ(2,2)",
+            "φ(3,0)",
+            "φ(3,1)",
+            "φ(4,0)",
+            "φ(4,1)",
+        ];
+        let images: Vec<mocf::Mocf> = chain.iter().map(|text| veblen_to_mocf(&veblen::parse(text).unwrap()).unwrap()).collect();
+        for pair in images.windows(2) {
+            assert_eq!(
+                pair[0].compare(&pair[1]),
+                std::cmp::Ordering::Less,
+                "order changed between images {} and {}",
+                pair[0].display(),
+                pair[1].display()
+            );
+        }
+    }
+
+    #[test]
+    fn veblen_mocf_bridges_reject_their_complement() {
+        for text in ["φ(ω,0)", "φ(2,ω)", "φ(1,φ(0,ω))"] {
+            let result = veblen_to_mocf(&veblen::parse(text).unwrap());
+            if text == "φ(1,φ(0,ω))" {
+                // This argument is φ_0-only and therefore belongs to index 1.
+                assert!(result.is_ok(), "{text} should be accepted");
+            } else {
+                assert_eq!(result.unwrap_err().code, ErrorCode::BridgeOutOfDomain, "{text} should be outside the bridge");
+            }
+        }
+        for text in ["Ω", "Ω^2", "ω^(Ω+1)", "ψ(Ω+1)", "ψ(Ω^2+Ω)", "ψ(Ω^2+Ω) + ω"] {
+            assert_eq!(
+                mocf_to_veblen(&mocf::parse(text).unwrap()).unwrap_err().code,
+                ErrorCode::BridgeOutOfDomain,
+                "{text} should be outside the bridge"
+            );
         }
     }
 
