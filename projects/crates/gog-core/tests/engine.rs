@@ -565,6 +565,16 @@ fn growth_evaluates_buchholz_beyond_cnf_and_rejects_uncountable_limits() {
     assert_eq!(report.value.as_deref(), Some("0"));
     assert_eq!(report.bridges.len(), 1);
 
+    let report = engine().growth(operand("mocf", "ψ(Ω)"), Hierarchy::Fast, 0, 10_000).unwrap();
+    assert_eq!(report.status, "evaluated");
+    assert_eq!(report.ordinal.as_deref(), Some("ψ(Ω)"));
+    assert_eq!(report.value.as_deref(), Some("1"));
+    assert!(report.bridges.is_empty());
+
+    let report = engine().growth(operand("mocf", "Ω"), Hierarchy::Fast, 3, 10_000).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "growth/no-fundamental-sequence");
+
     let report = engine().growth(operand("bocf", "ψ_1(0)"), Hierarchy::Fast, 0, 10_000).unwrap();
     assert_eq!(report.status, "undecided");
     assert_eq!(report.reason.unwrap().code, "growth/no-fundamental-sequence");
