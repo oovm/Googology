@@ -53,6 +53,51 @@ same expansion step, the order relation, or only a candidate ordinal
 correspondence. A few matching examples do not establish order preservation
 over a whole domain.
 
+## Cross-system coverage
+
+Every ordered pair among `nat`, `cnf`, `bms`, `veblen`, `bocf` and `mocf` has
+an executable comparison path. The tests
+`every_ordered_system_pair_decides_a_shared_finite_value` and
+`every_ordinal_system_pair_decides_a_shared_omega_power` in
+`projects/crates/gog-core/tests/engine.rs` compare the same values after
+conversion:
+
+- the finite ordinal `3`, written as `3`, `()()()` or the parser's decimal
+  form, decides every ordered pair including the six same-system pairs;
+- `ω^ω`, written as `ω^ω` in `cnf` and `mocf`, `(0)(1)(2)` in `bms`,
+  `φ(0,ω)` in `veblen` and `ψ_0(ω)` in `bocf`, decides every ordered pair
+  among the five ordinal systems.
+
+The unordered pairs and the bridges they use:
+
+| Pair | Bridges | Common fragment |
+| --- | --- | --- |
+| `nat`–`cnf` | `nat-to-cnf`, `cnf-to-nat` | finite ordinals |
+| `nat`–`bms` | `nat-to-bms`, `bms-to-nat` | zero-row matrices |
+| `nat`–`veblen` | via `cnf` | finite ordinals |
+| `nat`–`bocf` | via `cnf` | finite ordinals |
+| `nat`–`mocf` | via `cnf` | finite ordinals |
+| `cnf`–`bms` | `cnf-to-bms`, `bms-to-cnf` | canonical primitive sequences below ε₀ |
+| `cnf`–`veblen` | `cnf-to-veblen`, `veblen-to-cnf` | `φ_0`-only terms below ε₀ |
+| `cnf`–`bocf` | `cnf-to-bocf`, `bocf-to-cnf` | `ψ_0`-only terms below ε₀ |
+| `cnf`–`mocf` | `cnf-to-mocf`, `mocf-to-cnf` | pure `ω^β` terms below ε₀ |
+| `bms`–`veblen` | via `cnf` | canonical primitive sequences below ε₀ |
+| `bms`–`bocf` | via `cnf` | canonical primitive sequences below ε₀ |
+| `bms`–`mocf` | via `cnf` | canonical primitive sequences below ε₀ |
+| `veblen`–`bocf` | `veblen-to-bocf`, `bocf-to-veblen` | finite Veblen index fragment |
+| `veblen`–`mocf` | via `cnf` | `φ_0`-only terms below ε₀ |
+| `bocf`–`mocf` | via `cnf` | `ψ_0`-only terms below ε₀ |
+
+Growth strength stays `undecided` with `rule/unavailable` for every one of the
+thirty-six ordered pairs. Terms outside a bridge's declared domain stay
+`undecided` with `bridge/out-of-domain`; the matrix test
+`ordinal_system_pairs_report_out_of_domain_on_unbridged_fragments` pins
+`bocf ψ_0(Ω + 1)` versus `veblen φ(ω,0)`, `mocf ψ(0)` versus
+`veblen φ(1,0)`, and `mocf ψ(0)` versus `bocf ψ_0(ψ_1(0))`. Pairs that involve
+`nat` cannot produce an out-of-domain sample on the finite side, because every
+finite integer has an embedding; their undecided cases arise on the ordinal
+side and are reported by the same rule.
+
 ## First-batch samples
 
 - BMS4 versus BM3.3: the same matrix, and the first copied item affected by the

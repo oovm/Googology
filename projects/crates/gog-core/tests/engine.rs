@@ -271,6 +271,81 @@ fn bridge_paths_compose_for_cross_system_comparison() {
     assert_eq!(report.result.unwrap().normalized, "ψ_0(1)");
 }
 
+const SYSTEMS: [&str; 6] = ["nat", "cnf", "bms", "veblen", "bocf", "mocf"];
+
+/// The finite ordinal 3 written in each system's own notation.
+fn finite_three(system: &str) -> &'static str {
+    match system {
+        "nat" | "cnf" | "veblen" | "bocf" | "mocf" => "3",
+        "bms" => "()()()",
+        _ => unreachable!("unregistered system in the comparison matrix"),
+    }
+}
+
+#[test]
+fn every_ordered_system_pair_decides_a_shared_finite_value() {
+    for left in SYSTEMS {
+        for right in SYSTEMS {
+            let report =
+                engine().compare(operand(left, finite_three(left)), operand(right, finite_three(right)), None).unwrap();
+            assert_eq!(report.status, "decided", "{left} versus {right}");
+            assert_eq!(report.relation, Some("eq"), "{left} versus {right}");
+            if left == right {
+                assert!(report.bridge.is_none(), "a same-system comparison names no bridge");
+            } else {
+                assert!(!report.bridges.is_empty(), "{left} versus {right} must name its bridge path");
+            }
+        }
+    }
+}
+
+#[test]
+fn every_ordinal_system_pair_decides_a_shared_omega_power() {
+    const OMEGA_POWER: [(&str, &str); 5] =
+        [("cnf", "ω^ω"), ("bms", "(0)(1)(2)"), ("veblen", "φ(0,ω)"), ("bocf", "ψ_0(ω)"), ("mocf", "ω^ω")];
+    for (left, left_term) in OMEGA_POWER {
+        for (right, right_term) in OMEGA_POWER {
+            let report = engine().compare(operand(left, left_term), operand(right, right_term), None).unwrap();
+            assert_eq!(report.status, "decided", "{left} versus {right}");
+            assert_eq!(report.relation, Some("eq"), "{left} versus {right}");
+            if left != right {
+                assert!(!report.bridges.is_empty(), "{left} versus {right} must name its bridge path");
+            }
+        }
+    }
+}
+
+#[test]
+fn growth_strength_is_undecided_across_every_system_pair() {
+    for left in SYSTEMS {
+        for right in SYSTEMS {
+            let report = engine()
+                .compare(
+                    operand(left, finite_three(left)),
+                    operand(right, finite_three(right)),
+                    Some(ComparisonKind::GrowthStrength),
+                )
+                .unwrap();
+            assert_eq!(report.status, "undecided", "{left} versus {right}");
+            assert_eq!(report.reason.unwrap().code, "rule/unavailable", "{left} versus {right}");
+        }
+    }
+}
+
+#[test]
+fn ordinal_system_pairs_report_out_of_domain_on_unbridged_fragments() {
+    let pairs = [
+        (("bocf", "ψ_0(Ω + 1)"), ("veblen", "φ(ω,0)")),
+        (("mocf", "ψ(0)"), ("veblen", "φ(1,0)")),
+        (("mocf", "ψ(0)"), ("bocf", "ψ_0(ψ_1(0))")),
+    ];
+    for ((left_system, left_term), (right_system, right_term)) in pairs {
+        let report = engine().compare(operand(left_system, left_term), operand(right_system, right_term), None).unwrap();
+        assert_eq!(report.status, "undecided", "{left_system} versus {right_system}");
+        assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain", "{left_system} versus {right_system}");
+    }
+}
+
 #[test]
 fn budget_exhaustion_is_a_separate_outcome() {
     let report = engine().fs(SystemId::Cnf, "ω^ω", 0, 0).unwrap();
