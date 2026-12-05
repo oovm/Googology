@@ -9,6 +9,7 @@ use serde::Serialize;
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
+use gog_core::growth::Hierarchy;
 use gog_core::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
 
 fn argument_error(message: impl Into<String>) -> JsValue {
@@ -62,6 +63,15 @@ fn optional_u64(request: &Value, name: &str, fallback: u64) -> Result<u64, JsVal
                 .and_then(|text| text.parse().ok())
                 .ok_or_else(|| argument_error(format!("`{name}` must be a non-negative integer or decimal string"))),
         },
+    }
+}
+
+fn optional_hierarchy(request: &Value) -> Result<Hierarchy, JsValue> {
+    match request.get("hierarchy").and_then(Value::as_str) {
+        None => Ok(Hierarchy::Fast),
+        Some(raw) => {
+            Hierarchy::parse(raw).ok_or_else(|| argument_error(format!("unknown hierarchy `{raw}`; use fgh or hardy")))
+        }
     }
 }
 
@@ -128,15 +138,16 @@ pub fn fs(request_json: &str) -> Result<String, JsValue> {
     Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Evaluates the fast-growing hierarchy on one operand.
+/// Evaluates a derivation hierarchy on one operand.
 #[wasm_bindgen]
 pub fn growth(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
     let system = system_field(&request, "system")?;
     let term = term_field(&request)?;
+    let hierarchy = optional_hierarchy(&request)?;
     let index = optional_u64(&request, "index", 0)?;
     let budget = optional_u64(&request, "budget", 8192)?;
-    Engine.growth(Operand::new(system, term), index, budget).map_err(fail).and_then(|report| respond(&report))
+    Engine.growth(Operand::new(system, term), hierarchy, index, budget).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// Performs one deterministic derivation step.

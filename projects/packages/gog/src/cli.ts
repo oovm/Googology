@@ -27,7 +27,7 @@ import { RESEARCH_NOTICE, researchCase, researchCases } from './research.js';
 import { researchFigure } from './research-figure.js';
 import type { ResearchCase } from './research.js';
 import * as service from './service.js';
-import { bridges, compare, fgh, parseTerm, rules, systems, version } from './systems.js';
+import { bridges, compare, fgh, hardy, parseTerm, rules, systems, version } from './systems.js';
 import type { AnyTerm } from './terms.js';
 import type { CompareResult, ComparisonKind, DiagramKind, ExpansionMode, GrowthResult, SystemId } from './types.js';
 
@@ -423,15 +423,17 @@ function renderGrowth(report: GrowthResult, ctx: CommandContext, json: boolean):
         return report.status === 'evaluated' ? 0 : report.status === 'budget_exhausted' ? 3 : 1;
     }
     if (report.status === 'evaluated' && report.ordinal !== undefined && report.value !== undefined) {
+        const symbol = report.hierarchy === 'hardy' ? 'H' : 'F';
         ctx.stdout(`ordinal: ${report.ordinal}`);
-        ctx.stdout(`F_${report.ordinal}(${report.index}) = ${report.value}`);
+        ctx.stdout(`${symbol}_${report.ordinal}(${report.index}) = ${report.value}`);
         printBridgePath(report.bridges ?? (report.bridge === undefined ? [] : [report.bridge]), ctx);
         printRules(report, ctx);
         printReasoning(report, ctx);
         return 0;
     }
     if (report.status === 'budget_exhausted') {
-        ctx.stdout(`F(${report.index}): budget exhausted`);
+        const symbol = report.hierarchy === 'hardy' ? 'H' : 'F';
+        ctx.stdout(`${symbol}(${report.index}): budget exhausted`);
         if (report.reason !== undefined) {
             ctx.stdout(`reason: ${report.reason.message}`);
         }
@@ -533,6 +535,21 @@ cli.command('fgh', 'cli.cmd.fgh')
             const index = BigInt(integerOption(options, 'index', 0));
             const budget = integerOption(options, 'budget', 8192);
             const report = fgh(parsed, index, { budget, details: true });
+            return renderGrowth(report, ctx, flag(options, 'json'));
+        }),
+    );
+
+cli.command('hardy', 'cli.cmd.hardy')
+    .option('--system <system>', 'cli.opt.system')
+    .option('--index <n>', 'cli.opt.index')
+    .option('--budget <n>', 'cli.opt.budget')
+    .actionCtx((options, _args, ctx) =>
+        guard(ctx, () => {
+            const term = positional(options, 0, ctx, 'gog hardy <term> [--system <id>] [--index <n>] [--budget <n>]');
+            const parsed = parseInput(term, systemOption(options));
+            const index = BigInt(integerOption(options, 'index', 0));
+            const budget = integerOption(options, 'budget', 8192);
+            const report = hardy(parsed, index, { budget, details: true });
             return renderGrowth(report, ctx, flag(options, 'json'));
         }),
     );

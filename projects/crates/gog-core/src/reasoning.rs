@@ -447,6 +447,14 @@ pub const RULES: &[RuleMeta] = &[
         description: "Evaluates F_0(n)=n+1, F_{alpha+1}(n)=F_alpha^(n+1)(n) and F_lambda(n)=F_{lambda[n]}(n), where lambda[n] is the CNF expansion at index n.",
     },
     RuleMeta {
+        id: "hardy/definition@1",
+        system: "growth",
+        version: "1",
+        domain: "Cantor normal form terms below epsilon-zero with a finite observation index",
+        preserves: "the Hardy hierarchy value under this build's fundamental-sequence index convention",
+        description: "Evaluates H_0(n)=n, H_{alpha+1}(n)=H_alpha(n+1) and H_lambda(n)=H_{lambda[n]}(n), where lambda[n] is the CNF expansion at index n.",
+    },
+    RuleMeta {
         id: "bridge/hydra-to-cnf@1",
         system: "bridge",
         version: "1",

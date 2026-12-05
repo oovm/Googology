@@ -373,6 +373,7 @@ test('generic compare decides only where a rule applies', needsNative, () => {
 test('the fast-growing hierarchy consumes each term ordinal value', needsNative, () => {
     const finite = api.fgh(cnf.parse('2'), 2n, { details: true });
     assert.equal(finite.status, 'evaluated');
+    assert.equal(finite.hierarchy, 'fgh');
     assert.equal(finite.ordinal, '2');
     assert.equal(finite.value, 23n);
     assert.ok((finite.reasoning?.length ?? 0) > 0);
@@ -403,6 +404,18 @@ test('the fast-growing hierarchy consumes each term ordinal value', needsNative,
     const overflow = api.fgh(cnf.parse('0'), 0xffff_ffff_ffff_ffffn);
     assert.equal(overflow.status, 'undetermined');
     assert.equal(overflow.reason?.code, 'growth/value-overflow');
+
+    const hardyOmega = api.hardy(cnf.parse('ω'), 2n);
+    assert.equal(hardyOmega.status, 'evaluated');
+    assert.equal(hardyOmega.hierarchy, 'hardy');
+    assert.equal(hardyOmega.ordinal, 'ω');
+    assert.equal(hardyOmega.value, 5n);
+    assert.ok(hardyOmega.rules.some((rule) => rule.id === 'hardy/definition@1'));
+
+    const hardyBms = api.hardy(bms.parse('(0)(1)'), 1n);
+    assert.equal(hardyBms.status, 'evaluated');
+    assert.equal(hardyBms.value, 3n);
+    assert.equal(hardyBms.bridge?.id, 'bms-to-cnf');
 });
 
 test('a fundamental sequence is sampled synchronously', needsNative, () => {

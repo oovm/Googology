@@ -29,6 +29,7 @@ import type {
     ComparisonKind,
     GrowthOptions,
     GrowthResult,
+    Hierarchy,
     Order,
     ParseAttempt,
     ParseOptions,
@@ -453,13 +454,13 @@ export function compare(left: AnyTerm, right: AnyTerm, options: CompareOptions =
 }
 
 /**
- * Evaluates the fast-growing hierarchy on one parsed term.
+ * Evaluates one derivation hierarchy on a parsed term.
  *
  * The term's ordinal value is read in Cantor normal form through registered
  * bridges first; a system without a CNF path reports `undetermined` instead of
  * a guessed value. `index` is the observation index and must fit a u64.
  */
-export function fgh(term: AnyTerm, index: bigint, options: GrowthOptions = {}): GrowthResult {
+function growthWith(hierarchy: Hierarchy, term: AnyTerm, index: bigint, options: GrowthOptions = {}): GrowthResult {
     if (!isTerm(term)) {
         throw new GoogologyError('input/out-of-domain', 'expected a term produced by a system `parse`');
     }
@@ -477,7 +478,7 @@ export function fgh(term: AnyTerm, index: bigint, options: GrowthOptions = {}): 
     }
     throwIfAborted(options.signal);
 
-    const report = service.growth(term.system, term.text, index, budget);
+    const report = service.growth(term.system, term.text, hierarchy, index, budget);
     return {
         status:
             report.status === 'evaluated'
@@ -485,6 +486,7 @@ export function fgh(term: AnyTerm, index: bigint, options: GrowthOptions = {}): 
                 : report.status === 'budget-exhausted'
                   ? 'budget_exhausted'
                   : 'undetermined',
+        hierarchy: report.hierarchy as Hierarchy,
         system: report.system as SystemId,
         ordinal: report.ordinal,
         index,
@@ -495,4 +497,14 @@ export function fgh(term: AnyTerm, index: bigint, options: GrowthOptions = {}): 
         reasoning: options.details === true ? report.reasoning : undefined,
         reason: report.reason,
     };
+}
+
+/** Evaluates the fast-growing hierarchy `F_α(n)`. */
+export function fgh(term: AnyTerm, index: bigint, options: GrowthOptions = {}): GrowthResult {
+    return growthWith('fgh', term, index, options);
+}
+
+/** Evaluates the Hardy hierarchy `H_α(n)`. */
+export function hardy(term: AnyTerm, index: bigint, options: GrowthOptions = {}): GrowthResult {
+    return growthWith('hardy', term, index, options);
 }

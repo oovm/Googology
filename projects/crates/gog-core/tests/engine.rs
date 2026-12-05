@@ -1,3 +1,4 @@
+use gog_core::growth::Hierarchy;
 use gog_core::{ComparisonKind, Engine, ErrorCode, Operand, SystemId};
 
 fn engine() -> Engine {
@@ -470,39 +471,61 @@ fn budget_exhaustion_is_a_separate_outcome() {
 
 #[test]
 fn growth_evaluates_cnf_and_bridged_ordinals() {
-    let report = engine().growth(operand("cnf", "2"), 2, 10_000).unwrap();
+    let report = engine().growth(operand("cnf", "2"), Hierarchy::Fast, 2, 10_000).unwrap();
     assert_eq!(report.status, "evaluated");
+    assert_eq!(report.hierarchy, "fgh");
     assert_eq!(report.ordinal.as_deref(), Some("2"));
     assert_eq!(report.value.as_deref(), Some("23"));
     assert!(report.rules.iter().any(|rule| rule.id == "fgh/definition@1"));
 
-    let report = engine().growth(operand("nat", "1"), 2, 10_000).unwrap();
+    let report = engine().growth(operand("nat", "1"), Hierarchy::Fast, 2, 10_000).unwrap();
     assert_eq!(report.status, "evaluated");
     assert_eq!(report.value.as_deref(), Some("5"));
     assert!(report.bridge.as_ref().unwrap().id.contains("nat-to-cnf"));
 
-    let report = engine().growth(operand("bms", "(0)(1)"), 1, 10_000).unwrap();
+    let report = engine().growth(operand("bms", "(0)(1)"), Hierarchy::Fast, 1, 10_000).unwrap();
     assert_eq!(report.status, "evaluated");
     assert_eq!(report.ordinal.as_deref(), Some("ω"));
     assert_eq!(report.value.as_deref(), Some("7"));
     assert!(report.bridge.as_ref().unwrap().id.contains("bms-to-cnf"));
 
-    let report = engine().growth(operand("hydra", "(())"), 1, 10_000).unwrap();
+    let report = engine().growth(operand("hydra", "(())"), Hierarchy::Fast, 1, 10_000).unwrap();
     assert_eq!(report.status, "evaluated");
     assert_eq!(report.value.as_deref(), Some("3"));
 }
 
 #[test]
+fn hardy_evaluates_the_same_cnf_values() {
+    let report = engine().growth(operand("cnf", "ω"), Hierarchy::Hardy, 2, 10_000).unwrap();
+    assert_eq!(report.status, "evaluated");
+    assert_eq!(report.hierarchy, "hardy");
+    assert_eq!(report.ordinal.as_deref(), Some("ω"));
+    assert_eq!(report.value.as_deref(), Some("5"));
+    assert!(report.rules.iter().any(|rule| rule.id == "hardy/definition@1"));
+
+    let report = engine().growth(operand("bms", "(0)(1)"), Hierarchy::Hardy, 1, 10_000).unwrap();
+    assert_eq!(report.status, "evaluated");
+    assert_eq!(report.value.as_deref(), Some("3"));
+
+    let report = engine().growth(operand("cnf", "3"), Hierarchy::Hardy, 1, 10_000).unwrap();
+    assert_eq!(report.value.as_deref(), Some("4"));
+}
+
+#[test]
 fn growth_reports_unregistered_bridges_budgets_and_overflow() {
-    let report = engine().growth(operand("pss", "(0,0)(1,1)"), 0, 100).unwrap();
+    let report = engine().growth(operand("pss", "(0,0)(1,1)"), Hierarchy::Fast, 0, 100).unwrap();
     assert_eq!(report.status, "undecided");
     assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
 
-    let report = engine().growth(operand("cnf", "ω"), 5, 2).unwrap();
+    let report = engine().growth(operand("cnf", "ω"), Hierarchy::Fast, 5, 2).unwrap();
     assert_eq!(report.status, "budget-exhausted");
     assert_eq!(report.reason.unwrap().code, "budget/exhausted");
 
-    let report = engine().growth(operand("cnf", "0"), u64::MAX, 100).unwrap();
+    let report = engine().growth(operand("cnf", "0"), Hierarchy::Fast, u64::MAX, 100).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "growth/value-overflow");
+
+    let report = engine().growth(operand("cnf", "1"), Hierarchy::Hardy, u64::MAX, 100).unwrap();
     assert_eq!(report.status, "undecided");
     assert_eq!(report.reason.unwrap().code, "growth/value-overflow");
 }
