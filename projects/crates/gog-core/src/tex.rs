@@ -43,7 +43,7 @@ fn bocf_principal_tex(term: &bocf::Principal) -> String {
     if term.is_one() {
         return "1".to_string();
     }
-    format!("\\psi_{{{}}}({})", term.nu, bocf_tex(&term.arg))
+    format!("\\psi_{{{}}}({})", term.nu.tex(), bocf_tex(&term.arg))
 }
 
 fn veblen_tex(term: &veblen::Veblen) -> String {
