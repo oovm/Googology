@@ -62,7 +62,14 @@ fn optional_kind(request: &Value) -> Result<Option<ComparisonKind>> {
 fn optional_u64(request: &Value, name: &str, fallback: u64) -> Result<u64> {
     match request.get(name) {
         None | Some(Value::Null) => Ok(fallback),
-        Some(value) => value.as_u64().ok_or_else(|| argument_error(format!("`{name}` must be a non-negative integer"))),
+        Some(value) => match value.as_u64() {
+            Some(number) => Ok(number),
+            None => value
+                .as_str()
+                .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
+                .and_then(|text| text.parse().ok())
+                .ok_or_else(|| argument_error(format!("`{name}` must be a non-negative integer or decimal string"))),
+        },
     }
 }
 
@@ -88,6 +95,14 @@ fn rules(ctx: CallContext) -> Result<JsValue> {
 #[function]
 fn bridges(ctx: CallContext) -> Result<JsValue> {
     respond(&ctx, &Engine.bridges())
+}
+
+/// Parses and normalizes one operand.
+#[function]
+fn parse(ctx: CallContext) -> Result<JsValue> {
+    let request = request(&ctx)?;
+    let operand = operand_field(&request, "operand")?;
+    Engine.parse(operand).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// Compares two operands.
@@ -131,4 +146,4 @@ fn convert(ctx: CallContext) -> Result<JsValue> {
     Engine.convert(operand, to).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
-register_module![version, systems, rules, bridges, compare, rank, fs, convert];
+register_module![version, systems, rules, bridges, parse, compare, rank, fs, convert];
