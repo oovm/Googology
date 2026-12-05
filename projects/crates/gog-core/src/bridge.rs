@@ -11,6 +11,7 @@ use crate::systems::SystemId;
 use crate::systems::bms;
 use crate::systems::bocf;
 use crate::systems::cnf::Cnf;
+use crate::systems::goodstein;
 use crate::systems::hydra;
 use crate::systems::mocf;
 use crate::systems::nat::NatTerm;
@@ -157,6 +158,24 @@ pub const BRIDGES: &[BridgeMeta] = &[
         domain: "Cantor normal form terms below epsilon-zero",
         preserves: "the ordinal value and its order below epsilon-zero",
         description: "Turns each Cantor component ω^β·c into c canonical child subtrees of ordinal β.",
+    },
+    BridgeMeta {
+        id: "goodstein-to-cnf",
+        version: "1",
+        from: "goodstein",
+        to: "cnf",
+        domain: "hereditary base representations below epsilon-zero",
+        preserves: "the ordinal rank and its order below epsilon-zero",
+        description: "Reads the base annotation as omega and keeps the hereditary digits as Cantor coefficients.",
+    },
+    BridgeMeta {
+        id: "cnf-to-goodstein",
+        version: "1",
+        from: "cnf",
+        to: "goodstein",
+        domain: "Cantor normal form terms whose maximum coefficient is below the base limit",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Chooses the least base above every coefficient and pairs it with the term.",
     },
     BridgeMeta {
         id: "veblen-to-bocf",
@@ -742,6 +761,25 @@ pub fn cnf_to_hydra(value: &Cnf) -> Result<hydra::Hydra> {
     hydra::Hydra::from_cnf(value)
 }
 
+/// Converts a hereditary base representation to its ordinal rank.
+pub fn goodstein_to_cnf(value: &goodstein::Goodstein) -> Result<Cnf> {
+    Ok(value.to_cnf())
+}
+
+/// Converts a Cantor normal form term to a hereditary base representation.
+///
+/// The least base above every coefficient is chosen; terms whose coefficients
+/// do not fit the base limit are rejected.
+pub fn cnf_to_goodstein(value: &Cnf) -> Result<goodstein::Goodstein> {
+    let base = goodstein::least_base(value).ok_or_else(|| {
+        GogError::new(
+            ErrorCode::GoodsteinTooLarge,
+            format!("no base below the {} limit accepts every coefficient", goodstein::MAX_BASE),
+        )
+    })?;
+    goodstein::Goodstein::new(base, value.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1015,6 +1053,27 @@ mod tests {
         let converted: Vec<Cnf> = chain.iter().map(|text| hydra_to_cnf(&hydra::parse(text).unwrap()).unwrap()).collect();
         for pair in converted.windows(2) {
             assert_eq!(pair[0].compare(&pair[1]), Ordering::Less, "order changed in {chain:?}");
+        }
+    }
+
+    #[test]
+    fn goodstein_and_cnf_round_trip_below_epsilon_zero() {
+        for text in ["0", "1", "2", "ω", "ω·2 + 1", "ω^2", "ω^ω", "ω^ω + ω^2·3 + 4"] {
+            let cnf = crate::systems::cnf::parse(text).unwrap();
+            let goodstein = cnf_to_goodstein(&cnf).unwrap();
+            assert_eq!(goodstein_to_cnf(&goodstein).unwrap(), cnf, "round trip failed for {text}");
+            assert_eq!(goodstein.to_cnf(), cnf);
+        }
+    }
+
+    #[test]
+    fn goodstein_bridges_preserve_order() {
+        use std::cmp::Ordering;
+        let terms = ["g[2](0)", "g[2](1)", "g[2](ω)", "g[3](ω + 1)", "g[2](ω^ω)"];
+        let converted: Vec<Cnf> =
+            terms.iter().map(|text| goodstein_to_cnf(&goodstein::parse(text).unwrap()).unwrap()).collect();
+        for pair in converted.windows(2) {
+            assert_eq!(pair[0].compare(&pair[1]), Ordering::Less, "order changed in {terms:?}");
         }
     }
 

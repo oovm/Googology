@@ -299,7 +299,43 @@ fn hydra_terms_parse_compare_expand_rank_and_convert() {
     assert_eq!(report.relation, Some("eq"));
 }
 
-const SYSTEMS: [&str; 7] = ["nat", "cnf", "bms", "veblen", "bocf", "mocf", "hydra"];
+#[test]
+fn goodstein_terms_parse_rank_step_and_convert() {
+    let report = engine().parse(operand("goodstein", "g[2](ω^ω + ω + 1)")).unwrap();
+    assert_eq!(report.system, "goodstein");
+    assert_eq!(report.normalized, "g[2](ω^ω + ω + 1)");
+
+    let report = engine().rank(operand("goodstein", "g[3](ω + 1)"), Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(report.status, "exact");
+    assert_eq!(report.value.as_deref(), Some("ω + 1"));
+
+    assert_eq!(
+        engine().compare(operand("goodstein", "g[2](ω + 1)"), operand("goodstein", "g[3](ω)"), None).unwrap().relation,
+        Some("gt")
+    );
+    let report = engine().compare(operand("goodstein", "g[3](ω)"), operand("cnf", "ω"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.relation, Some("eq"));
+    assert_eq!(report.bridge.unwrap().id, "goodstein-to-cnf");
+
+    let report = engine().step(SystemId::Goodstein, "g[2](ω + 1)").unwrap();
+    assert_eq!(report.status, "stepped");
+    assert_eq!(report.result.as_deref(), Some("g[3](ω)"));
+    assert_eq!(report.ordinal_before.as_deref(), Some("ω + 1"));
+    assert_eq!(report.ordinal_after.as_deref(), Some("ω"));
+
+    let report = engine().step(SystemId::Goodstein, "g[2](0)").unwrap();
+    assert_eq!(report.status, "finished");
+
+    let report = engine().step(SystemId::Cnf, "ω").unwrap();
+    assert_eq!(report.status, "not-applicable");
+
+    let report = engine().convert(operand("cnf", "ω + 1"), SystemId::Goodstein).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.result.unwrap().normalized, "g[2](ω + 1)");
+}
+
+const SYSTEMS: [&str; 8] = ["nat", "cnf", "bms", "veblen", "bocf", "mocf", "hydra", "goodstein"];
 
 /// The finite ordinal 3 written in each system's own notation.
 fn finite_three(system: &str) -> &'static str {
@@ -307,6 +343,7 @@ fn finite_three(system: &str) -> &'static str {
         "nat" | "cnf" | "veblen" | "bocf" | "mocf" => "3",
         "bms" => "()()()",
         "hydra" => "(()()())",
+        "goodstein" => "g[4](3)",
         _ => unreachable!("unregistered system in the comparison matrix"),
     }
 }
@@ -330,13 +367,14 @@ fn every_ordered_system_pair_decides_a_shared_finite_value() {
 
 #[test]
 fn every_ordinal_system_pair_decides_a_shared_omega_power() {
-    const OMEGA_POWER: [(&str, &str); 6] = [
+    const OMEGA_POWER: [(&str, &str); 7] = [
         ("cnf", "ω^ω"),
         ("bms", "(0)(1)(2)"),
         ("veblen", "φ(0,ω)"),
         ("bocf", "ψ_0(ω)"),
         ("mocf", "ω^ω"),
         ("hydra", "(((())))"),
+        ("goodstein", "g[2](ω^ω)"),
     ];
     for (left, left_term) in OMEGA_POWER {
         for (right, right_term) in OMEGA_POWER {

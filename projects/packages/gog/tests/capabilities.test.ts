@@ -26,6 +26,10 @@ test('planned rows do not advertise expansion support', () => {
     assert.ok(hydra);
     assert.equal(hydra.operations.expand.status, 'supported');
     assert.equal(hydra.operations.convert.status, 'supported');
+    const goodstein = capabilityRows().find((row) => row.id === 'goodstein');
+    assert.ok(goodstein);
+    assert.equal(goodstein.operations.expand.status, 'not-supported');
+    assert.equal(goodstein.operations.convert.status, 'supported');
     const bms = capabilityRows().find((row) => row.id === 'bms');
     assert.ok(bms);
     assert.equal(bms.operations.expand.status, 'partial');

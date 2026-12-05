@@ -20,6 +20,7 @@ import type {
     WireFsReport,
     WireParseReport,
     WireRankReport,
+    WireStepReport,
     WireSystemInfo,
 } from './types.js';
 
@@ -102,6 +103,12 @@ export function rank(system: SystemId, term: string, kind?: ComparisonKind): Wir
 export function fs(system: SystemId, term: string, index: bigint, budget: number): WireFsReport {
     const request = { system, term, index: index.toString(), budget };
     return decode<WireFsReport>(() => binding('fs').fs(JSON.stringify(request)));
+}
+
+/** Performs one deterministic derivation step. */
+export function step(system: SystemId, term: string): WireStepReport {
+    const request = { system, term };
+    return decode<WireStepReport>(() => binding('step').step(JSON.stringify(request)));
 }
 
 /** Renders a mountain figure from a BM4 term and its derived parent references. */

@@ -36,6 +36,8 @@ export const errorCodes = [
     'mocf/too-large',
     'hydra/invalid-term',
     'hydra/too-large',
+    'goodstein/invalid-term',
+    'goodstein/too-large',
     'compare/kind-not-supported',
     'diagram/unsupported',
     'diagram/invalid-option',

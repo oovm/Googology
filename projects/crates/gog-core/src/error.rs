@@ -63,6 +63,10 @@ pub enum ErrorCode {
     HydraInvalidTerm,
     /// A Kirby–Paris hydra exceeds the representation limit.
     HydraTooLarge,
+    /// The hereditary base expression is malformed.
+    GoodsteinInvalidTerm,
+    /// A hereditary base representation exceeds the working range.
+    GoodsteinTooLarge,
     /// The requested comparison kind does not apply to this system or pair.
     CompareKindNotSupported,
     /// The requested figure family has no rule for this system.
@@ -118,6 +122,8 @@ impl ErrorCode {
             ErrorCode::MocfTooLarge => "mocf/too-large",
             ErrorCode::HydraInvalidTerm => "hydra/invalid-term",
             ErrorCode::HydraTooLarge => "hydra/too-large",
+            ErrorCode::GoodsteinInvalidTerm => "goodstein/invalid-term",
+            ErrorCode::GoodsteinTooLarge => "goodstein/too-large",
             ErrorCode::CompareKindNotSupported => "compare/kind-not-supported",
             ErrorCode::DiagramUnsupported => "diagram/unsupported",
             ErrorCode::DiagramInvalidOption => "diagram/invalid-option",

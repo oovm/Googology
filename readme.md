@@ -25,6 +25,9 @@ release chain.
 - Kirby–Paris hydras below ε₀ (`hydra`): canonical parenthesized trees with
   exact ordinal comparison, cofinal fundamental sequences and total CNF
   bridges in both directions.
+- Goodstein hereditary base representations below ε₀ (`goodstein`): exact
+  ordinal rank, total CNF bridges and a one-step derivation that strictly
+  decreases the rank.
 - CNF ↔ Veblen bridges on the shared domain; Veblen → CNF only for
   `φ_0`-only terms.
 - Veblen ↔ BOCF on finite Veblen indices, using `φ_k(β) = ψ_0(Ω^k(1+β))`;

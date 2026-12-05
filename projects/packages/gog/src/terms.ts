@@ -291,8 +291,30 @@ export class HydraTerm extends TermBase<'hydra'> {
     }
 }
 
+/**
+ * A parsed Goodstein hereditary base representation below ε₀.
+ *
+ * The term keeps its base annotation and hereditary digits. Comparison uses
+ * the exact ordinal rank; `step` performs one Goodstein step and returns the
+ * next term, or `null` once the representation denotes zero.
+ */
+export class GoodsteinTerm extends TermBase<'goodstein'> {
+    constructor(ruleset: string, text: string) {
+        super('goodstein', ruleset, text);
+    }
+
+    /** One Goodstein step; `null` when the term has already reached zero. */
+    step(): GoodsteinTerm | null {
+        const report = service.step('goodstein', this.text);
+        if (report.status === 'stepped' && report.result !== undefined) {
+            return new GoodsteinTerm(this.ruleset, report.result);
+        }
+        return null;
+    }
+}
+
 /** Every parsed term. */
-export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm;
+export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm | GoodsteinTerm;
 
 /** Whether `value` looks like a parsed term. */
 export function isTerm(value: unknown): value is AnyTerm {
@@ -307,7 +329,8 @@ export function isTerm(value: unknown): value is AnyTerm {
             candidate.system === 'veblen' ||
             candidate.system === 'bocf' ||
             candidate.system === 'mocf' ||
-            candidate.system === 'hydra') &&
+            candidate.system === 'hydra' ||
+            candidate.system === 'goodstein') &&
         typeof candidate.ruleset === 'string' &&
         typeof candidate.text === 'string' &&
         typeof candidate.toString === 'function'
@@ -331,6 +354,8 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new MocfTerm(ruleset, text);
         case 'hydra':
             return new HydraTerm(ruleset, text);
+        case 'goodstein':
+            return new GoodsteinTerm(ruleset, text);
     }
 }
 

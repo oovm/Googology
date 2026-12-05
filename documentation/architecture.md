@@ -31,6 +31,9 @@ Each system owns its representation:
   term.
 - `hydra`: a rooted ordered tree of parenthesized nodes, canonicalized to the
   unique tree produced by the inverse of its Cantor normal form ordinal.
+- `goodstein`: `g[b](E)` pairs a base with a hereditary exponent expression
+  whose digits are below `b`; its ordinal rank is `E` and its step rule bumps
+  the base and strictly decreases that rank.
 
 The engine keeps an enum of opaque system values only for dispatch. Parsing a
 term never requires converting it into another system's syntax.
@@ -83,7 +86,7 @@ declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
 
 ## Parsed terms
 
-`cnf.parse`, `bms.parse`, `veblen.parse`, `bocf.parse`, `mocf.parse`, `hydra.parse` and `nat.parse` return an immutable, system-typed term
+`cnf.parse`, `bms.parse`, `veblen.parse`, `bocf.parse`, `mocf.parse`, `hydra.parse`, `goodstein.parse` and `nat.parse` return an immutable, system-typed term
 with `system`, `ruleset` and normalized `text`. The ruleset is written
 `system@version`. Persist these three fields and re-parse under the same
 ruleset when loading; no other field carries hidden state. `parse` accepts an

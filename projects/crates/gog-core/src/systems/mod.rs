@@ -7,6 +7,7 @@
 pub mod bms;
 pub mod bocf;
 pub mod cnf;
+pub mod goodstein;
 pub mod hydra;
 pub mod mocf;
 pub mod nat;
@@ -34,6 +35,8 @@ pub enum SystemId {
     Mocf,
     /// Kirby–Paris hydras below epsilon-zero.
     Hydra,
+    /// Goodstein hereditary base representations below epsilon-zero.
+    Goodstein,
 }
 
 impl SystemId {
@@ -47,6 +50,7 @@ impl SystemId {
             "bocf" | "buchholz" | "buchholz-psi" | "psi" => Some(SystemId::Bocf),
             "mocf" | "madore" | "madore-psi" => Some(SystemId::Mocf),
             "hydra" | "kirby-paris" | "kp-hydra" => Some(SystemId::Hydra),
+            "goodstein" | "hereditary" | "hereditary-base" => Some(SystemId::Goodstein),
             _ => None,
         }
     }
@@ -61,6 +65,7 @@ impl SystemId {
             SystemId::Bocf => "bocf",
             SystemId::Mocf => "mocf",
             SystemId::Hydra => "hydra",
+            SystemId::Goodstein => "goodstein",
         }
     }
 
@@ -81,6 +86,9 @@ impl SystemId {
             SystemId::Bocf => "Buchholz ψ_ν normal forms with ν ≤ ω and arguments closed under α ∈ C_ν(α)",
             SystemId::Mocf => "Madore ψ normal forms: non-increasing sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β)",
             SystemId::Hydra => "Kirby–Paris hydras: finite ordered rooted trees written with parentheses, below epsilon-zero",
+            SystemId::Goodstein => {
+                "Goodstein hereditary base representations g[b](E) below epsilon-zero, with every coefficient of E below b"
+            }
         }
     }
 
@@ -88,16 +96,26 @@ impl SystemId {
     pub const fn native_kind(self) -> ComparisonKind {
         match self {
             SystemId::Nat => ComparisonKind::FiniteSize,
-            SystemId::Cnf | SystemId::Bms | SystemId::Veblen | SystemId::Bocf | SystemId::Mocf | SystemId::Hydra => {
-                ComparisonKind::OrdinalOrder
-            }
+            SystemId::Cnf
+            | SystemId::Bms
+            | SystemId::Veblen
+            | SystemId::Bocf
+            | SystemId::Mocf
+            | SystemId::Hydra
+            | SystemId::Goodstein => ComparisonKind::OrdinalOrder,
         }
     }
 
     /// Whether the system has an exact ordinal-value rule in this build.
     pub const fn ordinal_value(self) -> &'static str {
         match self {
-            SystemId::Nat | SystemId::Cnf | SystemId::Veblen | SystemId::Bocf | SystemId::Mocf | SystemId::Hydra => "exact",
+            SystemId::Nat
+            | SystemId::Cnf
+            | SystemId::Veblen
+            | SystemId::Bocf
+            | SystemId::Mocf
+            | SystemId::Hydra
+            | SystemId::Goodstein => "exact",
             SystemId::Bms => "unavailable",
         }
     }
@@ -129,6 +147,13 @@ impl SystemId {
                 "hydra/fundamental-sequence@1",
                 "hydra/ordinal-value@1",
                 "hydra/normalize@1",
+            ],
+            SystemId::Goodstein => &[
+                "goodstein/syntax@1",
+                "goodstein/order@1",
+                "goodstein/ordinal-value@1",
+                "goodstein/normalize@1",
+                "goodstein/step@1",
             ],
         };
         ids.iter().map(|id| reference(id)).collect()
@@ -260,6 +285,16 @@ pub fn systems() -> Vec<SystemInfo> {
             fundamental_sequence: true,
             ordinal_value: SystemId::Hydra.ordinal_value(),
             rules: SystemId::Hydra.rules(),
+        },
+        SystemInfo {
+            id: "goodstein",
+            version: SystemId::Goodstein.version(),
+            domain: SystemId::Goodstein.domain(),
+            comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
+            operations: vec!["cmp", "rank", "step", "conv"],
+            fundamental_sequence: false,
+            ordinal_value: SystemId::Goodstein.ordinal_value(),
+            rules: SystemId::Goodstein.rules(),
         },
     ]
 }

@@ -896,9 +896,10 @@ fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
         SystemId::Bocf => "bocf/syntax@1",
         SystemId::Mocf => "mocf/syntax@1",
         SystemId::Hydra => "hydra/syntax@1",
+        SystemId::Goodstein => "goodstein/syntax@1",
     };
     let mut rules = vec![reasoning::reference(syntax)];
-    if !matches!(system, SystemId::Nat | SystemId::Bocf) {
+    if !matches!(system, SystemId::Nat | SystemId::Bocf | SystemId::Goodstein) {
         rules.push(reasoning::reference(fundamental_sequence_rule(system)));
     }
     rules
@@ -906,7 +907,7 @@ fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
 
 fn fundamental_sequence_rule(system: SystemId) -> &'static str {
     match system {
-        SystemId::Nat | SystemId::Bocf => "rule/not-applicable",
+        SystemId::Nat | SystemId::Bocf | SystemId::Goodstein => "rule/not-applicable",
         SystemId::Mocf => "mocf/fundamental-sequence@1",
         SystemId::Hydra => "hydra/fundamental-sequence@1",
         SystemId::Cnf => "cnf/fundamental-sequence@1",

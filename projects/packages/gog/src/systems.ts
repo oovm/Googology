@@ -8,7 +8,18 @@
 
 import { GoogologyError } from './errors.js';
 import * as service from './service.js';
-import { BmsTerm, BocfTerm, CnfTerm, HydraTerm, MocfTerm, NatTerm, VeblenTerm, isTerm, makeTerm } from './terms.js';
+import {
+    BmsTerm,
+    BocfTerm,
+    CnfTerm,
+    GoodsteinTerm,
+    HydraTerm,
+    MocfTerm,
+    NatTerm,
+    VeblenTerm,
+    isTerm,
+    makeTerm,
+} from './terms.js';
 import type { AnyTerm } from './terms.js';
 import type {
     BridgeInfo,
@@ -23,7 +34,7 @@ import type {
     SystemInfo,
 } from './types.js';
 
-const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf', 'mocf', 'hydra'];
+const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf', 'mocf', 'hydra', 'goodstein'];
 
 /** Whether `value` is a registered system id. */
 export function isSystemId(value: string): value is SystemId {
@@ -303,6 +314,37 @@ export const hydra = {
     /** Installed rule version. */
     version(): string {
         return systemInfo('hydra').version;
+    },
+} as const;
+
+/**
+ * Goodstein hereditary base surface below ε₀.
+ *
+ * A term pairs a base with a hereditary exponent expression. Comparison uses
+ * the exact ordinal rank; `step` runs one Goodstein step and returns the next
+ * term, or `null` when the representation already denotes zero.
+ */
+export const goodstein = {
+    /** Parses a hereditary base representation. */
+    parse(text: string, options?: ParseOptions): GoodsteinTerm {
+        return assertTermOf('goodstein', parseWith('goodstein', text, options)) as GoodsteinTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<GoodsteinTerm> {
+        return attempt(() => goodstein.parse(text, options));
+    },
+    /** Compares two hereditary representations by ordinal rank. */
+    compare(left: GoodsteinTerm, right: GoodsteinTerm): Order {
+        return compareSame('goodstein', assertTermOf('goodstein', left), assertTermOf('goodstein', right));
+    },
+    /** Runs one Goodstein step; `null` once the term denotes zero. */
+    step(term: GoodsteinTerm): GoodsteinTerm | null {
+        assertTermOf('goodstein', term);
+        return term.step();
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('goodstein').version;
     },
 } as const;
 

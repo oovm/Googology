@@ -7,7 +7,7 @@
  */
 
 /** Registered notation systems. */
-export type SystemId = 'nat' | 'cnf' | 'bms' | 'veblen' | 'bocf' | 'mocf' | 'hydra';
+export type SystemId = 'nat' | 'cnf' | 'bms' | 'veblen' | 'bocf' | 'mocf' | 'hydra' | 'goodstein';
 
 /** The three comparison kinds this product keeps separate. */
 export type ComparisonKind = 'finite-size' | 'ordinal-order' | 'growth-strength';
@@ -299,6 +299,20 @@ export interface WireFsReport {
     readonly reasoning: readonly ReasoningStep[];
     readonly reason?: Reason;
     readonly bms?: WireBmsExpansion;
+}
+
+/** Wire deterministic derivation step report. */
+export interface WireStepReport {
+    readonly status: 'stepped' | 'finished' | 'not-applicable';
+    readonly system: string;
+    readonly input: string;
+    readonly normalized: string;
+    readonly result?: string;
+    readonly ordinal_before?: string;
+    readonly ordinal_after?: string;
+    readonly rules: readonly RuleReference[];
+    readonly reasoning: readonly ReasoningStep[];
+    readonly reason?: Reason;
 }
 
 /** Wire conversion report. */
