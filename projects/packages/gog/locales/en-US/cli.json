@@ -24,6 +24,7 @@
             "example": "reproduce a published community example and its TeX/SVG artifacts",
             "research": "show the research ledger and its open evidence obligations",
             "support": "show the operation-level notation support matrix",
+            "catalog": "browse notation families, schemes and capability layers",
             "systems": "show the versioned capability matrix and bridges",
             "rules": "show rule ids, domains and preserved relations",
             "version": "show the native binding version"

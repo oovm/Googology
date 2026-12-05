@@ -76,6 +76,47 @@
         </section>
 
         <section class="section">
+            <h2>Notation catalog</h2>
+            <p>
+                The catalog is family-level, not a single BMS switch. It records
+                schemes, methods, structures and functions separately; a name in
+                the catalog does not imply an executable rule.
+            </p>
+            <table class="matrix">
+                <thead>
+                    <tr>
+                        <th>Family</th>
+                        <th>Schemes</th>
+                        <th>Executable now</th>
+                        <th>Representative objects</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Basic ordinal</td><td>6</td><td><code>nat</code>, <code>cnf</code></td><td>ε/ζ, Veblen φ, extended and transfinite Veblen</td></tr>
+                    <tr><td>OCF / collapse</td><td>5</td><td>none</td><td>ψ, ψZ, BOCF, MOCF, NOCF</td></tr>
+                    <tr><td>Sequence / Hydra</td><td>12</td><td>none</td><td>PrSS, PSS, LPrSS, HPrSS, ZSS, SGH</td></tr>
+                    <tr><td>Matrix systems</td><td>14</td><td><code>bms</code> height-one</td><td>BMS4, BM3.3, TBMS, LPMS, UPMS, BLM</td></tr>
+                    <tr><td>Y sequences</td><td>8</td><td>none</td><td>0-Y, 1-Y, ω-Y, BrSS, III Y</td></tr>
+                    <tr><td>Reflection / stability</td><td>14</td><td>none</td><td>Π₁–Πω, Mahlo, Σ₁ stable, M notation</td></tr>
+                    <tr><td>Projection</td><td>7</td><td>none</td><td>1/2/3 projection, upward projection, ψH</td></tr>
+                    <tr><td>Worm / Cutting</td><td>6</td><td>none</td><td>Cutting, BO, transfinite Worm, P notation</td></tr>
+                    <tr><td>Large-number functions</td><td>8</td><td>none</td><td>FGH, Goodstein, TREE, SCG</td></tr>
+                </tbody>
+            </table>
+            <p class="note">
+                Only <code>cnf</code> has supported expansion. <code>bms</code> is
+                partial at height-one; every other row is planned. The CLI view is
+                <code>gog catalog</code>, <code>gog catalog matrix</code> or
+                <code>gog catalog bms</code>.
+            </p>
+            <p class="note">
+                Depth verticals remain BMS lifting and admissible/reflection
+                regions, with Veblen/OCF, Hydra, Y sequences, projection/stability
+                and large-number functions added as separate research lines.
+            </p>
+        </section>
+
+        <section class="section">
             <h2>Operation support</h2>
             <p>
                 <code>yes</code> is executable under the named version,

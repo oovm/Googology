@@ -109,6 +109,15 @@ multi-line fragment. A community example is one executable script, one
 independent expected JSON and one `gog example` command; the homepage publishes
 the TeX, figures and explanation from that same run.
 
+## Notation catalog
+
+`src/catalog.ts` is the family-level registry. It names families, schemes,
+methods, structures and functions, pins each scheme's version and scope, and
+records nine capability layers from syntax to export. `NotationCatalog.register`
+validates duplicate ids. The catalog is descriptive: executable rules remain in
+the Rust core, and a `planned` or `evidence-gap` layer is never promoted by a
+display-only entry.
+
 ## Support matrix
 
 `src/capabilities.ts` is the operation-level contract shared by the CLI and the

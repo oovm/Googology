@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { CATALOG, CATALOG_LAYERS, NotationCatalog } from '../src/catalog.js';
+
+test('the catalog covers all requested families and schemes', () => {
+    assert.equal(CATALOG.families().length, 9);
+    assert.ok(CATALOG.schemes().length >= 75);
+    const families = new Set(CATALOG.families().map((item) => item.id));
+    for (const id of [
+        'basic-ordinal',
+        'ocf',
+        'sequence-hydra',
+        'matrix',
+        'y-sequence',
+        'reflection',
+        'projection',
+        'worm-cutting',
+        'large-number',
+    ]) {
+        assert.ok(families.has(id), `missing family ${id}`);
+    }
+    for (const scheme of CATALOG.schemes()) {
+        assert.ok(scheme.version.length > 0, `${scheme.id} needs a version`);
+        assert.ok(scheme.scope.length > 0, `${scheme.id} needs a scope`);
+        assert.ok(scheme.sources.length > 0, `${scheme.id} needs a source`);
+        assert.equal(Object.keys(scheme.layers).length, CATALOG_LAYERS.length);
+    }
+});
+
+test('planned and partial schemes do not claim executable expansion', () => {
+    for (const scheme of CATALOG.schemes()) {
+        if (scheme.id !== 'cnf') {
+            assert.notEqual(scheme.layers.expand, 'supported', `${scheme.id} must not claim expansion`);
+        }
+    }
+    const bms = CATALOG.scheme('bms');
+    assert.ok(bms);
+    assert.equal(bms.layers.expand, 'partial');
+    assert.equal(bms.layers.termination, 'evidence-gap');
+    assert.equal(bms.layers.ordinal, 'evidence-gap');
+    assert.equal(CATALOG.scheme('bm33')?.family, 'matrix');
+    assert.equal(CATALOG.scheme('0y')?.family, 'y-sequence');
+    assert.equal(CATALOG.scheme('bocf')?.family, 'ocf');
+    assert.equal(CATALOG.scheme('mocf')?.family, 'ocf');
+});
+
+test('the registry rejects duplicate family and scheme ids', () => {
+    const catalog = new NotationCatalog([]);
+    const family = CATALOG.families()[0];
+    assert.ok(family);
+    catalog.register(family);
+    assert.throws(() => catalog.register(family), /duplicate notation family/);
+});
