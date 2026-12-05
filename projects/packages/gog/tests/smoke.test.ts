@@ -180,6 +180,65 @@ test('sequence stops are typed errors, not silent ends', needsNative, () => {
     );
 });
 
+test('terms render TeX fragments', needsNative, () => {
+    assert.equal(cnf.parse('ω^2 + ω').toTex(), '\\omega^{2} + \\omega');
+    assert.equal(nat.parse('42').toTex(), '42');
+    assert.equal(bms.parse('(0)(1)(2)').toTex(), '\\begin{pmatrix}0 & 1 & 2\\end{pmatrix}');
+});
+
+test('sample records indices, rules and truncation', needsNative, () => {
+    const sampling = cnf.parse('ω^2 + ω').fundamentalSequence().sample({ take: 4 });
+    assert.equal(sampling.truncated, false);
+    assert.equal(sampling.stop, undefined);
+    assert.deepEqual(
+        sampling.entries.map((entry) => ({ index: entry.index, text: entry.term.text, ruleset: entry.ruleset })),
+        [
+            { index: 0n, text: 'ω^2 + 1', ruleset: 'cnf@1' },
+            { index: 1n, text: 'ω^2 + 2', ruleset: 'cnf@1' },
+            { index: 2n, text: 'ω^2 + 3', ruleset: 'cnf@1' },
+            { index: 3n, text: 'ω^2 + 4', ruleset: 'cnf@1' },
+        ],
+    );
+    assert.match(sampling.toTex(), /\\left\(\\omega\^\{2\} \+ \\omega\\right\)\[0\] &= \\omega\^\{2\} \+ 1/);
+});
+
+test('sample records a stop and the figure marks it', needsNative, () => {
+    const sampling = cnf.parse('ω + 1').fundamentalSequence().sample({ take: 4 });
+    assert.equal(sampling.entries.length, 0);
+    assert.equal(sampling.truncated, true);
+    assert.equal(sampling.stop?.code, 'rule/not-applicable');
+    assert.equal(sampling.stop?.atIndex, 0n);
+    const figure = expansion(sampling);
+    assert.equal(figure.summary.stop?.code, 'rule/not-applicable');
+    assert.equal(figure.summary.truncated, true);
+    assert.ok(figure.toSvg().includes('sample-0-stop'));
+});
+
+test('a budget-stopped sample keeps its entries and stop', needsNative, () => {
+    const sampling = cnf.parse('ω^2').fundamentalSequence().sample({ take: 4, budget: 1 });
+    assert.equal(sampling.entries.length, 1);
+    assert.equal(sampling.entries[0]?.index, 0n);
+    assert.equal(sampling.stop?.code, 'budget/exhausted');
+    assert.equal(sampling.stop?.atIndex, 1n);
+    const figure = expansion(sampling);
+    assert.equal(figure.summary.stop?.code, 'budget/exhausted');
+    assert.equal(figure.summary.truncated, true);
+    assert.ok(figure.toSvg().includes('sample-1-stop'));
+});
+
+test('a bms sample carries its good and bad columns', needsNative, () => {
+    const sampling = bms.parse('(0)(1)(2)').fundamentalSequence().sample({ take: 2 });
+    const record = sampling.entries[1]?.bms;
+    assert.deepEqual(record, {
+        parent: 1,
+        good: ['(0)'],
+        bad: ['(1)'],
+        copies: 2,
+        added: ['(1)', '(1)'],
+        result: '(0)(1)(1)',
+    });
+});
+
 test('reduction records already-computed steps', needsNative, () => {
     const trace = cnf.parse('ω^2').reduction({ take: 4 });
     assert.equal(trace.system, 'cnf');
@@ -189,6 +248,7 @@ test('reduction records already-computed steps', needsNative, () => {
     );
     assert.equal(trace.steps[2]?.status, 'not-applicable');
     assert.equal([...trace].length, 3);
+    assert.match(trace.toTex(), /\\left\(\\omega\^\{2\}\\right\)\[0\] &= \\omega/);
 });
 
 test('the mountain figure draws a bms matrix', needsNative, () => {

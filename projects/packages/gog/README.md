@@ -32,6 +32,13 @@ const sequence = b.fundamentalSequence();
 sequence.at(5n); // the sixth sample, indexed from 0n
 sequence.take(4).map(String); // a normal array
 
+const samples = sequence.sample({ take: 4 });
+samples.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));
+
+b.toString(); // canonical text
+b.toTex(); // TeX fragment, no `$...$`
+b.toJSON(); // { system, ruleset, text }
+
 for (const term of sequence) {
     console.log(term.toString());
     if (term.text.length > 8) {
@@ -39,6 +46,11 @@ for (const term of sequence) {
     }
 }
 ```
+
+`sample` keeps the original term, actual `bigint` indices, rule version and
+truncation state. A rule or budget stop is recorded in `stop` instead of ending
+the record silently. `take(n)` remains the plain-array shortcut; `sample()` is
+for sharing, diagrams and review.
 
 `parse` is synchronous and throws a structured `GoogologyError` for invalid
 input. `tryParse` returns `{ ok: true, value }` or `{ ok: false, error }` and is
@@ -78,7 +90,7 @@ import { expansion, mountain, reduction } from '@sxo/googology/diagram';
 
 const matrix = bms.parse('(0)(1)(2)(1)');
 const ridge = mountain(matrix);
-const samples = expansion(cnf.parse('ω^2').fundamentalSequence().take(4));
+const samples = expansion(cnf.parse('ω^2').fundamentalSequence().sample({ take: 4 }));
 const steps = reduction(cnf.parse('ω^2').reduction({ take: 4 }));
 
 ridge.toSvg();
@@ -87,11 +99,28 @@ steps.toSvg();
 ```
 
 `mountain` derives levels and parent references from the declared BM4 rules.
-`expansion` draws supplied samples; `reduction` draws recorded steps and stop
-markers. Neither re-runs an expansion, so a script can filter, check or save the
-records first. Each figure exposes `toSvg()` and a readable `summary` with the
-ruleset, drawn range and truncation state. SVG output still goes through Boost
-Plotter; its scene types are not public.
+`expansion` accepts a sample record or a plain array and draws supplied samples;
+`reduction` draws recorded steps and stop markers. Neither re-runs an expansion,
+so a script can filter, check or save the records first. Each figure exposes
+`toSvg()` and a readable `summary` with the ruleset, drawn range and truncation
+state. A BMS sample entry additionally carries the parent, good part, bad part
+and added columns. SVG output still goes through Boost Plotter; its scene types
+are not public.
+
+`ExpansionTrace.toTex()` and `Sampling.toTex()` align a whole derivation into
+one fragment. TeX is mathematical content only; KaTeX or MathJax is the host's
+choice.
+
+## Community examples
+
+```sh
+gog example cnf-index-conventions --json
+gog example bms-single-step --out examples/bms-single-step
+```
+
+Each example has one script, one independent expectation and one reproduction
+command under `examples/`. `--out` writes `result.json`, `formula.tex` and the
+figures.
 
 ## Commands
 
@@ -103,6 +132,7 @@ gog fs bms:"(0)(1)(2)" --index 2 --steps 3
 gog rank cnf:"ω^2 + 1" --kind ordinal
 gog conv nat:42 --to cnf
 gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
+gog example cnf-index-conventions
 gog systems
 gog rules
 ```

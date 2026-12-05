@@ -117,8 +117,9 @@ Options: `--system`, `--kind <mountain|expansion>`, `--mode
   requested `--index`.
 
 The SDK equivalents are `mountain(matrix)`, `expansion(samples)` and
-`reduction(trace)` from `@sxo/googology/diagram`. The last two consume records
-the caller already computed and never re-run an expansion. A not-applicable
+`reduction(trace)` from `@sxo/googology/diagram`. `expansion` accepts a
+`sample({ take })` record or a plain `take(n)` array. The last two consume
+records the caller already computed and never re-run an expansion. A not-applicable
 rule or a budget exhaustion is drawn as an explicit stop node
 and reported in `summary.stop`. A truncated range is marked on the figure and
 reported in `summary.truncated`. A rendered figure exits 0 even when it
@@ -132,6 +133,24 @@ gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
 gog draw cnf:"ω^2" --kind expansion --take 4 --out samples.svg
 gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
 ```
+
+### `example <id>`
+
+Options: `--out <dir>`, `--json`.
+
+The first release examples are `cnf-index-conventions` and `bms-single-step`.
+Each one is backed by one script and one independent expectation under
+`projects/packages/gog/examples/`. `--out` writes `result.json`, `formula.tex`
+and every figure to the directory:
+
+```sh
+gog example cnf-index-conventions --json
+gog example bms-single-step --out projects/sites/homepage/public/examples/bms-single-step
+```
+
+The SDK exposes the same TeX with `term.toTex()`, `sampling.toTex()` and
+`reduction.toTex()`. The fragment has no `$...$` or `\[...\]`; KaTeX or MathJax
+is the host's choice.
 
 ### `systems`, `rules`, `version`
 

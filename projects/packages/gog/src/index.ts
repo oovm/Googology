@@ -10,10 +10,15 @@ export { bms, bridges, cnf, compare, isSystemId, nat, rules, systems, version } 
 export { BmsTerm, CnfTerm, DEFAULT_BUDGET, ExpansionTrace, NatTerm, isTerm } from './terms.js';
 export type {
     AnyTerm,
+    BmsExpansion,
     ExpansionStep,
     FundamentalSequence,
     OrdinalTerm,
     ReductionTrace,
+    SampleEntry,
+    SampleStop,
+    Sampling,
+    SamplingOptions,
     TermRecord,
 } from './terms.js';
 export { GoogologyError, NotImplementedError, errorCodes, isGoogologyError } from './errors.js';

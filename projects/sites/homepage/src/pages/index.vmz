@@ -91,12 +91,114 @@
                 same-system operations need no repeated <code>system</code>
                 argument and no <code>await</code>.
             </p>
-<pre><code>import { bms, cnf, compare } from '@sxo/googology';<br />import { expansion, mountain, reduction } from '@sxo/googology/diagram';<br /><br />const a = cnf.parse('ω^2 + 3');<br />const b = cnf.parse('ω^3');<br />cnf.compare(a, b); // 'less'<br />compare(a, b); // decided, undetermined or budget_exhausted<br /><br />const samples = b.fundamentalSequence().take(4); // a normal array<br />samples.map(String);<br /><br />const ridge = mountain(bms.parse('(0)(1)(2)(1)'));<br />ridge.toSvg();<br />expansion(samples).toSvg();<br />reduction(b.reduction({ take: 4 })).toSvg();</code></pre>
+<pre><code>import { bms, cnf, compare } from '@sxo/googology';<br />import { expansion, mountain, reduction } from '@sxo/googology/diagram';<br /><br />const term = cnf.parse('omega^2 + omega');<br />const a = cnf.parse('ω^2 + 3');<br />const b = cnf.parse('ω^3');<br />cnf.compare(a, b); // 'less'<br />compare(a, b); // decided, undetermined or budget_exhausted<br /><br />term.toString(); // canonical text<br />term.toTex(); // TeX fragment, no $...$<br />term.toJSON(); // system, ruleset and text<br /><br />const sampling = term.fundamentalSequence().sample({ take: 4 });<br />sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));<br />const plain = term.fundamentalSequence().take(4); // still a normal array<br /><br />const ridge = mountain(bms.parse('(0)(1)(2)(1)'));<br />ridge.toSvg();<br />expansion(sampling).toSvg();<br />expansion(plain).toSvg();<br />reduction(b.reduction({ take: 4 })).toSvg();</code></pre>
             <p class="note">
-                The first line compares terms inside one system. The second takes
-                four samples and handles them as an array. The third draws a
-                figure from records the script already holds. A cross-system
+                The first lines compare and typeset terms inside one system. The
+                sample record keeps actual indices, rule version and truncation
+                state; <code>take(n)</code> remains the array shortcut. Figures
+                consume records the script already holds, and a cross-system
                 comparison exists only where a registered bridge applies.
+            </p>
+        </section>
+
+        <section class="section">
+            <h2>Community examples</h2>
+            <p>
+                Each case is one executable script, one independent expectation
+                and one reproduction command. The input, formula, figure and
+                explanation below are generated from the same run:
+            </p>
+<pre><code>pnpm gog example cnf-index-conventions --out projects/sites/homepage/public/examples/cnf-index-conventions<br />pnpm gog example bms-single-step --out projects/sites/homepage/public/examples/bms-single-step</code></pre>
+
+            <h3>1 · The same α[n]: index origin, not a second rule</h3>
+            <p>
+                Input <code>ω^2 + ω</code> under <code>cnf@1</code>. The sampled
+                terms are the same; only the labels move. Four matching rows are an
+                observation, not a proof that another convention agrees everywhere.
+            </p>
+            <table class="matrix">
+                <thead>
+                    <tr><th>0-based index</th><th>1-based index</th><th>term</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td class="mono">0</td><td class="mono">1</td><td class="mono">ω^2 + 1</td></tr>
+                    <tr><td class="mono">1</td><td class="mono">2</td><td class="mono">ω^2 + 2</td></tr>
+                    <tr><td class="mono">2</td><td class="mono">3</td><td class="mono">ω^2 + 3</td></tr>
+                    <tr><td class="mono">3</td><td class="mono">4</td><td class="mono">ω^2 + 4</td></tr>
+                </tbody>
+            </table>
+            <div class="figure">
+                <img src="/examples/cnf-index-conventions/expansion.svg" width="760" height="470" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared plus omega at indices zero to three. Each child is labelled with its index and term." />
+                <p class="note">
+                    <b>Figure.</b> Every child samples the same input. The dashed
+                    node is reserved for a recorded rule stop or budget stop; this
+                    example has none.
+                </p>
+            </div>
+            <p class="note">TeX fragment (KaTeX/MathJax-ready):</p>
+<pre><code>\begin{aligned}<br />\left(\omega^{2} + \omega\right)[0] &amp;= \omega^{2} + 1 \\<br />\left(\omega^{2} + \omega\right)[1] &amp;= \omega^{2} + 2 \\<br />\left(\omega^{2} + \omega\right)[2] &amp;= \omega^{2} + 3 \\<br />\left(\omega^{2} + \omega\right)[3] &amp;= \omega^{2} + 4<br />\end{aligned}</code></pre>
+            <p class="note">
+                <a href="/examples/cnf-index-conventions/result.json" rel="noopener">result.json</a> ·
+                <a href="/examples/cnf-index-conventions/formula.tex" rel="noopener">formula.tex</a> ·
+                <a href="/examples/cnf-index-conventions/expansion.svg" rel="noopener">expansion.svg</a>
+            </p>
+            <p class="note">
+                Provenance:
+                <a href="https://github.com/nyar-os/OpenGoogology/blob/dev/documentation/rules.md#cnf-version-1" rel="noopener">cnf@1 rule</a>
+                and
+                <a href="https://github.com/nyar-os/OpenGoogology/blob/dev/documentation/rules.md#sampling-indices" rel="noopener">zero-based sampling</a>.
+            </p>
+
+            <h3>2 · BMS: which columns does this step copy?</h3>
+            <p>
+                Input <code>(0)(1)(2)</code> under <code>bms@1</code>. The last
+                column has parent 1. Columns before the parent are the good part;
+                the parent through the column before the last are the bad part,
+                copied <code>index+1</code> times.
+            </p>
+            <div class="figure-grid">
+                <div class="figure">
+                    <img src="/examples/bms-single-step/mountain.svg" width="760" height="440" loading="lazy" decoding="async" alt="Mountain view of the matrix (0)(1)(2). Columns sit at levels zero, one and two; the last column is highlighted as the expansion boundary." />
+                    <p class="note">
+                        <b>Mountain.</b> Levels are the matrix entries, not ordinal
+                        ranks. Parents are <code>-, 0, 1</code>.
+                    </p>
+                </div>
+                <div class="figure">
+                    <img src="/examples/bms-single-step/expansion.svg" width="760" height="470" loading="lazy" decoding="async" alt="Fundamental-sequence samples of the matrix (0)(1)(2) at indices zero and one. Index zero yields (0)(1); index one yields (0)(1)(1)." />
+                    <p class="note">
+                        <b>Expansion.</b> At index 1 the bad column
+                        <code>(1)</code> is appended twice:
+                        <code>(0) | (1) | (1)(1)</code>.
+                    </p>
+                </div>
+            </div>
+            <table class="matrix">
+                <thead>
+                    <tr><th>index</th><th>result</th><th>good</th><th>bad</th><th>copies</th><th>added</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td class="mono">0</td><td class="mono">(0)(1)</td><td class="mono">(0)</td><td class="mono">(1)</td><td class="mono">1</td><td class="mono">(1)</td></tr>
+                    <tr><td class="mono">1</td><td class="mono">(0)(1)(1)</td><td class="mono">(0)</td><td class="mono">(1)</td><td class="mono">2</td><td class="mono">(1)(1)</td></tr>
+                </tbody>
+            </table>
+            <p class="note">TeX fragment (KaTeX/MathJax-ready):</p>
+<pre><code>\begin{aligned}<br />\left(\begin{pmatrix}0 &amp; 1 &amp; 2\end{pmatrix}\right)[0] &amp;= \begin{pmatrix}0 &amp; 1\end{pmatrix} \\<br />\left(\begin{pmatrix}0 &amp; 1 &amp; 2\end{pmatrix}\right)[1] &amp;= \begin{pmatrix}0 &amp; 1 &amp; 1\end{pmatrix}<br />\end{aligned}</code></pre>
+            <p class="note">
+                <a href="/examples/bms-single-step/result.json" rel="noopener">result.json</a> ·
+                <a href="/examples/bms-single-step/formula.tex" rel="noopener">formula.tex</a> ·
+                <a href="/examples/bms-single-step/mountain.svg" rel="noopener">mountain.svg</a> ·
+                <a href="/examples/bms-single-step/expansion.svg" rel="noopener">expansion.svg</a>
+            </p>
+            <p class="note">
+                Provenance:
+                <a href="https://github.com/nyar-os/OpenGoogology/blob/dev/documentation/rules.md#bms-version-1-bm4-height-one-standard-forms" rel="noopener">bms@1 rule and good/bad split</a>.
+            </p>
+            <p class="note">
+                The bridge and literature-reading cases stay out of this release
+                until a registered rule and a checked source exist. A finite match
+                never substitutes for a bridge domain or a claim about a whole
+                system.
             </p>
         </section>
 

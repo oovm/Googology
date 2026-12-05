@@ -2,13 +2,13 @@
 /**
  * Command-line assembly only.
  *
- * `@wae/commander` owns argument parsing, help text and locale loading. Every
- * command maps onto one operation of `Googology`; parsing, normalization,
+ * `@wae/commander` owns argument parsing, help text and locale loading. Each
+ * command maps onto one SDK or native operation; parsing, normalization,
  * ordering, expansion and bridge rules stay in the Rust core. The CLI owns
  * display text and the exit-code contract.
  */
 
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,6 +16,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createCli, type CommandContext, type ParsedOptions } from '@wae/commander';
 
 import { expansion, mountain, reduction } from './diagram.js';
+import { EXAMPLE_IDS, exampleArtifacts, isExampleId, runExample } from './examples.js';
+import type { ExampleResult } from './examples.js';
 import { GoogologyError } from './errors.js';
 import { isSystemId, parseOperand } from './operand.js';
 import * as service from './service.js';
@@ -555,9 +557,70 @@ function drawExpansion(term: Term, mode: ExpansionMode, take: number, index: num
     if (mode === 'continuous') {
         return reduction(sequence.reduction({ take, index: BigInt(index), budget }));
     }
-    const samples: readonly Term[] = sequence.take(take, { budget });
-    return expansion(samples, term);
+    return expansion(sequence.sample({ take, budget }));
 }
+
+function renderExample(result: ExampleResult, ctx: CommandContext): void {
+    ctx.stdout(`${result.id}  ${result.ruleset}  ${result.rule}`);
+    ctx.stdout(`input: ${result.input}`);
+    if (result.id === 'cnf-index-conventions') {
+        for (const row of result.zeroBased.rows) {
+            ctx.stdout(`  0-based [${row.index}] = ${row.text}`);
+        }
+        for (const row of result.oneBased.rows) {
+            ctx.stdout(`  1-based [${row.index}] = ${row.text}`);
+        }
+    } else {
+        ctx.stdout(`parents: ${result.parents.map((value) => (value === null ? '-' : value)).join(' ')}`);
+        for (const step of result.steps) {
+            ctx.stdout(`  [${step.index}] => ${step.text}`);
+            if (step.bms !== undefined) {
+                ctx.stdout(
+                    `    parent=${step.bms.parent} good=${step.bms.good.join('')} bad=${step.bms.bad.join('')} copies=${step.bms.copies}`,
+                );
+            }
+        }
+    }
+    ctx.stdout(`finding: ${result.finding}`);
+    ctx.stdout('tex:');
+    ctx.stdout(result.tex);
+}
+
+cli.command('example', 'cli.cmd.example')
+    .option('--out <path>', 'cli.opt.outDir')
+    .actionCtx((options, _args, ctx) =>
+        guard(ctx, async () => {
+            const id = positional(options, 0, ctx, `gog example <${EXAMPLE_IDS.join('|')}> [--out <dir>] [--json]`);
+            if (!isExampleId(id)) {
+                throw new GoogologyError('cli/invalid-option', `unknown example \`${id}\`; use ${EXAMPLE_IDS.join(' or ')}`, {
+                    params: { example: id },
+                });
+            }
+            const out = optionText(options, 'out');
+            if (out === undefined) {
+                const result = runExample(id);
+                if (flag(options, 'json')) {
+                    printJson(result);
+                } else {
+                    renderExample(result, ctx);
+                }
+                return 0;
+            }
+            const artifacts = exampleArtifacts(id);
+            await mkdir(out, { recursive: true });
+            await writeFile(path.join(out, 'result.json'), `${JSON.stringify(artifacts.result, null, 2)}\n`, 'utf8');
+            await writeFile(path.join(out, 'formula.tex'), `${artifacts.tex}\n`, 'utf8');
+            for (const figure of artifacts.figures) {
+                await writeFile(path.join(out, `${figure.name}.svg`), figure.svg, 'utf8');
+            }
+            if (flag(options, 'json')) {
+                printJson(artifacts.result);
+            } else {
+                ctx.stdout(`wrote ${out}`);
+            }
+            return 0;
+        }),
+    );
 
 cli.command('systems', 'cli.cmd.systems').actionCtx((options, _args, ctx) =>
     guard(ctx, () => {

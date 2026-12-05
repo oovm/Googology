@@ -30,7 +30,9 @@
     "scripts": {
         "build": "tsc -p tsconfig.json",
         "typecheck": "tsc -p tsconfig.test.json --noEmit",
-        "test": "tsc -p tsconfig.test.json && node --test dist-test/tests/smoke.test.js"
+        "test": "tsc -p tsconfig.test.json && node --test dist-test/tests/smoke.test.js dist-test/tests/examples.test.js",
+        "example:cnf": "tsc -p tsconfig.test.json && node dist-test/examples/cnf-index-conventions.js",
+        "example:bms": "tsc -p tsconfig.test.json && node dist-test/examples/bms-single-step.js"
     },
     "keywords": [
         "googology",
