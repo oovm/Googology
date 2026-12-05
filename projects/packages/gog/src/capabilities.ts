@@ -164,13 +164,22 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
     },
     {
         id: 'mocf',
-        name: 'MOCF',
+        name: 'MOCF (Madore ψ)',
         batch: 'first',
-        definition: 'MOCF as a separate collapsing system; do not reuse BOCF notation without its own definition.',
-        version: 'MOCF, definition not frozen in this build',
-        scope: 'Planned: the same Ω_ω to I_ω region as BOCF, with side-by-side parameter checks.',
-        source: 'https://zhuanlan.zhihu.com/p/650729032',
-        operations: planned(),
+        definition:
+            'Madore ψ_ν normal forms: C(α) is the closure of {0, 1, ω, Ω} under addition, multiplication, exponentiation and ξ ↦ ψ(ξ) for ξ < α, with ψ(α) = min {β < Ω : β ∉ C(α)}.',
+        version: 'mocf@1, normal forms below ε_{Ω+1}',
+        scope: 'Standard sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β): parse, compare, rank and TeX. Fundamental sequences and cross-notation conversion are not registered for this fragment yet.',
+        source: 'https://neugierde.github.io/cantors-attic/Madore%27s_%CF%88_function',
+        operations: {
+            parse: { status: 'supported' },
+            compare: { status: 'supported' },
+            expand: { status: 'not-supported', note: 'fundamental-sequence rule not registered yet' },
+            trace: { status: 'not-supported' },
+            diagram: { status: 'not-supported' },
+            tex: { status: 'supported' },
+            convert: { status: 'not-supported', note: 'no MOCF bridge is registered yet' },
+        },
     },
     {
         id: '1y',

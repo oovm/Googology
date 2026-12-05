@@ -97,6 +97,40 @@ sequences follow the six-rule list at
 fragment is frozen in this build; the Mahlo extension and the `Ω_ω–I_ω`
 comparison remain planned and are not implied by these rules.
 
+### `mocf` version 1 (Madore ψ below ε_{Ω+1})
+
+- Domain: standard Madore ψ terms `C(α) = ⋃_n C_n(α)` generated from
+  `{0, 1, ω, Ω}` by addition, multiplication, exponentiation and
+  `ξ ↦ ψ(ξ)` for `ξ < α`, with `ψ(α) = min {β < Ω : β ∉ C(α)}`. A term is a
+  non-increasing sum of principal terms `Ω`, `Ω^n` with finite `n ≥ 2`,
+  `ω^β`, and `ψ(β)`. A principal `ω^β` is accepted only when `β < ω^β` and
+  `β` is not a positive finite multiple of `Ω`; a principal `ψ(β)` is
+  accepted only when `β ∈ C(β)`.
+- Native comparison kind: `ordinal-order`.
+- Comparison: sums compare lexicographically. `Ω^m` orders by height, `ψ`
+  by argument because `ψ` is strictly increasing on standard arguments, and
+  `ω^α` by exponent. Since `Ω^n = ω^(Ω·n)` and `Ω = ω^Ω`, the cross-kind
+  cases reduce to `ω^α < Ω^n ⟺ α < Ω·n` and `ω^α < Ω ⟺ α < Ω`.
+- Standard-form decision: `β ∈ C(β)` is decided syntactically. The base
+  contains `0, 1, ω, Ω` and the closure is under addition and exponentiation,
+  so `β ∈ C(β)` holds exactly when every ψ-argument occurring in `β` is below
+  `β`. For example `ψ(Ω)` is standard but `ψ(ψ(Ω))` is rejected, because
+  `ψ(Ω) = ζ₀` and `Ω < ζ₀` fails.
+- Ordinal value: exact under `mocf/ordinal-value@1`.
+- Rules: `mocf/syntax@1`, `mocf/order@1`, `mocf/ordinal-value@1`,
+  `mocf/normalize@1`. Fundamental sequences and bridges are not registered
+  yet and report `rule/unavailable` or `bridge/unregistered`.
+
+Syntax: `ω^α` or `omega^α`, `Ω` or `Omega`, `Ω^n` with finite `n`, `ψ(α)` or
+`psi(α)`, decimal finite terms and sums with `+`. Examples: `ψ(0)` (ε₀),
+`ψ(Ω)` (ζ₀), `ψ(Ω+1)`, `Ω^2`, `ω^(Ω+1)` (Ω·ω), `ψ(ω^(Ω+1))`.
+
+Definition source:
+<https://neugierde.github.io/cantors-attic/Madore%27s_%CF%88_function>.
+Only the term, order and ordinal-value fragment is frozen in this build; the
+fundamental-sequence rules 1–11, the `Ω^β·γ` coefficient clause and bridges
+are separate rule versions.
+
 ### `bms` version 1 (BM4 height-one standard forms)
 
 - Domain: Bashicu Matrix System, fourth version (BM4), height-one standard
@@ -169,7 +203,7 @@ rejected rather than coerced.
 | Kind | Meaning | Who can decide it |
 | --- | --- | --- |
 | `finite-size` | Size of a finite integer. | `nat` alone. |
-| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, and bridged pairs. |
+| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, and bridged pairs. |
 | `growth-strength` | Strength of a function-growth assignment. | No rule in this build. |
 
 Requesting a kind a system does not have is an error

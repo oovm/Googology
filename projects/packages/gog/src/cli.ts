@@ -564,7 +564,7 @@ function drawMountain(term: Term) {
 }
 
 function drawExpansion(term: Term, mode: ExpansionMode, take: number, index: number, budget: number) {
-    if (term.system === 'nat' || term.system === 'bocf') {
+    if (term.system === 'nat' || term.system === 'bocf' || term.system === 'mocf') {
         throw new GoogologyError(
             'rule/not-applicable',
             `the \`${term.system}\` system has no fundamental-sequence rule in this build`,

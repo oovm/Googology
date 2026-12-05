@@ -245,8 +245,20 @@ export class BocfTerm extends TermBase<'bocf'> {
 /** Terms that own a fundamental sequence. */
 export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm;
 
+/**
+ * A parsed Madore ψ normal form below ε_{Ω+1}.
+ *
+ * Standard-form terms only. Fundamental sequences are not registered for this
+ * fragment yet, so this surface stays parse, compare and rank.
+ */
+export class MocfTerm extends TermBase<'mocf'> {
+    constructor(ruleset: string, text: string) {
+        super('mocf', ruleset, text);
+    }
+}
+
 /** Every parsed term. */
-export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm | BocfTerm;
+export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm;
 
 /** Whether `value` looks like a parsed term. */
 export function isTerm(value: unknown): value is AnyTerm {
@@ -259,7 +271,8 @@ export function isTerm(value: unknown): value is AnyTerm {
             candidate.system === 'cnf' ||
             candidate.system === 'bms' ||
             candidate.system === 'veblen' ||
-            candidate.system === 'bocf') &&
+            candidate.system === 'bocf' ||
+            candidate.system === 'mocf') &&
         typeof candidate.ruleset === 'string' &&
         typeof candidate.text === 'string' &&
         typeof candidate.toString === 'function'
@@ -279,6 +292,8 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new VeblenTerm(ruleset, text);
         case 'bocf':
             return new BocfTerm(ruleset, text);
+        case 'mocf':
+            return new MocfTerm(ruleset, text);
     }
 }
 
