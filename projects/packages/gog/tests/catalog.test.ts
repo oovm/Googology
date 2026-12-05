@@ -30,10 +30,14 @@ test('the catalog covers all requested families and schemes', () => {
 
 test('planned and partial schemes do not claim executable expansion', () => {
     for (const scheme of CATALOG.schemes()) {
-        if (scheme.id !== 'cnf') {
+        if (scheme.id !== 'cnf' && scheme.id !== 'veblen') {
             assert.notEqual(scheme.layers.expand, 'supported', `${scheme.id} must not claim expansion`);
         }
     }
+    const veblen = CATALOG.scheme('veblen');
+    assert.ok(veblen);
+    assert.equal(veblen.layers.expand, 'supported');
+    assert.equal(veblen.layers.termination, 'evidence-gap');
     const bms = CATALOG.scheme('bms');
     assert.ok(bms);
     assert.equal(bms.layers.expand, 'partial');

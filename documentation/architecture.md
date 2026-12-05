@@ -20,6 +20,8 @@ Each system owns its representation:
   exponents below ε₀.
 - `bms`: columns of equal height, restricted to BM4 height-one standard forms
   (0-prefixed, adjacent step at most +1).
+- `veblen`: descending sums of `φ_index(argument)` principal terms. Fixed
+  points such as `φ_0(φ_1(0))` collapse to `φ_1(0)` during normalization.
 
 The engine keeps an enum of opaque system values only for dispatch. Parsing a
 term never requires converting it into another system's syntax.
@@ -71,7 +73,7 @@ not replaced by a heuristic. Systems with no bridge report
 
 ## Parsed terms
 
-`cnf.parse`, `bms.parse` and `nat.parse` return an immutable, system-typed term
+`cnf.parse`, `bms.parse`, `veblen.parse` and `nat.parse` return an immutable, system-typed term
 with `system`, `ruleset` and normalized `text`. The ruleset is written
 `system@version`. Persist these three fields and re-parse under the same
 ruleset when loading; no other field carries hidden state. `parse` accepts an

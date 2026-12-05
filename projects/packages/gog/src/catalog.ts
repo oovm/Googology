@@ -126,6 +126,18 @@ function family(seed: FamilySeed): NotationFamily {
     };
 }
 
+const veblenLayers = layers({
+    syntax: 'supported',
+    construct: 'supported',
+    compare: 'supported',
+    expand: 'supported',
+    termination: 'evidence-gap',
+    ordinal: 'supported',
+    convert: 'partial',
+    diagram: 'supported',
+    export: 'supported',
+});
+
 const commonLayers = layers({
     syntax: 'supported',
     construct: 'supported',
@@ -172,7 +184,14 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                 layers: commonLayers,
             },
             { id: 'epsilon-zeta', name: 'ε / ζ ordinals' },
-            { id: 'veblen', name: 'Veblen φ function' },
+            {
+                id: 'veblen',
+                name: 'Veblen φ function',
+                version: 'veblen@1, binary normal form below the small Veblen ordinal',
+                scope: 'Executable: parse, compare, rank, fundamental sequences, diagrams and TeX. CNF conversion is limited to phi_0-only terms.',
+                layers: veblenLayers,
+                sources: ['https://zhuanlan.zhihu.com/p/315714991'],
+            },
             { id: 'extended-veblen', name: 'Extended Veblen' },
             { id: 'finite-infinite-transfinite-veblen', name: 'Finite / infinite / transfinite Veblen' },
         ],
