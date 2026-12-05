@@ -7,7 +7,7 @@
  */
 
 /** Registered notation systems. */
-export type SystemId = 'nat' | 'cnf' | 'bms' | 'veblen' | 'bocf' | 'mocf' | 'hydra' | 'goodstein';
+export type SystemId = 'nat' | 'cnf' | 'bms' | 'veblen' | 'bocf' | 'mocf' | 'hydra' | 'goodstein' | 'pss';
 
 /** The three comparison kinds this product keeps separate. */
 export type ComparisonKind = 'finite-size' | 'ordinal-order' | 'growth-strength';

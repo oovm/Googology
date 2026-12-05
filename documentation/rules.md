@@ -252,6 +252,40 @@ A syntactically standard sequence that is not in canonical Primitive Sequence
 form, such as `(0)(0)(1)`, is also rejected with its canonical form named in the
 message; it is not silently rewritten.
 
+### `pss` version 1 (reduced two-row pair sequences)
+
+- Domain: pair sequences, i.e. non-empty lists of columns `(a,b)` of natural
+  numbers, restricted to the reduced fragment `RTPS` of the cited
+  formalization: condition (A) requires every column with a row parent to be
+  the parent entry plus one, and condition (B) requires every column without a
+  row-0 parent to have equal entries. Terms outside `RTPS` are rejected as
+  `pss/out-of-domain`; they are not rewritten.
+- Native comparison kind: `ordinal-order` in the sense of the declared
+  lexicographic notation order (columns lexicographically, then length). No
+  ordinal value is registered for this fragment, so `rank` reports
+  `rule/unavailable`.
+- Fundamental sequence: the recursive rule of section 5.3. A one-column term
+  has no proper sequence. If the last column is `(0,0)`, the predecessor drops
+  it. Otherwise let `i1` be the highest row whose last entry is positive. The
+  row-0 parent is the rightmost earlier strictly smaller entry; the row-1
+  parent is the rightmost earlier smaller row-1 entry that is `≤_M`-related to
+  the last column in row 0. With no parent, the predecessor drops the last
+  column. With parent `j0`, the good part is every column before `j0`, the bad
+  part is `j0` through the column before the last, `δ_i` is the last minus the
+  parent entry for `i < i1` and zero otherwise, and `index + 1` copies of the
+  bad part, shifted by `k·δ`, are appended.
+- Rules: `pss/syntax@1`, `pss/order@1`, `pss/fundamental-sequence@1`,
+  `pss/normalize@1`. No bridge is registered: the source's translation into
+  Buchholz terms is not implemented here, so cross-system comparison reports
+  `bridge/unregistered` instead of an unverified correspondence.
+
+Syntax examples: `(0,0)` (zero term), `(0,0)(1,1)`, `(0,0)(1,0)(2,0)`.
+`(0,0)(2,0)` and `(0,0)(0,1)` are rejected because they violate the reduced
+conditions.
+
+Definition source: the local formalization "ペア数列の停止性" (2024),
+sections 5.1–5.3 and 6.6.
+
 ## Bridges
 
 | Bridge | Domain | Preserves |
@@ -287,7 +321,7 @@ rejected rather than coerced.
 | Kind | Meaning | Who can decide it |
 | --- | --- | --- |
 | `finite-size` | Size of a finite integer. | `nat` alone. |
-| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra`, `goodstein`, and bridged pairs. |
+| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra`, `goodstein`, `pss`, and bridged pairs. |
 | `growth-strength` | Strength of a function-growth assignment. | No rule in this build. |
 
 Requesting a kind a system does not have is an error

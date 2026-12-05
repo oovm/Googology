@@ -268,7 +268,7 @@ export class BocfTerm extends TermBase<'bocf'> {
 }
 
 /** Terms that own a fundamental sequence. */
-export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm;
+export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm | PssTerm;
 
 /**
  * A parsed Madore ψ normal form below ε_{Ω+1}.
@@ -372,8 +372,39 @@ export class GoodsteinTerm extends TermBase<'goodstein'> {
     }
 }
 
+/**
+ * A parsed reduced two-row pair sequence (PSS).
+ *
+ * Comparison is lexicographic over the columns. Expansion follows the parent
+ * rule of the cited formalization; zero-like terms report `not-applicable`.
+ */
+export class PssTerm extends TermBase<'pss'> {
+    constructor(ruleset: string, text: string) {
+        super('pss', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<PssTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new PssTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
+}
+
 /** Every parsed term. */
-export type AnyTerm = NatTerm | CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm | GoodsteinTerm;
+export type AnyTerm =
+    | NatTerm
+    | CnfTerm
+    | BmsTerm
+    | VeblenTerm
+    | BocfTerm
+    | MocfTerm
+    | HydraTerm
+    | GoodsteinTerm
+    | PssTerm;
 
 /** Whether `value` looks like a parsed term. */
 export function isTerm(value: unknown): value is AnyTerm {
@@ -389,7 +420,8 @@ export function isTerm(value: unknown): value is AnyTerm {
             candidate.system === 'bocf' ||
             candidate.system === 'mocf' ||
             candidate.system === 'hydra' ||
-            candidate.system === 'goodstein') &&
+            candidate.system === 'goodstein' ||
+            candidate.system === 'pss') &&
         typeof candidate.ruleset === 'string' &&
         typeof candidate.text === 'string' &&
         typeof candidate.toString === 'function'
@@ -415,6 +447,8 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new HydraTerm(ruleset, text);
         case 'goodstein':
             return new GoodsteinTerm(ruleset, text);
+        case 'pss':
+            return new PssTerm(ruleset, text);
     }
 }
 

@@ -39,6 +39,12 @@ pub enum ErrorCode {
     BmsValueOutOfRange,
     /// Expansion would exceed the matrix representation limit.
     BmsTooLarge,
+    /// A pair-sequence column is malformed.
+    PssInvalidTerm,
+    /// The pair sequence is outside the reduced two-row fragment.
+    PssOutOfDomain,
+    /// A pair-sequence entry or expansion exceeds the representation limit.
+    PssTooLarge,
     /// The Veblen normal-form expression is malformed.
     VeblenInvalidTerm,
     /// A Veblen term exceeds the representation limit.
@@ -110,6 +116,9 @@ impl ErrorCode {
             ErrorCode::BmsOutOfDomain => "bms/out-of-domain",
             ErrorCode::BmsValueOutOfRange => "bms/value-out-of-range",
             ErrorCode::BmsTooLarge => "bms/too-large",
+            ErrorCode::PssInvalidTerm => "pss/invalid-term",
+            ErrorCode::PssOutOfDomain => "pss/out-of-domain",
+            ErrorCode::PssTooLarge => "pss/too-large",
             ErrorCode::VeblenInvalidTerm => "veblen/invalid-term",
             ErrorCode::VeblenTooLarge => "veblen/too-large",
             ErrorCode::BocfInvalidTerm => "bocf/invalid-term",

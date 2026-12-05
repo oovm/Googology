@@ -16,6 +16,7 @@ import {
     HydraTerm,
     MocfTerm,
     NatTerm,
+    PssTerm,
     VeblenTerm,
     isTerm,
     makeTerm,
@@ -34,7 +35,17 @@ import type {
     SystemInfo,
 } from './types.js';
 
-const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf', 'mocf', 'hydra', 'goodstein'];
+const SYSTEM_IDS: readonly SystemId[] = [
+    'nat',
+    'cnf',
+    'bms',
+    'veblen',
+    'bocf',
+    'mocf',
+    'hydra',
+    'goodstein',
+    'pss',
+];
 
 /** Whether `value` is a registered system id. */
 export function isSystemId(value: string): value is SystemId {
@@ -360,6 +371,33 @@ export const goodstein = {
     /** Installed rule version. */
     version(): string {
         return systemInfo('goodstein').version;
+    },
+} as const;
+
+/**
+ * Reduced two-row pair sequence surface (PSS).
+ *
+ * Terms are columns of two entries satisfying the reduced-form conditions of
+ * the cited formalization. Comparison is lexicographic; expansion follows the
+ * parent rule and reports `not-applicable` for zero-like terms. No ordinal
+ * value is registered, so rank stays undecided.
+ */
+export const pss = {
+    /** Parses a reduced pair sequence. */
+    parse(text: string, options?: ParseOptions): PssTerm {
+        return assertTermOf('pss', parseWith('pss', text, options)) as PssTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<PssTerm> {
+        return attempt(() => pss.parse(text, options));
+    },
+    /** Compares two pair sequences by the declared lexicographic order. */
+    compare(left: PssTerm, right: PssTerm): Order {
+        return compareSame('pss', assertTermOf('pss', left), assertTermOf('pss', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('pss').version;
     },
 } as const;
 

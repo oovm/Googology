@@ -336,6 +336,31 @@ fn goodstein_terms_parse_rank_step_and_convert() {
 }
 
 #[test]
+fn pss_terms_parse_compare_and_expand_without_cross_system_claims() {
+    let report = engine().parse(operand("pss", "(0,0)(1,1)")).unwrap();
+    assert_eq!(report.system, "pss");
+    assert_eq!(report.normalized, "(0,0)(1,1)");
+
+    let report = engine().compare(operand("pss", "(0,0)(1,0)"), operand("pss", "(0,0)(1,1)"), None).unwrap();
+    assert_eq!(report.relation, Some("lt"));
+
+    let report = engine().fs(SystemId::Pss, "(0,0)(1,1)", 2, 100).unwrap();
+    assert_eq!(report.status, "expanded");
+    assert_eq!(report.result.as_deref(), Some("(0,0)(1,0)(2,0)"));
+
+    let report = engine().fs(SystemId::Pss, "(0,0)", 0, 100).unwrap();
+    assert_eq!(report.status, "not-applicable");
+
+    let report = engine().rank(operand("pss", "(0,0)(1,1)"), Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+
+    let report = engine().compare(operand("pss", "(0,0)(1,1)"), operand("cnf", "ω^ω"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+}
+
+#[test]
 fn hydra_chop_step_preserves_the_tree_and_decreases_the_rank() {
     let report = engine().step(SystemId::Hydra, "((()))", 2).unwrap();
     assert_eq!(report.status, "stepped");

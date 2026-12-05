@@ -290,6 +290,30 @@ test('goodstein hereditary terms parse, compare, bridge and step', needsNative, 
     assert.equal(api.goodstein.tryParse('g[2](2)').ok, false);
 });
 
+test('pss terms parse, compare, expand and convert on the shared fragment', needsNative, () => {
+    const source = api.pss.parse('(0,0)(1,1)');
+    assert.equal(source.system, 'pss');
+    assert.equal(source.ruleset, 'pss@1');
+    assert.equal(source.text, '(0,0)(1,1)');
+    assert.equal(api.pss.compare(api.pss.parse('(0,0)(1,0)'), source), 'less');
+
+    assert.equal(source.fundamentalSequence().at(2n).text, '(0,0)(1,0)(2,0)');
+    assert.throws(
+        () => api.pss.parse('(0,0)').fundamentalSequence().at(0n),
+        (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
+    );
+
+    const info = api.systems().find((system) => system.id === 'pss');
+    assert.equal(info?.fundamentalSequence, true);
+    assert.deepEqual(info?.operations, ['cmp', 'fs']);
+
+    const cross = compare(source, cnf.parse('ω^ω'));
+    assert.equal(cross.status, 'undetermined');
+    assert.equal(cross.reason?.code, 'bridge/unregistered');
+
+    assert.equal(api.pss.tryParse('(0,0)(2,0)').ok, false);
+});
+
 test('a stale ruleset must be re-parsed before comparison', needsNative, () => {
     const stale = new api.CnfTerm('cnf@2', 'ω');
     assert.throws(

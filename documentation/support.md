@@ -33,6 +33,7 @@ supporting expansion.
 | `mocf` | first | Madore ψ below ε_{Ω+1}: parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11 for terms of cofinality ω; uncountable cofinality reports not-applicable; CNF bridges cover the pure ω^β subdomain below ε₀ |
 | `hydra` | first | Kirby–Paris hydras below ε₀: parse, compare, rank, TeX, the ordinal fundamental sequences, a chop step that strictly decreases the ordinal and a bounded battle trace; the tree bridges to CNF in both directions |
 | `goodstein` | first | Goodstein hereditary base representations below ε₀: parse, compare, rank, TeX, a one-step derivation that strictly decreases the ordinal rank, a bounded sequence trace, and CNF bridges in both directions; there is no fundamental sequence |
+| `pss` | first | Pair Sequence System on the reduced two-row fragment: parse, lexicographic compare and the section 5.3 fundamental sequence; no ordinal value, so rank is undecided; no bridge is registered |
 | `1y` | second | planned |
 | `omega-y` | second | planned |
 | `zss-hydra` | second | planned |
@@ -70,6 +71,12 @@ conversion:
   `φ(0,ω)` in `veblen`, `ψ_0(ω)` in `bocf`, `(((())))` in `hydra` and
   `g[2](ω^ω)` in `goodstein`, decides every ordered pair among the seven
   ordinal systems.
+
+`pss` stays outside this matrix in the current build. Its native parse,
+lexicographic comparison and fundamental sequence are implemented, but the
+source's translation into Buchholz terms is not, so no `pss` bridge is
+registered and a cross-system comparison reports `bridge/unregistered`
+instead of an unverified correspondence.
 
 The unordered pairs and the bridges they use:
 
