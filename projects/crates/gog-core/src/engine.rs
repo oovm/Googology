@@ -646,7 +646,7 @@ impl Engine {
                 }
             }
             Value::Bocf(value) => {
-                let fs_rule = "bocf/fundamental-sequence@1";
+                let fs_rule = "bocf/fundamental-sequence@2";
                 push_rule(&mut rules, fs_rule);
                 match bocf::expand(value, index, &mut budget, &mut reasoning) {
                     Ok(bocf::FsOutcome::Expanded(result)) => Ok(FsReport {

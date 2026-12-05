@@ -247,12 +247,12 @@ pub const RULES: &[RuleMeta] = &[
         description: "Compares principal terms by subscript and then by argument; sums compare lexicographically.",
     },
     RuleMeta {
-        id: "bocf/fundamental-sequence@1",
+        id: "bocf/fundamental-sequence@2",
         system: "bocf",
-        version: "1",
-        domain: "ψ_0-only Buchholz terms, which denote ordinals below ε₀",
-        preserves: "the fundamental-sequence relation, using ψ_0(α) = ω^α below ε₀",
-        description: "Expands a successor argument to ψ_0(β)·(n+1) and a limit argument to ψ_0(α[n]).",
+        version: "2",
+        domain: "standard Buchholz ψ terms with ν < ω and cofinality ω",
+        preserves: "the fundamental-sequence relation of the six-rule Buchholz list",
+        description: "Expands sums at the last principal, ψ_ν(β+1) to ψ_ν(β)·η, rule-5 arguments to ψ_ν(β[η]), and rule-6 cardinal arguments by iterating γ[η+1] = ψ_μ(β[γ[η]]). Terms of uncountable cofinality have no ω-indexed sequence.",
     },
     RuleMeta {
         id: "bocf/ordinal-value@1",

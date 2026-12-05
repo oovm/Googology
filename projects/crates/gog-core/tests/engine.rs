@@ -126,9 +126,13 @@ fn buchholz_terms_parse_compare_expand_and_rank() {
 
     let report = engine().fs(SystemId::Bocf, "ψ_0(2)", 2, 100).unwrap();
     assert_eq!(report.status, "expanded");
-    assert_eq!(report.result.as_deref(), Some("ψ_0(1) + ψ_0(1) + ψ_0(1)"));
+    assert_eq!(report.result.as_deref(), Some("ψ_0(1) + ψ_0(1)"));
 
     let report = engine().fs(SystemId::Bocf, "ψ_0(ψ_1(0))", 0, 100).unwrap();
+    assert_eq!(report.status, "expanded");
+    assert_eq!(report.result.as_deref(), Some("ψ_0(1)"));
+
+    let report = engine().fs(SystemId::Bocf, "ψ_1(0)", 0, 100).unwrap();
     assert_eq!(report.status, "not-applicable");
     assert_eq!(report.reason.unwrap().code, "rule/not-applicable");
 

@@ -9,6 +9,11 @@
 //! The declared fragment is `ν < ω`: every finite subscript is a Buchholz
 //! cardinal index, while the `Ω_ω` hierarchy and the Mahlo extension remain
 //! separate rule versions.
+//!
+//! Fundamental sequences follow the six rules listed for Buchholz ψ at
+//! <https://neugierde.github.io/cantors-attic/Buchholz%27s_%CF%88_functions>.
+//! The observation index is the source's `η`; a term with uncountable
+//! cofinality `Ω_ν` has no ω-indexed sequence and is reported as not applicable.
 
 use std::cmp::Ordering;
 
@@ -28,7 +33,7 @@ pub enum FsOutcome {
 /// One principal term `ψ_ν(α)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Principal {
-    /// Collapsing subscript. Only `0` and `1` are implemented.
+    /// Collapsing subscript. Any finite `ν` is accepted.
     pub nu: u32,
     /// Argument term.
     pub arg: Box<Bocf>,
@@ -190,72 +195,187 @@ fn in_closure_principal(nu: u32, principal: &Principal, beta: &Bocf) -> bool {
     argument.compare(beta) == Ordering::Less && in_closure(nu, argument, beta) && in_closure(principal.nu, argument, argument)
 }
 
-/// Expands a `ψ_0`-only term at observation index `index`.
+/// Cofinality class used to select one of the source fundamental-sequence
+/// rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Cof {
+    /// Cofinality one: zero or a successor.
+    One,
+    /// Countable cofinality `ω`.
+    Natural,
+    /// Uncountable cofinality `Ω_ν` with `ν ≥ 1`.
+    Omega(u32),
+}
+
+fn cofinality(term: &Bocf) -> Cof {
+    term.terms.last().map_or(Cof::One, cofinality_principal)
+}
+
+fn cofinality_principal(principal: &Principal) -> Cof {
+    let argument = &principal.arg;
+    if argument.is_zero() {
+        return if principal.nu == 0 { Cof::One } else { Cof::Omega(principal.nu) };
+    }
+    if argument.predecessor().is_some() {
+        return Cof::Natural;
+    }
+    match cofinality(argument) {
+        Cof::One => Cof::One,
+        Cof::Natural => Cof::Natural,
+        // Rule 5 keeps the argument's cardinal cofinality only when it does not
+        // exceed ν; rule 6 turns every larger cardinal cofinality into ω.
+        Cof::Omega(nu) if nu <= principal.nu => Cof::Omega(nu),
+        Cof::Omega(_) => Cof::Natural,
+    }
+}
+
+/// The principal `Ω_ν`; `Ω_0` is the finite term one.
+fn omega_principal(nu: u32) -> Bocf {
+    if nu == 0 { Bocf::one() } else { psi(nu, Bocf::zero()) }
+}
+
+/// Result of a rule that can either expand or refuse.
+fn expanded_or(reason: impl Into<String>) -> FsOutcome {
+    FsOutcome::NotApplicable(Reason::new("rule/not-applicable", reason))
+}
+
+/// Evaluates the `index`-th element of `term` when the index is itself a term.
 ///
-/// On that subdomain `ψ_0(α) = ω^α`, so the rule mirrors the Cantor
-/// fundamental sequence: a successor argument `β + 1` yields
-/// `ψ_0(β)·(index + 1)`, and a limit argument yields `ψ_0(α[index])`. Terms
-/// containing `ψ_1` are outside the registered domain and are reported as
-/// not applicable instead of being approximated.
+/// Source rule 6 reads `ψ_ν(β[γ[η]])`, so it needs `β[γ]` for transfinite
+/// `γ`. Rules 1, 2 and 5 are valid at any index below the cofinality, which is
+/// exactly what this function computes. An ω-indexed term is handed back to
+/// [`expand`] when the index is finite.
+fn expand_indexed(term: &Bocf, index: &Bocf, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    budget.spend(1)?;
+    match cofinality(term) {
+        Cof::Natural => match index.finite_value() {
+            Some(value) => expand(term, value, budget, trace),
+            None => Ok(expanded_or("a term of countable cofinality ω only has an ω-indexed sequence")),
+        },
+        Cof::One => {
+            if index.is_zero() {
+                Ok(FsOutcome::Expanded(term.predecessor().unwrap_or_else(Bocf::zero)))
+            } else {
+                Ok(expanded_or("cofinality one admits only index 0"))
+            }
+        }
+        Cof::Omega(nu) => {
+            let Some(last) = term.terms.last() else {
+                return Ok(expanded_or("zero has no cardinal-cofinality fundamental sequence"));
+            };
+            let prefix = &term.terms[..term.terms.len() - 1];
+            let inner = if last.arg.is_zero() {
+                // Rule 2: Ω_ν[η] = η for η < Ω_ν.
+                if index.compare(&omega_principal(nu)) != Ordering::Less {
+                    return Ok(expanded_or("the observation index must be below the uncountable cofinality Ω_ν"));
+                }
+                index.clone()
+            } else {
+                // Rule 5: ψ_ν(α)[η] = ψ_ν(α[η]).
+                match expand_indexed(&last.arg, index, budget, trace)? {
+                    FsOutcome::Expanded(argument) => psi(last.nu, argument),
+                    FsOutcome::NotApplicable(reason) => return Ok(FsOutcome::NotApplicable(reason)),
+                }
+            };
+            let mut terms = prefix.to_vec();
+            terms.extend(inner.terms);
+            Ok(FsOutcome::Expanded(Bocf::normalized(terms)))
+        }
+    }
+}
+
+/// Expands a standard term at observation index `index`.
+///
+/// The rule set is the six-rule list for Buchholz ψ: sums expand their last
+/// principal, `ψ_ν(β+1)` expands to `ψ_ν(β)·index`, a countable-cofinality
+/// argument expands pointwise, and a cardinal-cofinality argument larger than
+/// `ν` uses the rule-6 iteration. Terms of uncountable cofinality, such as
+/// `ψ_1(0)` or `ψ_1(ψ_1(0))`, have no ω-indexed sequence and are reported as
+/// not applicable.
 pub fn expand(term: &Bocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
-    if !term.is_elementary() {
-        return Ok(FsOutcome::NotApplicable(Reason::new(
-            "rule/not-applicable",
-            "the fundamental-sequence rule is registered only for ψ_0-only terms, which denote ordinals below ε₀",
-        )));
-    }
     let Some(last) = term.terms.last() else {
-        return Ok(FsOutcome::NotApplicable(Reason::new(
-            "rule/not-applicable",
-            "zero has no fundamental sequence at observation index",
-        )));
+        return Ok(expanded_or("zero has no fundamental sequence at observation index"));
     };
     if last.is_one() {
-        return Ok(FsOutcome::NotApplicable(Reason::new(
-            "rule/not-applicable",
-            "a successor ordinal has no fundamental sequence at observation index",
-        )));
+        return Ok(expanded_or("a successor ordinal has no fundamental sequence at observation index"));
     }
-    let prefix = term.terms[..term.terms.len() - 1].to_vec();
-    if let Some(beta) = last.arg.predecessor() {
-        let tail = index.checked_add(1).ok_or_else(|| {
-            GogError::new(ErrorCode::BocfTooLarge, "fundamental-sequence index is too large for a coefficient")
-        })?;
-        let count = usize::try_from(tail)
+    match cofinality(term) {
+        Cof::One => Ok(expanded_or("a successor ordinal has no fundamental sequence at observation index")),
+        Cof::Omega(nu) => {
+            Ok(expanded_or(format!("the term has uncountable cofinality Ω_{nu}, so it has no ω-indexed fundamental sequence")))
+        }
+        Cof::Natural => {
+            let prefix = &term.terms[..term.terms.len() - 1];
+            match expand_principal(last, index, budget, trace)? {
+                FsOutcome::Expanded(expanded) => {
+                    let mut terms = prefix.to_vec();
+                    terms.extend(expanded.terms);
+                    let result = Bocf::normalized(terms);
+                    if !result.is_standard() {
+                        return Ok(expanded_or("the constructed observation lies outside the standard fragment"));
+                    }
+                    trace.push(ReasoningStep {
+                        rule: "bocf/fundamental-sequence@2".to_string(),
+                        statement: format!("expanded the last principal at index {index}"),
+                        detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
+                    });
+                    Ok(FsOutcome::Expanded(result))
+                }
+                FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+            }
+        }
+    }
+}
+
+/// Expands one principal `ψ_ν(α)` at a natural index.
+fn expand_principal(
+    principal: &Principal,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<FsOutcome> {
+    if let Some(argument) = principal.arg.predecessor() {
+        // Rule 4: ψ_ν(β+1)[η] = ψ_ν(β)·η.
+        let count = usize::try_from(index)
             .ok()
             .filter(|count| *count <= 100_000)
             .ok_or_else(|| GogError::new(ErrorCode::BocfTooLarge, "the finite coefficient is too large to materialize"))?;
-        let principal = Principal { nu: 0, arg: Box::new(beta) };
-        let mut terms = prefix;
-        terms.extend(std::iter::repeat_n(principal, count));
-        let result = Bocf::normalized(terms);
-        trace.push(ReasoningStep {
-            rule: "bocf/fundamental-sequence@1".to_string(),
-            statement: format!("expanded a successor argument at index {index}"),
-            detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
-        });
-        return Ok(FsOutcome::Expanded(result));
+        let repeated = Principal { nu: principal.nu, arg: Box::new(argument) };
+        return Ok(FsOutcome::Expanded(Bocf::normalized(std::iter::repeat_n(repeated, count).collect())));
     }
-
-    trace.push(ReasoningStep {
-        rule: "bocf/fundamental-sequence@1".to_string(),
-        statement: format!("expanded a limit argument at index {index}"),
-        detail: Some(format!("argument {}", last.arg.display())),
-    });
-    match expand(&last.arg, index, budget, trace)? {
-        FsOutcome::Expanded(argument) => {
-            let mut terms = prefix;
-            terms.extend(psi(0, argument).terms);
-            let result = Bocf::normalized(terms);
-            trace.push(ReasoningStep {
-                rule: "bocf/fundamental-sequence@1".to_string(),
-                statement: format!("rebuilt the principal term at index {index}"),
-                detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
-            });
-            Ok(FsOutcome::Expanded(result))
+    match cofinality(&principal.arg) {
+        Cof::Natural => {
+            // Rule 5 at a natural index: ψ_ν(β)[η] = ψ_ν(β[η]).
+            match expand(&principal.arg, index, budget, trace)? {
+                FsOutcome::Expanded(argument) => Ok(FsOutcome::Expanded(psi(principal.nu, argument))),
+                FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+            }
         }
-        FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
+        Cof::Omega(cardinal) => {
+            // Rule 6: β has cofinality Ω_cardinal and cardinal > ν. With
+            // μ = cardinal - 1, γ[0] = Ω_μ, γ[η+1] = ψ_μ(β[γ[η]]) and
+            // ψ_ν(β)[η] = ψ_ν(β[γ[η]]).
+            if index > 10_000 {
+                return Err(GogError::new(ErrorCode::BocfTooLarge, "the rule-6 iteration is too deep to materialize"));
+            }
+            let mu = cardinal - 1;
+            let mut gamma = omega_principal(mu);
+            let mut argument = match expand_indexed(&principal.arg, &gamma, budget, trace)? {
+                FsOutcome::Expanded(value) => value,
+                FsOutcome::NotApplicable(reason) => return Ok(FsOutcome::NotApplicable(reason)),
+            };
+            for _ in 1..=index {
+                budget.spend(1)?;
+                gamma = psi(mu, argument);
+                argument = match expand_indexed(&principal.arg, &gamma, budget, trace)? {
+                    FsOutcome::Expanded(value) => value,
+                    FsOutcome::NotApplicable(reason) => return Ok(FsOutcome::NotApplicable(reason)),
+                };
+            }
+            Ok(FsOutcome::Expanded(psi(principal.nu, argument)))
+        }
+        Cof::One => Ok(expanded_or("a principal of cofinality one has no limit observation")),
     }
 }
 
@@ -504,19 +624,42 @@ mod tests {
     }
 
     #[test]
-    fn expands_elementary_terms() {
-        assert_eq!(expanded("ψ_0(1)", 0).as_deref(), Some("1"));
-        assert_eq!(expanded("ψ_0(2)", 2).as_deref(), Some("ψ_0(1) + ψ_0(1) + ψ_0(1)"));
-        assert_eq!(expanded("ψ_0(ψ_0(1))", 2).as_deref(), Some("ψ_0(3)"));
-        assert_eq!(expanded("ψ_0(1)+ψ_0(1)", 2).as_deref(), Some("ψ_0(1) + 3"));
+    fn expands_elementary_terms_with_the_sourced_index_convention() {
+        // Rule 4 reads ψ_ν(β+1)[η] = ψ_ν(β)·η, so index 0 is the empty sum.
+        assert_eq!(expanded("ψ_0(1)", 0).as_deref(), Some("0"));
+        assert_eq!(expanded("ψ_0(1)", 1).as_deref(), Some("1"));
+        assert_eq!(expanded("ψ_0(2)", 2).as_deref(), Some("ψ_0(1) + ψ_0(1)"));
+        assert_eq!(expanded("ψ_0(ψ_0(1))", 2).as_deref(), Some("ψ_0(2)"));
+        assert_eq!(expanded("ψ_0(1)+ψ_0(1)", 2).as_deref(), Some("ψ_0(1) + 2"));
     }
 
     #[test]
-    fn expansion_stays_inside_the_elementary_domain() {
+    fn expands_cardinal_arguments_with_rule_six() {
+        // ψ_0(Ω) is ε₀. Rule 6 gives γ[0] = 1, γ[η+1] = ψ_0(γ[η]), so the
+        // observations are ω, ω^ω, ω^(ω^ω), ...
+        assert_eq!(expanded("ψ_0(ψ_1(0))", 0).as_deref(), Some("ψ_0(1)"));
+        assert_eq!(expanded("ψ_0(ψ_1(0))", 1).as_deref(), Some("ψ_0(ψ_0(1))"));
+        assert_eq!(expanded("ψ_0(ψ_1(0))", 2).as_deref(), Some("ψ_0(ψ_0(ψ_0(1)))"));
+        // ψ_0(Ω+1) = ω^(ε₀+1); rule 4 multiplies ψ_0(Ω).
+        assert_eq!(expanded("ψ_0(ψ_1(0)+1)", 2).as_deref(), Some("ψ_0(ψ_1(0)) + ψ_0(ψ_1(0))"));
+        // ψ_0(Ω·2) = ω^(ε₀·2); ψ_0(Ω+1) is its first observation.
+        assert_eq!(expanded("ψ_0(ψ_1(0)+ψ_1(0))", 0).as_deref(), Some("ψ_0(ψ_1(0) + 1)"));
+        // ψ_0(ψ_1(ψ_1(0))) is ζ₀ = φ(2,0); its observations are ε-towers.
+        assert_eq!(expanded("ψ_0(ψ_1(ψ_1(0)))", 0).as_deref(), Some("ψ_0(ψ_1(1))"));
+        assert_eq!(expanded("ψ_0(ψ_1(ψ_1(0)))", 1).as_deref(), Some("ψ_0(ψ_1(ψ_0(ψ_1(1))))"));
+        // ψ_1(1) = Ω·ω; rule 4 repeats ψ_1(0).
+        assert_eq!(expanded("ψ_1(1)", 2).as_deref(), Some("ψ_1(0) + ψ_1(0)"));
+        // ψ_1(Ω) = Ω²; rule 5 keeps the cardinal cofinality Ω, so there is no
+        // ω-indexed sequence.
+        assert!(expanded("ψ_1(ψ_1(0))", 2).is_none());
+    }
+
+    #[test]
+    fn expansion_refuses_uncountable_cofinality() {
         assert!(expanded("ψ_0(1)+1", 2).is_none());
         assert!(expanded("0", 2).is_none());
-        assert!(expanded("ψ_0(ψ_1(0))", 2).is_none());
         assert!(expanded("ψ_1(0)", 2).is_none());
+        assert!(expanded("ψ_2(0)", 2).is_none());
     }
 
     #[test]
