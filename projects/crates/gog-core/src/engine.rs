@@ -11,7 +11,7 @@ use crate::bridge::{self, BridgeMeta, BridgeReference};
 use crate::budget::{Budget, BudgetReport};
 use crate::error::{ErrorCode, GogError, Result};
 use crate::reasoning::{self, Reason, ReasoningStep, RuleMeta, RuleReference};
-use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, cnf, nat, veblen};
+use crate::systems::{self, ComparisonKind, SystemId, SystemInfo, bms, bocf, cnf, nat, veblen};
 
 /// One system-qualified term.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +35,7 @@ enum Value {
     Cnf(cnf::Cnf),
     Bms(bms::Matrix),
     Veblen(veblen::Veblen),
+    Bocf(bocf::Bocf),
 }
 
 struct Parsed {
@@ -50,6 +51,7 @@ impl Parsed {
             Value::Cnf(value) => value.display(),
             Value::Bms(value) => value.display(),
             Value::Veblen(value) => value.display(),
+            Value::Bocf(value) => value.display(),
         }
     }
 
@@ -59,6 +61,7 @@ impl Parsed {
             SystemId::Cnf => "cnf/syntax@1",
             SystemId::Bms => "bms/syntax@1",
             SystemId::Veblen => "veblen/syntax@1",
+            SystemId::Bocf => "bocf/syntax@1",
         }
     }
 }
@@ -498,6 +501,12 @@ impl Engine {
                     reasoning.push(exact_step(rule, "the normalized term is the exact Veblen ordinal", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
+                Value::Bocf(value) => {
+                    let rule = "bocf/ordinal-value@1";
+                    push_rule(&mut rules, rule);
+                    reasoning.push(exact_step(rule, "the standard term is the exact Buchholz ordinal", &value.display()));
+                    Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
+                }
             },
             ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
         }
@@ -620,6 +629,22 @@ impl Engine {
                     Err(error) => Err(error),
                 }
             }
+            Value::Bocf(_) => Ok(FsReport {
+                status: "not-applicable",
+                system: system.as_str().to_string(),
+                input: parsed.input.clone(),
+                normalized: parsed.normalized(),
+                index,
+                result: None,
+                budget: budget.report(),
+                rules,
+                reasoning,
+                reason: Some(Reason::new(
+                    "rule/unavailable",
+                    "no fundamental-sequence rule is registered for `bocf` in this build; the standard-form fragment supports parse, compare and rank only",
+                )),
+                bms: None,
+            }),
             Value::Bms(value) => {
                 let fs_rule = "bms/fundamental-sequence@1";
                 push_rule(&mut rules, fs_rule);
@@ -752,6 +777,7 @@ fn parse_operand(operand: &Operand) -> Result<Parsed> {
         SystemId::Cnf => Value::Cnf(cnf::parse(&operand.term)?),
         SystemId::Bms => Value::Bms(bms::parse(&operand.term)?),
         SystemId::Veblen => Value::Veblen(veblen::parse(&operand.term)?),
+        SystemId::Bocf => Value::Bocf(bocf::parse(&operand.term)?),
     };
     Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
 }
@@ -774,6 +800,7 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Cnf(left), Value::Cnf(right)) => Ok(left.compare(right)),
         (Value::Bms(left), Value::Bms(right)) => Ok(left.compare(right)),
         (Value::Veblen(left), Value::Veblen(right)) => Ok(left.compare(right)),
+        (Value::Bocf(left), Value::Bocf(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
 }
@@ -809,6 +836,7 @@ fn value_display(value: &Value) -> String {
         Value::Cnf(value) => value.display(),
         Value::Bms(value) => value.display(),
         Value::Veblen(value) => value.display(),
+        Value::Bocf(value) => value.display(),
     }
 }
 
@@ -818,6 +846,7 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Cnf => "cnf/order@1",
         SystemId::Bms => "bms/order@1",
         SystemId::Veblen => "veblen/order@1",
+        SystemId::Bocf => "bocf/order@1",
     }
 }
 
@@ -827,6 +856,7 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Cnf => "cnf/normalize@1",
         SystemId::Bms => "bms/normalize@1",
         SystemId::Veblen => "veblen/normalize@1",
+        SystemId::Bocf => "bocf/normalize@1",
     }
 }
 

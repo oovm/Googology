@@ -5,7 +5,7 @@
 //! still run through the same system rules as the rest of the core.
 
 use crate::error::Result;
-use crate::systems::{SystemId, bms, cnf, nat, veblen};
+use crate::systems::{SystemId, bms, bocf, cnf, nat, veblen};
 
 /// Renders one parsed term as a TeX fragment.
 pub fn render(system: SystemId, term: &str) -> Result<String> {
@@ -14,7 +14,36 @@ pub fn render(system: SystemId, term: &str) -> Result<String> {
         SystemId::Cnf => Ok(cnf_tex(&cnf::parse(term)?)),
         SystemId::Bms => Ok(bms_tex(&bms::parse(term)?)),
         SystemId::Veblen => Ok(veblen_tex(&veblen::parse(term)?)),
+        SystemId::Bocf => Ok(bocf_tex(&bocf::parse(term)?)),
     }
+}
+
+fn bocf_tex(term: &bocf::Bocf) -> String {
+    if let Some(value) = term.finite_value() {
+        return value.to_string();
+    }
+    let mut parts = Vec::new();
+    let mut position = 0;
+    while position < term.terms.len() {
+        if term.terms[position].is_one() {
+            let start = position;
+            while position < term.terms.len() && term.terms[position].is_one() {
+                position += 1;
+            }
+            parts.push((position - start).to_string());
+        } else {
+            parts.push(bocf_principal_tex(&term.terms[position]));
+            position += 1;
+        }
+    }
+    parts.join(" + ")
+}
+
+fn bocf_principal_tex(term: &bocf::Principal) -> String {
+    if term.is_one() {
+        return "1".to_string();
+    }
+    format!("\\psi_{{{}}}({})", term.nu, bocf_tex(&term.arg))
 }
 
 fn veblen_tex(term: &veblen::Veblen) -> String {
@@ -102,5 +131,12 @@ mod tests {
         assert_eq!(render(SystemId::Veblen, "φ(1,0)").unwrap(), "\\varphi_{1}(0)");
         assert_eq!(render(SystemId::Veblen, "φ(0,1)+1").unwrap(), "\\varphi_{0}(1) + 1");
         assert_eq!(render(SystemId::Veblen, "φ(0,φ(1,0))").unwrap(), "\\varphi_{1}(0)");
+    }
+
+    #[test]
+    fn renders_buchholz_terms() {
+        assert_eq!(render(SystemId::Bocf, "ψ_0(ψ_1(0))").unwrap(), "\\psi_{0}(\\psi_{1}(0))");
+        assert_eq!(render(SystemId::Bocf, "Omega + 1").unwrap(), "\\psi_{1}(0) + 1");
+        assert_eq!(render(SystemId::Bocf, "psi_1(psi_1(0))").unwrap(), "\\psi_{1}(\\psi_{1}(0))");
     }
 }
