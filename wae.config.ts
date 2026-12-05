@@ -4,8 +4,8 @@
  * Pure literals only: `wae` parses this file statically and never executes it.
  * Build order is fixed: native → ts → staging.
  *
- * `@wae/gog` resolves the platform addon without environment variables; the
- * native crate `gog-napi` is built and staged into `projects/packages/gog-*`.
+ * `@sxo/googology` resolves the platform addon without environment variables;
+ * the native crate `gog-napi` is built and staged into `projects/packages/gog-*`.
  */
 import { defineConfig } from '@wae/wae';
 
@@ -94,7 +94,7 @@ export default defineConfig({
         },
     ],
     build: {
-        ts: { packages: ['@wae/gog'] },
+        ts: { packages: ['@sxo/googology'] },
         outputs: ['projects/packages/gog/dist/cli.js', 'projects/packages/gog/dist/index.js'],
     },
 });

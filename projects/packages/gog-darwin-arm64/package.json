@@ -19,7 +19,7 @@
   },
   "version": "0.0.0",
   "main": "gog.darwin-arm64.node",
-  "description": "Native addon for @wae/gog (darwin-arm64)",
+  "description": "Native addon for @sxo/googology (darwin-arm64)",
   "os": [
     "darwin"
   ]
