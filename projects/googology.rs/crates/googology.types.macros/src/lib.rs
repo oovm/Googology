@@ -32,7 +32,7 @@ fn expand(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     let mut param_arms = Vec::new();
     for variant in &data.variants {
         let ident = &variant.ident;
-        let (explicit_code, transparent) = variant_options(&variant.attrs)?;
+        let (explicit_code, absolute, transparent) = variant_options(&variant.attrs)?;
         if transparent {
             let Fields::Unnamed(fields) = &variant.fields else {
                 return Err(syn::Error::new_spanned(variant, "a transparent variant needs one unnamed field"));
@@ -49,10 +49,13 @@ fn expand(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
             continue;
         }
 
+        if absolute && explicit_code.is_none() {
+            return Err(syn::Error::new_spanned(variant, "`absolute` needs an explicit `code`"));
+        }
         let code = explicit_code.unwrap_or_else(|| LitStr::new(&kebab_case(&ident.to_string()), ident.span()));
-        let full_code = match &prefix {
-            Some(prefix) => LitStr::new(&format!("{}/{}", prefix.value(), code.value()), Span::call_site()),
-            None => code,
+        let full_code = match (&prefix, absolute) {
+            (Some(prefix), false) => LitStr::new(&format!("{}/{}", prefix.value(), code.value()), Span::call_site()),
+            _ => code,
         };
 
         let (code_pattern, param_pattern, params) = match &variant.fields {
@@ -122,14 +125,17 @@ fn enum_prefix(attrs: &[Attribute]) -> syn::Result<Option<LitStr>> {
     Ok(None)
 }
 
-fn variant_options(attrs: &[Attribute]) -> syn::Result<(Option<LitStr>, bool)> {
+fn variant_options(attrs: &[Attribute]) -> syn::Result<(Option<LitStr>, bool, bool)> {
     let mut code = None;
+    let mut absolute = false;
     let mut transparent = false;
     for attr in attrs {
         if attr.path().is_ident("diagnostic") {
             attr.parse_nested_meta(|meta| {
                 if meta.path.is_ident("code") {
                     code = Some(meta.value()?.parse()?);
+                } else if meta.path.is_ident("absolute") {
+                    absolute = true;
                 } else if meta.path.is_ident("transparent") {
                     transparent = true;
                 } else {
@@ -139,7 +145,7 @@ fn variant_options(attrs: &[Attribute]) -> syn::Result<(Option<LitStr>, bool)> {
             })?;
         }
     }
-    Ok((code, transparent))
+    Ok((code, absolute, transparent))
 }
 
 fn kebab_case(name: &str) -> String {

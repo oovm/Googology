@@ -56,6 +56,14 @@ test('parse returns narrowed immutable terms', needsNative, () => {
     );
 });
 
+test('an out-of-domain matrix carries its structured reason', needsNative, () => {
+    assert.throws(
+        () => bms.parse('(0)(1)(3)'),
+        (error: unknown) =>
+            isGoogologyError(error) && error.code === 'bms/out-of-domain' && error.params.reason === 'non-standard',
+    );
+});
+
 test('a typed BMS failure carries its code and structured parameters', needsNative, () => {
     assert.throws(
         () => bms.parse('(0,0,0)'),
