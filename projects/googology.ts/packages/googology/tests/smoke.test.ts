@@ -98,6 +98,13 @@ test('a typed PSS failure carries its code and structured parameters', needsNati
     );
 });
 
+test('a typed finite-integer failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => nat.parse('1.5'),
+        (error: unknown) => isGoogologyError(error) && error.code === 'nat/invalid-integer' && error.params.text === '1.5',
+    );
+});
+
 test('tryParse narrows instead of throwing', needsNative, () => {
     const ok = cnf.tryParse('ω');
     assert.equal(ok.ok, true);
