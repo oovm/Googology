@@ -22,4 +22,4 @@ const figure = await diagramMountain({ term: '(0)(1)(2)' });
 ```
 
 The package owns only browser transport and initialization. Notation rules,
-comparison, expansion, TeX and figures stay in `gog-core`.
+comparison, expansion, TeX and figures stay in `googology-core`.

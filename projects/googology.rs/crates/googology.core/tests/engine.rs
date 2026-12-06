@@ -1,5 +1,5 @@
-use gog_core::growth::Hierarchy;
-use gog_core::{ComparisonKind, Engine, ErrorCode, Operand, SystemId};
+use googology_core::growth::Hierarchy;
+use googology_core::{ComparisonKind, Engine, ErrorCode, Operand, SystemId};
 
 fn engine() -> Engine {
     Engine

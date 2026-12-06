@@ -1,7 +1,7 @@
 //! Browser WebAssembly surface for OpenGoogology.
 //!
 //! Every export accepts one JSON request and returns a JSON string. Mathematical
-//! rules stay in `gog-core`; this crate only adapts values for the browser.
+//! rules stay in `googology-core`; this crate only adapts values for the browser.
 
 #![deny(missing_docs)]
 

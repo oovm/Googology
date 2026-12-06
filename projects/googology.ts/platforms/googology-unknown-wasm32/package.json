@@ -1,5 +1,5 @@
 {
-    "name": "@sxo/googology-wasm",
+    "name": "@sxo/googology-unknown-wasm32",
     "version": "0.0.0",
     "private": true,
     "type": "module",

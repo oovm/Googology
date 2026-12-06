@@ -42,7 +42,7 @@ pnpm exec wae native build --target win32-x64
 
 ```sh
 # core unit and integration tests
-cargo test -p gog-core --offline
+cargo test -p googology-core --offline
 
 # TypeScript build and smoke tests (native addon required for the second test)
 pnpm --filter @sxo/googology run test
@@ -65,7 +65,7 @@ For an unstaged addon, set `GOG_NATIVE` to the built `.node` file.
 
 ## Adding a system
 
-1. Add a module under `projects/crates/gog-core/src/systems/` with its own
+1. Add a module under `projects/googology.rs/crates/googology.core/src/systems/` with its own
    representation, parser, normalizer and fundamental-sequence rules.
 2. Register the system id, version, domain and rules in `systems/mod.rs` and
    `reasoning.rs`.

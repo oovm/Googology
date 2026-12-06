@@ -7,4 +7,4 @@ description = "Facade over the OpenGoogology notation engine"
 license = "MPL-2.0"
 
 [dependencies]
-gog-core = { path = "../googology.core" }
+googology-core = { path = "../googology.core" }

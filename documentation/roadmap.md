@@ -40,7 +40,7 @@ Acceptance surface:
   pairs, a shared `ω^ω` value decides every ordered pair among the five ordinal
   systems, growth strength stays undecided for every pair, and three
   out-of-domain fragments are pinned in
-  `projects/crates/gog-core/tests/engine.rs`.
+  `projects/googology.rs/crates/googology.core/tests/engine.rs`.
 
 The full scope is published under "Cross-system coverage" in `support.md`.
 
