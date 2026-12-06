@@ -37,7 +37,9 @@ pub const VERSION: &str = "1";
 use std::cmp::Ordering;
 
 use googology_types::{
+    Diagnostic,
     budget::Budget,
+    diagnostic::DiagnosticReport,
     error::{ErrorCode, GogError, Result},
     reasoning::{Reason, ReasoningStep, StepKind},
 };
@@ -294,30 +296,20 @@ fn compare_principal(left: &Principal, right: &Principal) -> Ordering {
 ///
 /// Accepted surface forms are `0`, decimal numerals, `+`, `ω^α`, `Ω`,
 /// `Ω^n` with finite `n`, and `ψ(α)`, in both Unicode and ASCII spellings.
-pub fn parse(input: &str) -> Result<Mocf> {
+pub fn parse(input: &str) -> std::result::Result<Mocf, MocfParseError> {
     if input.trim().is_empty() {
-        return Err(GogError::new(ErrorCode::InputEmpty, "a Madore ψ expression is required"));
+        return Err(MocfParseError::Empty);
     }
     let mut parser = Parser::new(input);
     let term = parser.parse_sum()?;
     parser.skip_space();
     if parser.peek().is_some() {
-        return Err(invalid("unexpected trailing input; expected `+` or the end of the term"));
+        return Err(parser.fail("`+` or the end of the term"));
     }
     if !term.is_standard() {
-        return Err(GogError::new(
-            ErrorCode::MocfNonStandard,
-            format!(
-                "`{}` is outside the standard-form fragment: a sum must be non-increasing, `ω^β` needs β < ω^β and must not be a finite multiple of Ω, and `ψ(β)` needs β ∈ C(β)",
-                term.display()
-            ),
-        ));
+        return Err(MocfParseError::NonStandard { term: term.display() });
     }
     Ok(term)
-}
-
-fn invalid(message: impl Into<String>) -> GogError {
-    GogError::new(ErrorCode::MocfInvalidTerm, message)
 }
 
 struct Parser {
@@ -350,8 +342,16 @@ impl Parser {
         }
     }
 
-    fn expect(&mut self, expected: char) -> Result<()> {
-        if self.eat(expected) { Ok(()) } else { Err(invalid(format!("expected `{expected}`"))) }
+    fn fail(&self, expected: impl Into<String>) -> MocfParseError {
+        MocfParseError::InvalidTerm {
+            position: if self.pos >= self.chars.len() { self.chars.len() } else { self.pos + 1 },
+            expected: expected.into(),
+            found: self.peek().map(String::from),
+        }
+    }
+
+    fn expect(&mut self, expected: char) -> std::result::Result<(), MocfParseError> {
+        if self.eat(expected) { Ok(()) } else { Err(self.fail(format!("`{expected}`"))) }
     }
 
     fn word(&mut self) -> String {
@@ -375,13 +375,13 @@ impl Parser {
         self.chars[start..self.pos].iter().collect::<String>().parse().ok()
     }
 
-    fn number(&mut self) -> Result<Mocf> {
+    fn number(&mut self) -> std::result::Result<Mocf, MocfParseError> {
         self.skip_space();
-        let value = self.digits().ok_or_else(|| invalid("expected a decimal finite term"))?;
-        Mocf::finite(value)
+        let value = self.digits().ok_or_else(|| self.fail("a decimal finite term"))?;
+        Ok(Mocf::finite(value)?)
     }
 
-    fn parse_sum(&mut self) -> Result<Mocf> {
+    fn parse_sum(&mut self) -> std::result::Result<Mocf, MocfParseError> {
         let mut terms = self.parse_atom()?.terms;
         while self.eat('+') {
             terms.extend(self.parse_atom()?.terms);
@@ -389,7 +389,7 @@ impl Parser {
         Ok(Mocf::normalized(terms))
     }
 
-    fn parse_atom(&mut self) -> Result<Mocf> {
+    fn parse_atom(&mut self) -> std::result::Result<Mocf, MocfParseError> {
         self.skip_space();
         match self.peek() {
             Some('(') => {
@@ -417,16 +417,16 @@ impl Parser {
                     "Omega" | "OMEGA" => self.parse_capital_omega_tail(),
                     "psi" | "Psi" | "PSI" => self.parse_psi_tail(),
                     _ if word.eq_ignore_ascii_case("omega") => self.parse_omega_tail(),
-                    _ => Err(invalid(format!("unknown word `{word}`; expected `omega`, `Omega` or `psi`"))),
+                    _ => Err(self.fail(format!("`omega`, `Omega` or `psi`; found `{word}`"))),
                 }
             }
-            Some(value) => Err(invalid(format!("unexpected character `{value}`"))),
-            None => Err(invalid("expected a Madore ψ term")),
+            Some(value) => Err(self.fail(format!("a term instead of `{value}`"))),
+            None => Err(self.fail("a term")),
         }
     }
 
     /// Tail after `ω`: an optional exponent.
-    fn parse_omega_tail(&mut self) -> Result<Mocf> {
+    fn parse_omega_tail(&mut self) -> std::result::Result<Mocf, MocfParseError> {
         if !self.eat('^') {
             return Ok(Mocf::omega());
         }
@@ -435,7 +435,7 @@ impl Parser {
     }
 
     /// Tail after `Ω`: the fragment only allows a finite height.
-    fn parse_capital_omega_tail(&mut self) -> Result<Mocf> {
+    fn parse_capital_omega_tail(&mut self) -> std::result::Result<Mocf, MocfParseError> {
         if !self.eat('^') {
             return Ok(Mocf::principal(Principal::Omega));
         }
@@ -458,7 +458,7 @@ impl Parser {
         Ok(Mocf::principal(Principal::OmegaPower(height)))
     }
 
-    fn parse_psi_tail(&mut self) -> Result<Mocf> {
+    fn parse_psi_tail(&mut self) -> std::result::Result<Mocf, MocfParseError> {
         self.expect('(')?;
         let argument = self.parse_sum()?;
         self.expect(')')?;
@@ -473,6 +473,66 @@ pub enum FsOutcome {
     Expanded(Mocf),
     /// The rule does not apply at this term.
     NotApplicable(Reason),
+}
+
+/// Failure while parsing a Madore normal-form expression.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "mocf")]
+pub enum MocfParseError {
+    /// The input is empty.
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
+    /// A token does not fit the grammar.
+    InvalidTerm {
+        /// One-based character position, or the input length at end of input.
+        position: usize,
+        /// What the parser expected at that position.
+        expected: String,
+        /// The character actually found, when one was read.
+        found: Option<String>,
+    },
+    /// The parsed term is outside the standard-form fragment.
+    #[diagnostic(code = "non-standard-term")]
+    NonStandard {
+        /// Canonical text of the rejected term.
+        term: String,
+    },
+    /// A capability constructor rejected the term during parsing.
+    #[diagnostic(transparent)]
+    Other(GogError),
+}
+
+impl MocfParseError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Empty => ErrorCode::InputEmpty,
+            Self::InvalidTerm { .. } => ErrorCode::MocfInvalidTerm,
+            Self::NonStandard { .. } => ErrorCode::MocfNonStandard,
+            Self::Other(inner) => inner.code,
+        }
+    }
+}
+
+impl From<MocfParseError> for GogError {
+    fn from(error: MocfParseError) -> Self {
+        if let MocfParseError::Other(inner) = error {
+            return inner;
+        }
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
+}
+
+impl From<GogError> for MocfParseError {
+    fn from(error: GogError) -> Self {
+        Self::Other(error)
+    }
 }
 
 /// Cofinality class of a standard term below `ε_{Ω+1}`.
@@ -875,7 +935,31 @@ fn finish_expansion(term: &Mocf, index: &str, result: Mocf, trace: &mut Vec<Reas
 
 #[cfg(test)]
 mod tests {
+    use googology_types::diagnostic::Diagnostic;
+
     use super::*;
+
+    #[test]
+    fn parse_failures_own_their_codes_and_parameters() {
+        let empty = parse("  ").unwrap_err();
+        assert_eq!(Diagnostic::code(&empty), "input/empty");
+
+        let unterminated = parse("ψ(0").unwrap_err();
+        assert_eq!(Diagnostic::code(&unterminated), "mocf/invalid-term");
+        assert_eq!(Diagnostic::params(&unterminated)["expected"], "`)`");
+        assert_eq!(Diagnostic::params(&unterminated)["position"], 3);
+        assert_eq!(Diagnostic::params(&unterminated)["found"], serde_json::Value::Null);
+
+        let non_standard = parse("ω^(Ω+Ω)").unwrap_err();
+        assert_eq!(Diagnostic::code(&non_standard), "mocf/non-standard-term");
+        assert_eq!(Diagnostic::params(&non_standard)["term"], "ω^(Ω + Ω)");
+
+        let out_of_domain = parse("Ω^ω").unwrap_err();
+        assert_eq!(Diagnostic::code(&out_of_domain), "mocf/out-of-domain");
+
+        assert_eq!(GogError::from(empty).code, ErrorCode::InputEmpty);
+        assert_eq!(GogError::from(non_standard).code, ErrorCode::MocfNonStandard);
+    }
 
     fn term(text: &str) -> Mocf {
         parse(text).unwrap()
@@ -963,7 +1047,7 @@ mod tests {
         assert_eq!(term("Ω^2").display(), "Ω^2");
         // Ω^2 is ω^(Ω·2); the exponent Ω+Ω is a finite multiple of Ω and is
         // therefore rejected instead of creating a second representation.
-        assert_eq!(parse("ω^(Ω+Ω)").unwrap_err().code, ErrorCode::MocfNonStandard);
+        assert_eq!(GogError::from(parse("ω^(Ω+Ω)").unwrap_err()).code, ErrorCode::MocfNonStandard);
         // ω^(Ω+1) = Ω·ω is not a multiple of Ω and stays a normal form.
         assert_eq!(term("ω^(Ω+1)").compare(&term("Ω")), Ordering::Greater);
         assert_eq!(term("ω^(Ω+1)").compare(&term("Ω^2")), Ordering::Less);
@@ -972,12 +1056,12 @@ mod tests {
     #[test]
     fn rejects_non_standard_terms() {
         // ω^Ω = Ω, so the exponent is not below the term.
-        assert_eq!(parse("ω^Ω").unwrap_err().code, ErrorCode::MocfNonStandard);
+        assert_eq!(GogError::from(parse("ω^Ω").unwrap_err()).code, ErrorCode::MocfNonStandard);
         // ψ(ζ₀) = ζ₀, but ψ(ζ₀) requires ζ₀ ∈ C(ζ₀), which fails.
-        assert_eq!(parse("ψ(ψ(Ω))").unwrap_err().code, ErrorCode::MocfNonStandard);
-        assert_eq!(parse("ψ(ψ(Ω)+1)").unwrap_err().code, ErrorCode::MocfNonStandard);
+        assert_eq!(GogError::from(parse("ψ(ψ(Ω))").unwrap_err()).code, ErrorCode::MocfNonStandard);
+        assert_eq!(GogError::from(parse("ψ(ψ(Ω)+1)").unwrap_err()).code, ErrorCode::MocfNonStandard);
         // ψ(0) = ε₀ is a fixed point of ω^, so ω^(ψ(0)) is not a normal form.
-        assert_eq!(parse("ω^(ψ(0))").unwrap_err().code, ErrorCode::MocfNonStandard);
+        assert_eq!(GogError::from(parse("ω^(ψ(0))").unwrap_err()).code, ErrorCode::MocfNonStandard);
     }
 
     #[test]
@@ -1005,9 +1089,9 @@ mod tests {
         assert_eq!(term("Omega + 1"), term("Ω + 1"));
         assert_eq!(term("psi(Omega+1)"), term("ψ(Ω+1)"));
         assert_eq!(term("omega^2"), term("ω^2"));
-        assert_eq!(parse("").unwrap_err().code, ErrorCode::InputEmpty);
-        assert_eq!(parse("ω^").unwrap_err().code, ErrorCode::MocfInvalidTerm);
-        assert_eq!(parse("Ω^ω").unwrap_err().code, ErrorCode::MocfOutOfDomain);
+        assert_eq!(GogError::from(parse("").unwrap_err()).code, ErrorCode::InputEmpty);
+        assert_eq!(GogError::from(parse("ω^").unwrap_err()).code, ErrorCode::MocfInvalidTerm);
+        assert_eq!(GogError::from(parse("Ω^ω").unwrap_err()).code, ErrorCode::MocfOutOfDomain);
     }
 
     #[test]

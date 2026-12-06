@@ -21,7 +21,9 @@ use std::cmp::Ordering;
 pub const VERSION: &str = "1";
 
 use googology_types::{
+    Diagnostic,
     budget::Budget,
+    diagnostic::DiagnosticReport,
     error::{ErrorCode, GogError, Result},
     reasoning::{Reason, ReasoningStep, StepKind},
 };
@@ -33,6 +35,66 @@ pub enum FsOutcome {
     Expanded(Bocf),
     /// The rule does not apply at this term.
     NotApplicable(Reason),
+}
+
+/// Failure while parsing a Buchholz normal-form expression.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "bocf")]
+pub enum BocfParseError {
+    /// The input is empty.
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
+    /// A token does not fit the grammar.
+    InvalidTerm {
+        /// One-based character position, or the input length at end of input.
+        position: usize,
+        /// What the parser expected at that position.
+        expected: String,
+        /// The character actually found, when one was read.
+        found: Option<String>,
+    },
+    /// The parsed term is outside the standard-form fragment.
+    #[diagnostic(code = "non-standard-term")]
+    NonStandard {
+        /// Canonical text of the rejected term.
+        term: String,
+    },
+    /// A capability constructor rejected the term during parsing.
+    #[diagnostic(transparent)]
+    Other(GogError),
+}
+
+impl BocfParseError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Empty => ErrorCode::InputEmpty,
+            Self::InvalidTerm { .. } => ErrorCode::BocfInvalidTerm,
+            Self::NonStandard { .. } => ErrorCode::BocfNonStandard,
+            Self::Other(inner) => inner.code,
+        }
+    }
+}
+
+impl From<BocfParseError> for GogError {
+    fn from(error: BocfParseError) -> Self {
+        if let BocfParseError::Other(inner) = error {
+            return inner;
+        }
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
+}
+
+impl From<GogError> for BocfParseError {
+    fn from(error: GogError) -> Self {
+        Self::Other(error)
+    }
 }
 
 /// A Buchholz subscript: a finite index or the limit subscript `ω`.
@@ -432,27 +494,20 @@ fn expand_principal(
 }
 
 /// Parses a Buchholz normal-form expression in the declared fragment.
-pub fn parse(input: &str) -> Result<Bocf> {
+pub fn parse(input: &str) -> std::result::Result<Bocf, BocfParseError> {
     if input.trim().is_empty() {
-        return Err(GogError::new(ErrorCode::InputEmpty, "a Buchholz ψ expression is required"));
+        return Err(BocfParseError::Empty);
     }
     let mut parser = Parser::new(input);
     let term = parser.parse_sum()?;
     parser.skip_space();
     if parser.peek().is_some() {
-        return Err(invalid("unexpected trailing input; expected `+` or the end of the term"));
+        return Err(parser.fail("`+` or the end of the term"));
     }
     if !term.is_standard() {
-        return Err(GogError::new(
-            ErrorCode::BocfNonStandard,
-            format!("`{}` is outside the standard-form fragment: some principal ψ_ν(α) has α ∉ C_ν(α)", term.display()),
-        ));
+        return Err(BocfParseError::NonStandard { term: term.display() });
     }
     Ok(term)
-}
-
-fn invalid(message: impl Into<String>) -> GogError {
-    GogError::new(ErrorCode::BocfInvalidTerm, message)
 }
 
 struct Parser {
@@ -485,8 +540,16 @@ impl Parser {
         }
     }
 
-    fn expect(&mut self, expected: char) -> Result<()> {
-        if self.eat(expected) { Ok(()) } else { Err(invalid(format!("expected `{expected}`"))) }
+    fn fail(&self, expected: impl Into<String>) -> BocfParseError {
+        BocfParseError::InvalidTerm {
+            position: if self.pos >= self.chars.len() { self.chars.len() } else { self.pos + 1 },
+            expected: expected.into(),
+            found: self.peek().map(String::from),
+        }
+    }
+
+    fn expect(&mut self, expected: char) -> std::result::Result<(), BocfParseError> {
+        if self.eat(expected) { Ok(()) } else { Err(self.fail(format!("`{expected}`"))) }
     }
 
     fn word(&mut self) -> String {
@@ -509,13 +572,13 @@ impl Parser {
         self.chars[start..self.pos].iter().collect::<String>().parse().ok()
     }
 
-    fn number(&mut self) -> Result<Bocf> {
+    fn number(&mut self) -> std::result::Result<Bocf, BocfParseError> {
         self.skip_space();
-        let value = self.digits().ok_or_else(|| invalid("expected a decimal finite term"))?;
-        Bocf::finite(value)
+        let value = self.digits().ok_or_else(|| self.fail("a decimal finite term"))?;
+        Ok(Bocf::finite(value)?)
     }
 
-    fn parse_sum(&mut self) -> Result<Bocf> {
+    fn parse_sum(&mut self) -> std::result::Result<Bocf, BocfParseError> {
         let mut terms = self.parse_atom()?.terms;
         while self.eat('+') {
             terms.extend(self.parse_atom()?.terms);
@@ -523,7 +586,7 @@ impl Parser {
         Ok(Bocf::normalized(terms))
     }
 
-    fn parse_atom(&mut self) -> Result<Bocf> {
+    fn parse_atom(&mut self) -> std::result::Result<Bocf, BocfParseError> {
         self.skip_space();
         match self.peek() {
             Some('(') => {
@@ -547,19 +610,19 @@ impl Parser {
                     "psi" => self.parse_psi_tail(),
                     "Omega" | "OMEGA" => self.parse_omega_tail(),
                     _ if word.eq_ignore_ascii_case("omega") => Ok(psi(Subscript::Finite(0), Bocf::one())),
-                    _ => Err(invalid(format!("unknown word `{word}`; expected `psi`, `omega` or `Omega`"))),
+                    _ => Err(self.fail(format!("`psi`, `omega` or `Omega`; found `{word}`"))),
                 }
             }
             Some('ω') => {
                 self.pos += 1;
                 Ok(psi(Subscript::Finite(0), Bocf::one()))
             }
-            Some(value) => Err(invalid(format!("unexpected character `{value}`"))),
-            None => Err(invalid("expected a Buchholz ψ term")),
+            Some(value) => Err(self.fail(format!("a term instead of `{value}`"))),
+            None => Err(self.fail("a term")),
         }
     }
 
-    fn parse_subscript(&mut self, default: Subscript) -> Result<Subscript> {
+    fn parse_subscript(&mut self, default: Subscript) -> std::result::Result<Subscript, BocfParseError> {
         self.skip_space();
         let present = if self.eat('_') {
             self.skip_space();
@@ -579,15 +642,15 @@ impl Parser {
             if word.eq_ignore_ascii_case("omega") {
                 return Ok(Subscript::Omega);
             }
-            return Err(invalid(format!("unknown subscript `{word}`; expected a decimal index or `ω`")));
+            return Err(self.fail(format!("a decimal index or `ω`; found `{word}`")));
         }
-        let nu = self.digits().ok_or_else(|| invalid("expected a decimal subscript or `ω`"))?;
+        let nu = self.digits().ok_or_else(|| self.fail("a decimal subscript or `ω`"))?;
         let nu = u32::try_from(nu)
             .map_err(|_| GogError::new(ErrorCode::BocfOutOfDomain, format!("subscript {nu} is too large to represent")))?;
         Ok(Subscript::Finite(nu))
     }
 
-    fn parse_psi_tail(&mut self) -> Result<Bocf> {
+    fn parse_psi_tail(&mut self) -> std::result::Result<Bocf, BocfParseError> {
         let nu = self.parse_subscript(Subscript::Finite(0))?;
         self.expect('(')?;
         let argument = self.parse_sum()?;
@@ -595,7 +658,7 @@ impl Parser {
         Ok(psi(nu, argument))
     }
 
-    fn parse_omega_tail(&mut self) -> Result<Bocf> {
+    fn parse_omega_tail(&mut self) -> std::result::Result<Bocf, BocfParseError> {
         let nu = self.parse_subscript(Subscript::Finite(1))?;
         Ok(psi(nu, Bocf::zero()))
     }
@@ -603,7 +666,31 @@ impl Parser {
 
 #[cfg(test)]
 mod tests {
+    use googology_types::diagnostic::Diagnostic;
+
     use super::*;
+
+    #[test]
+    fn parse_failures_own_their_codes_and_parameters() {
+        let empty = parse("  ").unwrap_err();
+        assert_eq!(Diagnostic::code(&empty), "input/empty");
+
+        let unterminated = parse("ψ_0(0").unwrap_err();
+        assert_eq!(Diagnostic::code(&unterminated), "bocf/invalid-term");
+        assert_eq!(Diagnostic::params(&unterminated)["expected"], "`)`");
+        assert_eq!(Diagnostic::params(&unterminated)["position"], 5);
+        assert_eq!(Diagnostic::params(&unterminated)["found"], serde_json::Value::Null);
+
+        let non_standard = parse("ψ_0(ψ_0(ψ_1(0)))").unwrap_err();
+        assert_eq!(Diagnostic::code(&non_standard), "bocf/non-standard-term");
+        assert_eq!(Diagnostic::params(&non_standard)["term"], "ψ_0(ψ_0(ψ_1(0)))");
+
+        let subscript = parse("ψ_4294967296(0)").unwrap_err();
+        assert_eq!(Diagnostic::code(&subscript), "bocf/out-of-domain");
+
+        assert_eq!(GogError::from(empty).code, ErrorCode::InputEmpty);
+        assert_eq!(GogError::from(non_standard).code, ErrorCode::BocfNonStandard);
+    }
 
     fn term(text: &str) -> Bocf {
         parse(text).unwrap()
@@ -679,7 +766,7 @@ mod tests {
     fn rejects_collapsed_arguments() {
         // psi_0(psi_0(Omega)) is psi_0(epsilon_0) = epsilon_0 = psi_0(Omega), so
         // the argument is not in C_0(argument) and the text is not a normal form.
-        assert_eq!(parse("ψ_0(ψ_0(ψ_1(0)))").unwrap_err().code, ErrorCode::BocfNonStandard);
+        assert_eq!(GogError::from(parse("ψ_0(ψ_0(ψ_1(0)))").unwrap_err()).code, ErrorCode::BocfNonStandard);
     }
 
     #[test]

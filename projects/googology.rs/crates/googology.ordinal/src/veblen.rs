@@ -11,7 +11,9 @@ use std::cmp::Ordering;
 pub const VERSION: &str = "1";
 
 use googology_types::{
+    Diagnostic,
     budget::Budget,
+    diagnostic::DiagnosticReport,
     error::{ErrorCode, GogError, Result},
     reasoning::{ReasoningStep, StepKind},
 };
@@ -23,6 +25,66 @@ pub enum FsOutcome {
     Expanded(Veblen),
     /// The rule does not apply at this term.
     NotApplicable(Reason),
+}
+
+/// Failure while parsing a Veblen normal-form expression.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "veblen")]
+pub enum VeblenParseError {
+    /// The input is empty.
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
+    /// A token does not fit the grammar.
+    InvalidTerm {
+        /// One-based character position, or the input length at end of input.
+        position: usize,
+        /// What the parser expected at that position.
+        expected: String,
+        /// The character actually found, when one was read.
+        found: Option<String>,
+    },
+    /// A decimal term does not fit `u64`.
+    #[diagnostic(code = "too-large")]
+    NumberTooLarge {
+        /// The rejected decimal text.
+        text: String,
+    },
+    /// A capability constructor rejected the term during parsing.
+    #[diagnostic(transparent)]
+    Other(GogError),
+}
+
+impl VeblenParseError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Empty => ErrorCode::InputEmpty,
+            Self::InvalidTerm { .. } => ErrorCode::VeblenInvalidTerm,
+            Self::NumberTooLarge { .. } => ErrorCode::VeblenTooLarge,
+            Self::Other(inner) => inner.code,
+        }
+    }
+}
+
+impl From<VeblenParseError> for GogError {
+    fn from(error: VeblenParseError) -> Self {
+        if let VeblenParseError::Other(inner) = error {
+            return inner;
+        }
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
+}
+
+impl From<GogError> for VeblenParseError {
+    fn from(error: GogError) -> Self {
+        Self::Other(error)
+    }
 }
 
 use googology_types::reasoning::Reason;
@@ -205,18 +267,17 @@ fn compare_principal_to_term(principal: &Principal, term: &Veblen) -> Ordering {
 }
 
 /// Parses a Veblen normal-form expression.
-pub fn parse(input: &str) -> Result<Veblen> {
+pub fn parse(input: &str) -> std::result::Result<Veblen, VeblenParseError> {
+    if input.trim().is_empty() {
+        return Err(VeblenParseError::Empty);
+    }
     let mut parser = Parser::new(input);
     let term = parser.parse_sum()?;
     parser.skip_space();
     if parser.peek().is_some() {
-        return Err(invalid("unexpected trailing input; expected `+` or the end of the term"));
+        return Err(parser.fail("`+` or the end of the term"));
     }
     Ok(term)
-}
-
-fn invalid(message: impl Into<String>) -> GogError {
-    GogError::new(ErrorCode::VeblenInvalidTerm, message)
 }
 
 struct Parser<'a> {
@@ -250,8 +311,16 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn expect(&mut self, expected: char) -> Result<()> {
-        if self.eat(expected) { Ok(()) } else { Err(invalid(format!("expected `{expected}`"))) }
+    fn fail(&self, expected: impl Into<String>) -> VeblenParseError {
+        VeblenParseError::InvalidTerm {
+            position: if self.pos >= self.chars.len() { self.chars.len() } else { self.pos + 1 },
+            expected: expected.into(),
+            found: self.peek().map(String::from),
+        }
+    }
+
+    fn expect(&mut self, expected: char) -> std::result::Result<(), VeblenParseError> {
+        if self.eat(expected) { Ok(()) } else { Err(self.fail(format!("`{expected}`"))) }
     }
 
     fn word(&mut self) -> String {
@@ -263,18 +332,18 @@ impl<'a> Parser<'a> {
         self.chars[start..self.pos].iter().collect()
     }
 
-    fn number(&mut self) -> Result<Veblen> {
+    fn number(&mut self) -> std::result::Result<Veblen, VeblenParseError> {
         self.skip_space();
         let start = self.pos;
         while self.peek().is_some_and(|value| value.is_ascii_digit()) {
             self.pos += 1;
         }
         let text: String = self.chars[start..self.pos].iter().collect();
-        let value = text.parse::<u64>().map_err(|_| GogError::new(ErrorCode::VeblenTooLarge, "decimal term is too large"))?;
-        Veblen::finite(value)
+        let value = text.parse::<u64>().map_err(|_| VeblenParseError::NumberTooLarge { text })?;
+        Ok(Veblen::finite(value)?)
     }
 
-    fn parse_sum(&mut self) -> Result<Veblen> {
+    fn parse_sum(&mut self) -> std::result::Result<Veblen, VeblenParseError> {
         let mut terms = self.parse_atom()?.terms;
         while self.eat('+') {
             terms.extend(self.parse_atom()?.terms);
@@ -282,7 +351,7 @@ impl<'a> Parser<'a> {
         Ok(Veblen::normalized(terms))
     }
 
-    fn parse_atom(&mut self) -> Result<Veblen> {
+    fn parse_atom(&mut self) -> std::result::Result<Veblen, VeblenParseError> {
         self.skip_space();
         match self.peek() {
             Some('(') => {
@@ -310,15 +379,15 @@ impl<'a> Parser<'a> {
                     "phi" => self.parse_phi_tail(),
                     "omega" => Ok(phi(Veblen::zero(), Veblen::one())),
                     "epsilon" => Ok(phi(Veblen::one(), Veblen::zero())),
-                    _ => Err(invalid(format!("unknown word `{word}`; expected `phi`, `omega` or `epsilon`"))),
+                    _ => Err(self.fail(format!("`phi`, `omega` or `epsilon`; found `{word}`"))),
                 }
             }
-            Some(value) => Err(invalid(format!("unexpected character `{value}`"))),
-            None => Err(invalid("expected a Veblen term")),
+            Some(value) => Err(self.fail(format!("a term instead of `{value}`"))),
+            None => Err(self.fail("a term")),
         }
     }
 
-    fn parse_phi_tail(&mut self) -> Result<Veblen> {
+    fn parse_phi_tail(&mut self) -> std::result::Result<Veblen, VeblenParseError> {
         if self.eat('_') {
             let index = self.parse_atom()?;
             self.expect('(')?;
@@ -446,7 +515,33 @@ impl Veblen {
 
 #[cfg(test)]
 mod tests {
+    use googology_types::diagnostic::Diagnostic;
+
     use super::*;
+
+    #[test]
+    fn parse_failures_own_their_codes_and_parameters() {
+        let empty = parse("  ").unwrap_err();
+        assert_eq!(Diagnostic::code(&empty), "input/empty");
+
+        let unterminated = parse("φ(0,φ(1,0)").unwrap_err();
+        assert_eq!(Diagnostic::code(&unterminated), "veblen/invalid-term");
+        assert_eq!(Diagnostic::params(&unterminated)["expected"], "`)`");
+        assert_eq!(Diagnostic::params(&unterminated)["position"], 10);
+        assert_eq!(Diagnostic::params(&unterminated)["found"], serde_json::Value::Null);
+
+        let trailing = parse("φ(0,0) x").unwrap_err();
+        assert_eq!(Diagnostic::params(&trailing)["expected"], "`+` or the end of the term");
+        assert_eq!(Diagnostic::params(&trailing)["position"], 8);
+        assert_eq!(Diagnostic::params(&trailing)["found"], "x");
+
+        let oversized = parse("111111111111111111111").unwrap_err();
+        assert_eq!(Diagnostic::code(&oversized), "veblen/too-large");
+        assert_eq!(Diagnostic::params(&oversized)["text"], "111111111111111111111");
+
+        assert_eq!(GogError::from(empty).code, ErrorCode::InputEmpty);
+        assert_eq!(GogError::from(unterminated).code, ErrorCode::VeblenInvalidTerm);
+    }
 
     fn term(text: &str) -> Veblen {
         parse(text).unwrap()
