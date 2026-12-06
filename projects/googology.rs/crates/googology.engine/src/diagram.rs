@@ -1,6 +1,7 @@
 //! Diagram entry points with the registered notation versions.
 
-use crate::{Result, SystemId, systems};
+use crate::systems;
+use googology_types::{error::Result, system::SystemId};
 
 pub use googology_presentation::diagram::{DiagramRange, DiagramReport, DiagramStep, DiagramStop, DiagramSummary, mountain};
 

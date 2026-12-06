@@ -100,12 +100,12 @@ name = "googology"
 version = "0.0.0"
 dependencies = [
  "googology-bridge",
+ "googology-engine",
  "googology-growth",
  "googology-ordinal",
  "googology-presentation",
  "googology-rewrite",
  "googology-types",
- "serde",
 ]
 
 [[package]]
@@ -113,6 +113,19 @@ name = "googology-bridge"
 version = "0.0.0"
 dependencies = [
  "googology-ordinal",
+ "googology-rewrite",
+ "googology-types",
+ "serde",
+]
+
+[[package]]
+name = "googology-engine"
+version = "0.0.0"
+dependencies = [
+ "googology-bridge",
+ "googology-growth",
+ "googology-ordinal",
+ "googology-presentation",
  "googology-rewrite",
  "googology-types",
  "serde",
