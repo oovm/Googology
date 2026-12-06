@@ -24,7 +24,9 @@ use std::cmp::Ordering;
 
 use googology_ordinal::cnf::{self, Cnf};
 use googology_types::{
+    Diagnostic,
     budget::Budget,
+    diagnostic::DiagnosticReport,
     error::{ErrorCode, GogError, Result},
     reasoning::{Reason, ReasoningStep, StepKind},
 };
@@ -69,6 +71,56 @@ pub enum ChopOutcome {
     Chopped(Hydra),
     /// The hydra is already the bare root.
     Finished,
+}
+
+/// Failure while parsing a hydra expression.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "hydra")]
+pub enum HydraParseError {
+    /// The input is empty.
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
+    /// A token does not fit the grammar.
+    InvalidTerm {
+        /// One-based character position, or the input length at end of input.
+        position: usize,
+        /// What the parser expected at that position.
+        expected: String,
+        /// The character actually found, when one was read.
+        found: Option<String>,
+    },
+    /// The tree exceeds a representation limit.
+    TooLarge {
+        /// `nodes` or `nesting`.
+        dimension: String,
+        /// Highest accepted count.
+        limit: usize,
+        /// Count written in the term.
+        found: usize,
+    },
+}
+
+impl HydraParseError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Empty => ErrorCode::InputEmpty,
+            Self::InvalidTerm { .. } => ErrorCode::HydraInvalidTerm,
+            Self::TooLarge { .. } => ErrorCode::HydraTooLarge,
+        }
+    }
+}
+
+impl From<HydraParseError> for GogError {
+    fn from(error: HydraParseError) -> Self {
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
 }
 
 impl Hydra {
@@ -241,15 +293,15 @@ fn display_node(node: &Node, out: &mut String) {
 ///
 /// This is the representation used by the chop derivation, which must keep the
 /// literal tree across steps.
-pub fn parse_raw(text: &str) -> Result<Hydra> {
+pub fn parse_raw(text: &str) -> std::result::Result<Hydra, HydraParseError> {
     if text.trim().is_empty() {
-        return Err(GogError::new(ErrorCode::InputEmpty, "a hydra expression is required"));
+        return Err(HydraParseError::Empty);
     }
     let chars: Vec<char> = text.chars().collect();
     let mut position = 0usize;
     skip_space(&chars, &mut position);
     if chars.get(position) != Some(&'(') {
-        return Err(GogError::new(ErrorCode::HydraInvalidTerm, "a hydra must start with `(`"));
+        return Err(hydra_invalid(&chars, position, "`(`", None));
     }
     position += 1;
     let mut stack: Vec<Node> = vec![Node { children: Vec::new() }];
@@ -261,16 +313,14 @@ pub fn parse_raw(text: &str) -> Result<Hydra> {
                 position += 1;
                 count += 1;
                 if count > MAX_NODES {
-                    return Err(GogError::new(
-                        ErrorCode::HydraTooLarge,
-                        format!("the hydra exceeds the {MAX_NODES}-node representation limit"),
-                    ));
+                    return Err(HydraParseError::TooLarge { dimension: "nodes".to_string(), limit: MAX_NODES, found: count });
                 }
                 if stack.len() >= MAX_DEPTH {
-                    return Err(GogError::new(
-                        ErrorCode::HydraTooLarge,
-                        format!("the hydra exceeds the {MAX_DEPTH}-level nesting limit"),
-                    ));
+                    return Err(HydraParseError::TooLarge {
+                        dimension: "nesting".to_string(),
+                        limit: MAX_DEPTH,
+                        found: stack.len() + 1,
+                    });
                 }
                 stack.push(Node { children: Vec::new() });
             }
@@ -282,22 +332,23 @@ pub fn parse_raw(text: &str) -> Result<Hydra> {
                     None => break node,
                 }
             }
-            Some(other) => {
-                return Err(GogError::new(
-                    ErrorCode::HydraInvalidTerm,
-                    format!("unexpected character `{other}` at position {}", position + 1),
-                ));
-            }
-            None => {
-                return Err(GogError::new(ErrorCode::HydraInvalidTerm, "missing a closing `)`"));
-            }
+            Some(other) => return Err(hydra_invalid(&chars, position, "`(` or `)`", Some(other))),
+            None => return Err(hydra_invalid(&chars, chars.len(), "`)`", None)),
         }
     };
     skip_space(&chars, &mut position);
     if position < chars.len() {
-        return Err(GogError::new(ErrorCode::HydraInvalidTerm, format!("unexpected input at character {}", position + 1)));
+        return Err(hydra_invalid(&chars, position, "end of input", chars.get(position).copied()));
     }
     Ok(Hydra { root })
+}
+
+fn hydra_invalid(chars: &[char], position: usize, expected: impl Into<String>, found: Option<char>) -> HydraParseError {
+    HydraParseError::InvalidTerm {
+        position: if position >= chars.len() { chars.len() } else { position + 1 },
+        expected: expected.into(),
+        found: found.map(String::from),
+    }
 }
 
 /// Parses a hydra and returns its canonical tree.
@@ -366,6 +417,28 @@ mod tests {
         for text in ["", "(", ")", "())", "(()", "(()x)", "(("] {
             assert!(parse(text).is_err(), "{text} must be rejected");
         }
+    }
+
+    #[test]
+    fn parse_failures_own_their_codes_and_parameters() {
+        use googology_types::diagnostic::Diagnostic;
+
+        let empty = parse_raw("  ").unwrap_err();
+        assert_eq!(Diagnostic::code(&empty), "input/empty");
+
+        let unterminated = parse_raw("((").unwrap_err();
+        assert_eq!(Diagnostic::code(&unterminated), "hydra/invalid-term");
+        assert_eq!(Diagnostic::params(&unterminated)["expected"], "`)`");
+        assert_eq!(Diagnostic::params(&unterminated)["position"], 2);
+        assert_eq!(Diagnostic::params(&unterminated)["found"], serde_json::Value::Null);
+
+        let stray = parse_raw("(x)").unwrap_err();
+        assert_eq!(Diagnostic::params(&stray)["expected"], "`(` or `)`");
+        assert_eq!(Diagnostic::params(&stray)["position"], 2);
+        assert_eq!(Diagnostic::params(&stray)["found"], "x");
+
+        assert_eq!(GogError::from(empty).code, ErrorCode::InputEmpty);
+        assert_eq!(GogError::from(unterminated).code, ErrorCode::HydraInvalidTerm);
     }
 
     #[test]

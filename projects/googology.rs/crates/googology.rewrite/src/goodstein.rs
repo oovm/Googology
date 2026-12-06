@@ -21,7 +21,11 @@ use std::cmp::Ordering;
 pub const VERSION: &str = "1";
 
 use googology_ordinal::cnf::{self, Cnf};
-use googology_types::error::{ErrorCode, GogError, Result};
+use googology_types::{
+    Diagnostic,
+    diagnostic::DiagnosticReport,
+    error::{ErrorCode, GogError, Result},
+};
 
 /// Smallest legal base.
 pub const MIN_BASE: u64 = 2;
@@ -45,6 +49,80 @@ pub enum StepOutcome {
     Stepped(Goodstein),
     /// The term already denotes zero, so the sequence has ended.
     Finished,
+}
+
+/// Failure while parsing a hereditary base expression.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "goodstein")]
+pub enum GoodsteinParseError {
+    /// The input is empty.
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
+    /// A token does not fit the grammar.
+    InvalidTerm {
+        /// One-based character position, or the input length at end of input.
+        position: usize,
+        /// What the parser expected at that position.
+        expected: String,
+        /// The character actually found, when one was read.
+        found: Option<String>,
+    },
+    /// The base is not a decimal integer that fits `u64`.
+    #[diagnostic(code = "invalid-term")]
+    BaseInvalid {
+        /// The rejected base text.
+        text: String,
+    },
+    /// The base is outside the materialized range.
+    #[diagnostic(code = "invalid-term")]
+    BaseOutOfRange {
+        /// Base written in the term.
+        base: u64,
+        /// Smallest accepted base.
+        min: u64,
+        /// Largest accepted base.
+        max: u64,
+    },
+    /// A hereditary coefficient is not below the base.
+    #[diagnostic(code = "invalid-term")]
+    DigitNotBelowBase {
+        /// Base written in the term.
+        base: u64,
+        /// First coefficient that violates the invariant.
+        coefficient: u64,
+    },
+    /// The inner Cantor normal form failed to parse.
+    #[diagnostic(transparent)]
+    Cnf(GogError),
+}
+
+impl GoodsteinParseError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Empty => ErrorCode::InputEmpty,
+            Self::Cnf(inner) => inner.code,
+            Self::InvalidTerm { .. }
+            | Self::BaseInvalid { .. }
+            | Self::BaseOutOfRange { .. }
+            | Self::DigitNotBelowBase { .. } => ErrorCode::GoodsteinInvalidTerm,
+        }
+    }
+}
+
+impl From<GoodsteinParseError> for GogError {
+    fn from(error: GoodsteinParseError) -> Self {
+        if let GoodsteinParseError::Cnf(inner) = error {
+            return inner;
+        }
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
 }
 
 impl Goodstein {
@@ -125,7 +203,15 @@ fn max_coefficient(value: &Cnf) -> Option<u64> {
 }
 
 fn digits_below(value: &Cnf, base: u64) -> bool {
-    value.terms.iter().all(|term| term.coeff < base && digits_below(&term.exp, base))
+    first_digit_not_below(value, base).is_none()
+}
+
+fn first_digit_not_below(value: &Cnf, base: u64) -> Option<u64> {
+    value.terms.iter().find_map(
+        |term| {
+            if term.coeff >= base { Some(term.coeff) } else { first_digit_not_below(&term.exp, base) }
+        },
+    )
 }
 
 fn eval(value: &Cnf, base: u64) -> Result<u128> {
@@ -172,9 +258,9 @@ fn to_hereditary(value: u128, base: u64) -> Result<Cnf> {
 }
 
 /// Parses `g[base](expression)`.
-pub fn parse(text: &str) -> Result<Goodstein> {
+pub fn parse(text: &str) -> std::result::Result<Goodstein, GoodsteinParseError> {
     if text.trim().is_empty() {
-        return Err(GogError::new(ErrorCode::InputEmpty, "a hereditary base expression is required"));
+        return Err(GoodsteinParseError::Empty);
     }
     let chars: Vec<char> = text.chars().collect();
     let mut position = 0usize;
@@ -187,15 +273,12 @@ pub fn parse(text: &str) -> Result<Goodstein> {
     match word.to_ascii_lowercase().as_str() {
         "g" | "goodstein" | "hereditary" => {}
         _ => {
-            return Err(GogError::new(
-                ErrorCode::GoodsteinInvalidTerm,
-                "a hereditary base term must start with `g[` or `goodstein[`",
-            ));
+            return Err(goodstein_invalid(&chars, start, "`g[` or `goodstein[`", chars.get(start).copied()));
         }
     }
     skip_space(&chars, &mut position);
     if chars.get(position) != Some(&'[') {
-        return Err(GogError::new(ErrorCode::GoodsteinInvalidTerm, "expected `[` after the system name"));
+        return Err(goodstein_invalid(&chars, position, "`[`", chars.get(position).copied()));
     }
     position += 1;
     skip_space(&chars, &mut position);
@@ -204,16 +287,15 @@ pub fn parse(text: &str) -> Result<Goodstein> {
         position += 1;
     }
     let base_text: String = chars[base_start..position].iter().collect();
-    let base: u64 =
-        base_text.parse().map_err(|_| GogError::new(ErrorCode::GoodsteinInvalidTerm, "the base must be a decimal integer"))?;
+    let base: u64 = base_text.parse().map_err(|_| GoodsteinParseError::BaseInvalid { text: base_text })?;
     skip_space(&chars, &mut position);
     if chars.get(position) != Some(&']') {
-        return Err(GogError::new(ErrorCode::GoodsteinInvalidTerm, "expected `]` after the base"));
+        return Err(goodstein_invalid(&chars, position, "`]`", chars.get(position).copied()));
     }
     position += 1;
     skip_space(&chars, &mut position);
     if chars.get(position) != Some(&'(') {
-        return Err(GogError::new(ErrorCode::GoodsteinInvalidTerm, "expected `(` before the ordinal expression"));
+        return Err(goodstein_invalid(&chars, position, "`(`", chars.get(position).copied()));
     }
     position += 1;
     let expression_start = position;
@@ -232,15 +314,30 @@ pub fn parse(text: &str) -> Result<Goodstein> {
         position += 1;
     }
     if position >= chars.len() {
-        return Err(GogError::new(ErrorCode::GoodsteinInvalidTerm, "missing a closing `)`"));
+        return Err(goodstein_invalid(&chars, chars.len(), "`)`", None));
     }
     let expression: String = chars[expression_start..position].iter().collect();
     position += 1;
     skip_space(&chars, &mut position);
     if position < chars.len() {
-        return Err(GogError::new(ErrorCode::GoodsteinInvalidTerm, format!("unexpected input at character {}", position + 1)));
+        return Err(goodstein_invalid(&chars, position, "end of input", chars.get(position).copied()));
     }
-    Goodstein::new(base, cnf::parse(&expression)?)
+    let value = cnf::parse(&expression).map_err(|error| GoodsteinParseError::Cnf(error.into()))?;
+    if !(MIN_BASE..=MAX_BASE).contains(&base) {
+        return Err(GoodsteinParseError::BaseOutOfRange { base, min: MIN_BASE, max: MAX_BASE });
+    }
+    if let Some(coefficient) = first_digit_not_below(&value, base) {
+        return Err(GoodsteinParseError::DigitNotBelowBase { base, coefficient });
+    }
+    Ok(Goodstein { base, value })
+}
+
+fn goodstein_invalid(chars: &[char], position: usize, expected: impl Into<String>, found: Option<char>) -> GoodsteinParseError {
+    GoodsteinParseError::InvalidTerm {
+        position: if position >= chars.len() { chars.len() } else { position + 1 },
+        expected: expected.into(),
+        found: found.map(String::from),
+    }
 }
 
 fn skip_space(chars: &[char], position: &mut usize) {
@@ -270,6 +367,40 @@ mod tests {
         for text in ["g[2](2)", "g[3](ω·3)", "g[1](ω)", "g[0](1)", "g[2]()", "g[2](ω", "2"] {
             assert!(parse(text).is_err(), "{text} must be rejected");
         }
+    }
+
+    #[test]
+    fn parse_failures_own_their_codes_and_parameters() {
+        use googology_types::diagnostic::Diagnostic;
+
+        let empty = parse("  ").unwrap_err();
+        assert_eq!(Diagnostic::code(&empty), "input/empty");
+
+        let unterminated = parse("g[2](ω").unwrap_err();
+        assert_eq!(Diagnostic::code(&unterminated), "goodstein/invalid-term");
+        assert_eq!(Diagnostic::params(&unterminated)["expected"], "`)`");
+        assert_eq!(Diagnostic::params(&unterminated)["position"], 6);
+        assert_eq!(Diagnostic::params(&unterminated)["found"], serde_json::Value::Null);
+
+        let missing_base = parse("g[](ω)").unwrap_err();
+        assert_eq!(Diagnostic::code(&missing_base), "goodstein/invalid-term");
+        assert_eq!(Diagnostic::params(&missing_base)["text"], "");
+
+        let range = parse("g[1](ω)").unwrap_err();
+        assert_eq!(Diagnostic::params(&range)["base"], 1);
+        assert_eq!(Diagnostic::params(&range)["min"], MIN_BASE);
+        assert_eq!(Diagnostic::params(&range)["max"], MAX_BASE);
+
+        let digit = parse("g[3](ω·3)").unwrap_err();
+        assert_eq!(Diagnostic::params(&digit)["base"], 3);
+        assert_eq!(Diagnostic::params(&digit)["coefficient"], 3);
+
+        let inner = parse("g[2](ω +)").unwrap_err();
+        assert_eq!(Diagnostic::code(&inner), "cnf/invalid-term");
+        assert_eq!(Diagnostic::params(&inner)["expected"], "a term");
+
+        assert_eq!(GogError::from(empty).code, ErrorCode::InputEmpty);
+        assert_eq!(GogError::from(inner).code, ErrorCode::CnfInvalidTerm);
     }
 
     #[test]
