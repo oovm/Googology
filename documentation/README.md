@@ -1,7 +1,7 @@
 # Documentation
 
 Maintainer documentation for OpenGoogology. User-facing documentation belongs to
-the VMZ homepage under `projects/sites/homepage`.
+the VMZ homepage under `projects/googology.ts/sites/homepage`.
 
 - [Architecture](architecture.md): layers, term dispatch, budgets and invariants.
 - [CLI](cli.md): command syntax, reports and exit codes.

@@ -164,15 +164,21 @@ function kindOption(options: ParsedOptions): ComparisonKind | undefined {
     if (normalized === 'growth-strength' || normalized === 'growth') {
         return 'growth-strength';
     }
+    if (normalized === 'notation-order' || normalized === 'notation' || normalized === 'lexicographic') {
+        return 'notation-order';
+    }
     throw new GoogologyError(
         'cli/invalid-option',
-        `unknown comparison kind \`${raw}\`; use finite-size, ordinal-order or growth-strength`,
+        `unknown comparison kind \`${raw}\`; use finite-size, ordinal-order, growth-strength or notation-order`,
     );
 }
 
 function scaleOf(kind: ComparisonKind | undefined): RankScale {
     if (kind === undefined || kind === 'ordinal-order') return 'ordinal';
     if (kind === 'finite-size') return 'finite-size';
+    if (kind === 'notation-order') {
+        throw new GoogologyError('compare/kind-not-supported', 'notation-order orders written notation only, so it has no ordinal rank');
+    }
     return 'fast-growing';
 }
 

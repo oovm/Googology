@@ -306,10 +306,26 @@ test('pss terms parse, compare, expand and convert on the shared fragment', need
     const info = api.systems().find((system) => system.id === 'pss');
     assert.equal(info?.fundamentalSequence, true);
     assert.deepEqual(info?.operations, ['cmp', 'fs', 'conv']);
+    assert.deepEqual(info?.comparisonKinds, ['notation-order']);
+
+    const native = compare(api.pss.parse('(0,0)(1,0)'), source);
+    assert.equal(native.status, 'decided');
+    assert.equal(native.kind, 'notation-order');
+    assert.equal(native.order, 'less');
+
+    assert.throws(
+        () => compare(api.pss.parse('(0,0)(1,0)'), source, { kind: 'ordinal-order' }),
+        (error: unknown) => isGoogologyError(error) && error.code === 'compare/kind-not-supported',
+    );
 
     const shared = compare(api.pss.parse('(0,0)(1,0)'), cnf.parse('ω'));
     assert.equal(shared.status, 'undetermined');
     assert.equal(shared.reason?.code, 'bridge/out-of-domain');
+
+    assert.throws(
+        () => compare(api.pss.parse('(0,0)(1,0)'), cnf.parse('ω'), { kind: 'notation-order' }),
+        (error: unknown) => isGoogologyError(error) && error.code === 'compare/kind-not-supported',
+    );
 
     const cross = compare(source, cnf.parse('ω^ω'));
     assert.equal(cross.status, 'undetermined');

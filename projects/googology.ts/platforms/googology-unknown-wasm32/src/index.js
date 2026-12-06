@@ -2,7 +2,7 @@
  * Browser facade over the generated wasm-bindgen module.
  *
  * Build the package before importing it:
- *   pnpm --filter @sxo/googology-wasm build
+ *   pnpm --filter @sxo/googology-unknown-wasm32 build
  *
  * The facade only parses JSON strings and initializes the module. Notation
  * rules remain in the Rust core.

@@ -1,0 +1,9 @@
+//! Matrix, sequence and ordinal-driven rewriting systems.
+
+#![deny(missing_docs)]
+
+pub mod bms;
+pub mod goodstein;
+pub mod hydra;
+pub mod pss;
+pub mod rules;

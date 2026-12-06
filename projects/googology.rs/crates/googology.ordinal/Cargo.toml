@@ -1,0 +1,10 @@
+[package]
+name = "googology-ordinal"
+version.workspace = true
+edition = "2021"
+publish = false
+description = "Finite integers and ordinal notation families"
+license = "MPL-2.0"
+
+[dependencies]
+googology-types = { path = "../googology.types" }

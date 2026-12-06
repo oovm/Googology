@@ -261,7 +261,7 @@ pre code {
 </style>
 
 <script client>
-import { version } from '@sxo/googology-wasm';
+import { version } from '@sxo/googology-unknown-wasm32';
 
 if (typeof document !== 'undefined') {
     void version()

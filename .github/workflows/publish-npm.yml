@@ -55,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: node-${{ matrix.target }}
-          path: projects/packages/gog-${{ matrix.target }}/gog.${{ matrix.target }}.node
+          path: projects/googology.ts/platforms/googology-${{ matrix.target }}/gog.${{ matrix.target }}.node
           if-no-files-found: error
 
   publish:
@@ -89,7 +89,7 @@ jobs:
         run: |
           set -euo pipefail
           for target in win32-x64 darwin-x64 darwin-arm64 linux-x64 linux-arm64; do
-            cp "native/gog.${target}.node" "projects/packages/gog-${target}/gog.${target}.node"
+            cp "native/gog.${target}.node" "projects/googology.ts/platforms/googology-${target}/gog.${target}.node"
           done
       - name: Build TypeScript
         run: pnpm run build:ts

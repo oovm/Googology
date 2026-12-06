@@ -2,20 +2,25 @@
 resolver = "2"
 members = [
     "projects/googology.rs/crates/googology",
-    "projects/googology.rs/crates/googology.core",
+    "projects/googology.rs/crates/googology.types",
+    "projects/googology.rs/crates/googology.ordinal",
+    "projects/googology.rs/crates/googology.rewrite",
+    "projects/googology.rs/crates/googology.bridge",
+    "projects/googology.rs/crates/googology.growth",
+    "projects/googology.rs/crates/googology.presentation",
     "projects/googology.rs/exports/googology.napi",
     "projects/googology.rs/exports/googology.wasm",
 ]
 default-members = [
     "projects/googology.rs/crates/googology",
-    "projects/googology.rs/crates/googology.core",
+    "projects/googology.rs/crates/googology.types",
+    "projects/googology.rs/crates/googology.ordinal",
+    "projects/googology.rs/crates/googology.rewrite",
+    "projects/googology.rs/crates/googology.bridge",
+    "projects/googology.rs/crates/googology.growth",
+    "projects/googology.rs/crates/googology.presentation",
     "projects/googology.rs/exports/googology.napi",
     "projects/googology.rs/exports/googology.wasm",
-]
-exclude = [
-    "projects/.DS_Store",
-    "projects/packages",
-    "projects/sites",
 ]
 
 [workspace.package]

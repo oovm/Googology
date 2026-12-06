@@ -18,7 +18,7 @@
         "pkg"
     ],
     "scripts": {
-        "build": "wasm-pack build ../../crates/gog-wasm --target web --out-dir /pkg --out-name gog_wasm --release"
+        "build": "wasm-pack build ../../../googology.rs/exports/googology.wasm --target web --out-dir ../../../googology.ts/platforms/googology-unknown-wasm32/pkg --out-name gog_wasm --release"
     },
     "repository": "https://github.com/oovm/Googology"
 }

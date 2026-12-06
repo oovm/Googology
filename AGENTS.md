@@ -18,7 +18,7 @@ changing rules.
 ## Workflow
 
 - Work on `dev`.
-- Run `cargo test -p googology-core --offline` and the TypeScript smoke test before
+- Run `cargo test --workspace --offline` and the TypeScript smoke test before
   committing.
 - Update `documentation/rules.md` and the VMZ support page when a rule or domain
   changes.

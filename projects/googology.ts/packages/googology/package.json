@@ -45,7 +45,7 @@
     "repository": {
         "type": "git",
         "url": "git+https://github.com/nyar-os/OpenGoogology.git",
-        "directory": "projects/packages/gog"
+        "directory": "projects/googology.ts/packages/googology"
     },
     "dependencies": {
         "@wae/commander": "0.0.6"

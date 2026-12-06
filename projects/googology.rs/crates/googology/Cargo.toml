@@ -7,4 +7,10 @@ description = "Facade over the OpenGoogology notation engine"
 license = "MPL-2.0"
 
 [dependencies]
-googology-core = { path = "../googology.core" }
+googology-types = { path = "../googology.types" }
+googology-ordinal = { path = "../googology.ordinal" }
+googology-rewrite = { path = "../googology.rewrite" }
+googology-bridge = { path = "../googology.bridge" }
+googology-growth = { path = "../googology.growth" }
+googology-presentation = { path = "../googology.presentation" }
+serde = { workspace = true }

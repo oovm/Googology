@@ -3,7 +3,7 @@
 //! Every export accepts one JSON request or performs one read-only query and
 //! returns a JSON string. Argument parsing, help text, localization and exit
 //! codes belong to the TypeScript layer; every mathematical rule lives in
-//! `googology-core`.
+//! the Rust capability crates.
 
 #![deny(missing_docs)]
 
@@ -11,8 +11,11 @@ use serde::Serialize;
 use serde_json::Value;
 use wae::{CallContext, Error, JsValue, Result, function, register_module};
 
-use googology::growth::Hierarchy;
-use googology::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
+use googology::{
+    ComparisonKind, Engine, GogError, Hierarchy, Operand, SystemId,
+    diagram::{self, DiagramStep, DiagramStop},
+    render_tex,
+};
 
 fn argument_error(message: impl Into<String>) -> Error {
     Error::new(format!("native/argument-invalid: {}", message.into()))

@@ -1,0 +1,11 @@
+[package]
+name = "googology-growth"
+version.workspace = true
+edition = "2021"
+publish = false
+description = "Bounded ordinal-indexed growth hierarchy evaluation"
+license = "MPL-2.0"
+
+[dependencies]
+googology-ordinal = { path = "../googology.ordinal" }
+googology-types = { path = "../googology.types" }

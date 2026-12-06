@@ -4,13 +4,21 @@
 
 | Layer | Responsibility |
 | --- | --- |
-| `googology-core` | Notation systems, normalization, fundamental sequences, the fast-growing derivation layer, budgets, bridges and reasoning records. |
-| `googology` | Facade crate: re-exports `googology-core` as the single entry point for the export surfaces. Adds no rules. |
+| `googology.types` | Shared identifiers, budgets, diagnostics and reasoning records. No rules or dependencies on other Googology crates. |
+| `googology.ordinal` | Finite integers, CNF, Veblen, Buchholz and Madore. Owns each notation's representation and rules. |
+| `googology.rewrite` | BM4, PSS, Hydra and Goodstein. Hydra and Goodstein use the CNF rank representation from `googology.ordinal`. |
+| `googology.bridge` | Declared conversions and their domains, including PSS Trans/Mark. Uses the concrete types from the notation crates. |
+| `googology.growth` | Bounded FGH, Hardy and slow-growing evaluation over supported ordinal terms. Accepts a typed ordinal; bridge selection belongs to the facade. |
+| `googology.presentation` | TeX and figures over notation data and recorded observations. This crate alone consumes Boost Plotter. |
+| `googology` | Public Rust facade. Dispatches operations, selects registered bridges, and composes capability and rule metadata. |
 | `gog-napi` | Value mapping only: JSON requests in, JSON reports out. Depends on the `googology` facade. No mathematical rule. |
 | `gog-wasm` | Browser value mapping only: JSON requests in, JSON reports out for `wasm32`. Depends on the `googology` facade. No mathematical rule. |
 | `@sxo/googology` | SDK and CLI: per-system term modules, argument shaping, display text, exit codes and the lazy observation stream. |
-| `@sxo/googology-wasm` | Private workspace facade over `gog-wasm`; initializes the browser module and parses JSON. Not part of the SDK and not published. |
+| `@sxo/googology-unknown-wasm32` | Private workspace facade over `gog-wasm`; initializes the browser module and parses JSON. Not part of the SDK and not published. |
 | VMZ homepage | Static install, examples, support matrix and rule provenance. Its browser client consumes the WASM workspace package. |
+
+System IDs are exact kebab-case on Rust, Node-API, WASM and CLI boundaries.
+The current nine IDs are single words; `bms` denotes BM4.
 
 ## No universal AST
 
@@ -37,7 +45,7 @@ Each system owns its representation:
   the base and strictly decreases that rank.
 - `pss`: non-empty lists of two-entry columns restricted to the reduced
   fragment. The term records columns only; comparison is lexicographic and the
-  section 5.3 expansion is owned by the Rust module. `pss_trans.rs` owns `Trans`
+  section 5.3 expansion is owned by the Rust module. `googology.bridge/src/pss_trans.rs` owns `Trans`
   and `Mark` from section 7.3, translating the reducible subfragment into
   Buchholz terms as a conversion; no ordinal value or order-preserving
   comparison is registered, so the value enum stores the term rather than a
@@ -94,7 +102,7 @@ declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
 
 ## Growth layer
 
-`googology-core/src/growth.rs` is a derivation layer over standard CNF, Buchholz,
+`googology.growth/src/lib.rs` is a derivation layer over standard CNF, Buchholz,
 Madore and Veblen terms. It owns `fgh/definition@1`, `hardy/definition@1` and
 `sgh/definition@1` and uses the term's own fundamental-sequence expansion; it
 adds no notation rule. `Engine::growth` prefers a CNF image below ε₀, then

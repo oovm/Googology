@@ -25,7 +25,7 @@ The CLI reproduces the same facts and can write the publishable artifacts:
 
 ```sh
 pnpm gog example cnf-index-conventions --json
-pnpm gog example bms-single-step --out projects/sites/homepage/public/examples/bms-single-step
+pnpm gog example bms-single-step --out projects/googology.ts/sites/homepage/public/examples/bms-single-step
 ```
 
 `--out` writes `result.json`, `formula.tex` and every figure (`mountain.svg`,

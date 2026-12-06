@@ -13,7 +13,7 @@
     "node": ">=18"
   },
   "repository": {
-    "directory": "projects/packages/gog-win32-x64",
+    "directory": "projects/googology.ts/platforms/googology-win32-x64",
     "type": "git",
     "url": "git+https://github.com/nyar-os/OpenGoogology.git"
   },

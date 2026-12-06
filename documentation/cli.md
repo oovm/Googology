@@ -29,10 +29,12 @@ A bare term without `--system` is an error (`input/system-required`).
 
 Options: `--system`, `--kind`.
 
-`--kind` is one of `finite-size`, `ordinal-order`, `growth-strength` (aliases
-`size`, `ordinal`, `growth`). If omitted, the system's native kind is used.
-A cross-system comparison uses a registered bridge and reports
-`compared_in`, `bridge` and the converted operand.
+`--kind` is one of `finite-size`, `ordinal-order`, `growth-strength` or
+`notation-order` (aliases `size`, `ordinal`, `growth`, `notation`,
+`lexicographic`). If omitted, the system's native kind is used. `notation-order`
+is defined only inside a notation system; `pss` uses it natively. A cross-system
+comparison uses a registered bridge and reports `compared_in`, `bridge` and the
+converted operand.
 
 ```sh
 gog cmp cnf:"ω^2" cnf:"ω*3 + 50"
@@ -143,12 +145,12 @@ Options: `--out <dir>`, `--json`.
 
 The first release examples are `cnf-index-conventions` and `bms-single-step`.
 Each one is backed by one script and one independent expectation under
-`projects/packages/gog/examples/`. `--out` writes `result.json`, `formula.tex`
+`projects/googology.ts/packages/googology/examples/`. `--out` writes `result.json`, `formula.tex`
 and every figure to the directory:
 
 ```sh
 gog example cnf-index-conventions --json
-gog example bms-single-step --out projects/sites/homepage/public/examples/bms-single-step
+gog example bms-single-step --out projects/googology.ts/sites/homepage/public/examples/bms-single-step
 ```
 
 The SDK exposes the same TeX with `term.toTex()`, `sampling.toTex()` and

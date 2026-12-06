@@ -4,7 +4,7 @@ An extensible Googology toolbox for large-number and ordinal notations. A Rust
 core owns notation systems, normalization, fundamental sequences, budgets and
 reasoning records. `@sxo/googology` is the TypeScript SDK and ships the `gog`
 CLI over that core. The product homepage is a static VMZ site; its browser
-client uses the private `@sxo/googology-wasm` workspace package, which wraps the
+client uses the private `@sxo/googology-unknown-wasm32` workspace package, which wraps the
 same core for `wasm32` and is not part of the SDK or published to npm.
 
 **Status:** first version usable (Gate 1), with the first cross-system bridge
@@ -82,7 +82,7 @@ not enabled in this source build.
 
 ## Browser WASM
 
-The homepage consumes `@sxo/googology-wasm`, a private workspace package that
+The homepage consumes `@sxo/googology-unknown-wasm32`, a private workspace package that
 wraps the same Rust core for the browser. It is not part of
 `@sxo/googology`, and it is not published to npm.
 
@@ -91,8 +91,8 @@ pnpm build:wasm
 pnpm --filter @sxo/googology-homepage build
 ```
 
-`projects/crates/gog-wasm` owns the wasm-bindgen exports;
-`projects/packages/gog-wasm` owns module initialization and JSON framing. The
+`projects/googology.rs/exports/googology.wasm` owns the wasm-bindgen exports;
+`projects/googology.ts/platforms/googology-unknown-wasm32` owns module initialization and JSON framing. The
 generated `pkg/` directory is a build artifact.
 
 ## SDK
@@ -171,7 +171,7 @@ pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 -
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
 
 pnpm gog example cnf-index-conventions --json
-pnpm gog example bms-single-step --out projects/sites/homepage/public/examples/bms-single-step
+pnpm gog example bms-single-step --out projects/googology.ts/sites/homepage/public/examples/bms-single-step
 
 pnpm gog research
 pnpm gog research bms-three-row-lifting
@@ -208,6 +208,6 @@ height-one.
 - [Development](documentation/development.md)
 - [Delivery gates](documentation/roadmap.md)
 
-The user-facing homepage lives under `projects/sites/homepage`.
+The user-facing homepage lives under `projects/googology.ts/sites/homepage`.
 
 MPL-2.0.

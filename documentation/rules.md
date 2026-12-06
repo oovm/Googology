@@ -265,10 +265,10 @@ message; it is not silently rewritten.
   the parent entry plus one, and condition (B) requires every column without a
   row-0 parent to have equal entries. Terms outside `RTPS` are rejected as
   `pss/out-of-domain`; they are not rewritten.
-- Native comparison kind: `ordinal-order` in the sense of the declared
-  lexicographic notation order (columns lexicographically, then length). No
-  ordinal value is registered for this fragment, so `rank` reports
-  `rule/unavailable`.
+- Native comparison kind: `notation-order`, the declared lexicographic order
+  (columns lexicographically, then length). It is not registered as an ordinal
+  order and no ordinal value is registered for this fragment, so `rank` reports
+  `rule/unavailable` and cross-system comparison stays undecided.
 - Fundamental sequence: the recursive rule of section 5.3. A one-column term
   has no proper sequence. If the last column is `(0,0)`, the predecessor drops
   it. Otherwise let `i1` be the highest row whose last entry is positive. The
@@ -377,7 +377,8 @@ rejected rather than coerced.
 | Kind | Meaning | Who can decide it |
 | --- | --- | --- |
 | `finite-size` | Size of a finite integer. | `nat` alone. |
-| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra`, `goodstein`, `pss`, and bridged pairs. |
+| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra`, `goodstein`, and bridged pairs. |
+| `notation-order` | Order of written notation without an ordinal interpretation. | `pss` alone. |
 | `growth-strength` | Strength of a function-growth assignment. | No rule in this build. |
 
 Requesting a kind a system does not have is an error
@@ -412,7 +413,7 @@ A `sample({ take })` record keeps:
 consumes either form and never re-runs the expansion.
 
 Community examples keep one executable script and one independent expected JSON
-under `projects/packages/gog/examples/`. `gog example <id> --out <dir>` writes
+under `projects/googology.ts/packages/googology/examples/`. `gog example <id> --out <dir>` writes
 the same `result.json`, `formula.tex` and SVGs that the homepage publishes.
 
 ## Figures

@@ -1,3 +1,4 @@
 packages:
-    - 'projects/packages/*'
-    - 'projects/sites/*'
+    - 'projects/googology.ts/packages/*'
+    - 'projects/googology.ts/sites/*'
+    - 'projects/googology.ts/platforms/*'

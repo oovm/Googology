@@ -4,7 +4,7 @@
 system selects it; parsing returns a term whose operations are typed. The same
 package ships the `gog` command.
 
-Every mathematical rule lives in `googology-core`; the TypeScript layer shapes
+Every mathematical rule lives in the Rust capability crates; the TypeScript layer shapes
 arguments, maps statuses and owns display text. A report names the rules and
 the derivation that produced it.
 
