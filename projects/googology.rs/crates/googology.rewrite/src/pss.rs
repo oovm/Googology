@@ -14,10 +14,109 @@ pub const VERSION: &str = "1";
 use serde::Serialize;
 
 use googology_types::{
+    Diagnostic,
     budget::Budget,
+    diagnostic::DiagnosticReport,
     error::{ErrorCode, GogError, Result},
     reasoning::{Reason, ReasoningStep, StepKind},
 };
+
+/// Why a parsed pair sequence lies outside the reduced fragment.
+///
+/// The variants name the violated condition of section 6.6 and keep the
+/// offending column, parent and entries so callers can localize the detail
+/// without parsing prose.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum PssDomainReason {
+    /// Condition (A) in row 0: the entry must be its parent entry plus one.
+    RowZeroStep {
+        /// Zero-based column index.
+        column: usize,
+        /// Zero-based row-0 parent index.
+        parent: usize,
+        /// Entry required by condition (A).
+        expected: u64,
+        /// Entry written in the term.
+        found: u32,
+    },
+    /// Condition (B): a column without a row-0 parent needs equal entries.
+    RowZeroEqual {
+        /// Zero-based column index.
+        column: usize,
+        /// Entry in row 0.
+        row_zero: u32,
+        /// Entry in row 1.
+        row_one: u32,
+    },
+    /// Condition (A) in row 1: the entry must be its parent entry plus one.
+    RowOneStep {
+        /// Zero-based column index.
+        column: usize,
+        /// Zero-based row-1 parent index.
+        parent: usize,
+        /// Entry required by condition (A).
+        expected: u64,
+        /// Entry written in the term.
+        found: u32,
+    },
+}
+
+/// Failure while parsing a pair sequence.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "pss")]
+pub enum PssParseError {
+    /// The input is empty.
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
+    /// A character does not fit the expected syntax.
+    InvalidTerm {
+        /// One-based character position, or zero when the whole input is meant.
+        position: usize,
+        /// What the parser expected.
+        expected: String,
+    },
+    /// A column does not have exactly two entries.
+    #[diagnostic(code = "invalid-term")]
+    ColumnArity {
+        /// Number of entries found in the column.
+        found: usize,
+    },
+    /// A numeric entry does not fit the pair representation.
+    ValueOutOfRange {
+        /// The rejected entry.
+        entry: String,
+    },
+    /// The term is outside the reduced two-row fragment.
+    OutOfDomain {
+        /// Machine-readable reason.
+        reason: PssDomainReason,
+    },
+}
+
+impl PssParseError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Empty => ErrorCode::InputEmpty,
+            Self::InvalidTerm { .. } | Self::ColumnArity { .. } => ErrorCode::PssInvalidTerm,
+            Self::ValueOutOfRange { .. } => ErrorCode::PssValueOutOfRange,
+            Self::OutOfDomain { .. } => ErrorCode::PssOutOfDomain,
+        }
+    }
+}
+
+impl From<PssParseError> for GogError {
+    fn from(error: PssParseError) -> Self {
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
+}
 
 /// A pair-sequence term: columns of two natural numbers.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -57,29 +156,20 @@ impl Pss {
     /// parent entry plus one. Condition (B): a column without a row-0 parent
     /// has equal entries. Both are the characterization of `RTPS` in section
     /// 6.6 of the source formalization.
-    pub fn reduced_violation(&self) -> Option<String> {
+    pub fn reduced_violation(&self) -> Option<PssDomainReason> {
         for (index, column) in self.columns.iter().enumerate() {
             if let Some(parent) = parent0(&self.columns, index) {
                 let expected = u64::from(self.columns[parent][0]) + 1;
                 if expected != u64::from(column[0]) {
-                    return Some(format!(
-                        "column {index} has row-0 parent {parent} with entry {}, but condition (A) needs entry {expected}, found {}",
-                        self.columns[parent][0], column[0]
-                    ));
+                    return Some(PssDomainReason::RowZeroStep { column: index, parent, expected, found: column[0] });
                 }
             } else if column[0] != column[1] {
-                return Some(format!(
-                    "column {index} has no row-0 parent, so condition (B) needs equal entries, found ({},{})",
-                    column[0], column[1]
-                ));
+                return Some(PssDomainReason::RowZeroEqual { column: index, row_zero: column[0], row_one: column[1] });
             }
             if let Some(parent) = parent1(&self.columns, index) {
                 let expected = u64::from(self.columns[parent][1]) + 1;
                 if expected != u64::from(column[1]) {
-                    return Some(format!(
-                        "column {index} has row-1 parent {parent} with entry {}, but condition (A) needs entry {expected}, found {}",
-                        self.columns[parent][1], column[1]
-                    ));
+                    return Some(PssDomainReason::RowOneStep { column: index, parent, expected, found: column[1] });
                 }
             }
         }
@@ -139,10 +229,13 @@ pub fn parent1(columns: &[[u32; 2]], index: usize) -> Option<usize> {
 }
 
 /// Parses a pair sequence.
-pub fn parse(text: &str) -> Result<Pss> {
+///
+/// The declared reduced-form conditions are checked after the syntax, so the
+/// bindings can report `pss/out-of-domain` with the offending column.
+pub fn parse(text: &str) -> std::result::Result<Pss, PssParseError> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
-        return Err(GogError::new(ErrorCode::InputEmpty, "a pair sequence term is required"));
+        return Err(PssParseError::Empty);
     }
     if trimmed == "0" {
         return Ok(Pss::zero());
@@ -159,7 +252,7 @@ pub fn parse(text: &str) -> Result<Pss> {
             break;
         }
         if chars[position] != '(' {
-            return Err(GogError::new(ErrorCode::PssInvalidTerm, format!("expected `(` at character {}", position + 1)));
+            return Err(PssParseError::InvalidTerm { position: position + 1, expected: "`(`".to_string() });
         }
         position += 1;
         let mut values: Vec<u32> = Vec::new();
@@ -168,7 +261,7 @@ pub fn parse(text: &str) -> Result<Pss> {
                 position += 1;
             }
             if position >= chars.len() {
-                return Err(GogError::new(ErrorCode::PssInvalidTerm, "unclosed column"));
+                return Err(PssParseError::InvalidTerm { position: chars.len(), expected: "`)`".to_string() });
             }
             if chars[position] == ')' {
                 position += 1;
@@ -179,15 +272,10 @@ pub fn parse(text: &str) -> Result<Pss> {
                 position += 1;
             }
             if start == position {
-                return Err(GogError::new(
-                    ErrorCode::PssInvalidTerm,
-                    format!("expected a column entry at character {}", position + 1),
-                ));
+                return Err(PssParseError::InvalidTerm { position: position + 1, expected: "a column entry".to_string() });
             }
             let raw: String = chars[start..position].iter().collect();
-            let value = raw
-                .parse::<u32>()
-                .map_err(|_| GogError::new(ErrorCode::PssTooLarge, format!("pair entry `{raw}` does not fit u32")))?;
+            let value = raw.parse::<u32>().map_err(|_| PssParseError::ValueOutOfRange { entry: raw.clone() })?;
             values.push(value);
             while position < chars.len() && chars[position].is_whitespace() {
                 position += 1;
@@ -200,26 +288,20 @@ pub fn parse(text: &str) -> Result<Pss> {
                 position += 1;
                 break;
             }
-            return Err(GogError::new(ErrorCode::PssInvalidTerm, format!("expected `,` or `)` at character {}", position + 1)));
+            return Err(PssParseError::InvalidTerm { position: position + 1, expected: "`,` or `)`".to_string() });
         }
         if values.len() != 2 {
-            return Err(GogError::new(
-                ErrorCode::PssInvalidTerm,
-                format!("a pair-sequence column needs exactly two entries, found {}", values.len()),
-            ));
+            return Err(PssParseError::ColumnArity { found: values.len() });
         }
         columns.push([values[0], values[1]]);
     }
 
     if columns.is_empty() {
-        return Err(GogError::new(ErrorCode::PssInvalidTerm, "a pair sequence needs at least one column or the literal `0`"));
+        return Err(PssParseError::InvalidTerm { position: 0, expected: "at least one column or the literal `0`".to_string() });
     }
     let term = Pss { columns };
-    if let Some(violation) = term.reduced_violation() {
-        return Err(GogError::new(
-            ErrorCode::PssOutOfDomain,
-            format!("this build implements reduced pair sequences only; {violation}"),
-        ));
+    if let Some(reason) = term.reduced_violation() {
+        return Err(PssParseError::OutOfDomain { reason });
     }
     Ok(term)
 }
@@ -349,6 +431,8 @@ pub fn expand(term: &Pss, index: u64, budget: &mut Budget, trace: &mut Vec<Reaso
 
 #[cfg(test)]
 mod tests {
+    use googology_types::diagnostic::Diagnostic;
+
     use super::*;
 
     #[test]
@@ -360,21 +444,45 @@ mod tests {
         assert_eq!(parse("(0,0) (1,1)").unwrap().display(), "(0,0)(1,1)");
     }
 
+    fn legacy(error: PssParseError) -> GogError {
+        GogError::from(error)
+    }
+
     #[test]
     fn rejects_malformed_columns() {
-        assert_eq!(parse("").unwrap_err().code, ErrorCode::InputEmpty);
-        assert_eq!(parse("(0)").unwrap_err().code, ErrorCode::PssInvalidTerm);
-        assert_eq!(parse("(0,0,0)").unwrap_err().code, ErrorCode::PssInvalidTerm);
-        assert_eq!(parse("(0,0").unwrap_err().code, ErrorCode::PssInvalidTerm);
+        assert_eq!(legacy(parse("").unwrap_err()).code, ErrorCode::InputEmpty);
+        assert_eq!(legacy(parse("(0)").unwrap_err()).code, ErrorCode::PssInvalidTerm);
+        assert_eq!(legacy(parse("(0,0,0)").unwrap_err()).code, ErrorCode::PssInvalidTerm);
+        assert_eq!(legacy(parse("(0,0").unwrap_err()).code, ErrorCode::PssInvalidTerm);
+        assert_eq!(
+            Diagnostic::code(&parse("(0,0,0)").unwrap_err()),
+            "pss/invalid-term",
+            "a column arity failure keeps the invalid-term code"
+        );
+        assert_eq!(Diagnostic::params(&parse("(0,0,0)").unwrap_err())["found"], 3);
+    }
+
+    #[test]
+    fn rejects_entries_outside_the_representation() {
+        let error = parse("(0,0)(1,4294967296)").unwrap_err();
+        assert_eq!(Diagnostic::code(&error), "pss/value-out-of-range");
+        assert_eq!(Diagnostic::params(&error)["entry"], "4294967296");
+        assert_eq!(legacy(error).code, ErrorCode::PssValueOutOfRange);
     }
 
     #[test]
     fn rejects_forms_outside_the_reduced_fragment() {
-        assert_eq!(parse("(0,0)(2,0)").unwrap_err().code, ErrorCode::PssOutOfDomain);
-        assert_eq!(parse("(0,0)(0,1)").unwrap_err().code, ErrorCode::PssOutOfDomain);
-        assert_eq!(parse("(0,0)(1,1)(3,0)").unwrap_err().code, ErrorCode::PssOutOfDomain);
-        let error = parse("(0,0)(0,1)").unwrap_err();
-        assert!(error.message.contains("reduced"), "{}", error.message);
+        for text in ["(0,0)(2,0)", "(0,0)(0,1)", "(0,0)(1,1)(3,0)"] {
+            assert_eq!(legacy(parse(text).unwrap_err()).code, ErrorCode::PssOutOfDomain, "{text}");
+            assert_eq!(Diagnostic::code(&parse(text).unwrap_err()), "pss/out-of-domain", "{text}");
+        }
+        let reason = Diagnostic::params(&parse("(0,0)(2,0)").unwrap_err())["reason"].clone();
+        assert_eq!(reason["row-zero-step"]["column"], 1);
+        assert_eq!(reason["row-zero-step"]["found"], 2);
+        let reason = Diagnostic::params(&parse("(0,0)(0,1)").unwrap_err())["reason"].clone();
+        assert_eq!(reason["row-zero-equal"]["row_one"], 1);
+        let reason = Diagnostic::params(&parse("(0,0)(1,1)(3,0)").unwrap_err())["reason"].clone();
+        assert_eq!(reason["row-zero-step"]["parent"], 1);
     }
 
     #[test]
