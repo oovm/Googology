@@ -110,12 +110,11 @@
                 </tbody>
             </table>
             <p class="note">
-                <code>bms</code> is a two-level case. The <code>systems</code>
-                report says <code>ordinal value: unavailable</code> because the
-                whole height-one domain has no ordinal value. The
-                <code>rank</code> operation still decides two subfragments
-                exactly: zero-row matrices through <code>bms/ordinal-value@1</code>
-                and canonical primitive sequences through
+                <code>bms</code> declares <code>ordinal value: partial</code>:
+                the whole height-one domain has no ordinal value, but the
+                <code>rank</code> operation decides two subfragments exactly:
+                zero-row matrices through <code>bms/ordinal-value@1</code> and
+                canonical primitive sequences through
                 <code>bms/ordinal-value@2</code>; every other matrix is refused,
                 not interpolated.
             </p>

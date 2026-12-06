@@ -56,7 +56,7 @@ pub(crate) const fn native_kind(system: SystemId) -> ComparisonKind {
     }
 }
 
-/// Whether the system has an exact ordinal-value rule in this build.
+/// Ordinal-value support: exact, partial on a declared subfragment, or unavailable.
 pub(crate) const fn ordinal_value(system: SystemId) -> &'static str {
     match system {
         SystemId::Nat
@@ -66,7 +66,8 @@ pub(crate) const fn ordinal_value(system: SystemId) -> &'static str {
         | SystemId::Mocf
         | SystemId::Hydra
         | SystemId::Goodstein => "exact",
-        SystemId::Bms | SystemId::Pss => "unavailable",
+        SystemId::Bms => "partial",
+        SystemId::Pss => "unavailable",
     }
 }
 
@@ -77,7 +78,14 @@ fn rules(system: SystemId) -> Vec<RuleReference> {
         SystemId::Cnf => {
             &["cnf/syntax@1", "cnf/order@1", "cnf/fundamental-sequence@1", "cnf/ordinal-value@1", "cnf/normalize@1"]
         }
-        SystemId::Bms => &["bms/syntax@1", "bms/order@1", "bms/fundamental-sequence@1", "bms/normalize@1"],
+        SystemId::Bms => &[
+            "bms/syntax@1",
+            "bms/order@1",
+            "bms/ordinal-value@1",
+            "bms/ordinal-value@2",
+            "bms/fundamental-sequence@1",
+            "bms/normalize@1",
+        ],
         SystemId::Veblen => &[
             "veblen/syntax@1",
             "veblen/order@1",
@@ -139,7 +147,7 @@ pub fn systems() -> Vec<SystemInfo> {
             version: version(SystemId::Bms),
             domain: domain(SystemId::Bms),
             comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
-            operations: vec!["cmp", "fs", "conv"],
+            operations: vec!["cmp", "rank", "fs", "conv"],
             fundamental_sequence: true,
             ordinal_value: ordinal_value(SystemId::Bms),
             rules: rules(SystemId::Bms),
