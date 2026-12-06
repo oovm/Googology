@@ -76,6 +76,28 @@ test('a typed BMS failure carries its code and structured parameters', needsNati
     );
 });
 
+test('a typed PSS failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => api.pss.parse('(0,0)(2,0)'),
+        (error: unknown) => {
+            if (!isGoogologyError(error) || error.code !== 'pss/out-of-domain') {
+                return false;
+            }
+            const reason = error.params.reason as Record<string, Record<string, unknown>> | undefined;
+            return reason?.['row-zero-step']?.column === 1 && reason['row-zero-step'].found === 2;
+        },
+    );
+    assert.throws(
+        () => api.pss.parse('(0,0,0)'),
+        (error: unknown) => isGoogologyError(error) && error.code === 'pss/invalid-term' && error.params.found === 3,
+    );
+    assert.throws(
+        () => api.pss.parse('(0,0)(1,4294967296)'),
+        (error: unknown) =>
+            isGoogologyError(error) && error.code === 'pss/value-out-of-range' && error.params.entry === '4294967296',
+    );
+});
+
 test('tryParse narrows instead of throwing', needsNative, () => {
     const ok = cnf.tryParse('ω');
     assert.equal(ok.ok, true);

@@ -41,6 +41,7 @@ export const errorCodes = [
     'goodstein/too-large',
     'pss/invalid-term',
     'pss/out-of-domain',
+    'pss/value-out-of-range',
     'pss/too-large',
     'compare/kind-not-supported',
     'diagram/unsupported',

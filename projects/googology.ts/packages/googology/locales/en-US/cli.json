@@ -58,6 +58,8 @@
             "unsupportedHeight": "this build only implements the BM4 height-one subdomain",
             "bmsOutOfDomain": "this build only implements the BM4 height-one subdomain",
             "valueOutOfRange": "a matrix entry does not fit the supported range",
+            "pssOutOfDomain": "this build only implements the reduced two-row pair-sequence fragment",
+            "pssValueOutOfRange": "a pair-sequence entry does not fit the supported range",
             "kindNotSupported": "the comparison kind does not apply here",
             "diagramUnsupported": "no figure rule is registered for this system",
             "diagramInvalidOption": "a figure option is outside its declared range",

@@ -45,6 +45,8 @@ pub enum ErrorCode {
     PssInvalidTerm,
     /// The pair sequence is outside the reduced two-row fragment.
     PssOutOfDomain,
+    /// A pair-sequence entry does not fit the representation.
+    PssValueOutOfRange,
     /// A pair-sequence entry or expansion exceeds the representation limit.
     PssTooLarge,
     /// The Veblen normal-form expression is malformed.
@@ -126,6 +128,7 @@ impl ErrorCode {
             ErrorCode::BmsTooLarge => "bms/too-large",
             ErrorCode::PssInvalidTerm => "pss/invalid-term",
             ErrorCode::PssOutOfDomain => "pss/out-of-domain",
+            ErrorCode::PssValueOutOfRange => "pss/value-out-of-range",
             ErrorCode::PssTooLarge => "pss/too-large",
             ErrorCode::VeblenInvalidTerm => "veblen/invalid-term",
             ErrorCode::VeblenTooLarge => "veblen/too-large",
