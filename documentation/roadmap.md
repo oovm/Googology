@@ -70,13 +70,14 @@ sequence.
 
 Third extension delivered: `pss`, reduced two-row pair sequences. It owns
 `pss/syntax@1`, `pss/order@1`, `pss/fundamental-sequence@1` and
-`pss/normalize@1` and declares its capability row. `pss_trans.rs` implements
-`Trans` and `Mark` from section 7.3 on the fragment whose recursive `P`
-components are reduced and whose Buchholz image is standard, registered as
+`pss/normalize@1` and declares its capability row. The section 6.5 reduction
+map `Red` is implemented in `pss_reduce`. `pss_trans.rs` implements `Trans` and
+`Mark` from section 7.3, including clause 5 for non-reduced terms, which applies
+`Red` until the reduced fragment is reached with a guard, registered as
 `pss-to-bocf@1`. The bridge is conversion-only: no order-preservation claim is
 made for the wider reduced fragment, so `compare` and the derivation layer
-report `bridge/out-of-domain`. No ordinal value is registered; the section 6.5
-reduction map and an order-preserving fragment remain the open parts.
+report `bridge/out-of-domain`. No ordinal value is registered; an
+order-preserving fragment remains the open part.
 
 Derivation layer delivered: `fgh@1`, `hardy@1` and `sgh@1` evaluate the
 fast-growing, Hardy and slow-growing hierarchies at a finite index. They prefer
