@@ -159,6 +159,7 @@ dependencies = [
  "googology-types",
  "plotter-scene",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
