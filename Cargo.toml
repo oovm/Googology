@@ -1,10 +1,19 @@
 [workspace]
 resolver = "2"
-members = ["projects/crates/gog-core", "projects/crates/gog-napi", "projects/crates/gog-wasm"]
-default-members = ["projects/crates/gog-core", "projects/crates/gog-napi", "projects/crates/gog-wasm"]
+members = [
+    "projects/googology.rs/crates/googology",
+    "projects/googology.rs/crates/googology.core",
+    "projects/googology.rs/exports/googology.napi",
+    "projects/googology.rs/exports/googology.wasm",
+]
+default-members = [
+    "projects/googology.rs/crates/googology",
+    "projects/googology.rs/crates/googology.core",
+    "projects/googology.rs/exports/googology.napi",
+    "projects/googology.rs/exports/googology.wasm",
+]
 exclude = [
     "projects/.DS_Store",
-    "projects/crates/",
     "projects/packages",
     "projects/sites",
 ]

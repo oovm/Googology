@@ -11,8 +11,8 @@ use serde::Serialize;
 use serde_json::Value;
 use wae::{CallContext, Error, JsValue, Result, function, register_module};
 
-use gog_core::growth::Hierarchy;
-use gog_core::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
+use googology::growth::Hierarchy;
+use googology::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
 
 fn argument_error(message: impl Into<String>) -> Error {
     Error::new(format!("native/argument-invalid: {}", message.into()))
