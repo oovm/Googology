@@ -19,14 +19,16 @@ use googology_ordinal::bocf::{Bocf, Principal, Subscript};
 use googology_rewrite::pss::{Pss, le0};
 use googology_rewrite::pss_reduce::red;
 use googology_rewrite::pss_structure::{adm, admissible, is_monomial, is_zero_term, p_components, pred};
-use googology_types::error::{ErrorCode, GogError, Result};
+use googology_types::error::{ErrorCode, GogError};
+
+use crate::BridgeError;
 
 /// Translates a reduced pair sequence into a Buchholz term.
 ///
 /// The result is checked against the standard-form condition of the Buchholz
 /// term layer, because only standard terms carry the ordinal order used by the
 /// comparison engine.
-pub fn trans(term: &Pss) -> Result<Bocf> {
+pub fn trans(term: &Pss) -> std::result::Result<Bocf, BridgeError> {
     let result = trans_term(term)?;
     if !result.is_standard() {
         return Err(out_of_domain(
@@ -37,7 +39,7 @@ pub fn trans(term: &Pss) -> Result<Bocf> {
     Ok(result)
 }
 
-fn trans_term(term: &Pss) -> Result<Bocf> {
+fn trans_term(term: &Pss) -> std::result::Result<Bocf, BridgeError> {
     let reduced = reduced_form(term)?;
     let term = &reduced;
     let columns = &term.columns;
@@ -70,7 +72,7 @@ fn trans_term(term: &Pss) -> Result<Bocf> {
     Ok(ordinal_add(&head, &tail))
 }
 
-fn mark_term(term: &Pss, m: usize) -> Result<Bocf> {
+fn mark_term(term: &Pss, m: usize) -> std::result::Result<Bocf, BridgeError> {
     let reduced = reduced_form(term)?;
     let term = &reduced;
     let columns = &term.columns;
@@ -113,7 +115,7 @@ fn mark_term(term: &Pss, m: usize) -> Result<Bocf> {
 }
 
 /// The pair `(c2, c1)` used by the monomial clause, excluding the replacement.
-fn monomial_replacement(term: &Pss) -> Result<(Bocf, Bocf)> {
+fn monomial_replacement(term: &Pss) -> std::result::Result<(Bocf, Bocf), BridgeError> {
     let columns = &term.columns;
     let j1 = columns.len() - 1;
     let j0 = (0..j1)
@@ -128,7 +130,7 @@ fn monomial_replacement(term: &Pss) -> Result<(Bocf, Bocf)> {
     Ok((c2, c1))
 }
 
-fn build_c2(term: &Pss, j0: usize, v: u32, t2: &Bocf, admissible: bool) -> Result<Bocf> {
+fn build_c2(term: &Pss, j0: usize, v: u32, t2: &Bocf, admissible: bool) -> std::result::Result<Bocf, BridgeError> {
     let columns = &term.columns;
     let j1 = columns.len() - 1;
     let last = columns[j1][1];
@@ -164,7 +166,7 @@ fn nested_branch(v: u32, root: u32, last: u32, t2: &Bocf) -> Bocf {
     d(v, ordinal_add(t2, &d(root, inner)))
 }
 
-fn split_principal(term: &Bocf) -> Result<(u32, Bocf)> {
+fn split_principal(term: &Bocf) -> std::result::Result<(u32, Bocf), BridgeError> {
     if term.terms.len() != 1 {
         return Err(internal("a marked Buchholz term must be a single principal"));
     }
@@ -211,7 +213,7 @@ fn compare_principals(left: &Principal, right: &Principal) -> Ordering {
 ///
 /// A `scb` decomposition writes `term = s c b` with `c` a principal on the
 /// right spine, which is exactly the shape visited here.
-fn replace_on_spine(term: &Bocf, target: &Bocf, replacement: &Bocf) -> Result<Bocf> {
+fn replace_on_spine(term: &Bocf, target: &Bocf, replacement: &Bocf) -> std::result::Result<Bocf, BridgeError> {
     if term == target {
         return Ok(replacement.clone());
     }
@@ -242,7 +244,7 @@ fn replace_on_spine(term: &Bocf, target: &Bocf, replacement: &Bocf) -> Result<Bo
 const RED_GUARD: usize = 64;
 
 /// Applies section 7.3 clause 5 until the term is reduced.
-fn reduced_form(term: &Pss) -> Result<Pss> {
+fn reduced_form(term: &Pss) -> std::result::Result<Pss, BridgeError> {
     let mut current = term.clone();
     for _ in 0..RED_GUARD {
         if current.is_reduced() {
@@ -263,15 +265,12 @@ fn reduced_form(term: &Pss) -> Result<Pss> {
     ))
 }
 
-fn out_of_domain(term: &Pss, detail: &str) -> GogError {
-    GogError::new(
-        ErrorCode::BridgeOutOfDomain,
-        format!("the translation of `{}` is outside the implemented fragment: {detail}", term.display()),
-    )
+fn out_of_domain(term: &Pss, detail: &str) -> BridgeError {
+    BridgeError::term_out_of_domain(term.display(), format!("the translation is outside the implemented fragment: {detail}"))
 }
 
-fn internal(detail: impl Into<String>) -> GogError {
-    GogError::new(ErrorCode::Internal, detail)
+fn internal(detail: impl Into<String>) -> BridgeError {
+    BridgeError::Other(GogError::new(ErrorCode::Internal, detail))
 }
 
 #[cfg(test)]
@@ -311,6 +310,7 @@ mod tests {
                     translated += 1;
                 }
                 Err(error) => {
+                    let error = GogError::from(error);
                     assert_eq!(error.code, ErrorCode::BridgeOutOfDomain, "`{}`: {}", source.display(), error.message);
                 }
             }

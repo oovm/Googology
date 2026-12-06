@@ -6,6 +6,7 @@ import { bms, cnf, compare, isGoogologyError, nat, veblen } from '../src/index.j
 import { expansion, mountain, reduction } from '../src/diagram.js';
 import { nativeBinding } from '../src/native.js';
 import { parseOperand } from '../src/operand.js';
+import { convert } from '../src/service.js';
 import type { BmsTerm, CnfTerm } from '../src/index.js';
 
 const needsNative = { skip: nativeBinding() === undefined };
@@ -102,6 +103,17 @@ test('a typed finite-integer failure carries its code and structured parameters'
     assert.throws(
         () => nat.parse('1.5'),
         (error: unknown) => isGoogologyError(error) && error.code === 'nat/invalid-integer' && error.params.text === '1.5',
+    );
+});
+
+test('a typed bridge failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => convert({ system: 'cnf', term: 'ω + 1' }, 'nat'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'bridge/out-of-domain' &&
+            typeof error.params.reason === 'string' &&
+            typeof error.params.term === 'string',
     );
 });
 

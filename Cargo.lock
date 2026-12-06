@@ -116,6 +116,7 @@ dependencies = [
  "googology-rewrite",
  "googology-types",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

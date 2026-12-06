@@ -14,9 +14,78 @@ use serde::Serialize;
 use googology_ordinal::{bocf, cnf::Cnf, mocf, nat::NatTerm, veblen};
 use googology_rewrite::{bms, goodstein, hydra, pss};
 use googology_types::{
-    error::{ErrorCode, GogError, Result},
+    Diagnostic,
+    diagnostic::DiagnosticReport,
+    error::{ErrorCode, GogError},
     system::SystemId,
 };
+
+/// Failure while applying a registered bridge.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "bridge")]
+pub enum BridgeError {
+    /// The input is valid for its source system but outside this bridge domain.
+    #[diagnostic(code = "out-of-domain")]
+    OutOfDomain {
+        /// What the bridge requires from its input.
+        reason: String,
+        /// Canonical text of the rejected term, when the failure concerns one.
+        term: Option<String>,
+    },
+    /// No registered bridge connects the two systems.
+    #[diagnostic(code = "unregistered")]
+    Unregistered {
+        /// Source system.
+        from: String,
+        /// Target system.
+        to: String,
+    },
+    /// An underlying capability failed while applying the bridge.
+    #[diagnostic(transparent)]
+    Other(GogError),
+}
+
+impl BridgeError {
+    /// Creates an out-of-domain failure that does not name a term.
+    pub fn out_of_domain(reason: impl Into<String>) -> Self {
+        Self::OutOfDomain { reason: reason.into(), term: None }
+    }
+
+    /// Creates an out-of-domain failure about one rejected term.
+    pub fn term_out_of_domain(term: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self::OutOfDomain { reason: reason.into(), term: Some(term.into()) }
+    }
+
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::OutOfDomain { .. } => ErrorCode::BridgeOutOfDomain,
+            Self::Unregistered { .. } => ErrorCode::BridgeUnregistered,
+            Self::Other(inner) => inner.code,
+        }
+    }
+}
+
+impl From<BridgeError> for GogError {
+    fn from(error: BridgeError) -> Self {
+        if let BridgeError::Other(inner) = error {
+            return inner;
+        }
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
+}
+
+impl From<GogError> for BridgeError {
+    fn from(error: GogError) -> Self {
+        Self::Other(error)
+    }
+}
 
 /// Serializable bridge reference embedded in reports.
 #[derive(Debug, Clone, Serialize)]
@@ -312,26 +381,23 @@ pub fn paths(from: SystemId, to: SystemId) -> Vec<Vec<&'static BridgeMeta>> {
 }
 
 /// Converts a finite integer to Cantor normal form.
-pub fn nat_to_cnf(value: &NatTerm) -> Result<Cnf> {
+pub fn nat_to_cnf(value: &NatTerm) -> std::result::Result<Cnf, BridgeError> {
     let number = value.to_u64().ok_or_else(|| {
-        GogError::new(
-            ErrorCode::BridgeOutOfDomain,
-            format!("`{}` does not fit the finite Cantor coefficient domain", value.as_str()),
-        )
+        BridgeError::term_out_of_domain(value.as_str(), "the value does not fit the finite Cantor coefficient domain")
     })?;
     Ok(Cnf::finite(number))
 }
 
 /// Converts a finite Cantor normal form term to a finite integer.
-pub fn cnf_to_nat(value: &Cnf) -> Result<NatTerm> {
+pub fn cnf_to_nat(value: &Cnf) -> std::result::Result<NatTerm, BridgeError> {
     if value.terms.iter().any(|term| !term.exp.is_zero()) {
-        return Err(GogError::new(
-            ErrorCode::BridgeOutOfDomain,
+        return Err(BridgeError::term_out_of_domain(
+            value.display(),
             "the bridge cnf-to-nat only accepts terms with no omega power of positive exponent",
         ));
     }
     let number = value.terms.first().map_or(0, |term| term.coeff);
-    NatTerm::parse(&number.to_string()).map_err(GogError::from)
+    Ok(NatTerm::parse(&number.to_string()).map_err(GogError::from)?)
 }
 
 /// Largest zero-row matrix accepted when embedding a finite integer into BMS.
@@ -346,37 +412,37 @@ pub fn bms_finite_value(value: &bms::Matrix) -> Option<u64> {
 }
 
 /// Embeds a finite integer as a zero-row BMS matrix with `n` empty columns.
-pub fn nat_to_bms(value: &NatTerm) -> Result<bms::Matrix> {
+pub fn nat_to_bms(value: &NatTerm) -> std::result::Result<bms::Matrix, BridgeError> {
     let number = value.to_u64().ok_or_else(|| {
-        GogError::new(ErrorCode::BridgeOutOfDomain, format!("`{}` does not fit the finite BMS ordinal domain", value.as_str()))
+        BridgeError::term_out_of_domain(value.as_str(), "the value does not fit the finite BMS ordinal domain")
     })?;
     if number > MAX_BMS_FINITE_COLUMNS {
-        return Err(GogError::new(
-            ErrorCode::BridgeOutOfDomain,
+        return Err(BridgeError::term_out_of_domain(
+            value.as_str(),
             format!("`{number}` exceeds the {MAX_BMS_FINITE_COLUMNS}-column limit of the zero-row BMS fragment"),
         ));
     }
     let count = usize::try_from(number)
-        .map_err(|_| GogError::new(ErrorCode::BridgeOutOfDomain, "the column count does not fit the platform index size"))?;
+        .map_err(|_| BridgeError::out_of_domain("the column count does not fit the platform index size"))?;
     Ok(bms::Matrix { columns: vec![Vec::new(); count] })
 }
 
 /// Reads the finite ordinal value of a zero-row BMS matrix.
-pub fn bms_to_nat(value: &bms::Matrix) -> Result<NatTerm> {
+pub fn bms_to_nat(value: &bms::Matrix) -> std::result::Result<NatTerm, BridgeError> {
     let number = bms_finite_value(value).ok_or_else(|| {
-        GogError::new(
-            ErrorCode::BridgeOutOfDomain,
+        BridgeError::term_out_of_domain(
+            value.display(),
             "the bridge bms-to-nat only accepts zero-row matrices whose columns are all empty",
         )
     })?;
-    NatTerm::parse(&number.to_string()).map_err(GogError::from)
+    Ok(NatTerm::parse(&number.to_string()).map_err(GogError::from)?)
 }
 
 /// Extracts the height-one column values of a BMS matrix, where an empty column is 0.
-fn height_one_values(value: &bms::Matrix) -> Result<Vec<i64>> {
+fn height_one_values(value: &bms::Matrix) -> std::result::Result<Vec<i64>, BridgeError> {
     if value.columns.iter().any(|column| column.len() > 1) {
-        return Err(GogError::new(
-            ErrorCode::BridgeOutOfDomain,
+        return Err(BridgeError::term_out_of_domain(
+            value.display(),
             "the bridge bms-to-cnf only accepts height-one matrices; taller columns have no registered ordinal value",
         ));
     }
@@ -444,15 +510,15 @@ fn prss_prim_text(sequence: &[i64], pivot: i64, mut ordinal: String) -> String {
 /// The ordinal assignment is the PrSS isomorphism of Fish's analyzer: each column
 /// is an omega at the nesting depth of its value. Non-canonical matrices are
 /// rejected instead of collapsed, so the bridge stays strictly order-preserving.
-pub fn bms_to_cnf(value: &bms::Matrix) -> Result<Cnf> {
+pub fn bms_to_cnf(value: &bms::Matrix) -> std::result::Result<Cnf, BridgeError> {
     let values = height_one_values(value)?;
     if values.is_empty() {
         return Ok(Cnf::finite(0));
     }
     let standard = bms::standardize_values(&values);
     if standard != values {
-        return Err(GogError::new(
-            ErrorCode::BridgeOutOfDomain,
+        return Err(BridgeError::term_out_of_domain(
+            value.display(),
             format!(
                 "the matrix is not the canonical primitive-sequence form; its canonical form is {}",
                 display_prss(&standard)
@@ -461,10 +527,10 @@ pub fn bms_to_cnf(value: &bms::Matrix) -> Result<Cnf> {
     }
     let text = prss_ordinal_text(&standard).replace('w', "ω");
     googology_ordinal::cnf::parse(&text).map_err(|error| {
-        GogError::new(
+        BridgeError::Other(GogError::new(
             ErrorCode::Internal,
             format!("the primitive-sequence ordinal `{text}` is not a Cantor normal form: {error}"),
-        )
+        ))
     })
 }
 
@@ -472,21 +538,21 @@ pub fn bms_to_cnf(value: &bms::Matrix) -> Result<Cnf> {
 pub const MAX_PRSS_COLUMNS: usize = 100_000;
 
 /// Converts a Cantor normal form term below epsilon-zero to its canonical primitive sequence.
-pub fn cnf_to_bms(value: &Cnf) -> Result<bms::Matrix> {
+pub fn cnf_to_bms(value: &Cnf) -> std::result::Result<bms::Matrix, BridgeError> {
     let values = cnf_to_prss_values(value)?;
     if values.is_empty() {
         return Ok(bms::Matrix::zero());
     }
     let text = display_prss(&values);
     bms::parse(&text).map_err(|error| {
-        GogError::new(
+        BridgeError::Other(GogError::new(
             ErrorCode::Internal,
             format!("the inverse primitive sequence `{text}` is not a standard height-one form: {error}"),
-        )
+        ))
     })
 }
 
-fn cnf_to_prss_values(value: &Cnf) -> Result<Vec<i64>> {
+fn cnf_to_prss_values(value: &Cnf) -> std::result::Result<Vec<i64>, BridgeError> {
     let mut values = Vec::new();
     for term in &value.terms {
         let block = if term.exp.is_zero() {
@@ -496,15 +562,13 @@ fn cnf_to_prss_values(value: &Cnf) -> Result<Vec<i64>> {
             block.extend(cnf_to_prss_values(&term.exp)?.into_iter().map(|value| value + 1));
             block
         };
-        let count = usize::try_from(term.coeff).map_err(|_| {
-            GogError::new(ErrorCode::BridgeOutOfDomain, "the Cantor coefficient does not fit the platform index size")
-        })?;
+        let count = usize::try_from(term.coeff)
+            .map_err(|_| BridgeError::out_of_domain("the Cantor coefficient does not fit the platform index size"))?;
         let added = block.len().saturating_mul(count);
         if values.len().saturating_add(added) > MAX_PRSS_COLUMNS {
-            return Err(GogError::new(
-                ErrorCode::BridgeOutOfDomain,
-                format!("the inverse primitive sequence exceeds the {MAX_PRSS_COLUMNS}-column limit"),
-            ));
+            return Err(BridgeError::out_of_domain(format!(
+                "the inverse primitive sequence exceeds the {MAX_PRSS_COLUMNS}-column limit"
+            )));
         }
         for _ in 0..count {
             values.extend(block.iter().copied());
@@ -514,15 +578,14 @@ fn cnf_to_prss_values(value: &Cnf) -> Result<Vec<i64>> {
 }
 
 /// Embeds a Cantor normal form term below epsilon-zero into Veblen normal form.
-pub fn cnf_to_veblen(value: &Cnf) -> Result<veblen::Veblen> {
+pub fn cnf_to_veblen(value: &Cnf) -> std::result::Result<veblen::Veblen, BridgeError> {
     let mut terms = Vec::new();
     for term in &value.terms {
         let exponent = cnf_to_veblen(&term.exp)?;
         let principal = veblen::phi(veblen::Veblen::zero(), exponent);
-        let count = usize::try_from(term.coeff)
-            .ok()
-            .filter(|count| *count <= 100_000)
-            .ok_or_else(|| GogError::new(ErrorCode::VeblenTooLarge, "the Cantor coefficient is too large to embed"))?;
+        let count = usize::try_from(term.coeff).ok().filter(|count| *count <= 100_000).ok_or_else(|| {
+            BridgeError::Other(GogError::new(ErrorCode::VeblenTooLarge, "the Cantor coefficient is too large to embed"))
+        })?;
         for _ in 0..count {
             terms.extend(principal.terms.iter().cloned());
         }
@@ -531,30 +594,29 @@ pub fn cnf_to_veblen(value: &Cnf) -> Result<veblen::Veblen> {
 }
 
 /// Extracts a Cantor normal form term from a phi_0-only Veblen normal form.
-pub fn veblen_to_cnf(value: &veblen::Veblen) -> Result<Cnf> {
+pub fn veblen_to_cnf(value: &veblen::Veblen) -> std::result::Result<Cnf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
         if !principal.index.is_zero() {
-            return Err(GogError::new(
-                ErrorCode::BridgeOutOfDomain,
+            return Err(BridgeError::term_out_of_domain(
+                value.display(),
                 "the bridge veblen-to-cnf only accepts principal terms with index zero",
             ));
         }
         terms.push(googology_ordinal::cnf::Term { exp: Box::new(veblen_to_cnf(&principal.arg)?), coeff: 1 });
     }
-    Cnf::normalized(terms)
+    Ok(Cnf::normalized(terms)?)
 }
 
 /// Embeds a Cantor normal form term below epsilon-zero into Buchholz form.
-pub fn cnf_to_bocf(value: &Cnf) -> Result<bocf::Bocf> {
+pub fn cnf_to_bocf(value: &Cnf) -> std::result::Result<bocf::Bocf, BridgeError> {
     let mut terms = Vec::new();
     for term in &value.terms {
         let exponent = cnf_to_bocf(&term.exp)?;
         let principal = bocf::psi(bocf::Subscript::Finite(0), exponent);
-        let count = usize::try_from(term.coeff)
-            .ok()
-            .filter(|count| *count <= 100_000)
-            .ok_or_else(|| GogError::new(ErrorCode::BocfTooLarge, "the Cantor coefficient is too large to embed"))?;
+        let count = usize::try_from(term.coeff).ok().filter(|count| *count <= 100_000).ok_or_else(|| {
+            BridgeError::Other(GogError::new(ErrorCode::BocfTooLarge, "the Cantor coefficient is too large to embed"))
+        })?;
         for _ in 0..count {
             terms.extend(principal.terms.iter().cloned());
         }
@@ -603,11 +665,11 @@ fn omega_power_index(principal: &bocf::Principal) -> Option<u32> {
 /// second argument `β`, building `Ω·(1+β)` from `ψ_1(γ) = Ω·ω^γ`; indices
 /// `k ≥ 2` require a finite `β`. Terms outside that fragment are rejected
 /// instead of being approximated.
-pub fn veblen_to_bocf(value: &veblen::Veblen) -> Result<bocf::Bocf> {
+pub fn veblen_to_bocf(value: &veblen::Veblen) -> std::result::Result<bocf::Bocf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
         let index = principal.index.finite_value().ok_or_else(|| {
-            GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge veblen-to-bocf requires a finite Veblen index")
+            BridgeError::term_out_of_domain(value.display(), "the bridge veblen-to-bocf requires a finite Veblen index")
         })?;
         if index == 0 {
             let exponent = cnf_to_bocf(&veblen_to_cnf(&principal.arg)?)?;
@@ -623,7 +685,10 @@ pub fn veblen_to_bocf(value: &veblen::Veblen) -> Result<bocf::Bocf> {
                         .and_then(|count| usize::try_from(count).ok())
                         .filter(|count| *count <= 100_000)
                         .ok_or_else(|| {
-                            GogError::new(ErrorCode::BocfTooLarge, "the finite Veblen argument is too large to materialize")
+                            BridgeError::Other(GogError::new(
+                                ErrorCode::BocfTooLarge,
+                                "the finite Veblen argument is too large to materialize",
+                            ))
                         })?;
                     let mut argument_terms = Vec::new();
                     for _ in 0..count {
@@ -643,17 +708,21 @@ pub fn veblen_to_bocf(value: &veblen::Veblen) -> Result<bocf::Bocf> {
             continue;
         }
         let argument = principal.arg.finite_value().ok_or_else(|| {
-            GogError::new(ErrorCode::BridgeOutOfDomain, "indices above one require a finite Veblen second argument")
+            BridgeError::term_out_of_domain(value.display(), "indices above one require a finite Veblen second argument")
         })?;
-        let index = u32::try_from(index)
-            .ok()
-            .filter(|index| *index <= 10_000)
-            .ok_or_else(|| GogError::new(ErrorCode::BocfTooLarge, "the Veblen index is too large to materialize"))?;
+        let index = u32::try_from(index).ok().filter(|index| *index <= 10_000).ok_or_else(|| {
+            BridgeError::Other(GogError::new(ErrorCode::BocfTooLarge, "the Veblen index is too large to materialize"))
+        })?;
         let copies = argument
             .checked_add(1)
             .and_then(|count| usize::try_from(count).ok())
             .filter(|count| *count <= 100_000)
-            .ok_or_else(|| GogError::new(ErrorCode::BocfTooLarge, "the finite Veblen argument is too large to materialize"))?;
+            .ok_or_else(|| {
+                BridgeError::Other(GogError::new(
+                    ErrorCode::BocfTooLarge,
+                    "the finite Veblen argument is too large to materialize",
+                ))
+            })?;
         let power = omega_power(index);
         let mut argument_terms = Vec::new();
         for _ in 0..copies {
@@ -663,8 +732,8 @@ pub fn veblen_to_bocf(value: &veblen::Veblen) -> Result<bocf::Bocf> {
     }
     let result = bocf::Bocf::normalized(terms);
     if !result.is_standard() {
-        return Err(GogError::new(
-            ErrorCode::BridgeOutOfDomain,
+        return Err(BridgeError::term_out_of_domain(
+            value.display(),
             "the Veblen term has no standard Buchholz image in this fragment",
         ));
     }
@@ -672,13 +741,13 @@ pub fn veblen_to_bocf(value: &veblen::Veblen) -> Result<bocf::Bocf> {
 }
 
 /// Embeds finite-index Veblen principals into Madore ψ form.
-pub fn veblen_to_mocf(value: &veblen::Veblen) -> Result<mocf::Mocf> {
+pub fn veblen_to_mocf(value: &veblen::Veblen) -> std::result::Result<mocf::Mocf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
         let index = principal
             .index
             .finite_value()
-            .ok_or_else(|| GogError::new(ErrorCode::BridgeOutOfDomain, "veblen-to-mocf requires a finite Veblen index"))?;
+            .ok_or_else(|| BridgeError::term_out_of_domain(value.display(), "veblen-to-mocf requires a finite Veblen index"))?;
         let psi_argument = if index == 0 {
             // φ_0(β) = ω^β, so β is the exponent of one Madore ω principal.
             let beta = cnf_to_mocf(&veblen_to_cnf(&principal.arg)?)?;
@@ -689,13 +758,22 @@ pub fn veblen_to_mocf(value: &veblen::Veblen) -> Result<mocf::Mocf> {
             cnf_to_mocf(&veblen_to_cnf(&principal.arg)?)?
         } else {
             let n = principal.arg.finite_value().ok_or_else(|| {
-                GogError::new(ErrorCode::BridgeOutOfDomain, "indices above one require a finite Veblen argument")
+                BridgeError::term_out_of_domain(value.display(), "indices above one require a finite Veblen argument")
             })?;
-            let height = u32::try_from(index - 1)
-                .map_err(|_| GogError::new(ErrorCode::MocfTooLarge, "the Veblen index is too large for the Madore Ω-power"))?;
+            let height = u32::try_from(index - 1).map_err(|_| {
+                BridgeError::Other(GogError::new(
+                    ErrorCode::MocfTooLarge,
+                    "the Veblen index is too large for the Madore Ω-power",
+                ))
+            })?;
             let copies =
                 n.checked_add(1).and_then(|count| usize::try_from(count).ok()).filter(|count| *count <= 100_000).ok_or_else(
-                    || GogError::new(ErrorCode::MocfTooLarge, "the finite Veblen argument is too large to materialize"),
+                    || {
+                        BridgeError::Other(GogError::new(
+                            ErrorCode::MocfTooLarge,
+                            "the finite Veblen argument is too large to materialize",
+                        ))
+                    },
                 )?;
             let power = if height == 1 {
                 mocf::Mocf::principal(mocf::Principal::Omega)
@@ -712,13 +790,13 @@ pub fn veblen_to_mocf(value: &veblen::Veblen) -> Result<mocf::Mocf> {
     }
     let result = mocf::Mocf::normalized(terms);
     if !result.is_standard() {
-        return Err(GogError::new(ErrorCode::BridgeOutOfDomain, "the Veblen term has no standard Madore image"));
+        return Err(BridgeError::term_out_of_domain(value.display(), "the Veblen term has no standard Madore image"));
     }
     Ok(result)
 }
 
 /// Embeds the supported countable Madore terms into finite-index Veblen form.
-pub fn mocf_to_veblen(value: &mocf::Mocf) -> Result<veblen::Veblen> {
+pub fn mocf_to_veblen(value: &mocf::Mocf) -> std::result::Result<veblen::Veblen, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
         let converted = match principal {
@@ -731,13 +809,13 @@ pub fn mocf_to_veblen(value: &mocf::Mocf) -> Result<veblen::Veblen> {
                     veblen::phi(veblen::Veblen::one(), beta)
                 } else {
                     let (height, copies) = uniform_omega_power_sum(argument).ok_or_else(|| {
-                        GogError::new(
-                            ErrorCode::BridgeOutOfDomain,
+                        BridgeError::term_out_of_domain(
+                            value.display(),
                             "ψ(β) needs β below epsilon-zero or a uniform finite sum of Ω powers",
                         )
                     })?;
                     if height < 1 || copies == 0 {
-                        return Err(GogError::new(ErrorCode::BridgeOutOfDomain, "the Ω-power sum has no Veblen index"));
+                        return Err(BridgeError::term_out_of_domain(value.display(), "the Ω-power sum has no Veblen index"));
                     }
                     let index = u64::from(height) + 1;
                     let n = copies - 1;
@@ -745,8 +823,8 @@ pub fn mocf_to_veblen(value: &mocf::Mocf) -> Result<veblen::Veblen> {
                 }
             }
             mocf::Principal::Omega | mocf::Principal::OmegaPower(_) => {
-                return Err(GogError::new(
-                    ErrorCode::BridgeOutOfDomain,
+                return Err(BridgeError::term_out_of_domain(
+                    value.display(),
                     "mocf-to-veblen excludes the uncountable Ω and Ω^n principals",
                 ));
             }
@@ -756,10 +834,10 @@ pub fn mocf_to_veblen(value: &mocf::Mocf) -> Result<veblen::Veblen> {
     Ok(veblen::Veblen::normalized(terms))
 }
 
-fn below_epsilon_zero(value: &mocf::Mocf) -> Result<Option<veblen::Veblen>> {
+fn below_epsilon_zero(value: &mocf::Mocf) -> std::result::Result<Option<veblen::Veblen>, BridgeError> {
     match mocf_to_cnf(value) {
         Ok(cnf) => Ok(Some(cnf_to_veblen(&cnf)?)),
-        Err(error) if error.code == ErrorCode::BridgeOutOfDomain => Ok(None),
+        Err(BridgeError::OutOfDomain { .. }) => Ok(None),
         Err(error) => Err(error),
     }
 }
@@ -791,11 +869,14 @@ fn uniform_omega_power_sum(value: &mocf::Mocf) -> Option<(u32, u64)> {
 /// `ψ_0(Ω·γ)` and maps to `φ_1(γ)` when `γ` is infinite and to `φ_1(γ-1)`
 /// when `γ` is a finite successor. A uniform finite sum of one `Ω`-power chain
 /// maps as `ψ_0(Ω^k·m) = φ_k(m-1)` for `k ≥ 2`.
-pub fn bocf_to_veblen(value: &bocf::Bocf) -> Result<veblen::Veblen> {
+pub fn bocf_to_veblen(value: &bocf::Bocf) -> std::result::Result<veblen::Veblen, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
         if principal.nu != bocf::Subscript::Finite(0) {
-            return Err(GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge bocf-to-veblen only accepts psi_0 principals"));
+            return Err(BridgeError::term_out_of_domain(
+                value.display(),
+                "the bridge bocf-to-veblen only accepts psi_0 principals",
+            ));
         }
         let argument = &principal.arg;
         let converted = if argument.is_elementary() {
@@ -822,19 +903,20 @@ pub fn bocf_to_veblen(value: &bocf::Bocf) -> Result<veblen::Veblen> {
             veblen::phi(veblen::Veblen::one(), beta)
         } else {
             if argument.terms.is_empty() || argument.terms.windows(2).any(|pair| pair[0] != pair[1]) {
-                return Err(GogError::new(
-                    ErrorCode::BridgeOutOfDomain,
+                return Err(BridgeError::term_out_of_domain(
+                    value.display(),
                     "the bridge bocf-to-veblen requires ψ_1 principals with elementary arguments or a uniform Ω-power chain",
                 ));
             }
             let index = omega_power_index(&argument.terms[0]).ok_or_else(|| {
-                GogError::new(
-                    ErrorCode::BridgeOutOfDomain,
+                BridgeError::term_out_of_domain(
+                    value.display(),
                     "the bridge bocf-to-veblen requires an argument built from one Ω-power chain",
                 )
             })?;
-            let copies = u64::try_from(argument.terms.len())
-                .map_err(|_| GogError::new(ErrorCode::BocfTooLarge, "the finite Ω-power sum is too large"))?;
+            let copies = u64::try_from(argument.terms.len()).map_err(|_| {
+                BridgeError::Other(GogError::new(ErrorCode::BocfTooLarge, "the finite Ω-power sum is too large"))
+            })?;
             let beta = veblen::Veblen::finite(copies - 1)?;
             veblen::phi(veblen::Veblen::finite(u64::from(index))?, beta)
         };
@@ -844,38 +926,40 @@ pub fn bocf_to_veblen(value: &bocf::Bocf) -> Result<veblen::Veblen> {
 }
 
 /// Extracts a Cantor normal form term from a `ψ_0`-only Buchholz term.
-pub fn bocf_to_cnf(value: &bocf::Bocf) -> Result<Cnf> {
+pub fn bocf_to_cnf(value: &bocf::Bocf) -> std::result::Result<Cnf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
         if principal.nu != bocf::Subscript::Finite(0) {
-            return Err(GogError::new(ErrorCode::BridgeOutOfDomain, "the bridge bocf-to-cnf only accepts psi_0-only terms"));
+            return Err(BridgeError::term_out_of_domain(
+                value.display(),
+                "the bridge bocf-to-cnf only accepts psi_0-only terms",
+            ));
         }
         terms.push(googology_ordinal::cnf::Term { exp: Box::new(bocf_to_cnf(&principal.arg)?), coeff: 1 });
     }
-    Cnf::normalized(terms)
+    Ok(Cnf::normalized(terms)?)
 }
 
 /// Embeds a Cantor normal form term below epsilon-zero into Madore form.
 ///
 /// Every Cantor principal `ω^β` is already the Madore principal `ω^β`, so the
 /// rewrite is term-by-term and preserves the ordinal.
-pub fn cnf_to_mocf(value: &Cnf) -> Result<mocf::Mocf> {
+pub fn cnf_to_mocf(value: &Cnf) -> std::result::Result<mocf::Mocf, BridgeError> {
     let mut terms = Vec::new();
     for term in &value.terms {
         let exponent = cnf_to_mocf(&term.exp)?;
         let principal = mocf::Principal::OmegaExp(Box::new(exponent));
-        let count = usize::try_from(term.coeff)
-            .ok()
-            .filter(|count| *count <= 100_000)
-            .ok_or_else(|| GogError::new(ErrorCode::MocfTooLarge, "the Cantor coefficient is too large to embed"))?;
+        let count = usize::try_from(term.coeff).ok().filter(|count| *count <= 100_000).ok_or_else(|| {
+            BridgeError::Other(GogError::new(ErrorCode::MocfTooLarge, "the Cantor coefficient is too large to embed"))
+        })?;
         for _ in 0..count {
             terms.push(principal.clone());
         }
     }
     let result = mocf::Mocf::normalized(terms);
     if !result.is_standard() {
-        return Err(GogError::new(
-            ErrorCode::BridgeOutOfDomain,
+        return Err(BridgeError::term_out_of_domain(
+            value.display(),
             "the Cantor term has no standard Madore normal form below epsilon-zero",
         ));
     }
@@ -886,35 +970,35 @@ pub fn cnf_to_mocf(value: &Cnf) -> Result<mocf::Mocf> {
 ///
 /// The bridge accepts exactly the terms below epsilon-zero: no `Ω`, no finite
 /// `Ω^n` and no `ψ` principal, at any exponent depth.
-pub fn mocf_to_cnf(value: &mocf::Mocf) -> Result<Cnf> {
+pub fn mocf_to_cnf(value: &mocf::Mocf) -> std::result::Result<Cnf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
         let exponent = match principal {
             mocf::Principal::OmegaExp(exponent) => exponent,
             mocf::Principal::Omega | mocf::Principal::OmegaPower(_) | mocf::Principal::Psi(_) => {
-                return Err(GogError::new(
-                    ErrorCode::BridgeOutOfDomain,
+                return Err(BridgeError::term_out_of_domain(
+                    value.display(),
                     "the bridge mocf-to-cnf only accepts ω^β principals; Ω, Ω^n and ψ have no Cantor normal form",
                 ));
             }
         };
         terms.push(googology_ordinal::cnf::Term { exp: Box::new(mocf_to_cnf(exponent)?), coeff: 1 });
     }
-    Cnf::normalized(terms)
+    Ok(Cnf::normalized(terms)?)
 }
 
 /// Converts a Kirby–Paris hydra to its exact Cantor normal form ordinal.
-pub fn hydra_to_cnf(value: &hydra::Hydra) -> Result<Cnf> {
+pub fn hydra_to_cnf(value: &hydra::Hydra) -> std::result::Result<Cnf, BridgeError> {
     Ok(value.to_cnf())
 }
 
 /// Converts a Cantor normal form term below epsilon-zero to its canonical hydra.
-pub fn cnf_to_hydra(value: &Cnf) -> Result<hydra::Hydra> {
-    hydra::Hydra::from_cnf(value)
+pub fn cnf_to_hydra(value: &Cnf) -> std::result::Result<hydra::Hydra, BridgeError> {
+    Ok(hydra::Hydra::from_cnf(value)?)
 }
 
 /// Converts a hereditary base representation to its ordinal rank.
-pub fn goodstein_to_cnf(value: &goodstein::Goodstein) -> Result<Cnf> {
+pub fn goodstein_to_cnf(value: &goodstein::Goodstein) -> std::result::Result<Cnf, BridgeError> {
     Ok(value.to_cnf())
 }
 
@@ -922,14 +1006,14 @@ pub fn goodstein_to_cnf(value: &goodstein::Goodstein) -> Result<Cnf> {
 ///
 /// The least base above every coefficient is chosen; terms whose coefficients
 /// do not fit the base limit are rejected.
-pub fn cnf_to_goodstein(value: &Cnf) -> Result<goodstein::Goodstein> {
+pub fn cnf_to_goodstein(value: &Cnf) -> std::result::Result<goodstein::Goodstein, BridgeError> {
     let base = goodstein::least_base(value).ok_or_else(|| {
-        GogError::new(
+        BridgeError::Other(GogError::new(
             ErrorCode::GoodsteinTooLarge,
             format!("no base below the {} limit accepts every coefficient", goodstein::MAX_BASE),
-        )
+        ))
     })?;
-    goodstein::Goodstein::new(base, value.clone())
+    Ok(goodstein::Goodstein::new(base, value.clone())?)
 }
 
 /// Translates a reduced pair sequence into a Buchholz term.
@@ -937,13 +1021,14 @@ pub fn cnf_to_goodstein(value: &Cnf) -> Result<goodstein::Goodstein> {
 /// This is `Trans` from section 7.3 without the section 6.5 reduction map.
 /// Terms whose recursive `P` components are not reduced, or whose image is not
 /// a standard Buchholz term, are rejected as out of domain.
-pub fn pss_to_bocf(value: &pss::Pss) -> Result<bocf::Bocf> {
+pub fn pss_to_bocf(value: &pss::Pss) -> std::result::Result<bocf::Bocf, BridgeError> {
     pss_trans::trans(value)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use googology_types::diagnostic::Diagnostic as _;
 
     #[test]
     fn nat_to_cnf_preserves_finite_values() {
@@ -954,7 +1039,25 @@ mod tests {
     #[test]
     fn cnf_to_nat_rejects_omega_terms() {
         let cnf = googology_ordinal::cnf::parse("ω + 1").unwrap();
-        assert_eq!(cnf_to_nat(&cnf).unwrap_err().code, ErrorCode::BridgeOutOfDomain);
+        assert_eq!(GogError::from(cnf_to_nat(&cnf).unwrap_err()).code, ErrorCode::BridgeOutOfDomain);
+    }
+
+    #[test]
+    fn bridge_failures_carry_structured_params() {
+        let cnf = googology_ordinal::cnf::parse("ω + 1").unwrap();
+        let error = cnf_to_nat(&cnf).unwrap_err();
+        assert_eq!(error.code(), "bridge/out-of-domain");
+        let params = error.params();
+        assert!(
+            params["reason"].as_str().is_some_and(|reason| reason.contains("omega power")),
+            "the reason is not structured: {params}"
+        );
+        assert_eq!(params["term"], serde_json::json!("ω + 1"));
+
+        let converted = GogError::from(error);
+        assert_eq!(converted.code, ErrorCode::BridgeOutOfDomain);
+        let report = converted.diagnostic.expect("the boundary keeps the structured params");
+        assert_eq!(report.params["term"], serde_json::json!("ω + 1"));
     }
 
     #[test]
@@ -973,7 +1076,7 @@ mod tests {
     #[test]
     fn bms_to_nat_rejects_non_empty_columns() {
         let matrix = googology_rewrite::bms::parse("(0)(1)").unwrap();
-        assert_eq!(bms_to_nat(&matrix).unwrap_err().code, ErrorCode::BridgeOutOfDomain);
+        assert_eq!(GogError::from(bms_to_nat(&matrix).unwrap_err()).code, ErrorCode::BridgeOutOfDomain);
         assert_eq!(bms_finite_value(&matrix), None);
     }
 
@@ -1016,7 +1119,7 @@ mod tests {
     #[test]
     fn rejects_non_canonical_matrices_instead_of_collapsing_them() {
         let matrix = bms::Matrix { columns: vec![vec![0], vec![0], vec![1]] };
-        let error = bms_to_cnf(&matrix).unwrap_err();
+        let error = GogError::from(bms_to_cnf(&matrix).unwrap_err());
         assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
         assert!(error.message.contains("canonical"), "{}", error.message);
         assert_eq!(bms_to_cnf(&bms::parse("(0)(1)(2)(1)").unwrap()).unwrap().display(), "ω^(ω + 1)");
@@ -1134,7 +1237,7 @@ mod tests {
     fn mocf_to_cnf_rejects_principals_above_epsilon_zero() {
         for text in ["ψ(0)", "Ω", "Ω^2", "ω^(Ω + 1)"] {
             let value = mocf::parse(text).unwrap();
-            assert_eq!(mocf_to_cnf(&value).unwrap_err().code, ErrorCode::BridgeOutOfDomain, "accepted {text}");
+            assert_eq!(GogError::from(mocf_to_cnf(&value).unwrap_err()).code, ErrorCode::BridgeOutOfDomain, "accepted {text}");
         }
     }
 
@@ -1219,12 +1322,16 @@ mod tests {
                 // This argument is φ_0-only and therefore belongs to index 1.
                 assert!(result.is_ok(), "{text} should be accepted");
             } else {
-                assert_eq!(result.unwrap_err().code, ErrorCode::BridgeOutOfDomain, "{text} should be outside the bridge");
+                assert_eq!(
+                    GogError::from(result.unwrap_err()).code,
+                    ErrorCode::BridgeOutOfDomain,
+                    "{text} should be outside the bridge"
+                );
             }
         }
         for text in ["Ω", "Ω^2", "ω^(Ω+1)", "ψ(Ω+1)", "ψ(Ω^2+Ω)", "ψ(Ω^2+Ω) + ω"] {
             assert_eq!(
-                mocf_to_veblen(&mocf::parse(text).unwrap()).unwrap_err().code,
+                GogError::from(mocf_to_veblen(&mocf::parse(text).unwrap()).unwrap_err()).code,
                 ErrorCode::BridgeOutOfDomain,
                 "{text} should be outside the bridge"
             );
@@ -1267,14 +1374,14 @@ mod tests {
     fn veblen_bocf_bridges_reject_their_complement() {
         for text in ["φ(ω,0)", "φ(2,ω)"] {
             assert_eq!(
-                veblen_to_bocf(&veblen::parse(text).unwrap()).unwrap_err().code,
+                GogError::from(veblen_to_bocf(&veblen::parse(text).unwrap()).unwrap_err()).code,
                 ErrorCode::BridgeOutOfDomain,
                 "{text} should be outside the bridge"
             );
         }
         for text in ["ψ_0(ψ_1(0)+1)", "ψ_1(0)"] {
             assert_eq!(
-                bocf_to_veblen(&bocf::parse(text).unwrap()).unwrap_err().code,
+                GogError::from(bocf_to_veblen(&bocf::parse(text).unwrap()).unwrap_err()).code,
                 ErrorCode::BridgeOutOfDomain,
                 "{text} should be outside the bridge"
             );
@@ -1342,12 +1449,12 @@ mod tests {
     #[test]
     fn bocf_to_cnf_rejects_omega_terms() {
         let value = googology_ordinal::bocf::parse("ψ_0(ψ_1(0))").unwrap();
-        assert_eq!(bocf_to_cnf(&value).unwrap_err().code, ErrorCode::BridgeOutOfDomain);
+        assert_eq!(GogError::from(bocf_to_cnf(&value).unwrap_err()).code, ErrorCode::BridgeOutOfDomain);
     }
 
     #[test]
     fn veblen_to_cnf_rejects_epsilon_terms() {
         let veblen = googology_ordinal::veblen::parse("φ(1,0)").unwrap();
-        assert_eq!(veblen_to_cnf(&veblen).unwrap_err().code, ErrorCode::BridgeOutOfDomain);
+        assert_eq!(GogError::from(veblen_to_cnf(&veblen).unwrap_err()).code, ErrorCode::BridgeOutOfDomain);
     }
 }
