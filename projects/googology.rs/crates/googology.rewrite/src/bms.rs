@@ -128,15 +128,46 @@ impl Matrix {
     }
 }
 
+/// Why a matrix lies outside the declared BM4 fragment.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BmsDomainReason {
+    /// The matrix does not start at column 0 or jumps by more than one.
+    NonStandard,
+    /// The matrix is standard but not the canonical primitive-sequence form.
+    NonCanonical {
+        /// Canonical form of the same row-0 sequence.
+        canonical: String,
+    },
+}
+
 /// Failure while parsing a BM4 matrix.
 ///
-/// The typed variant owns its stable wire code and parameters. `Other` is the
-/// transitional boundary for parse failures that still return a [`GogError`];
-/// it delegates its diagnostic to the wrapped error instead of maintaining a
-/// second code table.
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional `GogError` wrapper is no longer needed on this path.
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "bms")]
 pub enum BmsParseError {
+    /// The input is empty.
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
+    /// A character does not fit the expected syntax.
+    InvalidTerm {
+        /// One-based character position, or zero when the whole input is meant.
+        position: usize,
+        /// What the parser expected.
+        expected: String,
+    },
+    /// A numeric entry does not fit the matrix representation.
+    ValueOutOfRange {
+        /// The rejected entry.
+        entry: String,
+    },
+    /// Columns of a matrix have different heights.
+    HeightMismatch {
+        /// Column heights in input order.
+        heights: Vec<usize>,
+    },
     /// A column declares a height outside the implemented height-one fragment.
     #[diagnostic(code = "unsupported-height")]
     UnsupportedHeight {
@@ -145,21 +176,32 @@ pub enum BmsParseError {
         /// Implemented column heights.
         supported: Vec<usize>,
     },
-    /// A parse failure carried from the legacy error path.
-    #[diagnostic(transparent)]
-    Other(GogError),
+    /// The matrix is outside the declared standard or canonical fragment.
+    OutOfDomain {
+        /// Machine-readable reason.
+        reason: BmsDomainReason,
+    },
+}
+
+impl BmsParseError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Empty => ErrorCode::InputEmpty,
+            Self::InvalidTerm { .. } => ErrorCode::BmsInvalidTerm,
+            Self::ValueOutOfRange { .. } => ErrorCode::BmsValueOutOfRange,
+            Self::HeightMismatch { .. } => ErrorCode::BmsHeightMismatch,
+            Self::UnsupportedHeight { .. } | Self::OutOfDomain { .. } => ErrorCode::BmsOutOfDomain,
+        }
+    }
 }
 
 impl From<BmsParseError> for GogError {
     fn from(error: BmsParseError) -> Self {
-        match error {
-            BmsParseError::Other(error) => error,
-            error @ BmsParseError::UnsupportedHeight { .. } => {
-                let report = DiagnosticReport::from(&error);
-                let message = error.to_string();
-                GogError::new(ErrorCode::BmsOutOfDomain, message).with_diagnostic(report)
-            }
-        }
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
     }
 }
 
@@ -170,7 +212,7 @@ impl From<BmsParseError> for GogError {
 pub fn parse(text: &str) -> std::result::Result<Matrix, BmsParseError> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
-        return Err(BmsParseError::Other(GogError::new(ErrorCode::InputEmpty, "a matrix term is required")));
+        return Err(BmsParseError::Empty);
     }
     if trimmed == "0" {
         return Ok(Matrix::zero());
@@ -187,10 +229,7 @@ pub fn parse(text: &str) -> std::result::Result<Matrix, BmsParseError> {
             break;
         }
         if chars[pos] != '(' {
-            return Err(BmsParseError::Other(GogError::new(
-                ErrorCode::BmsInvalidTerm,
-                format!("expected `(` at character {}", pos + 1),
-            )));
+            return Err(BmsParseError::InvalidTerm { position: pos + 1, expected: "`(`".to_string() });
         }
         pos += 1;
         let mut values: Vec<u32> = Vec::new();
@@ -199,7 +238,7 @@ pub fn parse(text: &str) -> std::result::Result<Matrix, BmsParseError> {
                 pos += 1;
             }
             if pos >= chars.len() {
-                return Err(BmsParseError::Other(GogError::new(ErrorCode::BmsInvalidTerm, "unclosed column")));
+                return Err(BmsParseError::InvalidTerm { position: chars.len(), expected: "`)`".to_string() });
             }
             if chars[pos] == ')' {
                 pos += 1;
@@ -210,18 +249,10 @@ pub fn parse(text: &str) -> std::result::Result<Matrix, BmsParseError> {
                 pos += 1;
             }
             if start == pos {
-                return Err(BmsParseError::Other(GogError::new(
-                    ErrorCode::BmsInvalidTerm,
-                    format!("expected a column entry at character {}", pos + 1),
-                )));
+                return Err(BmsParseError::InvalidTerm { position: pos + 1, expected: "a column entry".to_string() });
             }
             let raw: String = chars[start..pos].iter().collect();
-            let value = raw.parse::<u32>().map_err(|_| {
-                BmsParseError::Other(GogError::new(
-                    ErrorCode::BmsValueOutOfRange,
-                    format!("matrix entry `{raw}` does not fit u32"),
-                ))
-            })?;
+            let value = raw.parse::<u32>().map_err(|_| BmsParseError::ValueOutOfRange { entry: raw.clone() })?;
             values.push(value);
             while pos < chars.len() && chars[pos].is_whitespace() {
                 pos += 1;
@@ -234,49 +265,34 @@ pub fn parse(text: &str) -> std::result::Result<Matrix, BmsParseError> {
                 pos += 1;
                 break;
             }
-            return Err(BmsParseError::Other(GogError::new(
-                ErrorCode::BmsInvalidTerm,
-                format!("expected `,` or `)` at character {}", pos + 1),
-            )));
-        }
-        if values.len() > 1 {
-            return Err(BmsParseError::UnsupportedHeight { actual: values.len(), supported: vec![1] });
+            return Err(BmsParseError::InvalidTerm { position: pos + 1, expected: "`,` or `)`".to_string() });
         }
         columns.push(values);
     }
 
     if columns.is_empty() {
-        return Err(BmsParseError::Other(GogError::new(
-            ErrorCode::BmsInvalidTerm,
-            "a matrix needs at least one column or the literal `0`",
-        )));
+        return Err(BmsParseError::InvalidTerm { position: 0, expected: "at least one column or the literal `0`".to_string() });
     }
-    let height = columns[0].len();
-    if columns.iter().any(|column| column.len() != height) {
-        return Err(BmsParseError::Other(GogError::new(
-            ErrorCode::BmsHeightMismatch,
-            "all columns in a matrix must have the same height",
-        )));
+    let heights: Vec<usize> = columns.iter().map(Vec::len).collect();
+    let height = heights[0];
+    if heights.iter().any(|actual| *actual != height) {
+        return Err(BmsParseError::HeightMismatch { heights });
+    }
+    if height > 1 {
+        return Err(BmsParseError::UnsupportedHeight { actual: height, supported: vec![1] });
     }
     let mut matrix = Matrix { columns };
     matrix.normalize();
     if !matrix.is_standard() {
-        return Err(BmsParseError::Other(GogError::new(
-            ErrorCode::BmsOutOfDomain,
-            "standard height-one forms start with column 0 and each following entry is at most one greater than the previous entry",
-        )));
+        return Err(BmsParseError::OutOfDomain { reason: BmsDomainReason::NonStandard });
     }
     let values: Vec<i64> = matrix.columns.iter().map(|column| i64::from(column.first().copied().unwrap_or(0))).collect();
     if !values.is_empty() {
         let standard = standardize_values(&values);
         if standard != values {
-            return Err(BmsParseError::Other(GogError::new(
-                ErrorCode::BmsOutOfDomain,
-                format!(
-                    "the matrix is not the canonical primitive-sequence form; its canonical form is {}",
-                    display_values(&standard)
-                ),
-            )));
+            return Err(BmsParseError::OutOfDomain {
+                reason: BmsDomainReason::NonCanonical { canonical: display_values(&standard) },
+            });
         }
     }
     Ok(matrix)
@@ -560,6 +576,30 @@ mod tests {
             })
         );
         assert_eq!(GogError::from(error).diagnostic.unwrap().code, "bms/unsupported-height");
+    }
+
+    #[test]
+    fn every_parse_failure_owns_its_code_and_params() {
+        match parse("(0)(1,1)").unwrap_err() {
+            BmsParseError::HeightMismatch { heights } => assert_eq!(heights, vec![1, 2]),
+            other => panic!("expected a height-mismatch failure, got `{other}`"),
+        }
+
+        let empty = DiagnosticReport::from(&parse("").unwrap_err());
+        assert_eq!(empty.code, "input/empty");
+
+        let invalid = DiagnosticReport::from(&parse("x").unwrap_err());
+        assert_eq!(invalid.code, "bms/invalid-term");
+        assert_eq!(invalid.params["position"], 1);
+        assert_eq!(invalid.params["expected"], "`(`");
+
+        let non_standard = DiagnosticReport::from(&parse("(0)(1)(3)").unwrap_err());
+        assert_eq!(non_standard.code, "bms/out-of-domain");
+        assert_eq!(non_standard.params["reason"], "non-standard");
+
+        let non_canonical = DiagnosticReport::from(&parse("(0)(0)(1)").unwrap_err());
+        assert_eq!(non_canonical.code, "bms/out-of-domain");
+        assert_eq!(non_canonical.params["reason"]["non-canonical"]["canonical"], "(0)(1)");
     }
 
     #[test]

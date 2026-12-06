@@ -104,22 +104,25 @@ from each variant name and serializes the named fields as the parameter object:
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "bms")]
 pub enum BmsParseError {
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
     #[diagnostic(code = "unsupported-height")]
     UnsupportedHeight { actual: usize, supported: Vec<usize> },
-    #[diagnostic(transparent)]
-    Other(GogError),
+    OutOfDomain { reason: BmsDomainReason },
 }
 ```
 
 The wire object is `{ "code": "bms/unsupported-height", "params": { "actual": 3, "supported": [1] } }`.
 Node-API and WASM serialize the same `DiagnosticReport`; the TypeScript layer
 switches on `code` and reads `params`, never on a display message. Localized
-prose is selected by the CLI and the homepage locale catalogs.
+prose is selected by the CLI and the homepage locale catalogs. `absolute` keeps
+a code shared across capabilities, such as `input/empty`, unprefixed.
 
-`GogError` remains a transitional carrier for failures that have not migrated
-yet. A boundary enum may wrap it with `#[diagnostic(transparent)]`, which
-delegates to its diagnostic instead of introducing a second hand-written code
-table. New code must start from the typed variant.
+`BmsParseError` no longer needs a transitional wrapper: every parse failure has
+its own variant and code. `GogError` remains for capability paths that have not
+migrated yet; a boundary enum may wrap one with `#[diagnostic(transparent)]`,
+which delegates to its diagnostic instead of introducing a second hand-written
+code table. New code must start from the typed variant.
 
 ## Bridges
 

@@ -86,6 +86,8 @@ Existing systems must not be rewritten to admit the new one.
   do not construct a code or a message at the call site.
 - Mark a single-field boundary variant `transparent` when it wraps an error
   that is not migrated yet. Do not keep a second hand-written code table.
+- Use `#[diagnostic(code = "input/empty", absolute)]` only for a code shared
+  across capabilities; every other code keeps the capability prefix.
 - Bindings serialize `DiagnosticReport` as `{ code, params }`. TypeScript
   switches on `code` and localizes from `params`; the wire object has no
   `message`.
