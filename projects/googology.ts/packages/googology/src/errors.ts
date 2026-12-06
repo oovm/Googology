@@ -21,6 +21,7 @@ export const errorCodes = [
     'cnf/coefficient-overflow',
     'bms/invalid-term',
     'bms/height-mismatch',
+    'bms/unsupported-height',
     'bms/out-of-domain',
     'bms/value-out-of-range',
     'bms/too-large',

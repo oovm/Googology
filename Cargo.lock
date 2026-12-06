@@ -164,14 +164,25 @@ dependencies = [
  "googology-ordinal",
  "googology-types",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "googology-types"
 version = "0.0.0"
 dependencies = [
+ "googology-types-macros",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "googology-types-macros"
+version = "0.0.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

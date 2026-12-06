@@ -85,6 +85,7 @@ const errorKeys: Record<string, string> = {
     'cnf/coefficient-overflow': 'coefficientOverflow',
     'bms/invalid-term': 'invalidTerm',
     'bms/height-mismatch': 'heightMismatch',
+    'bms/unsupported-height': 'unsupportedHeight',
     'bms/out-of-domain': 'bmsOutOfDomain',
     'bms/value-out-of-range': 'valueOutOfRange',
     'bms/too-large': 'tooLarge',
@@ -375,7 +376,8 @@ async function guard(ctx: CommandContext, work: () => number | Promise<number>):
         if (error instanceof GoogologyError) {
             const key = errorKeys[error.code];
             const localized = key === undefined ? error.message : ctx.t(`cli.error.${key}`);
-            ctx.stderr(`${error.code}: ${localized} (${error.message})`);
+            const detail = error.message === error.code ? '' : ` (${error.message})`;
+            ctx.stderr(`${error.code}: ${localized}${detail}`);
             return exitCode(error);
         }
         ctx.stderr(error instanceof Error ? error.message : String(error));

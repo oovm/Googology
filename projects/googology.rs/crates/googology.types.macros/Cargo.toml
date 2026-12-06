@@ -1,0 +1,15 @@
+[package]
+name = "googology-types-macros"
+version.workspace = true
+edition = "2021"
+publish = false
+description = "Derive macro for the structured Googology diagnostic protocol"
+license = "MPL-2.0"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = "2"

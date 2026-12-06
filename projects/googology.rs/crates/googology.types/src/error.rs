@@ -6,6 +6,8 @@
 
 use std::fmt;
 
+use crate::diagnostic::{Diagnostic, DiagnosticReport};
+
 /// Every stable failure code the core may report.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorCode {
@@ -158,18 +160,26 @@ impl ErrorCode {
 }
 
 /// A structured failure with a stable code.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct GogError {
     /// Stable code.
     pub code: ErrorCode,
     /// Human-readable technical detail. Display text is localized by the caller.
     pub message: String,
+    /// Structured diagnostic attached by a typed capability error, if any.
+    pub diagnostic: Option<DiagnosticReport>,
 }
 
 impl GogError {
     /// Creates a failure.
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
-        Self { code, message: message.into() }
+        Self { code, message: message.into(), diagnostic: None }
+    }
+
+    /// Attaches the structured diagnostic that the bindings must transport.
+    pub fn with_diagnostic(mut self, diagnostic: DiagnosticReport) -> Self {
+        self.diagnostic = Some(diagnostic);
+        self
     }
 
     /// Convenience constructor for parse failures.
@@ -186,6 +196,16 @@ impl GogError {
 impl fmt::Display for GogError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(formatter, "{}: {}", self.code.as_str(), self.message)
+    }
+}
+
+impl Diagnostic for GogError {
+    fn code(&self) -> &'static str {
+        self.code.as_str()
+    }
+
+    fn params(&self) -> serde_json::Value {
+        self.diagnostic.as_ref().map_or_else(|| serde_json::json!({}), |report| report.params.clone())
     }
 }
 

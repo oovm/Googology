@@ -12,7 +12,9 @@ pub const VERSION: &str = "1";
 use serde::Serialize;
 
 use googology_types::{
+    Diagnostic,
     budget::Budget,
+    diagnostic::DiagnosticReport,
     error::{ErrorCode, GogError, Result},
     reasoning::{Reason, ReasoningStep},
 };
@@ -126,11 +128,49 @@ impl Matrix {
     }
 }
 
+/// Failure while parsing a BM4 matrix.
+///
+/// The typed variant owns its stable wire code and parameters. `Other` is the
+/// transitional boundary for parse failures that still return a [`GogError`];
+/// it delegates its diagnostic to the wrapped error instead of maintaining a
+/// second code table.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "bms")]
+pub enum BmsParseError {
+    /// A column declares a height outside the implemented height-one fragment.
+    #[diagnostic(code = "unsupported-height")]
+    UnsupportedHeight {
+        /// Declared column height.
+        actual: usize,
+        /// Implemented column heights.
+        supported: Vec<usize>,
+    },
+    /// A parse failure carried from the legacy error path.
+    #[diagnostic(transparent)]
+    Other(GogError),
+}
+
+impl From<BmsParseError> for GogError {
+    fn from(error: BmsParseError) -> Self {
+        match error {
+            BmsParseError::Other(error) => error,
+            error @ BmsParseError::UnsupportedHeight { .. } => {
+                let report = DiagnosticReport::from(&error);
+                let message = error.to_string();
+                GogError::new(ErrorCode::BmsOutOfDomain, message).with_diagnostic(report)
+            }
+        }
+    }
+}
+
 /// Parses a BM4 height-one matrix.
-pub fn parse(text: &str) -> Result<Matrix> {
+///
+/// The declared height is checked before normalization so the bindings can
+/// report `bms/unsupported-height` with the actual and supported heights.
+pub fn parse(text: &str) -> std::result::Result<Matrix, BmsParseError> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
-        return Err(GogError::new(ErrorCode::InputEmpty, "a matrix term is required"));
+        return Err(BmsParseError::Other(GogError::new(ErrorCode::InputEmpty, "a matrix term is required")));
     }
     if trimmed == "0" {
         return Ok(Matrix::zero());
@@ -147,7 +187,10 @@ pub fn parse(text: &str) -> Result<Matrix> {
             break;
         }
         if chars[pos] != '(' {
-            return Err(GogError::new(ErrorCode::BmsInvalidTerm, format!("expected `(` at character {}", pos + 1)));
+            return Err(BmsParseError::Other(GogError::new(
+                ErrorCode::BmsInvalidTerm,
+                format!("expected `(` at character {}", pos + 1),
+            )));
         }
         pos += 1;
         let mut values: Vec<u32> = Vec::new();
@@ -156,7 +199,7 @@ pub fn parse(text: &str) -> Result<Matrix> {
                 pos += 1;
             }
             if pos >= chars.len() {
-                return Err(GogError::new(ErrorCode::BmsInvalidTerm, "unclosed column"));
+                return Err(BmsParseError::Other(GogError::new(ErrorCode::BmsInvalidTerm, "unclosed column")));
             }
             if chars[pos] == ')' {
                 pos += 1;
@@ -167,15 +210,18 @@ pub fn parse(text: &str) -> Result<Matrix> {
                 pos += 1;
             }
             if start == pos {
-                return Err(GogError::new(
+                return Err(BmsParseError::Other(GogError::new(
                     ErrorCode::BmsInvalidTerm,
                     format!("expected a column entry at character {}", pos + 1),
-                ));
+                )));
             }
             let raw: String = chars[start..pos].iter().collect();
-            let value = raw
-                .parse::<u32>()
-                .map_err(|_| GogError::new(ErrorCode::BmsValueOutOfRange, format!("matrix entry `{raw}` does not fit u32")))?;
+            let value = raw.parse::<u32>().map_err(|_| {
+                BmsParseError::Other(GogError::new(
+                    ErrorCode::BmsValueOutOfRange,
+                    format!("matrix entry `{raw}` does not fit u32"),
+                ))
+            })?;
             values.push(value);
             while pos < chars.len() && chars[pos].is_whitespace() {
                 pos += 1;
@@ -188,43 +234,49 @@ pub fn parse(text: &str) -> Result<Matrix> {
                 pos += 1;
                 break;
             }
-            return Err(GogError::new(ErrorCode::BmsInvalidTerm, format!("expected `,` or `)` at character {}", pos + 1)));
+            return Err(BmsParseError::Other(GogError::new(
+                ErrorCode::BmsInvalidTerm,
+                format!("expected `,` or `)` at character {}", pos + 1),
+            )));
         }
         if values.len() > 1 {
-            return Err(GogError::new(
-                ErrorCode::BmsOutOfDomain,
-                "this build implements the BM4 height-one subdomain; columns with more than one entry are rejected",
-            ));
+            return Err(BmsParseError::UnsupportedHeight { actual: values.len(), supported: vec![1] });
         }
         columns.push(values);
     }
 
     if columns.is_empty() {
-        return Err(GogError::new(ErrorCode::BmsInvalidTerm, "a matrix needs at least one column or the literal `0`"));
+        return Err(BmsParseError::Other(GogError::new(
+            ErrorCode::BmsInvalidTerm,
+            "a matrix needs at least one column or the literal `0`",
+        )));
     }
     let height = columns[0].len();
     if columns.iter().any(|column| column.len() != height) {
-        return Err(GogError::new(ErrorCode::BmsHeightMismatch, "all columns in a matrix must have the same height"));
+        return Err(BmsParseError::Other(GogError::new(
+            ErrorCode::BmsHeightMismatch,
+            "all columns in a matrix must have the same height",
+        )));
     }
     let mut matrix = Matrix { columns };
     matrix.normalize();
     if !matrix.is_standard() {
-        return Err(GogError::new(
+        return Err(BmsParseError::Other(GogError::new(
             ErrorCode::BmsOutOfDomain,
             "standard height-one forms start with column 0 and each following entry is at most one greater than the previous entry",
-        ));
+        )));
     }
     let values: Vec<i64> = matrix.columns.iter().map(|column| i64::from(column.first().copied().unwrap_or(0))).collect();
     if !values.is_empty() {
         let standard = standardize_values(&values);
         if standard != values {
-            return Err(GogError::new(
+            return Err(BmsParseError::Other(GogError::new(
                 ErrorCode::BmsOutOfDomain,
                 format!(
                     "the matrix is not the canonical primitive-sequence form; its canonical form is {}",
                     display_values(&standard)
                 ),
-            ));
+            )));
         }
     }
     Ok(matrix)
@@ -485,16 +537,38 @@ mod tests {
 
     #[test]
     fn rejects_taller_matrices() {
-        assert_eq!(parse("(0,1)(1,1)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
+        match parse("(0,1)(1,1)").unwrap_err() {
+            BmsParseError::UnsupportedHeight { actual, supported } => {
+                assert_eq!(actual, 2);
+                assert_eq!(supported, vec![1]);
+            }
+            other => panic!("expected an unsupported-height failure, got `{other}`"),
+        }
+        assert_eq!(GogError::from(parse("(0,1)(1,1)").unwrap_err()).code, ErrorCode::BmsOutOfDomain);
+    }
+
+    #[test]
+    fn unsupported_heights_carry_a_structured_diagnostic() {
+        let error = BmsParseError::UnsupportedHeight { actual: 3, supported: vec![1] };
+        let report = DiagnosticReport::from(&error);
+        assert_eq!(report.code, "bms/unsupported-height");
+        assert_eq!(
+            serde_json::to_value(&report).unwrap(),
+            serde_json::json!({
+                "code": "bms/unsupported-height",
+                "params": { "actual": 3, "supported": [1] },
+            })
+        );
+        assert_eq!(GogError::from(error).diagnostic.unwrap().code, "bms/unsupported-height");
     }
 
     #[test]
     fn rejects_nonstandard_forms() {
-        assert_eq!(parse("(1)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
-        assert_eq!(parse("(0)(2)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
-        assert_eq!(parse("(0)(1)(3)").unwrap_err().code, ErrorCode::BmsOutOfDomain);
+        assert_eq!(GogError::from(parse("(1)").unwrap_err()).code, ErrorCode::BmsOutOfDomain);
+        assert_eq!(GogError::from(parse("(0)(2)").unwrap_err()).code, ErrorCode::BmsOutOfDomain);
+        assert_eq!(GogError::from(parse("(0)(1)(3)").unwrap_err()).code, ErrorCode::BmsOutOfDomain);
         assert!(parse("(0)(1)(2)(1)").is_ok());
-        let error = parse("(0)(0)(1)").unwrap_err();
+        let error = GogError::from(parse("(0)(0)(1)").unwrap_err());
         assert_eq!(error.code, ErrorCode::BmsOutOfDomain);
         assert!(error.message.contains("canonical"), "{}", error.message);
         assert_eq!(parse("(0)(1)(1)(0)(1)").unwrap().display(), "(0)(1)(1)(0)(1)");

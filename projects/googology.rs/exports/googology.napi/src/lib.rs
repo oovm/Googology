@@ -43,7 +43,12 @@ fn respond<T: Serialize + ?Sized>(ctx: &CallContext, value: &T) -> Result<JsValu
 }
 
 fn fail(error: GogError) -> Error {
-    Error::new(format!("{}: {}", error.code.as_str(), error.message))
+    match &error.diagnostic {
+        Some(report) => {
+            Error::new(serde_json::to_string(report).unwrap_or_else(|_| format!("{}: {}", error.code.as_str(), error.message)))
+        }
+        None => Error::new(format!("{}: {}", error.code.as_str(), error.message)),
+    }
 }
 
 fn system_field(value: &Value, name: &str) -> Result<SystemId> {

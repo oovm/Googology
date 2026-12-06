@@ -56,6 +56,18 @@ test('parse returns narrowed immutable terms', needsNative, () => {
     );
 });
 
+test('a typed BMS failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => bms.parse('(0,0,0)'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'bms/unsupported-height' &&
+            error.params.actual === 3 &&
+            Array.isArray(error.params.supported) &&
+            error.params.supported[0] === 1,
+    );
+});
+
 test('tryParse narrows instead of throwing', needsNative, () => {
     const ok = cnf.tryParse('ω');
     assert.equal(ok.ok, true);

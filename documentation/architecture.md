@@ -93,6 +93,33 @@ Outcomes are distinct:
 A budget is not a termination proof. Exhausting it is a normal outcome, not a
 contradiction.
 
+## Diagnostics
+
+A capability error is a typed enum, not a code and a prose string. The enum
+declares its stable prefix once; the `Diagnostic` derive produces the wire code
+from each variant name and serializes the named fields as the parameter object:
+
+```rust
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "bms")]
+pub enum BmsParseError {
+    #[diagnostic(code = "unsupported-height")]
+    UnsupportedHeight { actual: usize, supported: Vec<usize> },
+    #[diagnostic(transparent)]
+    Other(GogError),
+}
+```
+
+The wire object is `{ "code": "bms/unsupported-height", "params": { "actual": 3, "supported": [1] } }`.
+Node-API and WASM serialize the same `DiagnosticReport`; the TypeScript layer
+switches on `code` and reads `params`, never on a display message. Localized
+prose is selected by the CLI and the homepage locale catalogs.
+
+`GogError` remains a transitional carrier for failures that have not migrated
+yet. A boundary enum may wrap it with `#[diagnostic(transparent)]`, which
+delegates to its diagnostic instead of introducing a second hand-written code
+table. New code must start from the typed variant.
+
 ## Bridges
 
 A bridge is a separate module with:

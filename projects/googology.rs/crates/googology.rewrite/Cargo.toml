@@ -10,3 +10,4 @@ license = "MPL-2.0"
 googology-ordinal = { path = "../googology.ordinal" }
 googology-types = { path = "../googology.types" }
 serde = { workspace = true }
+serde_json = { workspace = true }
