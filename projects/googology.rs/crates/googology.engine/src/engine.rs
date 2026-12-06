@@ -15,7 +15,7 @@ use googology_rewrite::{bms, goodstein, hydra, pss};
 use googology_types::{
     budget::{Budget, BudgetReport},
     error::{ErrorCode, GogError, Result},
-    reasoning::{Reason, ReasoningStep, RuleMeta, RuleReference},
+    reasoning::{Reason, ReasoningStep, RuleMeta, RuleReference, StepKind},
     system::{ComparisonKind, SystemId, SystemInfo},
 };
 
@@ -386,11 +386,16 @@ impl Engine {
             let ordering = compare_values(&left.value, &right.value)?;
             let rule = comparison_rule(left.system);
             push_rule(&mut rules, rule);
-            reasoning.push(ReasoningStep {
-                rule: rule.to_string(),
-                statement: format!("compared in `{}` semantics", left.system.as_str()),
-                detail: Some(format!("{} vs {} -> {}", left.normalized(), right.normalized(), relation(ordering))),
-            });
+            reasoning.push(ReasoningStep::new(
+                rule,
+                StepKind::Compare,
+                serde_json::json!({
+                    "system": left.system.as_str(),
+                    "left": left.normalized(),
+                    "right": right.normalized(),
+                    "relation": relation(ordering),
+                }),
+            ));
             return Ok(CompareReport {
                 status: "decided",
                 kind: effective.as_str(),
@@ -540,19 +545,27 @@ impl Engine {
         for edge in &path {
             let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
             push_rule(&mut rules, &bridge_id);
-            reasoning.push(ReasoningStep {
-                rule: bridge_id,
-                statement: format!("{} preserved the relation across `{}` and `{}`", edge.preserves, edge.from, edge.to),
-                detail: Some(format!("domain: {}", edge.domain)),
-            });
+            reasoning.push(ReasoningStep::new(
+                bridge_id,
+                StepKind::Bridge,
+                serde_json::json!({
+                    "from": edge.from,
+                    "to": edge.to,
+                    "preserves": edge.preserves,
+                    "domain": edge.domain,
+                }),
+            ));
             bridges.push(edge.reference());
         }
         push_rule(&mut rules, comparison_rule(compared_in));
-        reasoning.push(ReasoningStep {
-            rule: comparison_rule(compared_in).to_string(),
-            statement: format!("compared after the bridge path in `{}` semantics", compared_in.as_str()),
-            detail: Some(format!("relation: {}", relation(ordering))),
-        });
+        reasoning.push(ReasoningStep::new(
+            comparison_rule(compared_in),
+            StepKind::Compare,
+            serde_json::json!({
+                "system": compared_in.as_str(),
+                "relation": relation(ordering),
+            }),
+        ));
         Ok(CompareReport {
             status: "decided",
             kind: effective.as_str(),
@@ -596,11 +609,7 @@ impl Engine {
                 Value::Nat(value) => {
                     let rule = "nat/decimal@1";
                     push_rule(&mut rules, rule);
-                    reasoning.push(exact_step(
-                        rule,
-                        "the canonical decimal integer is its exact finite size",
-                        &value.display(),
-                    ));
+                    reasoning.push(exact_step(rule, "canonical-decimal", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
                 _ => Err(GogError::new(
@@ -612,34 +621,26 @@ impl Engine {
                 Value::Nat(value) => {
                     let rule = "nat/finite-ordinal@1";
                     push_rule(&mut rules, rule);
-                    reasoning.push(exact_step(rule, "a finite integer is the corresponding finite ordinal", &value.display()));
+                    reasoning.push(exact_step(rule, "finite-ordinal", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
                 Value::Cnf(value) => {
                     let rule = "cnf/ordinal-value@1";
                     push_rule(&mut rules, rule);
-                    reasoning.push(exact_step(rule, "the normalized term is the exact ordinal value", &value.display()));
+                    reasoning.push(exact_step(rule, "normalized-term", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
                 Value::Bms(value) => {
                     if let Some(number) = bridge::bms_finite_value(value) {
                         let rule = "bms/ordinal-value@1";
                         push_rule(&mut rules, rule);
-                        reasoning.push(exact_step(
-                            rule,
-                            "a zero-row matrix is the finite ordinal given by its column count",
-                            &number.to_string(),
-                        ));
+                        reasoning.push(exact_step(rule, "zero-row-column-count", &number.to_string()));
                         return Ok(exact_rank(&parsed, effective, number.to_string(), rules, reasoning));
                     }
                     if let Ok(ordinal) = bridge::bms_to_cnf(value) {
                         let rule = "bms/ordinal-value@2";
                         push_rule(&mut rules, rule);
-                        reasoning.push(exact_step(
-                            rule,
-                            "the canonical primitive sequence reads as the Cantor normal form ordinal",
-                            &ordinal.display(),
-                        ));
+                        reasoning.push(exact_step(rule, "canonical-primitive-sequence", &ordinal.display()));
                         return Ok(exact_rank(&parsed, effective, ordinal.display(), rules, reasoning));
                     }
                     Ok(undecided_rank(
@@ -656,37 +657,33 @@ impl Engine {
                 Value::Veblen(value) => {
                     let rule = "veblen/ordinal-value@1";
                     push_rule(&mut rules, rule);
-                    reasoning.push(exact_step(rule, "the normalized term is the exact Veblen ordinal", &value.display()));
+                    reasoning.push(exact_step(rule, "normalized-term", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
                 Value::Bocf(value) => {
                     let rule = "bocf/ordinal-value@1";
                     push_rule(&mut rules, rule);
-                    reasoning.push(exact_step(rule, "the standard term is the exact Buchholz ordinal", &value.display()));
+                    reasoning.push(exact_step(rule, "standard-term", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
                 Value::Mocf(value) => {
                     let rule = "mocf/ordinal-value@1";
                     push_rule(&mut rules, rule);
-                    reasoning.push(exact_step(rule, "the standard term is the exact Madore ordinal", &value.display()));
+                    reasoning.push(exact_step(rule, "standard-term", &value.display()));
                     Ok(exact_rank(&parsed, effective, value.display(), rules, reasoning))
                 }
                 Value::Hydra(value) => {
                     let rule = "hydra/ordinal-value@1";
                     push_rule(&mut rules, rule);
                     let ordinal = value.to_cnf().display();
-                    reasoning.push(exact_step(
-                        rule,
-                        "the canonical tree reads as the exact Cantor normal form ordinal",
-                        &ordinal,
-                    ));
+                    reasoning.push(exact_step(rule, "canonical-tree", &ordinal));
                     Ok(exact_rank(&parsed, effective, ordinal, rules, reasoning))
                 }
                 Value::Goodstein(value) => {
                     let rule = "goodstein/ordinal-value@1";
                     push_rule(&mut rules, rule);
                     let ordinal = value.to_cnf().display();
-                    reasoning.push(exact_step(rule, "the hereditary digits read as the exact ordinal rank", &ordinal));
+                    reasoning.push(exact_step(rule, "hereditary-digits", &ordinal));
                     Ok(exact_rank(&parsed, effective, ordinal, rules, reasoning))
                 }
                 Value::Pss(_) => Ok(undecided_rank(
@@ -1095,11 +1092,15 @@ impl Engine {
                 match value.step()? {
                     goodstein::StepOutcome::Stepped(next) => {
                         let after = next.to_cnf().display();
-                        reasoning.push(ReasoningStep {
-                            rule: step_rule.to_string(),
-                            statement: "bumped the base, subtracted one and rewrote the hereditary representation".to_string(),
-                            detail: Some(format!("{} -> {}", value.display(), next.display())),
-                        });
+                        reasoning.push(ReasoningStep::new(
+                            step_rule,
+                            StepKind::Step,
+                            serde_json::json!({
+                                "rule": "bump-base-and-decrement",
+                                "from": value.display(),
+                                "to": next.display(),
+                            }),
+                        ));
                         Ok(StepReport {
                             status: "stepped",
                             system: system.as_str().to_string(),
@@ -1159,11 +1160,16 @@ impl Engine {
                 ordinal_before: Some(before),
                 ordinal_after: Some(next.to_cnf().display()),
                 rules,
-                reasoning: vec![ReasoningStep {
-                    rule: "hydra/step@1".to_string(),
-                    statement: "chopped the rightmost head and copied the parent subtree after removal".to_string(),
-                    detail: Some(format!("{} -> {} with {copies} copies", value.display(), next.display())),
-                }],
+                reasoning: vec![ReasoningStep::new(
+                    "hydra/step@1",
+                    StepKind::Step,
+                    serde_json::json!({
+                        "rule": "chop-rightmost-head",
+                        "from": value.display(),
+                        "to": next.display(),
+                        "copies": copies,
+                    }),
+                )],
                 reason: None,
             }),
             hydra::ChopOutcome::Finished => Ok(StepReport {
@@ -1175,11 +1181,11 @@ impl Engine {
                 ordinal_before: Some(before),
                 ordinal_after: None,
                 rules,
-                reasoning: vec![ReasoningStep {
-                    rule: "hydra/step@1".to_string(),
-                    statement: "the hydra is already the bare root".to_string(),
-                    detail: None,
-                }],
+                reasoning: vec![ReasoningStep::new(
+                    "hydra/step@1",
+                    StepKind::Step,
+                    serde_json::json!({ "status": "finished" }),
+                )],
                 reason: Some(Reason::new("hydra/finished", "the hydra is already the bare root")),
             }),
         }
@@ -1196,11 +1202,14 @@ impl Engine {
         if parsed.system == to {
             let rule = normalize_rule(parsed.system);
             push_rule(&mut rules, rule);
-            reasoning.push(ReasoningStep {
-                rule: rule.to_string(),
-                statement: "normalized the term in its own system".to_string(),
-                detail: Some(format!("{} -> {}", parsed.input, parsed.normalized())),
-            });
+            reasoning.push(ReasoningStep::new(
+                rule,
+                StepKind::Normalize,
+                serde_json::json!({
+                    "from": parsed.input,
+                    "to": parsed.normalized(),
+                }),
+            ));
             return Ok(ConvertReport {
                 status: "converted",
                 from: from.clone(),
@@ -1249,11 +1258,17 @@ impl Engine {
                     for edge in &path {
                         let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
                         push_rule(&mut rules, &bridge_id);
-                        reasoning.push(ReasoningStep {
-                            rule: bridge_id,
-                            statement: format!("{} across `{}` and `{}`", edge.preserves, edge.from, edge.to),
-                            detail: Some(format!("domain: {}; result: {}", edge.domain, result.normalized)),
-                        });
+                        reasoning.push(ReasoningStep::new(
+                            bridge_id,
+                            StepKind::Convert,
+                            serde_json::json!({
+                                "from": edge.from,
+                                "to": edge.to,
+                                "preserves": edge.preserves,
+                                "domain": edge.domain,
+                                "result": result.normalized,
+                            }),
+                        ));
                         bridges.push(edge.reference());
                     }
                     return Ok(ConvertReport {
@@ -1449,11 +1464,17 @@ fn convert_for_growth(
                 for edge in &path {
                     let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
                     push_rule(rules, &bridge_id);
-                    reasoning.push(ReasoningStep {
-                        rule: bridge_id,
-                        statement: format!("{} across `{}` and `{}`", edge.preserves, edge.from, edge.to),
-                        detail: Some(format!("domain: {}; result: {}", edge.domain, value_display(&converted))),
-                    });
+                    reasoning.push(ReasoningStep::new(
+                        bridge_id,
+                        StepKind::Convert,
+                        serde_json::json!({
+                            "from": edge.from,
+                            "to": edge.to,
+                            "preserves": edge.preserves,
+                            "domain": edge.domain,
+                            "result": value_display(&converted),
+                        }),
+                    ));
                     bridges.push(edge.reference());
                 }
                 return Ok((converted, bridges));
@@ -1485,11 +1506,15 @@ fn operand_report(parsed: &Parsed) -> OperandReport {
 }
 
 fn parsed_step(parsed: &Parsed) -> ReasoningStep {
-    ReasoningStep {
-        rule: parsed.rule_id().to_string(),
-        statement: format!("parsed and normalized the `{}` term", parsed.system.as_str()),
-        detail: Some(format!("{} -> {}", parsed.input, parsed.normalized())),
-    }
+    ReasoningStep::new(
+        parsed.rule_id(),
+        StepKind::Parse,
+        serde_json::json!({
+            "system": parsed.system.as_str(),
+            "from": parsed.input,
+            "to": parsed.normalized(),
+        }),
+    )
 }
 
 fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
@@ -1671,8 +1696,8 @@ fn push_rule(rules: &mut Vec<RuleReference>, id: &str) {
     }
 }
 
-fn exact_step(rule: &str, statement: &str, value: &str) -> ReasoningStep {
-    ReasoningStep { rule: rule.to_string(), statement: statement.to_string(), detail: Some(format!("value: {value}")) }
+fn exact_step(rule: &str, basis: &str, value: &str) -> ReasoningStep {
+    ReasoningStep::new(rule, StepKind::Value, serde_json::json!({ "basis": basis, "value": value }))
 }
 
 fn exact_rank(

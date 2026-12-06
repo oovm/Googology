@@ -23,7 +23,7 @@ pub const VERSION: &str = "1";
 use googology_types::{
     budget::Budget,
     error::{ErrorCode, GogError, Result},
-    reasoning::{Reason, ReasoningStep},
+    reasoning::{Reason, ReasoningStep, StepKind},
 };
 
 /// Result of one fundamental-sequence observation.
@@ -357,11 +357,15 @@ pub fn expand(term: &Bocf, index: u64, budget: &mut Budget, trace: &mut Vec<Reas
                     if !result.is_standard() {
                         return Ok(expanded_or("the constructed observation lies outside the standard fragment"));
                     }
-                    trace.push(ReasoningStep {
-                        rule: "bocf/fundamental-sequence@2".to_string(),
-                        statement: format!("expanded the last principal at index {index}"),
-                        detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
-                    });
+                    trace.push(ReasoningStep::new(
+                        "bocf/fundamental-sequence@2",
+                        StepKind::Expand,
+                        serde_json::json!({
+                            "from": term.display(),
+                            "index": index,
+                            "to": result.display(),
+                        }),
+                    ));
                     Ok(FsOutcome::Expanded(result))
                 }
                 FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),

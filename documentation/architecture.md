@@ -135,6 +135,26 @@ not replaced by a heuristic. A pair with no registered path at all reports
 `bridge/unregistered`; every system pair in this build now has at least one
 declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
 
+## Derivations
+
+A derivation record is a list of `ReasoningStep` values. Each step carries the
+rule id, a `kind` from a closed enum (`parse`, `normalize`, `compare`,
+`bridge`, `convert`, `expand`, `evaluate`, `step`, `value`) and a structured
+parameter object owned by that rule. Callers localize the kind and read fields
+such as `from`, `index` and `to`; they never parse an English sentence.
+
+```json
+{
+  "rule": "bms/fundamental-sequence@1",
+  "kind": "expand",
+  "params": { "parent": 0, "bad": 1, "copies": 2, "from": "(0)", "index": 3, "to": "(0)" }
+}
+```
+
+Normal stops stay structured as well: budget exhaustion, bridge
+out-of-domain and rule non-applicability each keep their own reason code
+instead of being folded into an error string.
+
 ## Growth layer
 
 `googology.growth/src/lib.rs` is a derivation layer over standard CNF, Buchholz,

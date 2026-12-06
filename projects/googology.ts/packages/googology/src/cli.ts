@@ -50,7 +50,7 @@ interface RankView {
     readonly lower?: { readonly value: string; readonly rule: { readonly id: string } };
     readonly upper?: { readonly value: string; readonly rule: { readonly id: string } };
     readonly rules: readonly { readonly id: string }[];
-    readonly reasoning?: readonly { readonly statement: string; readonly detail?: string }[];
+    readonly reasoning?: readonly ReasoningView[];
     readonly reason?: { readonly code: string; readonly message: string };
 }
 
@@ -60,8 +60,14 @@ interface ConvertView {
     readonly bridge?: { readonly id: string; readonly version: string; readonly preserves: string };
     readonly bridges?: readonly { readonly id: string; readonly version: string; readonly preserves: string }[];
     readonly rules: readonly { readonly id: string }[];
-    readonly reasoning?: readonly { readonly statement: string; readonly detail?: string }[];
+    readonly reasoning?: readonly ReasoningView[];
     readonly reason?: { readonly code: string; readonly message: string };
+}
+
+interface ReasoningView {
+    readonly rule: string;
+    readonly kind: string;
+    readonly params: Readonly<Record<string, unknown>>;
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -230,9 +236,12 @@ function printRules(report: { rules: readonly { id: string }[] }, ctx: CommandCo
     ctx.stdout(`rules: ${report.rules.map((rule) => rule.id).join(', ')}`);
 }
 
-function printReasoning(report: { reasoning?: readonly { statement: string; detail?: string }[] }, ctx: CommandContext): void {
+function printReasoning(report: { reasoning?: readonly ReasoningView[] }, ctx: CommandContext): void {
     for (const step of report.reasoning ?? []) {
-        ctx.stdout(`  - ${step.statement}${step.detail === undefined ? '' : ` (${step.detail})`}`);
+        const params = Object.entries(step.params)
+            .map(([key, value]) => `${key}=${typeof value === 'string' ? value : JSON.stringify(value)}`)
+            .join(' ');
+        ctx.stdout(`  - ${ctx.t(`cli.step.${step.kind}`)} (${step.rule})${params === '' ? '' : ` ${params}`}`);
     }
 }
 

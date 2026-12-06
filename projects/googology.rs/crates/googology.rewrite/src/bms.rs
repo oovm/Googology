@@ -16,7 +16,7 @@ use googology_types::{
     budget::Budget,
     diagnostic::DiagnosticReport,
     error::{ErrorCode, GogError, Result},
-    reasoning::{Reason, ReasoningStep},
+    reasoning::{Reason, ReasoningStep, StepKind},
 };
 
 /// A matrix term: equal-height columns.
@@ -375,18 +375,18 @@ pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<
     }
     let mut result = Matrix { columns };
     result.normalize();
-    trace.push(ReasoningStep {
-        rule: "bms/fundamental-sequence@1".to_string(),
-        statement: format!("expanded the last column at index {index}"),
-        detail: Some(format!(
-            "0-parent column {parent}; good part {} columns; bad part {} columns; {copies} copies; {}[{}] = {}",
-            parent,
-            bad.len(),
-            matrix.display(),
-            index,
-            result.display()
-        )),
-    });
+    trace.push(ReasoningStep::new(
+        "bms/fundamental-sequence@1",
+        StepKind::Expand,
+        serde_json::json!({
+            "parent": parent,
+            "bad": bad.len(),
+            "copies": copies,
+            "from": matrix.display(),
+            "index": index,
+            "to": result.display(),
+        }),
+    ));
     Ok(FsOutcome::Expanded(result))
 }
 

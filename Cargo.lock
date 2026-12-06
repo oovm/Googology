@@ -129,6 +129,7 @@ dependencies = [
  "googology-rewrite",
  "googology-types",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -137,6 +138,7 @@ version = "0.0.0"
 dependencies = [
  "googology-ordinal",
  "googology-types",
+ "serde_json",
 ]
 
 [[package]]
@@ -144,6 +146,7 @@ name = "googology-ordinal"
 version = "0.0.0"
 dependencies = [
  "googology-types",
+ "serde_json",
 ]
 
 [[package]]

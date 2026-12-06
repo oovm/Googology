@@ -19,16 +19,49 @@ pub struct RuleReference {
     pub preserves: String,
 }
 
+/// Kind of a derivation step.
+///
+/// The kind is a stable wire value; callers select localized prose from it
+/// instead of parsing an English sentence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StepKind {
+    /// Parsed and normalized an input term.
+    Parse,
+    /// Normalized an already parsed term.
+    Normalize,
+    /// Compared two terms.
+    Compare,
+    /// Traversed a registered bridge.
+    Bridge,
+    /// Converted a term between systems.
+    Convert,
+    /// Applied a fundamental-sequence rule.
+    Expand,
+    /// Evaluated one step of a growth hierarchy.
+    Evaluate,
+    /// Applied a rewrite step such as a hydra or Goodstein step.
+    Step,
+    /// Attached an exact ordinal value.
+    Value,
+}
+
 /// One step in a derivation.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ReasoningStep {
     /// Rule id used by this step.
     pub rule: String,
-    /// Short statement of what happened.
-    pub statement: String,
-    /// Optional detail, such as the compared exponents.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub detail: Option<String>,
+    /// Kind of step.
+    pub kind: StepKind,
+    /// Structured parameters owned by the rule.
+    pub params: serde_json::Value,
+}
+
+impl ReasoningStep {
+    /// Creates a structured derivation step.
+    pub fn new(rule: impl Into<String>, kind: StepKind, params: serde_json::Value) -> Self {
+        Self { rule: rule.into(), kind, params }
+    }
 }
 
 /// Why a judgement is undecided or not applicable.
@@ -73,5 +106,23 @@ impl RuleMeta {
             domain: self.domain.to_string(),
             preserves: self.preserves.to_string(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn steps_serialize_a_kind_and_structured_params() {
+        let step = ReasoningStep::new("bms/fundamental-sequence@1", StepKind::Expand, serde_json::json!({ "index": 2 }));
+        assert_eq!(
+            serde_json::to_value(&step).unwrap(),
+            serde_json::json!({
+                "rule": "bms/fundamental-sequence@1",
+                "kind": "expand",
+                "params": { "index": 2 },
+            })
+        );
     }
 }

@@ -29,7 +29,7 @@ use googology_ordinal::{
 use googology_types::{
     budget::Budget,
     error::{ErrorCode, GogError, Result},
-    reasoning::ReasoningStep,
+    reasoning::{ReasoningStep, StepKind},
 };
 
 /// Maximum recursion depth of one evaluation.
@@ -243,11 +243,16 @@ fn evaluate_at(
             Hierarchy::Hardy => index,
             Hierarchy::Slow => 0,
         };
-        trace.push(ReasoningStep {
-            rule: hierarchy.rule_id().to_string(),
-            statement: "applied the zero rule".to_string(),
-            detail: Some(format!("{}({index}) = {value}", hierarchy.symbol())),
-        });
+        trace.push(ReasoningStep::new(
+            hierarchy.rule_id(),
+            StepKind::Evaluate,
+            serde_json::json!({
+                "hierarchy": hierarchy.symbol(),
+                "rule": "zero",
+                "index": index,
+                "value": value,
+            }),
+        ));
         return Ok(value);
     }
     if let Some(predecessor) = term.predecessor() {
@@ -259,11 +264,18 @@ fn evaluate_at(
                         format!("the successor iteration count {index} + 1 does not fit the u64 range"),
                     )
                 })?;
-                trace.push(ReasoningStep {
-                    rule: hierarchy.rule_id().to_string(),
-                    statement: "applied the successor rule".to_string(),
-                    detail: Some(format!("F_{}({index}) = F_{}^{repetitions}({index})", term.display(), predecessor.display())),
-                });
+                trace.push(ReasoningStep::new(
+                    hierarchy.rule_id(),
+                    StepKind::Evaluate,
+                    serde_json::json!({
+                        "hierarchy": hierarchy.symbol(),
+                        "rule": "successor",
+                        "term": term.display(),
+                        "predecessor": predecessor.display(),
+                        "index": index,
+                        "repetitions": repetitions,
+                    }),
+                ));
                 let mut value = index;
                 for _ in 0..repetitions {
                     value = evaluate_at(hierarchy, &predecessor, value, depth + 1, budget, trace)?;
@@ -277,19 +289,32 @@ fn evaluate_at(
                         format!("the successor argument {index} + 1 does not fit the u64 value range"),
                     )
                 })?;
-                trace.push(ReasoningStep {
-                    rule: hierarchy.rule_id().to_string(),
-                    statement: "applied the successor rule".to_string(),
-                    detail: Some(format!("H_{}({index}) = H_{}({next})", term.display(), predecessor.display())),
-                });
+                trace.push(ReasoningStep::new(
+                    hierarchy.rule_id(),
+                    StepKind::Evaluate,
+                    serde_json::json!({
+                        "hierarchy": hierarchy.symbol(),
+                        "rule": "successor",
+                        "term": term.display(),
+                        "predecessor": predecessor.display(),
+                        "index": index,
+                        "next": next,
+                    }),
+                ));
                 return evaluate_at(hierarchy, &predecessor, next, depth + 1, budget, trace);
             }
             Hierarchy::Slow => {
-                trace.push(ReasoningStep {
-                    rule: hierarchy.rule_id().to_string(),
-                    statement: "applied the successor rule".to_string(),
-                    detail: Some(format!("G_{}({index}) = G_{}({index}) + 1", term.display(), predecessor.display())),
-                });
+                trace.push(ReasoningStep::new(
+                    hierarchy.rule_id(),
+                    StepKind::Evaluate,
+                    serde_json::json!({
+                        "hierarchy": hierarchy.symbol(),
+                        "rule": "successor",
+                        "term": term.display(),
+                        "predecessor": predecessor.display(),
+                        "index": index,
+                    }),
+                ));
                 let inner = evaluate_at(hierarchy, &predecessor, index, depth + 1, budget, trace)?;
                 return inner.checked_add(1).ok_or_else(|| {
                     GogError::new(
@@ -310,17 +335,17 @@ fn evaluate_at(
             ));
         }
     };
-    trace.push(ReasoningStep {
-        rule: hierarchy.rule_id().to_string(),
-        statement: "applied the limit rule".to_string(),
-        detail: Some(format!(
-            "{}_{}({index}) = {}_{}({index})",
-            hierarchy.symbol(),
-            term.display(),
-            hierarchy.symbol(),
-            next.display()
-        )),
-    });
+    trace.push(ReasoningStep::new(
+        hierarchy.rule_id(),
+        StepKind::Evaluate,
+        serde_json::json!({
+            "hierarchy": hierarchy.symbol(),
+            "rule": "limit",
+            "term": term.display(),
+            "index": index,
+            "next": next.display(),
+        }),
+    ));
     evaluate_at(hierarchy, &next, index, depth + 1, budget, trace)
 }
 

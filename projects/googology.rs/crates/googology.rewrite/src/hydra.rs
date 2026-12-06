@@ -26,7 +26,7 @@ use googology_ordinal::cnf::{self, Cnf};
 use googology_types::{
     budget::Budget,
     error::{ErrorCode, GogError, Result},
-    reasoning::{Reason, ReasoningStep},
+    reasoning::{Reason, ReasoningStep, StepKind},
 };
 
 /// Hard representation limit for a materialized tree.
@@ -319,11 +319,15 @@ pub fn expand(value: &Hydra, index: u64, budget: &mut Budget, trace: &mut Vec<Re
     match cnf::expand(&ordinal, index, budget, &mut inner)? {
         cnf::FsOutcome::Expanded(next) => {
             let result = Hydra::from_cnf(&next)?;
-            trace.push(ReasoningStep {
-                rule: "hydra/fundamental-sequence@1".to_string(),
-                statement: format!("expanded the ordinal value at index {index}"),
-                detail: Some(format!("{}[{}] = {}", value.display(), index, result.display())),
-            });
+            trace.push(ReasoningStep::new(
+                "hydra/fundamental-sequence@1",
+                StepKind::Expand,
+                serde_json::json!({
+                    "from": value.display(),
+                    "index": index,
+                    "to": result.display(),
+                }),
+            ));
             Ok(FsOutcome::Expanded(result))
         }
         cnf::FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),

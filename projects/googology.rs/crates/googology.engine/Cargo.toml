@@ -14,3 +14,4 @@ googology-bridge = { path = "../googology.bridge" }
 googology-growth = { path = "../googology.growth" }
 googology-presentation = { path = "../googology.presentation" }
 serde = { workspace = true }
+serde_json = { workspace = true }
