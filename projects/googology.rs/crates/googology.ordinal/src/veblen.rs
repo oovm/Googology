@@ -13,7 +13,7 @@ pub const VERSION: &str = "1";
 use googology_types::{
     budget::Budget,
     error::{ErrorCode, GogError, Result},
-    reasoning::ReasoningStep,
+    reasoning::{ReasoningStep, StepKind},
 };
 
 /// Result of one fundamental-sequence observation.
@@ -356,11 +356,15 @@ pub fn expand(term: &Veblen, index: u64, budget: &mut Budget, trace: &mut Vec<Re
     let mut terms = prefix;
     terms.extend(expanded.terms);
     let result = Veblen::normalized(terms);
-    trace.push(ReasoningStep {
-        rule: "veblen/fundamental-sequence@1".to_string(),
-        statement: format!("expanded the last principal term at index {index}"),
-        detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
-    });
+    trace.push(ReasoningStep::new(
+        "veblen/fundamental-sequence@1",
+        StepKind::Expand,
+        serde_json::json!({
+            "from": term.display(),
+            "index": index,
+            "to": result.display(),
+        }),
+    ));
     Ok(FsOutcome::Expanded(result))
 }
 
@@ -369,11 +373,15 @@ fn expand_principal(principal: &Principal, index: u64, budget: &mut Budget, trac
     let arg = principal.arg.as_ref();
 
     if arg.is_limit() {
-        trace.push(ReasoningStep {
-            rule: "veblen/fundamental-sequence@1".to_string(),
-            statement: "expanded a limit Veblen argument".to_string(),
-            detail: Some(format!("argument {}", arg.display())),
-        });
+        trace.push(ReasoningStep::new(
+            "veblen/fundamental-sequence@1",
+            StepKind::Expand,
+            serde_json::json!({
+                "rule": "limit-argument",
+                "argument": arg.display(),
+                "index": index,
+            }),
+        ));
         return match expand(arg, index, budget, trace)? {
             FsOutcome::Expanded(value) => Ok(phi(index_ordinal.clone(), value)),
             FsOutcome::NotApplicable(reason) => Err(GogError::new(ErrorCode::RuleNotApplicable, reason.message)),

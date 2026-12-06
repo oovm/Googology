@@ -32,6 +32,17 @@
             "rules": "显示规则编号、适用域与保持的关系",
             "version": "显示原生绑定版本"
         },
+        "step": {
+            "parse": "解析",
+            "normalize": "规范化",
+            "compare": "比较",
+            "bridge": "桥接",
+            "convert": "转换",
+            "expand": "展开",
+            "evaluate": "求值",
+            "step": "重写步骤",
+            "value": "精确值"
+        },
         "error": {
             "empty": "必要输入为空",
             "parse": "输入无法解析",

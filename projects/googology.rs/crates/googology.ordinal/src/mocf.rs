@@ -39,7 +39,7 @@ use std::cmp::Ordering;
 use googology_types::{
     budget::Budget,
     error::{ErrorCode, GogError, Result},
-    reasoning::{Reason, ReasoningStep},
+    reasoning::{Reason, ReasoningStep, StepKind},
 };
 
 /// Hard representation limit for finite materialization.
@@ -861,11 +861,15 @@ fn finish_expansion(term: &Mocf, index: &str, result: Mocf, trace: &mut Vec<Reas
     if !result.is_standard() {
         return Ok(not_applicable("the constructed observation lies outside the standard fragment"));
     }
-    trace.push(ReasoningStep {
-        rule: "mocf/fundamental-sequence@1".to_string(),
-        statement: format!("expanded the last principal at index {index}"),
-        detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
-    });
+    trace.push(ReasoningStep::new(
+        "mocf/fundamental-sequence@1",
+        StepKind::Expand,
+        serde_json::json!({
+            "from": term.display(),
+            "index": index,
+            "to": result.display(),
+        }),
+    ));
     Ok(FsOutcome::Expanded(result))
 }
 

@@ -12,7 +12,7 @@ pub const VERSION: &str = "1";
 use googology_types::{
     budget::Budget,
     error::{ErrorCode, GogError, Result},
-    reasoning::{Reason, ReasoningStep},
+    reasoning::{Reason, ReasoningStep, StepKind},
 };
 
 /// One Cantor normal form component.
@@ -377,29 +377,43 @@ pub fn expand(term: &Cnf, index: u64, budget: &mut Budget, trace: &mut Vec<Reaso
         }
         terms.push(Term { exp: Box::new(beta), coeff: tail });
         let result = Cnf::normalized(terms)?;
-        trace.push(ReasoningStep {
-            rule: "cnf/fundamental-sequence@1".to_string(),
-            statement: format!("expanded successor exponent at index {index}"),
-            detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
-        });
+        trace.push(ReasoningStep::new(
+            "cnf/fundamental-sequence@1",
+            StepKind::Expand,
+            serde_json::json!({
+                "rule": "successor-exponent",
+                "from": term.display(),
+                "index": index,
+                "to": result.display(),
+            }),
+        ));
         return Ok(FsOutcome::Expanded(result));
     }
 
-    trace.push(ReasoningStep {
-        rule: "cnf/fundamental-sequence@1".to_string(),
-        statement: format!("expanded limit exponent at index {index}"),
-        detail: Some(format!("exponent {}", last.exp.display())),
-    });
+    trace.push(ReasoningStep::new(
+        "cnf/fundamental-sequence@1",
+        StepKind::Expand,
+        serde_json::json!({
+            "rule": "limit-exponent",
+            "exponent": last.exp.display(),
+            "index": index,
+        }),
+    ));
     match expand(&last.exp, index, budget, trace)? {
         FsOutcome::Expanded(exponent) => {
             let mut terms = prefix;
             terms.push(Term { exp: Box::new(exponent), coeff: last.coeff });
             let result = Cnf::normalized(terms)?;
-            trace.push(ReasoningStep {
-                rule: "cnf/fundamental-sequence@1".to_string(),
-                statement: format!("rebuilt the principal term at index {index}"),
-                detail: Some(format!("{}[{}] = {}", term.display(), index, result.display())),
-            });
+            trace.push(ReasoningStep::new(
+                "cnf/fundamental-sequence@1",
+                StepKind::Expand,
+                serde_json::json!({
+                    "rule": "rebuilt-principal",
+                    "from": term.display(),
+                    "index": index,
+                    "to": result.display(),
+                }),
+            ));
             Ok(FsOutcome::Expanded(result))
         }
         FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),

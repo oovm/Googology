@@ -16,7 +16,7 @@ use serde::Serialize;
 use googology_types::{
     budget::Budget,
     error::{ErrorCode, GogError, Result},
-    reasoning::{Reason, ReasoningStep},
+    reasoning::{Reason, ReasoningStep, StepKind},
 };
 
 /// A pair-sequence term: columns of two natural numbers.
@@ -331,18 +331,19 @@ pub fn expand(term: &Pss, index: u64, budget: &mut Budget, trace: &mut Vec<Reaso
         }
     }
     let result = Pss { columns };
-    trace.push(ReasoningStep {
-        rule: "pss/fundamental-sequence@1".to_string(),
-        statement: format!("expanded the last pair column at observation index {index}"),
-        detail: Some(format!(
-            "row {row} parent column {parent}; good part {} columns; bad part {} columns; {copies} copies; {}[{}] = {}",
-            parent,
-            last_index - parent,
-            term.display(),
-            index,
-            result.display()
-        )),
-    });
+    trace.push(ReasoningStep::new(
+        "pss/fundamental-sequence@1",
+        StepKind::Expand,
+        serde_json::json!({
+            "row": row,
+            "parent": parent,
+            "bad": last_index - parent,
+            "copies": copies,
+            "from": term.display(),
+            "index": index,
+            "to": result.display(),
+        }),
+    ));
     Ok(FsOutcome::Expanded(result))
 }
 

@@ -53,8 +53,8 @@ export interface BridgeReference {
 /** One reasoning step. */
 export interface ReasoningStep {
     readonly rule: string;
-    readonly statement: string;
-    readonly detail?: string;
+    readonly kind: 'parse' | 'normalize' | 'compare' | 'bridge' | 'convert' | 'expand' | 'evaluate' | 'step' | 'value';
+    readonly params: Readonly<Record<string, unknown>>;
 }
 
 /** Why a judgement is undetermined or not applicable. */

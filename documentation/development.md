@@ -90,6 +90,14 @@ Existing systems must not be rewritten to admit the new one.
   switches on `code` and localizes from `params`; the wire object has no
   `message`.
 
+## Derivations
+
+- Build a step with `ReasoningStep::new(rule, StepKind, params)`.
+- `params` is the rule's own structured fact set, not a sentence. Put values
+  such as `from`, `index` and `to` in named fields.
+- Add a `StepKind` variant only when the step has a genuinely different shape.
+  Localized labels live in the TypeScript locale catalogs.
+
 ## Commits
 
 - Work on `dev`.

@@ -32,6 +32,17 @@
             "rules": "show rule ids, domains and preserved relations",
             "version": "show the native binding version"
         },
+        "step": {
+            "parse": "parse",
+            "normalize": "normalize",
+            "compare": "compare",
+            "bridge": "bridge",
+            "convert": "convert",
+            "expand": "expand",
+            "evaluate": "evaluate",
+            "step": "rewrite step",
+            "value": "exact value"
+        },
         "error": {
             "empty": "a required input is empty",
             "parse": "the input could not be parsed",
