@@ -165,6 +165,51 @@ test('a typed Goodstein failure carries its code and structured parameters', nee
     );
 });
 
+test('a typed Veblen failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => veblen.parse('φ(0,0) x'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'veblen/invalid-term' &&
+            error.params.expected === '`+` or the end of the term' &&
+            error.params.position === 8 &&
+            error.params.found === 'x',
+    );
+});
+
+test('a typed Buchholz failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => api.bocf.parse('ψ_0(0'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'bocf/invalid-term' &&
+            error.params.expected === '`)`' &&
+            error.params.position === 5 &&
+            error.params.found === null,
+    );
+    assert.throws(
+        () => api.bocf.parse('ψ_0(ψ_0(ψ_1(0)))'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'bocf/non-standard-term' &&
+            typeof error.params.term === 'string',
+    );
+});
+
+test('a typed Madore failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => api.mocf.parse('ω^(Ω+Ω)'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'mocf/non-standard-term' &&
+            error.params.term === 'ω^(Ω + Ω)',
+    );
+    assert.throws(
+        () => api.mocf.parse('Ω^ω'),
+        (error: unknown) => isGoogologyError(error) && error.code === 'mocf/out-of-domain',
+    );
+});
+
 test('tryParse narrows instead of throwing', needsNative, () => {
     const ok = cnf.tryParse('ω');
     assert.equal(ok.ok, true);
