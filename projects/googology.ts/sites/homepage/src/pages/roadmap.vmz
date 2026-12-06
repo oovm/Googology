@@ -24,28 +24,39 @@
 
         <section class="section">
             <h2>Gate 2 · cross-system usable</h2>
-            <p class="status"><span class="mark mark--partial">PARTIAL</span> First bridge delivered; broader scope pending.</p>
+            <p class="status"><span class="mark mark--done">DONE</span> Eight systems, 21 bridges, every ordered pair covered.</p>
             <ul>
-                <li><span class="mark mark--done">DONE</span> A first bridge with a clear domain and preserved relation: <code>nat-to-cnf@1</code> (and its inverse <code>cnf-to-nat@1</code>).</li>
-                <li><span class="mark mark--done">DONE</span> Cross-system <code>cmp</code> and <code>conv</code> over that bridge; out-of-domain input is rejected.</li>
-                <li><span class="mark mark--pending">PENDING</span> Publish the full cross-system support scope for additional pairs.</li>
-                <li><span class="mark mark--pending">PENDING</span> Independent samples for rule application, out-of-domain rejection and finite-observation insufficiency across every advertised pair.</li>
+                <li><span class="mark mark--done">DONE</span> Every bridge has a declared domain and a named preserved relation: <code>nat</code>–<code>cnf</code>, <code>nat</code>–<code>bms</code>, <code>cnf</code>–<code>bms</code>, <code>cnf</code>–<code>veblen</code>, <code>cnf</code>–<code>bocf</code>, <code>cnf</code>–<code>mocf</code>, <code>veblen</code>–<code>bocf</code>, <code>veblen</code>–<code>mocf</code>, <code>cnf</code>–<code>hydra</code>, <code>cnf</code>–<code>goodstein</code>, plus the conversion-only <code>pss-to-bocf</code>.</li>
+                <li><span class="mark mark--done">DONE</span> Cross-system <code>cmp</code> and <code>conv</code> over those bridges, including multi-edge paths that report the full bridge chain.</li>
+                <li><span class="mark mark--done">DONE</span> The full cross-system scope is published on <Link to="SupportPage">Support</Link>, pair by pair.</li>
+                <li><span class="mark mark--done">DONE</span> Independent samples: a shared finite value decides all 64 ordered pairs among <code>nat</code>, <code>cnf</code>, <code>bms</code>, <code>veblen</code>, <code>bocf</code>, <code>mocf</code>, <code>hydra</code> and <code>goodstein</code>; a shared <code>ω^ω</code> decides all 49 ordered pairs among the seven ordinal systems; growth strength stays undecided for every pair.</li>
+                <li><span class="mark mark--done">DONE</span> Out-of-domain rejection (<code>bridge/out-of-domain</code>), with three pinned fragments, and undecided reporting for an unbridged pair (<code>bridge/unregistered</code>).</li>
             </ul>
         </section>
 
         <section class="section">
             <h2>Gate 3 · extension usable</h2>
-            <p class="status"><span class="mark mark--pending">PENDING</span> No additional notation system is shipped yet.</p>
+            <p class="status"><span class="mark mark--done">DONE</span> Three independent extensions, no rewrite of earlier systems.</p>
             <ul>
-                <li>Add new systems only with versioned rules and reference samples.</li>
-                <li>A new system supplies its own representation, normalization, expansion rules, capability declaration and necessary bridges.</li>
-                <li>Existing systems must not be rewritten to admit a new one.</li>
-                <li>Candidate systems such as Y sequences enter only after their rules are pinned and sampled.</li>
+                <li><span class="mark mark--done">DONE</span> New systems arrive only with versioned rules and reference samples.</li>
+                <li><span class="mark mark--done">DONE</span> A new system supplies its own representation, normalization, expansion rules, capability declaration and necessary bridges.</li>
+                <li><span class="mark mark--done">DONE</span> Existing systems need no rewrite to admit a new one.</li>
+                <li><span class="mark mark--done">DONE</span> The homepage keeps implemented rules and external research claims separate; the rule table lists all 69 rule ids.</li>
             </ul>
             <p class="note">
-                The homepage keeps implemented rules and external research claims
-                separate. See <Link to="SupportPage">Support</Link>. The rule table
-                is exact.
+                Extension 1: <code>hydra</code>, Kirby–Paris hydras below ε₀, with
+                its own six rules and total CNF bridges. Extension 2:
+                <code>goodstein</code>, hereditary base representations below ε₀,
+                with a one-step derivation instead of a fundamental sequence.
+                Extension 3: <code>pss</code>, reduced pair sequences, with the
+                section 5.3 expansion and a conversion-only Buchholz translation.
+                The derivation layer <code>fgh@1</code>, <code>hardy@1</code> and
+                <code>sgh@1</code> runs over the bridged ordinal values.
+            </p>
+            <p class="note">
+                Candidate systems such as Y sequences enter only after their rules
+                are pinned and sampled. They are catalog entries, not shipped
+                systems.
             </p>
         </section>
 
@@ -132,7 +143,7 @@ export default class RoadmapPage {
         return {
             title: "Delivery gates — OpenGoogology",
             description:
-                "Gate 1 is usable; the first nat-to-cnf bridge is delivered; new systems require versioned rules and reference samples.",
+                "Gates 1–3 are done: baseline notation, an eight-system cross-comparison matrix with 21 bridges, and three independent extensions.",
         };
     }
 }

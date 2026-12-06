@@ -77,8 +77,10 @@
 <pre><code>$ pnpm gog cmp nat:5 cnf:ω<br />5 &lt; ω<br />kind: ordinal-order<br />compared in: cnf<br />bridge: nat-to-cnf@1</code></pre>
                     <p class="note">
                         Cross-system comparison exists only where a bridge declares
-                        its domain and the relation it preserves. BM4 and CNF have
-                        no such bridge in this build.
+                        its domain and the relation it preserves. This pair uses
+                        <code>nat-to-cnf@1</code>; BM4 reaches CNF only on canonical
+                        primitive sequences, through <code>bms-to-cnf@1</code>, and
+                        refuses every other matrix instead of guessing.
                     </p>
                 </div>
             </div>
@@ -541,7 +543,7 @@ export default class IndexPage {
         return {
             title: "OpenGoogology — an extensible Googology toolbox",
             description:
-                "Compare finite integers, Cantor normal forms and BM4 height-one standard forms; observe fundamental sequences on demand with rule-named reports.",
+                "Nine versioned notation systems, an eight-system cross-comparison matrix, and fundamental sequences observed on demand with rule-named reports.",
         };
     }
 }
