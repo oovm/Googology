@@ -1,9 +1,22 @@
-//! OpenGoogology facade.
-//!
-//! This crate is the single entry point for the notation engine. It re-exports
-//! `googology-core` and adds no rules of its own, so the Node-API and browser WASM
-//! surfaces depend on one stable crate name instead of reaching into the core.
+//! Public Rust facade for the OpenGoogology notation toolbox.
 
 #![deny(missing_docs)]
 
-pub use googology_core::*;
+pub mod diagram;
+mod engine;
+mod rules;
+mod systems;
+
+pub use engine::{
+    Bound, CompareReport, ConvertReport, Engine, FsReport, GrowthReport, Operand, OperandReport, ParseReport, RankReport,
+    StepReport,
+};
+pub use googology_bridge::{BRIDGES, BridgeMeta, BridgeReference};
+pub use googology_growth::Hierarchy;
+pub use googology_presentation::tex::render as render_tex;
+pub use googology_types::{
+    budget::{Budget, BudgetReport},
+    error::{ErrorCode, GogError, Result},
+    reasoning::{Reason, ReasoningStep, RuleMeta, RuleReference},
+    system::{ComparisonKind, SystemId, SystemInfo},
+};

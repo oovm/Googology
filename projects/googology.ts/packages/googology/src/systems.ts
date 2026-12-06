@@ -171,7 +171,9 @@ function compareSame(system: SystemId, left: AnyTerm, right: AnyTerm): Order {
 }
 
 function nativeKind(system: SystemId): ComparisonKind {
-    return system === 'nat' ? 'finite-size' : 'ordinal-order';
+    if (system === 'nat') return 'finite-size';
+    if (system === 'pss') return 'notation-order';
+    return 'ordinal-order';
 }
 
 /** Finite-integer surface. */

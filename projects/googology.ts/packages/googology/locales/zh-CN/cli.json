@@ -4,7 +4,7 @@
         "opt": {
             "json": "以 JSON 输出完整报告",
             "system": "默认记号体系，例如 nat、cnf 或 bms",
-            "kind": "比较类型（finite-size、ordinal-order 或 growth-strength）",
+            "kind": "比较类型（finite-size、ordinal-order、growth-strength 或 notation-order）",
             "index": "观察下标（默认 0）",
             "steps": "按需展开步数（默认 1）",
             "budget": "以规则应用单位计的工作预算（默认 8192）",

@@ -237,7 +237,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         scope: 'Parse, compare and expand reduced pair sequences. Comparison is lexicographic; expansion is the section 5.3 rule, with zero-like terms reported as not-applicable. Translation into Buchholz terms uses Trans from section 7.3 on the fragment whose recursive P components are reduced and whose image is standard. The bridge is a translation only: the source does not prove that the native lexicographic order is reflected, so cross-system comparison and rank remain undecided.',
         operations: {
             parse: { status: 'supported', note: 'reduced fragment only; non-reduced terms are rejected' },
-            compare: { status: 'partial', note: 'lexicographic order on the declared fragment' },
+            compare: { status: 'partial', note: 'notation-order only: lexicographic order on the declared fragment; no ordinal-order claim' },
             expand: { status: 'partial', note: 'proper-parent columns only; zero-like and one-column terms are not-applicable' },
             trace: { status: 'partial', note: 'one expansion at a time; not a deterministic chop game' },
             diagram: { status: 'not-supported' },

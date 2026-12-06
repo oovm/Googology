@@ -1,0 +1,13 @@
+[package]
+name = "googology-bridge"
+version.workspace = true
+edition = "2021"
+publish = false
+description = "Declared conversions between notation systems"
+license = "MPL-2.0"
+
+[dependencies]
+googology-ordinal = { path = "../googology.ordinal" }
+googology-rewrite = { path = "../googology.rewrite" }
+googology-types = { path = "../googology.types" }
+serde = { workspace = true }

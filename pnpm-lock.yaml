@@ -18,7 +18,7 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  projects/packages/gog:
+  projects/googology.ts/packages/googology:
     dependencies:
       '@wae/commander':
         specifier: 0.0.6
@@ -33,37 +33,37 @@ importers:
     optionalDependencies:
       '@sxo/googology-darwin-arm64':
         specifier: workspace:*
-        version: link:../gog-darwin-arm64
+        version: link:../../platforms/googology-darwin-arm64
       '@sxo/googology-darwin-x64':
         specifier: workspace:*
-        version: link:../gog-darwin-x64
+        version: link:../../platforms/googology-darwin-x64
       '@sxo/googology-linux-arm64':
         specifier: workspace:*
-        version: link:../gog-linux-arm64
+        version: link:../../platforms/googology-linux-arm64
       '@sxo/googology-linux-x64':
         specifier: workspace:*
-        version: link:../gog-linux-x64
+        version: link:../../platforms/googology-linux-x64
       '@sxo/googology-win32-x64':
         specifier: workspace:*
-        version: link:../gog-win32-x64
+        version: link:../../platforms/googology-win32-x64
 
-  projects/packages/gog-darwin-arm64: {}
+  projects/googology.ts/platforms/googology-darwin-arm64: {}
 
-  projects/packages/gog-darwin-x64: {}
+  projects/googology.ts/platforms/googology-darwin-x64: {}
 
-  projects/packages/gog-linux-arm64: {}
+  projects/googology.ts/platforms/googology-linux-arm64: {}
 
-  projects/packages/gog-linux-x64: {}
+  projects/googology.ts/platforms/googology-linux-x64: {}
 
-  projects/packages/gog-wasm: {}
+  projects/googology.ts/platforms/googology-unknown-wasm32: {}
 
-  projects/packages/gog-win32-x64: {}
+  projects/googology.ts/platforms/googology-win32-x64: {}
 
-  projects/sites/homepage:
+  projects/googology.ts/sites/homepage:
     dependencies:
-      '@sxo/googology-wasm':
+      '@sxo/googology-unknown-wasm32':
         specifier: workspace:*
-        version: link:../../packages/gog-wasm
+        version: link:../../platforms/googology-unknown-wasm32
       '@vmz/core':
         specifier: 0.3.19
         version: 0.3.19

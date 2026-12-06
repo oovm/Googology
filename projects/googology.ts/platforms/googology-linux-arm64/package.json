@@ -13,7 +13,7 @@
     "node": ">=18"
   },
   "repository": {
-    "directory": "projects/packages/gog-linux-arm64",
+    "directory": "projects/googology.ts/platforms/googology-linux-arm64",
     "type": "git",
     "url": "git+https://github.com/nyar-os/OpenGoogology.git"
   },

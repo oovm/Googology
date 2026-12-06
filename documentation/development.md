@@ -25,7 +25,7 @@ pnpm install --offline --no-frozen-lockfile
 # Rust core and Node-API crate
 cargo build --workspace
 
-# Native addon for the current host, staged into projects/packages/gog-<target>
+# Native addon for the current host, staged into projects/googology.ts/platforms/googology-<target>
 pnpm exec wae native build
 
 # TypeScript package
@@ -42,7 +42,7 @@ pnpm exec wae native build --target win32-x64
 
 ```sh
 # core unit and integration tests
-cargo test -p googology-core --offline
+cargo test --workspace --offline
 
 # TypeScript build and smoke tests (native addon required for the second test)
 pnpm --filter @sxo/googology run test
@@ -65,10 +65,11 @@ For an unstaged addon, set `GOG_NATIVE` to the built `.node` file.
 
 ## Adding a system
 
-1. Add a module under `projects/googology.rs/crates/googology.core/src/systems/` with its own
+1. Add the system to the appropriate capability crate under `projects/googology.rs/crates/` with its own
    representation, parser, normalizer and fundamental-sequence rules.
-2. Register the system id, version, domain and rules in `systems/mod.rs` and
-   `reasoning.rs`.
+2. Define the canonical kebab-case ID in `googology.types/src/system.rs`, declare
+   rule metadata in the owning crate, and register dispatch and capabilities
+   in `googology/src/engine.rs` and `googology/src/systems.rs`.
 3. Add only the bridges it genuinely needs, each with a domain and preserved
    relation.
 4. Add independent expected samples for comparison and expansion.

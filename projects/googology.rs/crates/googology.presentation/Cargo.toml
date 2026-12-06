@@ -1,0 +1,14 @@
+[package]
+name = "googology-presentation"
+version.workspace = true
+edition = "2021"
+publish = false
+description = "TeX and Boost Plotter diagrams for notation terms and observations"
+license = "MPL-2.0"
+
+[dependencies]
+googology-ordinal = { path = "../googology.ordinal" }
+googology-rewrite = { path = "../googology.rewrite" }
+googology-types = { path = "../googology.types" }
+serde = { workspace = true }
+plotter-scene = { workspace = true }

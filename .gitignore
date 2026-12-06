@@ -15,7 +15,7 @@ time-travel.*
 target/
 
 # Generated WASM package
-projects/packages/gog-wasm/pkg/
+projects/googology.ts/platforms/googology-unknown-wasm32/pkg/
 
 # Node
 node_modules/

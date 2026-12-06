@@ -4,7 +4,7 @@
         "opt": {
             "json": "print the full report as JSON",
             "system": "default notation system, e.g. nat, cnf or bms",
-            "kind": "comparison kind (finite-size, ordinal-order or growth-strength)",
+            "kind": "comparison kind (finite-size, ordinal-order, growth-strength or notation-order)",
             "index": "observation index (default 0)",
             "steps": "number of on-demand expansion steps (default 1)",
             "budget": "work budget in rule-application units (default 8192)",

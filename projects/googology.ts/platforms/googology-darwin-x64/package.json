@@ -13,7 +13,7 @@
     "node": ">=18"
   },
   "repository": {
-    "directory": "projects/packages/gog-darwin-x64",
+    "directory": "projects/googology.ts/platforms/googology-darwin-x64",
     "type": "git",
     "url": "git+https://github.com/nyar-os/OpenGoogology.git"
   },

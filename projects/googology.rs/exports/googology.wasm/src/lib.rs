@@ -1,7 +1,7 @@
 //! Browser WebAssembly surface for OpenGoogology.
 //!
 //! Every export accepts one JSON request and returns a JSON string. Mathematical
-//! rules stay in `googology-core`; this crate only adapts values for the browser.
+//! rules stay in the Rust capability crates; this crate only adapts values for the browser.
 
 #![deny(missing_docs)]
 
@@ -9,8 +9,11 @@ use serde::Serialize;
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
-use googology::growth::Hierarchy;
-use googology::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
+use googology::{
+    ComparisonKind, Engine, GogError, Hierarchy, Operand, SystemId,
+    diagram::{self, DiagramStep, DiagramStop},
+    render_tex,
+};
 
 fn argument_error(message: impl Into<String>) -> JsValue {
     JsValue::from_str(&format!("wasm/argument-invalid: {}", message.into()))

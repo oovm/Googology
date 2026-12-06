@@ -189,7 +189,7 @@
                     </p>
                 </div>
             </div>
-<pre><code>gog research<br />gog research bms-three-row-lifting<br />gog research bms-three-row-lifting --out projects/sites/homepage/public/research/bms-three-row-lifting<br />gog research bms4-part6 --json</code></pre>
+<pre><code>gog research<br />gog research bms-three-row-lifting<br />gog research bms-three-row-lifting --out projects/googology.ts/sites/homepage/public/research/bms-three-row-lifting<br />gog research bms4-part6 --json</code></pre>
             <p class="note">
                 Run <code>gog research</code>, or read
                 <code>documentation/research.md</code> for the state vocabulary
@@ -205,7 +205,7 @@
                 executable script, one independent expectation and one
                 reproduction command. They are not mathematical research results.
             </p>
-<pre><code>pnpm gog example cnf-index-conventions --out projects/sites/homepage/public/examples/cnf-index-conventions<br />pnpm gog example bms-single-step --out projects/sites/homepage/public/examples/bms-single-step</code></pre>
+<pre><code>pnpm gog example cnf-index-conventions --out projects/googology.ts/sites/homepage/public/examples/cnf-index-conventions<br />pnpm gog example bms-single-step --out projects/googology.ts/sites/homepage/public/examples/bms-single-step</code></pre>
 
             <h3>1 · The same α[n]: index origin, not a second rule</h3>
             <p>
@@ -365,7 +365,8 @@
                     <h3>cmp</h3>
                     <p>
                         Compares terms under exactly one declared kind:
-                        finite-size, ordinal-order or growth-strength.
+                        finite-size, ordinal-order, growth-strength or the
+                        notation order of a single system.
                     </p>
                 </div>
                 <div class="card">
