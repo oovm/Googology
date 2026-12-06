@@ -105,6 +105,34 @@ test('a typed finite-integer failure carries its code and structured parameters'
     );
 });
 
+test('a typed Cantor failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => cnf.parse('ω +'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'cnf/invalid-term' &&
+            error.params.expected === 'a term' &&
+            error.params.position === 3 &&
+            error.params.found === null,
+    );
+    assert.throws(
+        () => cnf.parse('ω + 1)'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'cnf/invalid-term' &&
+            error.params.expected === 'end of input' &&
+            error.params.position === 6 &&
+            error.params.found === ')',
+    );
+    assert.throws(
+        () => cnf.parse('ω*18446744073709551616'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'cnf/coefficient-overflow' &&
+            error.params.coefficient === '18446744073709551616',
+    );
+});
+
 test('tryParse narrows instead of throwing', needsNative, () => {
     const ok = cnf.tryParse('ω');
     assert.equal(ok.ok, true);

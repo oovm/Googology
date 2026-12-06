@@ -10,7 +10,9 @@ use std::cmp::Ordering;
 pub const VERSION: &str = "1";
 
 use googology_types::{
+    Diagnostic,
     budget::Budget,
+    diagnostic::DiagnosticReport,
     error::{ErrorCode, GogError, Result},
     reasoning::{Reason, ReasoningStep, StepKind},
 };
@@ -40,6 +42,58 @@ pub enum FsOutcome {
     NotApplicable(Reason),
 }
 
+/// Failure while parsing a Cantor normal form expression.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "cnf")]
+pub enum CnfParseError {
+    /// The input is empty.
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
+    /// A token does not fit the grammar.
+    InvalidTerm {
+        /// One-based character position, or the input length at end of input.
+        position: usize,
+        /// What the parser expected at that position.
+        expected: String,
+        /// The character actually found, when one was read.
+        found: Option<String>,
+    },
+    /// A decimal coefficient does not fit `u64`.
+    CoefficientOverflow {
+        /// The rejected coefficient text.
+        coefficient: String,
+    },
+    /// Summing the coefficients of one exponent overflowed `u64`.
+    #[diagnostic(code = "coefficient-overflow")]
+    CoefficientSumOverflow {
+        /// Canonical text of the shared exponent.
+        exponent: String,
+    },
+}
+
+impl CnfParseError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Empty => ErrorCode::InputEmpty,
+            Self::InvalidTerm { .. } => ErrorCode::CnfInvalidTerm,
+            Self::CoefficientOverflow { .. } | Self::CoefficientSumOverflow { .. } => ErrorCode::CnfCoefficientOverflow,
+        }
+    }
+}
+
+impl From<CnfParseError> for GogError {
+    fn from(error: CnfParseError) -> Self {
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
+}
+
 impl Cnf {
     /// Zero ordinal.
     pub fn zero() -> Self {
@@ -66,22 +120,13 @@ impl Cnf {
     }
 
     /// Normalizes a list of components.
-    pub fn normalized(mut terms: Vec<Term>) -> Result<Self> {
-        terms.retain(|term| term.coeff > 0);
-        terms.sort_by(|left, right| right.exp.compare(&left.exp));
-        let mut merged: Vec<Term> = Vec::with_capacity(terms.len());
-        for term in terms {
-            if let Some(last) = merged.last_mut() {
-                if last.exp == term.exp {
-                    last.coeff = last.coeff.checked_add(term.coeff).ok_or_else(|| {
-                        GogError::new(ErrorCode::CnfCoefficientOverflow, "coefficient addition overflowed u64")
-                    })?;
-                    continue;
-                }
-            }
-            merged.push(term);
-        }
-        Ok(Self { terms: merged })
+    pub fn normalized(terms: Vec<Term>) -> Result<Self> {
+        merge_terms(terms).map_err(|overflow| {
+            GogError::new(
+                ErrorCode::CnfCoefficientOverflow,
+                format!("coefficient addition overflowed u64 at exponent `{}`", overflow.exponent),
+            )
+        })
     }
 
     /// Whether this is zero.
@@ -149,6 +194,28 @@ impl Cnf {
     }
 }
 
+/// Overflow detected while merging components with an equal exponent.
+struct MergeOverflow {
+    exponent: String,
+}
+
+fn merge_terms(mut terms: Vec<Term>) -> std::result::Result<Cnf, MergeOverflow> {
+    terms.retain(|term| term.coeff > 0);
+    terms.sort_by(|left, right| right.exp.compare(&left.exp));
+    let mut merged: Vec<Term> = Vec::with_capacity(terms.len());
+    for term in terms {
+        if let Some(last) = merged.last_mut() {
+            if last.exp == term.exp {
+                last.coeff =
+                    last.coeff.checked_add(term.coeff).ok_or_else(|| MergeOverflow { exponent: term.exp.display() })?;
+                continue;
+            }
+        }
+        merged.push(term);
+    }
+    Ok(Cnf { terms: merged })
+}
+
 fn display_term(term: &Term) -> String {
     if term.exp.is_zero() {
         return term.coeff.to_string();
@@ -162,18 +229,15 @@ fn display_exponent(exp: &Cnf) -> String {
 }
 
 /// Parses a Cantor normal form expression.
-pub fn parse(text: &str) -> Result<Cnf> {
+pub fn parse(text: &str) -> std::result::Result<Cnf, CnfParseError> {
     if text.trim().is_empty() {
-        return Err(GogError::new(ErrorCode::InputEmpty, "a Cantor normal form expression is required"));
+        return Err(CnfParseError::Empty);
     }
     let mut parser = Parser::new(text);
     let value = parser.parse_ordinal()?;
     parser.skip_space();
     if !parser.eof() {
-        return Err(GogError::new(
-            ErrorCode::CnfInvalidTerm,
-            format!("unexpected input at character {}", parser.position() + 1),
-        ));
+        return Err(parser.fail("end of input", parser.peek()));
     }
     Ok(value)
 }
@@ -190,10 +254,6 @@ impl Parser {
 
     fn eof(&self) -> bool {
         self.pos >= self.chars.len()
-    }
-
-    fn position(&self) -> usize {
-        self.pos
     }
 
     fn peek(&self) -> Option<char> {
@@ -222,7 +282,15 @@ impl Parser {
         }
     }
 
-    fn parse_ordinal(&mut self) -> Result<Cnf> {
+    fn fail(&self, expected: impl Into<String>, found: Option<char>) -> CnfParseError {
+        CnfParseError::InvalidTerm {
+            position: if self.eof() { self.chars.len() } else { self.pos + 1 },
+            expected: expected.into(),
+            found: found.map(String::from),
+        }
+    }
+
+    fn parse_ordinal(&mut self) -> std::result::Result<Cnf, CnfParseError> {
         let mut terms = Vec::new();
         loop {
             let factor = self.parse_factor()?;
@@ -233,13 +301,13 @@ impl Parser {
             }
             break;
         }
-        Cnf::normalized(terms)
+        merge_terms(terms).map_err(|overflow| CnfParseError::CoefficientSumOverflow { exponent: overflow.exponent })
     }
 
-    fn parse_factor(&mut self) -> Result<Cnf> {
+    fn parse_factor(&mut self) -> std::result::Result<Cnf, CnfParseError> {
         self.skip_space();
         let Some(next) = self.peek() else {
-            return Err(GogError::new(ErrorCode::CnfInvalidTerm, "expected a term"));
+            return Err(self.fail("a term", None));
         };
         if next.is_ascii_digit() {
             let value = self.parse_number()?;
@@ -268,23 +336,20 @@ impl Parser {
             self.bump();
             let value = self.parse_ordinal()?;
             if !self.eat(')') {
-                return Err(GogError::new(ErrorCode::CnfInvalidTerm, "expected `)`"));
+                return Err(self.fail("`)`", self.peek()));
             }
             if self.eat('*') || self.eat('·') {
-                return Err(GogError::new(
-                    ErrorCode::CnfInvalidTerm,
-                    "`*` must be applied to an omega power, not to a parenthesized sum",
-                ));
+                return Err(self.fail("an omega power before `*`", Some('*')));
             }
             return Ok(value);
         }
-        Err(GogError::new(ErrorCode::CnfInvalidTerm, format!("unexpected character `{next}`")))
+        Err(self.fail("a term", Some(next)))
     }
 
-    fn parse_omega_term(&mut self) -> Result<Term> {
+    fn parse_omega_term(&mut self) -> std::result::Result<Term, CnfParseError> {
         self.skip_space();
         if !self.eat_omega() {
-            return Err(GogError::new(ErrorCode::CnfInvalidTerm, "expected `ω`, `w` or `omega`"));
+            return Err(self.fail("`ω`, `w` or `omega`", self.peek()));
         }
         let exponent = if self.eat('^') { self.parse_exponent()? } else { Cnf::finite(1) };
         Ok(Term { exp: Box::new(exponent), coeff: 1 })
@@ -309,22 +374,22 @@ impl Parser {
         true
     }
 
-    fn parse_exponent(&mut self) -> Result<Cnf> {
+    fn parse_exponent(&mut self) -> std::result::Result<Cnf, CnfParseError> {
         self.skip_space();
         if self.eat('(') {
             let value = self.parse_ordinal()?;
             if !self.eat(')') {
-                return Err(GogError::new(ErrorCode::CnfInvalidTerm, "expected `)`"));
+                return Err(self.fail("`)`", self.peek()));
             }
             return Ok(value);
         }
         self.parse_exponent_atom()
     }
 
-    fn parse_exponent_atom(&mut self) -> Result<Cnf> {
+    fn parse_exponent_atom(&mut self) -> std::result::Result<Cnf, CnfParseError> {
         self.skip_space();
         let Some(next) = self.peek() else {
-            return Err(GogError::new(ErrorCode::CnfInvalidTerm, "expected an exponent"));
+            return Err(self.fail("an exponent", None));
         };
         if next.is_ascii_digit() {
             return Ok(Cnf::finite(self.parse_number()?));
@@ -333,21 +398,20 @@ impl Parser {
             let term = self.parse_omega_term()?;
             return Ok(Cnf::power(*term.exp, term.coeff));
         }
-        Err(GogError::new(ErrorCode::CnfInvalidTerm, format!("unexpected exponent character `{next}`")))
+        Err(self.fail("an exponent", Some(next)))
     }
 
-    fn parse_number(&mut self) -> Result<u64> {
+    fn parse_number(&mut self) -> std::result::Result<u64, CnfParseError> {
         self.skip_space();
         let start = self.pos;
         while self.peek().is_some_and(|next| next.is_ascii_digit()) {
             self.pos += 1;
         }
         if start == self.pos {
-            return Err(GogError::new(ErrorCode::CnfInvalidTerm, "expected a decimal coefficient"));
+            return Err(self.fail("a decimal coefficient", self.peek()));
         }
         let text: String = self.chars[start..self.pos].iter().collect();
-        text.parse::<u64>()
-            .map_err(|_| GogError::new(ErrorCode::CnfCoefficientOverflow, format!("coefficient `{text}` does not fit u64")))
+        text.parse::<u64>().map_err(|_| CnfParseError::CoefficientOverflow { coefficient: text })
     }
 }
 
@@ -422,7 +486,39 @@ pub fn expand(term: &Cnf, index: u64, budget: &mut Budget, trace: &mut Vec<Reaso
 
 #[cfg(test)]
 mod tests {
+    use googology_types::diagnostic::Diagnostic;
+
     use super::*;
+
+    #[test]
+    fn parse_failures_own_their_codes_and_parameters() {
+        let empty = parse("  ").unwrap_err();
+        assert_eq!(Diagnostic::code(&empty), "input/empty");
+
+        let truncated = parse("ω +").unwrap_err();
+        assert_eq!(Diagnostic::code(&truncated), "cnf/invalid-term");
+        assert_eq!(Diagnostic::params(&truncated)["expected"], "a term");
+        assert_eq!(Diagnostic::params(&truncated)["position"], 3);
+        assert_eq!(Diagnostic::params(&truncated)["found"], serde_json::Value::Null);
+
+        let trailing = parse("ω + 1)").unwrap_err();
+        assert_eq!(Diagnostic::code(&trailing), "cnf/invalid-term");
+        assert_eq!(Diagnostic::params(&trailing)["expected"], "end of input");
+        assert_eq!(Diagnostic::params(&trailing)["position"], 6);
+        assert_eq!(Diagnostic::params(&trailing)["found"], ")");
+
+        let overflow = parse("ω*18446744073709551616").unwrap_err();
+        assert_eq!(Diagnostic::code(&overflow), "cnf/coefficient-overflow");
+        assert_eq!(Diagnostic::params(&overflow)["coefficient"], "18446744073709551616");
+
+        let sum = parse("ω*18446744073709551615 + ω").unwrap_err();
+        assert_eq!(Diagnostic::code(&sum), "cnf/coefficient-overflow");
+        assert_eq!(Diagnostic::params(&sum)["exponent"], "1");
+
+        assert_eq!(GogError::from(empty).code, ErrorCode::InputEmpty);
+        assert_eq!(GogError::from(truncated).code, ErrorCode::CnfInvalidTerm);
+        assert_eq!(GogError::from(sum).code, ErrorCode::CnfCoefficientOverflow);
+    }
 
     #[test]
     fn parses_and_displays_canonical_forms() {
