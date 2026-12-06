@@ -268,6 +268,14 @@ message; it is not silently rewritten.
   bad part, shifted by `k·δ`, are appended.
 - Rules: `pss/syntax@1`, `pss/order@1`, `pss/fundamental-sequence@1`,
   `pss/normalize@1`.
+- Structural maps: the rewrite crate implements the definitions
+  `Pred`, `Derp`, `IncrFirst`, `P`, `IdxSum`, `TrMax`, `Br`, `FirstNodes` and
+  `Joints`, together with the admissibility map, in the
+  `pss_structure` module. They are structural maps over pair sequences and do
+  not assign ordinals. Exhaustive small-term tests cover the stated
+  decomposition, trunk and branch invariants. The section 6.5 reduction map
+  `Red` is not implemented yet, so `Trans` still rejects non-reduced `P`
+  components.
 - Translation: `Trans` and `Mark` map a pair sequence into a
   Buchholz term. The implementation covers the clauses that do not need the
   section 6.5 reduction map, and it accepts the image only when it satisfies the
