@@ -130,7 +130,7 @@ export interface SystemInfo {
     readonly comparisonKinds: readonly ComparisonKind[];
     readonly operations: readonly string[];
     readonly fundamentalSequence: boolean;
-    readonly ordinalValue: 'exact' | 'unavailable';
+    readonly ordinalValue: 'exact' | 'partial' | 'unavailable';
     readonly rules: readonly RuleReference[];
 }
 
@@ -429,6 +429,6 @@ export interface WireSystemInfo {
     readonly comparison_kinds: readonly ComparisonKind[];
     readonly operations: readonly string[];
     readonly fundamental_sequence: boolean;
-    readonly ordinal_value: 'exact' | 'unavailable';
+    readonly ordinal_value: 'exact' | 'partial' | 'unavailable';
     readonly rules: readonly RuleReference[];
 }

@@ -26,7 +26,7 @@ supporting expansion.
 | --- | --- | --- |
 | `nat` | baseline | parse, compare, TeX and finite bridges |
 | `cnf` | baseline | parse, compare, expansion, trace, figures, TeX and finite bridges |
-| `bms` | first | BMS4 default name; height-one only in this build; canonical primitive sequences bridge to CNF below ε₀, zero-row matrices additionally to `nat` |
+| `bms` | first | BMS4 default name; height-one only in this build; `rank` is partial and exact on zero-row matrices and canonical primitive sequences, and other matrices are refused; canonical primitive sequences bridge to CNF below ε₀, zero-row matrices additionally to `nat` |
 | `bm33` | first | planned; separate rule version, not BMS4 |
 | `0y` | first | planned; round-trip with BMS on a declared common domain |
 | `bocf` | first | Buchholz ψ_ν with ν ≤ ω, including the singular Ω_ω: parse, compare, rank, TeX and the six-rule fundamental sequences for terms of cofinality ω; uncountable cofinality reports not-applicable; ψ_0-only terms below ε₀ also bridge to CNF |

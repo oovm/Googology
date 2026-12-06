@@ -104,7 +104,7 @@ pub struct SystemInfo {
     pub operations: Vec<&'static str>,
     /// Whether fundamental sequences are implemented.
     pub fundamental_sequence: bool,
-    /// Ordinal-value support: `exact` or `unavailable`.
+    /// Ordinal-value support: `exact`, `partial` or `unavailable`.
     pub ordinal_value: &'static str,
     /// Rules owned by the system.
     pub rules: Vec<RuleReference>,

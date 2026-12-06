@@ -165,6 +165,16 @@ test('a typed Goodstein failure carries its code and structured parameters', nee
     );
 });
 
+test('the BMS capability declares its partial ordinal value', needsNative, () => {
+    const info = api.systems().find((system) => system.id === 'bms');
+    assert.ok(info);
+    assert.equal(info.ordinalValue, 'partial');
+    assert.ok(info.operations.includes('rank'));
+    const ids = info.rules.map((rule) => rule.id);
+    assert.ok(ids.includes('bms/ordinal-value@1'));
+    assert.ok(ids.includes('bms/ordinal-value@2'));
+});
+
 test('a typed Veblen failure carries its code and structured parameters', needsNative, () => {
     assert.throws(
         () => veblen.parse('φ(0,0) x'),
