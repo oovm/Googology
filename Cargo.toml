@@ -8,6 +8,7 @@ members = [
     "projects/googology.rs/crates/googology.bridge",
     "projects/googology.rs/crates/googology.growth",
     "projects/googology.rs/crates/googology.presentation",
+    "projects/googology.rs/crates/googology.engine",
     "projects/googology.rs/exports/googology.napi",
     "projects/googology.rs/exports/googology.wasm",
 ]
@@ -19,6 +20,7 @@ default-members = [
     "projects/googology.rs/crates/googology.bridge",
     "projects/googology.rs/crates/googology.growth",
     "projects/googology.rs/crates/googology.presentation",
+    "projects/googology.rs/crates/googology.engine",
     "projects/googology.rs/exports/googology.napi",
     "projects/googology.rs/exports/googology.wasm",
 ]

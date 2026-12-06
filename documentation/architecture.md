@@ -8,9 +8,10 @@
 | `googology.ordinal` | Finite integers, CNF, Veblen, Buchholz and Madore. Owns each notation's representation and rules. |
 | `googology.rewrite` | BM4, PSS, Hydra and Goodstein. Hydra and Goodstein use the CNF rank representation from `googology.ordinal`. |
 | `googology.bridge` | Declared conversions and their domains, including PSS Trans/Mark. Uses the concrete types from the notation crates. |
-| `googology.growth` | Bounded FGH, Hardy and slow-growing evaluation over supported ordinal terms. Accepts a typed ordinal; bridge selection belongs to the facade. |
+| `googology.growth` | Bounded FGH, Hardy and slow-growing evaluation over supported ordinal terms. Accepts a typed ordinal; bridge selection belongs to `googology.engine`. |
 | `googology.presentation` | TeX and figures over notation data and recorded observations. This crate alone consumes Boost Plotter. |
-| `googology` | Public Rust facade. Dispatches operations, selects registered bridges, and composes capability and rule metadata. |
+| `googology.engine` | Dispatches operations by `SystemId`, selects registered bridges, composes capability and rule metadata, and owns the diagram entry points that fill in each system's registered version. |
+| `googology` | Public Rust facade. Declares the public namespaces and re-exports the crates that own them. No dispatch, registry, default parameter or mathematical rule. |
 | `gog-napi` | Value mapping only: JSON requests in, JSON reports out. Depends on the `googology` facade. No mathematical rule. |
 | `gog-wasm` | Browser value mapping only: JSON requests in, JSON reports out for `wasm32`. Depends on the `googology` facade. No mathematical rule. |
 | `@sxo/googology` | SDK and CLI: per-system term modules, argument shaping, display text, exit codes and the lazy observation stream. |
@@ -19,6 +20,13 @@
 
 System IDs are exact kebab-case on Rust, Node-API, WASM and CLI boundaries.
 The current nine IDs are single words; `bms` denotes BM4.
+
+`googology/src` contains only module declarations and `pub use`. Consumers
+reach the implementation crates through `googology::types`,
+`googology::ordinal`, `googology::rewrite`, `googology::bridge`,
+`googology::growth`, `googology::presentation` and `googology::engine`.
+Anything that needs a function body, an `impl`, a registry, a default policy or
+a delegation belongs to the crate that owns the behavior, not to the facade.
 
 ## No universal AST
 

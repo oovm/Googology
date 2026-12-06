@@ -69,7 +69,7 @@ For an unstaged addon, set `GOG_NATIVE` to the built `.node` file.
    representation, parser, normalizer and fundamental-sequence rules.
 2. Define the canonical kebab-case ID in `googology.types/src/system.rs`, declare
    rule metadata in the owning crate, and register dispatch and capabilities
-   in `googology/src/engine.rs` and `googology/src/systems.rs`.
+   in `googology.engine/src/engine.rs` and `googology.engine/src/systems.rs`.
 3. Add only the bridges it genuinely needs, each with a domain and preserved
    relation.
 4. Add independent expected samples for comparison and expansion.

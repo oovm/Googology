@@ -1,4 +1,11 @@
-use googology::{ComparisonKind, Engine, ErrorCode, Hierarchy, Operand, SystemId};
+use googology::{
+    engine::{Engine, Operand},
+    growth::Hierarchy,
+    types::{
+        error::ErrorCode,
+        system::{ComparisonKind, SystemId},
+    },
+};
 
 fn engine() -> Engine {
     Engine

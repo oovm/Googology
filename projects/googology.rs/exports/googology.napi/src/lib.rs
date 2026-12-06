@@ -12,9 +12,16 @@ use serde_json::Value;
 use wae::{CallContext, Error, JsValue, Result, function, register_module};
 
 use googology::{
-    ComparisonKind, Engine, GogError, Hierarchy, Operand, SystemId,
-    diagram::{self, DiagramStep, DiagramStop},
-    render_tex,
+    engine::{
+        Engine, Operand,
+        diagram::{self, DiagramStep, DiagramStop},
+    },
+    growth::Hierarchy,
+    presentation::tex::render as render_tex,
+    types::{
+        error::GogError,
+        system::{ComparisonKind, SystemId},
+    },
 };
 
 fn argument_error(message: impl Into<String>) -> Error {
