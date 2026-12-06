@@ -32,7 +32,7 @@
                         <td>Non-negative finite integers written in decimal.</td>
                         <td class="mono">finite-size</td>
                         <td>No</td>
-                        <td class="mono">exact size / finite ordinal</td>
+                        <td class="mono">exact finite size</td>
                         <td class="mono">unsupported</td>
                     </tr>
                     <tr>
@@ -47,31 +47,96 @@
                     <tr>
                         <td class="mono">bms</td>
                         <td class="mono">1</td>
-                        <td>BM4 height-one standard forms: column 0 first, each adjacent step at most +1.</td>
+                        <td>BM4 height-one standard forms: the Primitive Sequence subdomain, 0-prefixed with adjacent step at most +1.</td>
+                        <td class="mono">ordinal-order</td>
+                        <td>Yes, height-one</td>
+                        <td class="mono">partial: zero rows and canonical primitive sequences</td>
+                        <td class="mono">mountain, expansion</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">veblen</td>
+                        <td class="mono">1</td>
+                        <td>Binary Veblen normal form below the small Veblen ordinal.</td>
                         <td class="mono">ordinal-order</td>
                         <td>Yes</td>
+                        <td class="mono">exact ordinal value</td>
+                        <td class="mono">expansion</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">bocf</td>
+                        <td class="mono">1</td>
+                        <td>Buchholz ψ_ν normal forms with ν ≤ ω and arguments closed under α ∈ C_ν(α).</td>
+                        <td class="mono">ordinal-order</td>
+                        <td>Yes, cofinality ω</td>
+                        <td class="mono">exact ordinal value</td>
+                        <td class="mono">unsupported</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">mocf</td>
+                        <td class="mono">1</td>
+                        <td>Madore ψ normal forms: non-increasing sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β).</td>
+                        <td class="mono">ordinal-order</td>
+                        <td>Yes, cofinality ω</td>
+                        <td class="mono">exact ordinal value</td>
+                        <td class="mono">unsupported</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">hydra</td>
+                        <td class="mono">1</td>
+                        <td>Kirby–Paris hydras: finite ordered rooted trees written with parentheses, below ε₀.</td>
+                        <td class="mono">ordinal-order</td>
+                        <td>Yes</td>
+                        <td class="mono">exact ordinal value</td>
+                        <td class="mono">unsupported</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">goodstein</td>
+                        <td class="mono">1</td>
+                        <td>Goodstein hereditary base representations g[b](E) below ε₀, with every coefficient of E below b.</td>
+                        <td class="mono">ordinal-order</td>
+                        <td>No, step instead</td>
+                        <td class="mono">exact ordinal value</td>
+                        <td class="mono">unsupported</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">pss</td>
+                        <td class="mono">1</td>
+                        <td>Reduced pair sequences (RTPS): two-row columns satisfying conditions (A) and (B) of the cited PSS formalization.</td>
+                        <td class="mono">notation-order</td>
+                        <td>Yes, proper-parent columns</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">mountain, expansion</td>
+                        <td class="mono">unsupported</td>
                     </tr>
                 </tbody>
             </table>
             <p class="note">
-                <code>bms</code>: no ordinal-value rule exists in this build. Its
-                comparison and expansion are available; a rank would require a
-                separately justified bridge and is not guessed.
+                <code>bms</code> is a two-level case. The <code>systems</code>
+                report says <code>ordinal value: unavailable</code> because the
+                whole height-one domain has no ordinal value. The
+                <code>rank</code> operation still decides two subfragments
+                exactly: zero-row matrices through <code>bms/ordinal-value@1</code>
+                and canonical primitive sequences through
+                <code>bms/ordinal-value@2</code>; every other matrix is refused,
+                not interpolated.
             </p>
             <p class="note">
-                A mountain figure requires <code>bms</code>; another system reports
-                <code>diagram/unsupported</code>. Expansion figures use the same
-                fundamental-sequence rules, and a missing rule or exhausted budget
-                is drawn as an explicit stop marker. <code>nat</code> has no
-                fundamental sequence and no sample record.
+                <code>pss</code> has no ordinal value. Its lexicographic
+                <code>notation-order</code> comparison and section 5.3 expansion
+                are executable, but no cross-system order claim is made.
             </p>
             <p class="note">
                 Every system renders a TeX fragment through <code>toTex()</code>.
-                <code>cnf</code> and <code>bms</code> also return
-                <code>sample({ take })</code> records with actual indices, rule
-                version, truncation state and, for BMS, the parent/good/bad split.
+                Every system with a fundamental sequence also records
+                <code>sample({ take })</code> entries with actual indices, rule
+                version and truncation state; BMS adds its parent/good/bad split.
+                <code>nat</code> and <code>goodstein</code> have no fundamental
+                sequence, so they have no sample record.
+            </p>
+            <p class="note">
+                A mountain figure requires <code>bms</code>; another system reports
+                <code>diagram/unsupported</code>. Expansion figures use recorded
+                fundamental-sequence samples, and a missing rule or exhausted
+                budget is drawn as an explicit stop marker.
             </p>
         </section>
 
@@ -92,24 +157,30 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td>Basic ordinal</td><td>6</td><td><code>nat</code>, <code>cnf</code></td><td>ε/ζ, Veblen φ, extended and transfinite Veblen</td></tr>
-                    <tr><td>OCF / collapse</td><td>5</td><td>none</td><td>ψ, ψZ, BOCF, MOCF, NOCF</td></tr>
-                    <tr><td>Sequence / Hydra</td><td>12</td><td>none</td><td>PrSS, PSS, LPrSS, HPrSS, ZSS, SGH</td></tr>
-                    <tr><td>Matrix systems</td><td>14</td><td><code>bms</code> height-one</td><td>BMS4, BM3.3, TBMS, LPMS, UPMS, BLM</td></tr>
+                    <tr><td>Basic ordinal</td><td>6</td><td><code>nat</code>, <code>cnf</code>, <code>veblen</code>, <code>goodstein</code></td><td>ε/ζ, Veblen φ, extended and transfinite Veblen</td></tr>
+                    <tr><td>OCF / collapse</td><td>5</td><td><code>bocf</code>, <code>mocf</code></td><td>ψ, ψZ, BOCF, MOCF, NOCF</td></tr>
+                    <tr><td>Sequence / Hydra</td><td>12</td><td><code>hydra</code></td><td>PrSS, PSS, LPrSS, HPrSS, ZSS, SGH</td></tr>
+                    <tr><td>Matrix systems</td><td>14</td><td><code>bms</code> height-one, <code>pss</code> reduced</td><td>BMS4, BM3.3, TBMS, LPMS, UPMS, BLM</td></tr>
                     <tr><td>Y sequences</td><td>8</td><td>none</td><td>0-Y, 1-Y, ω-Y, BrSS, III Y</td></tr>
                     <tr><td>Reflection / stability</td><td>14</td><td>none</td><td>Π₁–Πω, Mahlo, Σ₁ stable, M notation</td></tr>
                     <tr><td>Projection</td><td>7</td><td>none</td><td>1/2/3 projection, upward projection, ψH</td></tr>
                     <tr><td>Worm / Cutting</td><td>6</td><td>none</td><td>Cutting, BO, transfinite Worm, P notation</td></tr>
-                    <tr><td>Large-number functions</td><td>8</td><td>none</td><td>FGH, Goodstein, TREE, SCG</td></tr>
+                    <tr><td>Large-number functions</td><td>8</td><td><code>fgh</code>, <code>hardy</code>, <code>sgh</code> layers</td><td>FGH, Goodstein, TREE, SCG</td></tr>
                 </tbody>
             </table>
             <p class="note">
-                Only <code>cnf</code> has supported expansion. <code>bms</code> is
-                partial at height-one; every other row is planned. The CLI view is
+                Seven systems have a fundamental sequence: <code>cnf</code>,
+                <code>bms</code>, <code>veblen</code>, <code>bocf</code>,
+                <code>mocf</code>, <code>hydra</code> and <code>pss</code>.
+                <code>goodstein</code> exposes a one-step derivation instead.
+                Every other row is planned. The CLI view is
                 <code>gog catalog</code>, <code>gog catalog matrix</code> or
                 <code>gog catalog bms</code>.
             </p>
             <p class="note">
+                The growth layer is not a new notation system: <code>fgh@1</code>,
+                <code>hardy@1</code> and <code>sgh@1</code> evaluate over the
+                bridged ordinal value and are bounded by <code>u64</code>.
                 Depth verticals remain BMS lifting and admissible/reflection
                 regions, with Veblen/OCF, Hydra, Y sequences, projection/stability
                 and large-number functions added as separate research lines.
@@ -134,45 +205,58 @@
                         <th>compare</th>
                         <th>expand</th>
                         <th>trace</th>
+                        <th>step</th>
                         <th>diagram</th>
                         <th>TeX</th>
                         <th>convert</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td class="mono">nat</td><td>baseline</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>no</td><td>yes</td><td>yes</td></tr>
-                    <tr><td class="mono">cnf</td><td>baseline</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
-                    <tr><td class="mono">bms</td><td>first</td><td>part</td><td>part</td><td>part</td><td>part</td><td>part</td><td>part</td><td>no</td></tr>
-                    <tr><td class="mono">bm33</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">0y</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">bocf</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">mocf</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">1y</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">omega-y</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">zss-hydra</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">projection</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">upms</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">tbms</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">iii-y</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">nat</td><td>baseline</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>no</td><td>no</td><td>yes</td><td>yes</td></tr>
+                    <tr><td class="mono">cnf</td><td>baseline</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
+                    <tr><td class="mono">bms</td><td>first</td><td>part</td><td>part</td><td>part</td><td>part</td><td>no</td><td>part</td><td>part</td><td>part</td></tr>
+                    <tr><td class="mono">veblen</td><td>baseline</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>part</td></tr>
+                    <tr><td class="mono">bocf</td><td>first</td><td>yes</td><td>yes</td><td>part</td><td>part</td><td>no</td><td>no</td><td>yes</td><td>part</td></tr>
+                    <tr><td class="mono">mocf</td><td>first</td><td>yes</td><td>yes</td><td>part</td><td>part</td><td>no</td><td>no</td><td>yes</td><td>part</td></tr>
+                    <tr><td class="mono">hydra</td><td>first</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr>
+                    <tr><td class="mono">goodstein</td><td>first</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr>
+                    <tr><td class="mono">pss</td><td>first</td><td>yes</td><td>part</td><td>part</td><td>part</td><td>no</td><td>no</td><td>yes</td><td>part</td></tr>
+                    <tr><td class="mono">bm33</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">0y</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">1y</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">omega-y</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">zss-hydra</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">projection</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">upms</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">tbms</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">iii-y</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
                 </tbody>
             </table>
             <p class="note">
-                <code>bms</code> is BMS4 by default. Its current executable scope
-                is <code>bms@1</code> height-one; three-row and four-row matrices
+                <code>bms</code> is BMS4 by default. Its executable scope is
+                <code>bms@1</code> height-one; three-row and four-row matrices
                 are research fragments, not a second version name. BM3.3, 0-Y,
-                BOCF and MOCF have no executable rule in this build. Their
-                definitions must be pinned per source before any cell moves from
-                <code>plan</code> to <code>yes</code>.
+                1-Y, ω-Y, ZSS Hydra and the projection line have no executable
+                rule in this build. Their definitions must be pinned per source
+                before any cell moves from <code>plan</code> to <code>yes</code>.
             </p>
             <p class="note">
-                First-batch checks: BMS4/BM3.3 copy difference, 0-Y ↔ BMS
-                round-trip, and BOCF/MOCF in the Ω_ω–I_ω region. The shared CLI
-                view is <code>gog support</code>.
+                <code>part</code> cells are not silent approximations:
+                <code>bocf</code>/<code>mocf</code> expansion covers cofinality
+                ω and reports not-applicable for uncountable cofinality;
+                <code>pss</code> expansion covers proper-parent columns;
+                <code>bms</code> stops outside height-one. The shared CLI view is
+                <code>gog support</code>.
             </p>
         </section>
 
         <section class="section">
             <h2>Bridges</h2>
+            <p>
+                Each bridge is its own rule id. Unless a row says otherwise, it
+                preserves the ordinal value and its order on the declared
+                domain.
+            </p>
             <table class="matrix">
                 <thead>
                     <tr>
@@ -182,16 +266,27 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td class="mono">nat-to-cnf@1</td>
-                        <td>Non-negative finite integers that fit the Cantor coefficient.</td>
-                        <td>Finite ordinal value and its order.</td>
-                    </tr>
-                    <tr>
-                        <td class="mono">cnf-to-nat@1</td>
-                        <td>Cantor normal form with no omega power of positive exponent.</td>
-                        <td>Finite ordinal value and its order.</td>
-                    </tr>
+                    <tr><td class="mono">nat-to-cnf@1</td><td>Non-negative finite integers.</td><td>Finite ordinal value and order.</td></tr>
+                    <tr><td class="mono">cnf-to-nat@1</td><td>CNF with no ω power of positive exponent.</td><td>Finite ordinal value and order.</td></tr>
+                    <tr><td class="mono">nat-to-bms@1</td><td>Finite integers up to the zero-row column limit.</td><td>Finite ordinal value and order.</td></tr>
+                    <tr><td class="mono">bms-to-nat@1</td><td>Zero-row BMS matrices.</td><td>Finite ordinal value and order.</td></tr>
+                    <tr><td class="mono">bms-to-cnf@1</td><td>Canonical height-one Primitive Sequence forms.</td><td>Ordinal value and order below ε₀.</td></tr>
+                    <tr><td class="mono">cnf-to-bms@1</td><td>CNF below ε₀.</td><td>Ordinal value and order below ε₀.</td></tr>
+                    <tr><td class="mono">cnf-to-veblen@1</td><td>CNF below ε₀.</td><td>Ordinal value and order.</td></tr>
+                    <tr><td class="mono">veblen-to-cnf@1</td><td>Veblen terms whose principal indices are all zero.</td><td>Ordinal value and order.</td></tr>
+                    <tr><td class="mono">veblen-to-bocf@1</td><td>Veblen principals with a finite index; indices 0 and 1 accept a φ_0-only argument, higher indices a finite one.</td><td>Ordinal value and order on that fragment.</td></tr>
+                    <tr><td class="mono">bocf-to-veblen@1</td><td>ψ_0 principals with an elementary argument, all-ψ_1 with elementary arguments, or a uniform finite Ω-power chain.</td><td>Ordinal value and order on that fragment.</td></tr>
+                    <tr><td class="mono">veblen-to-mocf@1</td><td>Finite Veblen indices; indices 0 and 1 accept a φ_0-only argument, indices k ≥ 2 a finite one.</td><td>Ordinal value and order on that fragment.</td></tr>
+                    <tr><td class="mono">mocf-to-veblen@1</td><td>Sums of ψ(β) and ω^γ below ε₀; uniform finite Ω-power sums inside ψ; bare Ω and mixed arguments excluded.</td><td>Ordinal value and order on that fragment.</td></tr>
+                    <tr><td class="mono">cnf-to-bocf@1</td><td>CNF below ε₀.</td><td>Ordinal value and order below ε₀.</td></tr>
+                    <tr><td class="mono">bocf-to-cnf@1</td><td>Buchholz terms using only ψ_0.</td><td>Ordinal value and order below ε₀.</td></tr>
+                    <tr><td class="mono">cnf-to-mocf@1</td><td>CNF below ε₀.</td><td>Ordinal value and order below ε₀.</td></tr>
+                    <tr><td class="mono">mocf-to-cnf@1</td><td>Madore terms whose principals are all ω^β.</td><td>Ordinal value and order below ε₀.</td></tr>
+                    <tr><td class="mono">hydra-to-cnf@1</td><td>Kirby–Paris hydras below ε₀.</td><td>Ordinal value and order.</td></tr>
+                    <tr><td class="mono">cnf-to-hydra@1</td><td>CNF below ε₀.</td><td>Ordinal value and order.</td></tr>
+                    <tr><td class="mono">goodstein-to-cnf@1</td><td>Hereditary base representations below ε₀.</td><td>Ordinal rank and order.</td></tr>
+                    <tr><td class="mono">cnf-to-goodstein@1</td><td>CNF whose maximum coefficient is below 1,000,000.</td><td>Ordinal value and order.</td></tr>
+                    <tr><td class="mono">pss-to-bocf@1</td><td>Reduced pair sequences whose recursive P components are reduced and whose Buchholz image is standard.</td><td>The section 7.3 Buchholz image only; no ordinal-order claim.</td></tr>
                 </tbody>
             </table>
             <p class="note">
@@ -211,29 +306,85 @@
             <table class="matrix">
                 <thead>
                     <tr>
-                        <th>Rule</th>
-                        <th>Domain</th>
-                        <th>Preserves</th>
+                        <th>Owner</th>
+                        <th>Rules</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td class="mono">nat/decimal@1</td><td>Decimal finite integers.</td><td>The finite integer value.</td></tr>
-                    <tr><td class="mono">nat/size-order@1</td><td>Non-negative finite integers.</td><td>Natural-number order.</td></tr>
-                    <tr><td class="mono">nat/finite-ordinal@1</td><td>Non-negative finite integers.</td><td>Finite ordinal value.</td></tr>
-                    <tr><td class="mono">nat/normalize@1</td><td>Decimal finite integers.</td><td>The finite integer value.</td></tr>
-                    <tr><td class="mono">cnf/syntax@1</td><td>CNF expressions below ε₀.</td><td>The denoted ordinal.</td></tr>
-                    <tr><td class="mono">cnf/order@1</td><td>CNF terms below ε₀.</td><td>Ordinal order below ε₀.</td></tr>
-                    <tr><td class="mono">cnf/fundamental-sequence@1</td><td>Limit ordinals in CNF below ε₀.</td><td>Cofinality of the fundamental sequence.</td></tr>
-                    <tr><td class="mono">cnf/ordinal-value@1</td><td>CNF terms below ε₀.</td><td>The denoted ordinal.</td></tr>
-                    <tr><td class="mono">cnf/normalize@1</td><td>CNF expressions below ε₀.</td><td>The denoted ordinal.</td></tr>
-                    <tr><td class="mono">bms/syntax@1</td><td>BM4 height-one arrays.</td><td>The matrix term.</td></tr>
-                    <tr><td class="mono">bms/order@1</td><td>BM4 height-one arrays.</td><td>The BM4 lexicographic notation order on the subdomain.</td></tr>
-                    <tr><td class="mono">bms/fundamental-sequence@1</td><td>BM4 height-one arrays with a 0-parent on the last column.</td><td>The BM4 expansion relation.</td></tr>
-                    <tr><td class="mono">bms/normalize@1</td><td>BM4 height-one arrays.</td><td>The matrix term.</td></tr>
-                    <tr><td class="mono">bridge/nat-to-cnf@1</td><td>Non-negative finite integers.</td><td>Finite ordinal value and order.</td></tr>
-                    <tr><td class="mono">bridge/cnf-to-nat@1</td><td>Finite CNF terms.</td><td>Finite ordinal value and order.</td></tr>
+                    <tr><td class="mono">nat</td><td class="mono">nat/decimal@1 · nat/size-order@1 · nat/finite-ordinal@1 · nat/normalize@1</td></tr>
+                    <tr><td class="mono">cnf</td><td class="mono">cnf/syntax@1 · cnf/order@1 · cnf/fundamental-sequence@1 · cnf/ordinal-value@1 · cnf/normalize@1</td></tr>
+                    <tr><td class="mono">bms</td><td class="mono">bms/syntax@1 · bms/order@1 · bms/ordinal-value@1 · bms/ordinal-value@2 · bms/fundamental-sequence@1 · bms/normalize@1</td></tr>
+                    <tr><td class="mono">veblen</td><td class="mono">veblen/syntax@1 · veblen/order@1 · veblen/fundamental-sequence@1 · veblen/ordinal-value@1 · veblen/normalize@1</td></tr>
+                    <tr><td class="mono">bocf</td><td class="mono">bocf/syntax@1 · bocf/order@1 · bocf/fundamental-sequence@2 · bocf/ordinal-value@1 · bocf/normalize@1</td></tr>
+                    <tr><td class="mono">mocf</td><td class="mono">mocf/syntax@1 · mocf/order@1 · mocf/fundamental-sequence@1 · mocf/ordinal-value@1 · mocf/normalize@1</td></tr>
+                    <tr><td class="mono">hydra</td><td class="mono">hydra/syntax@1 · hydra/order@1 · hydra/fundamental-sequence@1 · hydra/ordinal-value@1 · hydra/normalize@1 · hydra/step@1</td></tr>
+                    <tr><td class="mono">goodstein</td><td class="mono">goodstein/syntax@1 · goodstein/order@1 · goodstein/ordinal-value@1 · goodstein/normalize@1 · goodstein/step@1</td></tr>
+                    <tr><td class="mono">pss</td><td class="mono">pss/syntax@1 · pss/order@1 · pss/fundamental-sequence@1 · pss/normalize@1</td></tr>
+                    <tr><td class="mono">bridge</td><td class="mono">21 rules: the 21 <code>bridge/…@1</code> ids listed above.</td></tr>
+                    <tr><td class="mono">growth</td><td class="mono">fgh/definition@1 · hardy/definition@1 · sgh/definition@1</td></tr>
                 </tbody>
             </table>
+            <p class="note">
+                That is 45 notation rules, 21 bridge rules and 3 growth rules,
+                69 in total. <code>gog rules</code> prints the same ids with
+                their domain and preserved relation. An unregistered id is never
+                invented at runtime.
+            </p>
+        </section>
+
+        <section class="section">
+            <h2>Cross-system coverage</h2>
+            <p>
+                Every ordered pair among <code>nat</code>, <code>cnf</code>,
+                <code>bms</code>, <code>veblen</code>, <code>bocf</code>,
+                <code>mocf</code>, <code>hydra</code> and
+                <code>goodstein</code> has an executable comparison path: 64
+                ordered pairs. The tests
+                <code>every_ordered_system_pair_decides_a_shared_finite_value</code>
+                and <code>every_ordinal_system_pair_decides_a_shared_omega_power</code>
+                compare the same values after conversion.
+            </p>
+            <ul>
+                <li>
+                    The finite ordinal <code>3</code>, written as <code>3</code>,
+                    <code>()()()</code>, <code>(()()())</code> or
+                    <code>g[4](3)</code>, decides all 64 ordered pairs, including
+                    the eight same-system pairs.
+                </li>
+                <li>
+                    <code>ω^ω</code>, written as <code>ω^ω</code> in
+                    <code>cnf</code> and <code>mocf</code>,
+                    <code>(0)(1)(2)</code> in <code>bms</code>,
+                    <code>φ(0,ω)</code> in <code>veblen</code>,
+                    <code>ψ_0(ω)</code> in <code>bocf</code>,
+                    <code>(((())))</code> in <code>hydra</code> and
+                    <code>g[2](ω^ω)</code> in <code>goodstein</code>, decides all
+                    49 ordered pairs among the seven ordinal systems.
+                </li>
+                <li>
+                    Growth strength stays <code>undecided</code> with
+                    <code>rule/unavailable</code> for every one of the 64 ordered
+                    pairs; the derivation layer does not decide that comparison
+                    kind.
+                </li>
+                <li>
+                    Terms outside the declared domain of a bridge stay
+                    <code>undecided</code> with <code>bridge/out-of-domain</code>.
+                    Pinned examples include <code>bocf ψ_0(Ω + 1)</code> versus
+                    <code>veblen φ(ω,0)</code>, <code>mocf ψ(Ω+1)</code> versus
+                    <code>veblen φ(2,ω)</code> and bare <code>mocf Ω</code> versus
+                    <code>veblen φ(2,ω)</code>.
+                </li>
+            </ul>
+            <p class="note">
+                <code>pss</code> is outside this matrix. Its
+                <code>pss-to-bocf@1</code> bridge is a translation only: the
+                source does not prove that the native lexicographic order is
+                reflected by the image order. A cross-system comparison or rank
+                involving <code>pss</code> therefore reports
+                <code>bridge/out-of-domain</code>; the order-preserving fragment
+                remains open.
+            </p>
         </section>
 
         <section class="section">
@@ -262,6 +413,14 @@
                     research records, not engine capabilities.
                 </li>
                 <li>
+                    BOCF and MOCF are implemented, but only on their declared
+                    fragments: the six-rule Buchholz list and Madore rules 1–8, 10
+                    and 11 apply to terms of cofinality ω, and every conversion is
+                    limited to its named domain. Claims about the full Ω_ω–I_ω
+                    region, an order type, or comparison with a stronger system
+                    remain external research, not shipped results.
+                </li>
+                <li>
                     No Lean development and no termination proof are part of build,
                     run or release.
                 </li>
@@ -287,7 +446,7 @@ export default class SupportPage {
         return {
             title: "Support matrix — OpenGoogology",
             description:
-                "Versioned notation systems, comparison kinds, fundamental sequences, bridges and implemented rule provenance.",
+                "Nine versioned notation systems, comparison kinds, fundamental sequences, rank fragments, 21 bridges and the full implemented rule list.",
         };
     }
 }

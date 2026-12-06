@@ -26,25 +26,31 @@ Acceptance surface:
 - `bridge/cnf-to-veblen@1`, `bridge/veblen-to-cnf@1`, `bridge/cnf-to-bocf@1`,
   `bridge/bocf-to-cnf@1`, `bridge/cnf-to-mocf@1`, `bridge/mocf-to-cnf@1`,
   `bridge/veblen-to-bocf@1`, `bridge/bocf-to-veblen@1`,
-  `bridge/veblen-to-mocf@1` and `bridge/mocf-to-veblen@1`, so all fifteen
-  unordered pairs among the six systems have an executable path. The Madore
-  pair also reaches `φ_1` and finite higher-index Veblen fixed points directly,
+  `bridge/veblen-to-mocf@1` and `bridge/mocf-to-veblen@1`, so every unordered
+  pair among the six earlier systems has an executable path. The Madore pair
+  also reaches `φ_1` and finite higher-index Veblen fixed points directly,
   rather than only through the below-`ε₀` CNF path.
+- `bridge/cnf-to-hydra@1`, `bridge/hydra-to-cnf@1`,
+  `bridge/cnf-to-goodstein@1` and `bridge/goodstein-to-cnf@1`, so `hydra` and
+  `goodstein` join the same matrix without changing an earlier rule. The
+  translation-only `bridge/pss-to-bocf@1` is listed separately because it makes
+  no order-preservation claim.
 - Cross-system `cmp` and `conv`, including multi-edge paths with the full
   bridge chain in the report.
 - Out-of-domain rejection (`bridge/out-of-domain`).
 - Undecided reporting for unbridged pairs (`bridge/unregistered`); with every
   system pair connected, inapplicable paths now report
   `bridge/out-of-domain`.
-- Independent samples: a shared finite value decides all thirty-six ordered
-  pairs, a shared `ω^ω` value decides every ordered pair among the five ordinal
-  systems, growth strength stays undecided for every pair, and three
-  out-of-domain fragments are pinned in
+- Independent samples: a shared finite value decides all sixty-four ordered
+  pairs among the eight systems (`nat`, `cnf`, `bms`, `veblen`, `bocf`, `mocf`,
+  `hydra`, `goodstein`), a shared `ω^ω` value decides all forty-nine ordered
+  pairs among the seven ordinal systems, growth strength stays undecided for
+  every pair, and three out-of-domain fragments are pinned in
   `projects/googology.rs/crates/googology/tests/engine.rs`.
 
 The full scope is published under "Cross-system coverage" in `support.md`.
 
-## Gate 3 · extension usable — PENDING
+## Gate 3 · extension usable — DONE
 
 Acceptance surface:
 
@@ -87,7 +93,11 @@ They are layers over the notation systems, not new notations, report uncountable
 limits without a countable fundamental sequence, and do not decide
 growth-strength comparisons.
 
-The gate stays open until the homepage check is satisfied.
+The homepage check is satisfied. `Support` publishes the nine systems, the
+operation matrix, the 21 bridges and all 69 implemented rule ids, and keeps
+external research claims in a separate section. The three extensions need no
+change to the earlier systems, and each supplies its own capability row and
+bridges.
 
 Candidate systems such as Y sequences are not shipped. The BM4 height-one
 subdomain, the Kirby–Paris hydra and the Goodstein hereditary notation are the
