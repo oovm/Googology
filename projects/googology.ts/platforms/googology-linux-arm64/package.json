@@ -1,25 +1,25 @@
 {
   "cpu": [
-    "x64"
+    "arm64"
   ],
   "license": "MPL-2.0",
-  "name": "@sxo/googology-linux-x64",
+  "name": "@sxo/googology-linux-arm64",
   "files": [
-    "gog.linux-x64.node",
-    "README.md",
+    "gog.linux-arm64.node",
+      "README.md",
     "License.md"
   ],
   "engines": {
     "node": ">=18"
   },
   "repository": {
-    "directory": "projects/packages/gog-linux-x64",
+    "directory": "projects/packages/gog-linux-arm64",
     "type": "git",
     "url": "git+https://github.com/nyar-os/OpenGoogology.git"
   },
   "version": "0.0.0",
-  "main": "gog.linux-x64.node",
-  "description": "Native addon for @sxo/googology (linux-x64)",
+  "main": "gog.linux-arm64.node",
+  "description": "Native addon for @sxo/googology (linux-arm64)",
   "os": [
     "linux"
   ]
