@@ -3,7 +3,7 @@
 //! Every export accepts one JSON request or performs one read-only query and
 //! returns a JSON string. Argument parsing, help text, localization and exit
 //! codes belong to the TypeScript layer; every mathematical rule lives in
-//! `gog-core`.
+//! `googology-core`.
 
 #![deny(missing_docs)]
 

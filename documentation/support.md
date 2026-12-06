@@ -76,7 +76,7 @@ Every ordered pair among `nat`, `cnf`, `bms`, `veblen`, `bocf`, `mocf`,
 `hydra` and `goodstein` has an executable comparison path. The tests
 `every_ordered_system_pair_decides_a_shared_finite_value` and
 `every_ordinal_system_pair_decides_a_shared_omega_power` in
-`projects/crates/gog-core/tests/engine.rs` compare the same values after
+`projects/googology.rs/crates/googology.core/tests/engine.rs` compare the same values after
 conversion:
 
 - the finite ordinal `3`, written as `3`, `()()()`, `(()()())` or `g[4](3)`,

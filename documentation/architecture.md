@@ -4,8 +4,8 @@
 
 | Layer | Responsibility |
 | --- | --- |
-| `gog-core` | Notation systems, normalization, fundamental sequences, the fast-growing derivation layer, budgets, bridges and reasoning records. |
-| `googology` | Facade crate: re-exports `gog-core` as the single entry point for the export surfaces. Adds no rules. |
+| `googology-core` | Notation systems, normalization, fundamental sequences, the fast-growing derivation layer, budgets, bridges and reasoning records. |
+| `googology` | Facade crate: re-exports `googology-core` as the single entry point for the export surfaces. Adds no rules. |
 | `gog-napi` | Value mapping only: JSON requests in, JSON reports out. Depends on the `googology` facade. No mathematical rule. |
 | `gog-wasm` | Browser value mapping only: JSON requests in, JSON reports out for `wasm32`. Depends on the `googology` facade. No mathematical rule. |
 | `@sxo/googology` | SDK and CLI: per-system term modules, argument shaping, display text, exit codes and the lazy observation stream. |
@@ -94,7 +94,7 @@ declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
 
 ## Growth layer
 
-`gog-core/src/growth.rs` is a derivation layer over standard CNF, Buchholz,
+`googology-core/src/growth.rs` is a derivation layer over standard CNF, Buchholz,
 Madore and Veblen terms. It owns `fgh/definition@1`, `hardy/definition@1` and
 `sgh/definition@1` and uses the term's own fundamental-sequence expansion; it
 adds no notation rule. `Engine::growth` prefers a CNF image below ε₀, then

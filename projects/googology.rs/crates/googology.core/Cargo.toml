@@ -1,5 +1,5 @@
 [package]
-name = "gog-core"
+name = "googology-core"
 version.workspace = true
 edition = "2021"
 publish = false
