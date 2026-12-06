@@ -10,7 +10,7 @@ license = "MPL-2.0"
 crate-type = ["cdylib"]
 
 [dependencies]
-gog-core = { path = "../gog-core" }
+gog-core = { path = "../../crates/googology.core" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 wae = { workspace = true }

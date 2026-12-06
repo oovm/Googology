@@ -403,6 +403,12 @@ impl Engine {
             });
         }
 
+        if kind == Some(ComparisonKind::NotationOrder) {
+            return Err(GogError::new(
+                ErrorCode::CompareKindNotSupported,
+                "notation-order is only defined within a notation system; cross-system comparison needs a registered ordinal-preserving bridge",
+            ));
+        }
         if kind == Some(ComparisonKind::FiniteSize) {
             return Err(GogError::new(
                 ErrorCode::CompareKindNotSupported,
