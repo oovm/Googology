@@ -286,13 +286,24 @@ message; it is not silently rewritten.
   `Joints`, together with the section 6.3 admissibility map, in the
   `pss_structure` module. They are structural maps over pair sequences and do
   not assign ordinals. Exhaustive small-term tests cover the stated
-  decomposition, trunk and branch invariants. The section 6.5 reduction map
-  `Red` is not implemented yet, so `Trans` still rejects non-reduced `P`
-  components.
+  decomposition, trunk and branch invariants.
+- Reduction: the section 6.5 map `Red` is implemented in the `pss_reduce`
+  module. It is total on non-empty pair sequences, preserves length and
+  zero-ness, commutes with `Pred`, is `IncrFirst`-invariant, and its fixed
+  points are exactly the reduced terms. Its output agrees with the reference
+  implementation published with the paper on all 7380 terms of length at most
+  four with entries at most two. The source additionally claims `Red` is
+  idempotent with image `RTPS` for every term of `TPS`; the literal recursion
+  does not satisfy those claims on degenerate non-standard terms. For example
+  `Red((0,0)(0,2))` is `(0,0)(2,2)`, which is not reduced, and a second
+  application gives `(0,0)(1,1)`. The implementation follows the stated
+  recursion, documents this limitation, and `Trans` still rejects non-reduced
+  `P` components.
 - Translation: `Trans` and `Mark` of section 7.3 map a pair sequence into a
   Buchholz term. The implementation covers the clauses that do not need the
-  section 6.5 reduction map, and it accepts the image only when it satisfies the
-  Buchholz standard-form condition. The registered bridge is `pss-to-bocf@1`.
+  section 6.5 reduction map; the source's `Trans(Red(M))` step for non-reduced
+  terms is not registered yet, and the image is accepted only when it satisfies
+  the Buchholz standard-form condition. The registered bridge is `pss-to-bocf@1`.
   For example `(0,0)(1,0)` maps to `ψ_0(1)` (ω), `(0,0)(1,0)(1,0)` to `ψ_0(2)`
   (ω²), and `(0,0)(1,1)` to `ψ_0(ψ_1(0))` (ε₀). The source proves that the image
   is a Buchholz term and that fundamental sequences descend, but not that the
