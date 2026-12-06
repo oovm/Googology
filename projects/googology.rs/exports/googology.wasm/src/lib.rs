@@ -9,8 +9,8 @@ use serde::Serialize;
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
-use gog_core::growth::Hierarchy;
-use gog_core::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
+use googology::growth::Hierarchy;
+use googology::{ComparisonKind, DiagramStep, DiagramStop, Engine, GogError, Operand, SystemId, diagram, render_tex};
 
 fn argument_error(message: impl Into<String>) -> JsValue {
     JsValue::from_str(&format!("wasm/argument-invalid: {}", message.into()))

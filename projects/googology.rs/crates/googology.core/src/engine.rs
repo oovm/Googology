@@ -692,6 +692,10 @@ impl Engine {
                 )),
             },
             ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
+            ComparisonKind::NotationOrder => Err(GogError::new(
+                ErrorCode::CompareKindNotSupported,
+                "notation-order orders written notation only, so it has no ordinal rank",
+            )),
         }
     }
 

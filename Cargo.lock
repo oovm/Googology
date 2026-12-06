@@ -87,7 +87,7 @@ dependencies = [
 name = "gog-napi"
 version = "0.0.0"
 dependencies = [
- "gog-core",
+ "googology",
  "serde",
  "serde_json",
  "wae",
@@ -97,10 +97,17 @@ dependencies = [
 name = "gog-wasm"
 version = "0.0.0"
 dependencies = [
- "gog-core",
+ "googology",
  "serde",
  "serde_json",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "googology"
+version = "0.0.0"
+dependencies = [
+ "gog-core",
 ]
 
 [[package]]
