@@ -54,8 +54,9 @@ Each system owns its representation:
 - `pss`: non-empty lists of two-entry columns restricted to the reduced
   fragment. The term records columns only; comparison is lexicographic and the
   section 5.3 expansion is owned by the Rust module. `googology.bridge/src/pss_trans.rs` owns `Trans`
-  and `Mark` from section 7.3, translating the reducible subfragment into
-  Buchholz terms as a conversion; no ordinal value or order-preserving
+  and `Mark` from section 7.3, translating both reduced and non-reduced terms
+  into Buchholz terms; the non-reduced clause applies `Red` with a guard and
+  reports a fixed point as out of domain. No ordinal value or order-preserving
   comparison is registered, so the value enum stores the term rather than a
   rank.
 
