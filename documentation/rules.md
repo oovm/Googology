@@ -297,13 +297,14 @@ message; it is not silently rewritten.
   does not satisfy those claims on degenerate non-standard terms. For example
   `Red((0,0)(0,2))` is `(0,0)(2,2)`, which is not reduced, and a second
   application gives `(0,0)(1,1)`. The implementation follows the stated
-  recursion, documents this limitation, and `Trans` still rejects non-reduced
-  `P` components.
+  recursion and documents this limitation.
 - Translation: `Trans` and `Mark` of section 7.3 map a pair sequence into a
-  Buchholz term. The implementation covers the clauses that do not need the
-  section 6.5 reduction map; the source's `Trans(Red(M))` step for non-reduced
-  terms is not registered yet, and the image is accepted only when it satisfies
-  the Buchholz standard-form condition. The registered bridge is `pss-to-bocf@1`.
+  Buchholz term. Non-reduced terms use clause 5, which applies `Red` until the
+  reduced fragment is reached. Because the source idempotence claim fails on
+  degenerate terms, a non-reduced fixed point or a run beyond the guard is
+  reported as `bridge/out-of-domain` instead of being approximated. The image is
+  accepted only when it satisfies the Buchholz standard-form condition. The
+  registered bridge is `pss-to-bocf@1`.
   For example `(0,0)(1,0)` maps to `ψ_0(1)` (ω), `(0,0)(1,0)(1,0)` to `ψ_0(2)`
   (ω²), and `(0,0)(1,1)` to `ψ_0(ψ_1(0))` (ε₀). The source proves that the image
   is a Buchholz term and that fundamental sequences descend, but not that the

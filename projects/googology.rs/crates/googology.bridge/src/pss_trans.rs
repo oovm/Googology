@@ -4,17 +4,20 @@
 //! p進大好きbot (2024). The recursive clauses are implemented as stated,
 //! including the `Pred`, `P`, `Adm` and `<Next` structure of sections 5.1–7.1.
 //!
-//! The reduction map `Red` of section 6.5 is a separate rule block. Until it
-//! is registered, a recursive `P` component that is not already reduced is
-//! reported as out of domain instead of being approximated by a guessed
-//! translation. Likewise, the result must be a standard Buchholz term; the
-//! translation of a merely reduced, non-standard pair sequence can land
+//! Clause 5 of section 7.3 defines `Trans(M) := Trans(Red(M))` for a term that
+//! is not reduced. This module applies `Red` until the reduced fragment is
+//! reached, with a guard. The source states that `Red` is idempotent and its
+//! image lies in `RTPS`; both claims fail on degenerate terms under the literal
+//! recursion, so a non-reduced fixed point or a run longer than the guard is
+//! reported as out of domain instead of being approximated. Likewise, the
+//! result must be a standard Buchholz term; a reduced image can still land
 //! outside `OT`, and that image has no registered ordinal value here.
 
 use std::cmp::Ordering;
 
 use googology_ordinal::bocf::{Bocf, Principal, Subscript};
 use googology_rewrite::pss::{Pss, le0};
+use googology_rewrite::pss_reduce::red;
 use googology_rewrite::pss_structure::{adm, admissible, is_monomial, is_zero_term, p_components, pred};
 use googology_types::error::{ErrorCode, GogError, Result};
 
@@ -35,17 +38,13 @@ pub fn trans(term: &Pss) -> Result<Bocf> {
 }
 
 fn trans_term(term: &Pss) -> Result<Bocf> {
+    let reduced = reduced_form(term)?;
+    let term = &reduced;
     let columns = &term.columns;
     let Some(&first) = columns.first() else {
         return Err(internal("a pair-sequence term must contain a column"));
     };
     let j1 = columns.len() - 1;
-    if !term.is_reduced() {
-        return Err(out_of_domain(
-            term,
-            "the reduction map (section 6.5) is not implemented, so a non-reduced component has no registered translation",
-        ));
-    }
     if j1 == 0 {
         return Ok(if first == [0, 0] { zero() } else { d(first[1], zero()) });
     }
@@ -72,17 +71,13 @@ fn trans_term(term: &Pss) -> Result<Bocf> {
 }
 
 fn mark_term(term: &Pss, m: usize) -> Result<Bocf> {
+    let reduced = reduced_form(term)?;
+    let term = &reduced;
     let columns = &term.columns;
     let Some(&first) = columns.first() else {
         return Err(internal("a pair-sequence term must contain a column"));
     };
     let j1 = columns.len() - 1;
-    if !term.is_reduced() {
-        return Err(out_of_domain(
-            term,
-            "the reduction map (section 6.5) is not implemented, so a non-reduced component has no registered mark",
-        ));
-    }
     if j1 == 0 {
         return Ok(if first == [0, 0] { zero() } else { d(first[1], zero()) });
     }
@@ -239,6 +234,35 @@ fn replace_on_spine(term: &Bocf, target: &Bocf, replacement: &Bocf) -> Result<Bo
     Err(internal("the marked principal does not occur on the right spine"))
 }
 
+/// Maximum number of `Red` applications used to reach the reduced fragment.
+///
+/// The source claims one application suffices; the literal recursion does not
+/// establish that on degenerate terms, so the extension stays total by
+/// reporting a guarded failure instead of recursing forever.
+const RED_GUARD: usize = 64;
+
+/// Applies section 7.3 clause 5 until the term is reduced.
+fn reduced_form(term: &Pss) -> Result<Pss> {
+    let mut current = term.clone();
+    for _ in 0..RED_GUARD {
+        if current.is_reduced() {
+            return Ok(current);
+        }
+        let next = red(&current)?;
+        if next == current {
+            return Err(out_of_domain(
+                term,
+                "the reduction map fixes a non-reduced term, so the section 7.3 clause 5 recursion has no smaller argument",
+            ));
+        }
+        current = next;
+    }
+    Err(out_of_domain(
+        term,
+        "the reduction map did not reach the reduced fragment within the guard, so no translation is registered",
+    ))
+}
+
 fn out_of_domain(term: &Pss, detail: &str) -> GogError {
     GogError::new(
         ErrorCode::BridgeOutOfDomain,
@@ -261,6 +285,37 @@ mod tests {
 
     fn image(text: &str) -> Bocf {
         trans(&parse(text)).unwrap_or_else(|error| panic!("`{text}`: {error}"))
+    }
+
+    fn term(columns: &[[u32; 2]]) -> Pss {
+        Pss { columns: columns.to_vec() }
+    }
+
+    #[test]
+    fn translates_non_reduced_terms_through_red() {
+        let source = term(&[[0, 0], [0, 2]]);
+        assert!(!source.is_reduced());
+        assert_eq!(trans(&source).expect("the reduced image is standard"), image("(0,0)(1,1)"));
+    }
+
+    #[test]
+    fn non_reduced_terms_reach_a_result_or_a_guarded_failure() {
+        // The guard keeps clause 5 total even where the source idempotence
+        // claim fails; every outcome must be a standard image or a declared
+        // bridge-domain failure, never a hang or an internal error.
+        let mut translated = 0usize;
+        for source in all_terms(3, 3).iter().filter(|source| !source.is_reduced()) {
+            match trans(source) {
+                Ok(image) => {
+                    assert!(image.is_standard(), "`{}` produced a non-standard image", source.display());
+                    translated += 1;
+                }
+                Err(error) => {
+                    assert_eq!(error.code, ErrorCode::BridgeOutOfDomain, "`{}`: {}", source.display(), error.message);
+                }
+            }
+        }
+        assert!(translated > 10, "too few non-reduced terms translated");
     }
 
     #[test]
@@ -398,6 +453,28 @@ mod tests {
             }
         }
         assert!(translated > 15, "too few terms translated");
+    }
+
+    fn all_terms(max_length: usize, max_entry: u32) -> Vec<Pss> {
+        let mut out = Vec::new();
+        for length in 1..=max_length {
+            let mut columns = vec![[0u32; 2]; length];
+            enumerate_all(&mut columns, 0, max_entry, &mut out);
+        }
+        out
+    }
+
+    fn enumerate_all(columns: &mut [[u32; 2]], position: usize, max_entry: u32, out: &mut Vec<Pss>) {
+        if position == columns.len() {
+            out.push(Pss { columns: columns.to_vec() });
+            return;
+        }
+        for row0 in 0..=max_entry {
+            for row1 in 0..=max_entry {
+                columns[position] = [row0, row1];
+                enumerate_all(columns, position + 1, max_entry, out);
+            }
+        }
     }
 
     fn enumerate_columns(columns: &mut [[u32; 2]], position: usize, max_entry: u32, out: &mut Vec<Pss>) {
