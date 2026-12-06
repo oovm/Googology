@@ -18,10 +18,79 @@ use plotter_scene::{
 
 use googology_rewrite::bms;
 use googology_types::{
-    error::{ErrorCode, GogError, Result},
+    Diagnostic,
+    diagnostic::DiagnosticReport,
+    error::{ErrorCode, GogError},
     reasoning::RuleReference,
     system::SystemId,
 };
+
+/// Failure while building a figure.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "diagram")]
+pub enum DiagramError {
+    /// The notation has no rule that this figure family can draw.
+    #[diagnostic(code = "unsupported")]
+    Unsupported {
+        /// Notation system.
+        system: String,
+        /// What the figure family requires.
+        reason: String,
+    },
+    /// A figure option is outside its declared range.
+    #[diagnostic(code = "invalid-option")]
+    InvalidOption {
+        /// Option or record field that was rejected.
+        option: String,
+        /// What the figure requires.
+        reason: String,
+    },
+    /// An underlying capability failed while building the figure.
+    #[diagnostic(transparent)]
+    Other(GogError),
+}
+
+impl DiagramError {
+    /// Creates an unsupported-figure failure.
+    pub fn unsupported(system: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self::Unsupported { system: system.into(), reason: reason.into() }
+    }
+
+    /// Creates an invalid-option failure.
+    pub fn invalid_option(option: impl Into<String>, reason: impl Into<String>) -> Self {
+        Self::InvalidOption { option: option.into(), reason: reason.into() }
+    }
+
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Unsupported { .. } => ErrorCode::DiagramUnsupported,
+            Self::InvalidOption { .. } => ErrorCode::DiagramInvalidOption,
+            Self::Other(inner) => inner.code,
+        }
+    }
+}
+
+impl From<DiagramError> for GogError {
+    fn from(error: DiagramError) -> Self {
+        if let DiagramError::Other(inner) = error {
+            return inner;
+        }
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
+}
+
+impl From<GogError> for DiagramError {
+    fn from(error: GogError) -> Self {
+        Self::Other(error)
+    }
+}
 
 const FONT_FAMILY: &str = "ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif";
 const INK: Color = Color::rgb(17, 24, 39);
@@ -135,7 +204,7 @@ pub struct DiagramReport {
 /// Renders the mountain view of a BM4 height-one matrix.
 ///
 /// The parent references and column entries come from the declared BMS rules.
-pub fn mountain(term: &str) -> Result<DiagramReport> {
+pub fn mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
     mountain_figure(term)
 }
 
@@ -148,11 +217,11 @@ pub fn samples(
     source: Option<&str>,
     samples: &[String],
     stop: Option<DiagramStop>,
-) -> Result<DiagramReport> {
+) -> std::result::Result<DiagramReport, DiagramError> {
     if matches!(system, SystemId::Nat) {
-        return Err(GogError::new(
-            ErrorCode::DiagramUnsupported,
-            format!("the `{}` system has no fundamental-sequence rule; it has no samples to draw", system.as_str()),
+        return Err(DiagramError::unsupported(
+            system.as_str(),
+            "the system has no fundamental-sequence rule, so it has no samples to draw",
         ));
     }
     samples_figure(system, version, source, samples, stop)
@@ -161,7 +230,12 @@ pub fn samples(
 /// Renders already-recorded continuous expansion steps.
 ///
 /// Stop records become stop markers. This function never runs an expansion.
-pub fn reduction(system: SystemId, version: &str, source: &str, steps: &[DiagramStep]) -> Result<DiagramReport> {
+pub fn reduction(
+    system: SystemId,
+    version: &str,
+    source: &str,
+    steps: &[DiagramStep],
+) -> std::result::Result<DiagramReport, DiagramError> {
     chain_figure(system, version, source, steps)
 }
 
@@ -169,8 +243,8 @@ pub fn reduction(system: SystemId, version: &str, source: &str, steps: &[Diagram
 // Mountain
 // -------------------------------------------------------------------------
 
-fn mountain_figure(term: &str) -> Result<DiagramReport> {
-    let matrix = bms::parse(term)?;
+fn mountain_figure(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
+    let matrix = bms::parse(term).map_err(GogError::from)?;
     let normalized = matrix.display();
     let mut levels: Vec<u32> = matrix.columns.iter().map(|column| column.first().copied().unwrap_or(0)).collect();
     let mut parents = matrix.parents();
@@ -405,9 +479,9 @@ fn samples_figure(
     source: Option<&str>,
     samples: &[String],
     stop: Option<DiagramStop>,
-) -> Result<DiagramReport> {
+) -> std::result::Result<DiagramReport, DiagramError> {
     if samples.is_empty() && stop.is_none() {
-        return Err(GogError::new(ErrorCode::DiagramInvalidOption, "`expansion` needs at least one computed sample"));
+        return Err(DiagramError::invalid_option("expansion", "at least one computed sample is required"));
     }
     let requested = samples.len();
     let limit = requested.min(MAX_EXPANSION_SAMPLES as usize);
@@ -666,25 +740,33 @@ fn samples_figure(
     render(scene, summary)
 }
 
-fn chain_figure(system: SystemId, version: &str, source: &str, steps: &[DiagramStep]) -> Result<DiagramReport> {
+fn chain_figure(
+    system: SystemId,
+    version: &str,
+    source: &str,
+    steps: &[DiagramStep],
+) -> std::result::Result<DiagramReport, DiagramError> {
     for (position, step) in steps.iter().enumerate() {
         match step.status.as_str() {
             "expanded" => {
                 if step.result.is_none() {
-                    return Err(GogError::new(ErrorCode::DiagramInvalidOption, "an expanded step must carry a result"));
+                    return Err(DiagramError::invalid_option(
+                        format!("steps[{position}].result"),
+                        "an expanded step must carry a result",
+                    ));
                 }
             }
             "not-applicable" | "budget-exhausted" => {
                 if position + 1 != steps.len() {
-                    return Err(GogError::new(
-                        ErrorCode::DiagramInvalidOption,
+                    return Err(DiagramError::invalid_option(
+                        format!("steps[{position}].status"),
                         "a stop record must be the last step of a reduction trace",
                     ));
                 }
             }
             other => {
-                return Err(GogError::new(
-                    ErrorCode::DiagramInvalidOption,
+                return Err(DiagramError::invalid_option(
+                    format!("steps[{position}].status"),
                     format!("unknown step status `{other}`; use expanded, not-applicable or budget-exhausted"),
                 ));
             }
@@ -945,9 +1027,10 @@ fn notation_rule(id: &str) -> RuleReference {
 // Scene helpers
 // -------------------------------------------------------------------------
 
-fn render(scene: DisplayScene, summary: DiagramSummary) -> Result<DiagramReport> {
-    let svg =
-        scene.to_svg().map_err(|error| GogError::new(ErrorCode::Internal, format!("scene serialization failed: {error}")))?;
+fn render(scene: DisplayScene, summary: DiagramSummary) -> std::result::Result<DiagramReport, DiagramError> {
+    let svg = scene.to_svg().map_err(|error| {
+        DiagramError::Other(GogError::new(ErrorCode::Internal, format!("scene serialization failed: {error}")))
+    })?;
     Ok(DiagramReport { svg, summary })
 }
 
@@ -1114,6 +1197,7 @@ fn fit_text(text: &str, max_width: f64, size: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use googology_types::diagnostic::Diagnostic as _;
 
     fn step(index: u64, from: &str, result: Option<&str>, status: &str) -> DiagramStep {
         DiagramStep {
@@ -1139,7 +1223,7 @@ mod tests {
 
     #[test]
     fn mountain_requires_a_matrix() {
-        let error = mountain("omega^2").unwrap_err();
+        let error = GogError::from(mountain("omega^2").unwrap_err());
         assert_eq!(error.code, ErrorCode::BmsInvalidTerm);
     }
 
@@ -1157,7 +1241,12 @@ mod tests {
     #[test]
     fn empty_samples_are_rejected() {
         let error = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &[], None).unwrap_err();
-        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+        assert_eq!(error.code(), "diagram/invalid-option");
+        assert_eq!(error.params()["option"], serde_json::json!("expansion"));
+
+        let unsupported = samples(SystemId::Nat, "1", Some("1"), &[], None).unwrap_err();
+        assert_eq!(unsupported.code(), "diagram/unsupported");
+        assert_eq!(unsupported.params()["system"], serde_json::json!("nat"));
     }
 
     #[test]
@@ -1200,14 +1289,14 @@ mod tests {
     #[test]
     fn a_stop_must_end_the_trace() {
         let steps = vec![step(0, "ω", None, "not-applicable"), step(0, "ω", Some("1"), "expanded")];
-        let error = reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap_err();
+        let error = GogError::from(reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap_err());
         assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
     }
 
     #[test]
     fn unknown_step_status_is_rejected() {
         let steps = vec![step(0, "ω^2", None, "surprise")];
-        let error = reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap_err();
+        let error = GogError::from(reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap_err());
         assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
     }
 

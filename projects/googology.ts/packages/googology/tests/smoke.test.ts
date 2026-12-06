@@ -117,6 +117,15 @@ test('a typed bridge failure carries its code and structured parameters', needsN
     );
 });
 
+test('a typed diagram failure carries its code and structured parameters', needsNative, () => {
+    const one = nat.parse('1');
+    assert.throws(
+        () => expansion([one], one),
+        (error: unknown) =>
+            isGoogologyError(error) && error.code === 'diagram/unsupported' && error.params.system === 'nat',
+    );
+});
+
 test('a typed Cantor failure carries its code and structured parameters', needsNative, () => {
     assert.throws(
         () => cnf.parse('ω +'),
