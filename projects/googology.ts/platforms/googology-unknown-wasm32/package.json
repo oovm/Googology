@@ -5,7 +5,7 @@
     "type": "module",
     "description": "Browser WebAssembly binding for the OpenGoogology core",
     "license": "MPL-2.0",
-    "main": "./src/index.js",
+    "main": "src/index.js",
     "types": "./src/index.d.ts",
     "exports": {
         ".": {
@@ -18,7 +18,7 @@
         "pkg"
     ],
     "scripts": {
-        "build": "wasm-pack build ../../crates/gog-wasm --target web --out-dir ../../packages/gog-wasm/pkg --out-name gog_wasm --release"
+        "build": "wasm-pack build ../../crates/gog-wasm --target web --out-dir /pkg --out-name gog_wasm --release"
     },
     "repository": "https://github.com/oovm/Googology"
 }
