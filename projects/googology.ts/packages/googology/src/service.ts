@@ -50,11 +50,41 @@ function decode<T>(work: () => string): T {
     }
 }
 
+interface WireDiagnostic {
+    readonly code: string;
+    readonly params: Readonly<Record<string, unknown>>;
+}
+
+function decodeDiagnostic(message: string): WireDiagnostic | undefined {
+    if (!message.startsWith('{')) {
+        return undefined;
+    }
+    try {
+        const value = JSON.parse(message) as { code?: unknown; params?: unknown };
+        if (typeof value.code !== 'string' || !knownCodes.has(value.code)) {
+            return undefined;
+        }
+        const params =
+            typeof value.params === 'object' && value.params !== null
+                ? (value.params as Readonly<Record<string, unknown>>)
+                : {};
+        return { code: value.code, params };
+    } catch {
+        return undefined;
+    }
+}
+
 function translate(error: unknown): GoogologyError {
     if (error instanceof GoogologyError) {
         return error;
     }
     const message = error instanceof Error ? error.message : String(error);
+    const diagnostic = decodeDiagnostic(message);
+    if (diagnostic !== undefined) {
+        return new GoogologyError(diagnostic.code as GoogologyErrorCode, diagnostic.code, {
+            params: diagnostic.params,
+        });
+    }
     const separator = message.indexOf(': ');
     const code = separator > 0 ? message.slice(0, separator) : '';
     if (knownCodes.has(code)) {

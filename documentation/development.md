@@ -77,6 +77,19 @@ For an unstaged addon, set `GOG_NATIVE` to the built `.node` file.
 
 Existing systems must not be rewritten to admit the new one.
 
+## Diagnostics
+
+- Define the failure as a typed enum in the capability crate that owns it, and
+  derive `Diagnostic` with the crate prefix. The variant name becomes the
+  kebab-case code; use `code` only when the code must differ.
+- Give variants named fields. The derive serializes those fields as `params`;
+  do not construct a code or a message at the call site.
+- Mark a single-field boundary variant `transparent` when it wraps an error
+  that is not migrated yet. Do not keep a second hand-written code table.
+- Bindings serialize `DiagnosticReport` as `{ code, params }`. TypeScript
+  switches on `code` and localizes from `params`; the wire object has no
+  `message`.
+
 ## Commits
 
 - Work on `dev`.

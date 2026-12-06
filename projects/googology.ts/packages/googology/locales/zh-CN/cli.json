@@ -44,6 +44,7 @@
             "invalidTerm": "记号格式错误",
             "coefficientOverflow": "系数超出支持范围",
             "heightMismatch": "矩阵各列高度不一致",
+            "unsupportedHeight": "本构建只实现 BM4 高度 1 子域",
             "bmsOutOfDomain": "本构建只实现 BM4 高度 1 子域",
             "valueOutOfRange": "矩阵元素超出支持范围",
             "kindNotSupported": "该比较类型在此不适用",

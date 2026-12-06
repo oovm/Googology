@@ -44,6 +44,7 @@
             "invalidTerm": "malformed term",
             "coefficientOverflow": "a coefficient overflowed the supported range",
             "heightMismatch": "matrix columns have different heights",
+            "unsupportedHeight": "this build only implements the BM4 height-one subdomain",
             "bmsOutOfDomain": "this build only implements the BM4 height-one subdomain",
             "valueOutOfRange": "a matrix entry does not fit the supported range",
             "kindNotSupported": "the comparison kind does not apply here",

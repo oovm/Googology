@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "projects/googology.rs/crates/googology",
     "projects/googology.rs/crates/googology.types",
+    "projects/googology.rs/crates/googology.types.macros",
     "projects/googology.rs/crates/googology.ordinal",
     "projects/googology.rs/crates/googology.rewrite",
     "projects/googology.rs/crates/googology.bridge",
@@ -15,6 +16,7 @@ members = [
 default-members = [
     "projects/googology.rs/crates/googology",
     "projects/googology.rs/crates/googology.types",
+    "projects/googology.rs/crates/googology.types.macros",
     "projects/googology.rs/crates/googology.ordinal",
     "projects/googology.rs/crates/googology.rewrite",
     "projects/googology.rs/crates/googology.bridge",
