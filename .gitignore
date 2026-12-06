@@ -8,6 +8,8 @@ time-travel.*
 .vs/
 .idea/
 *.iml
+*.log
+*.txt
 
 # Rust
 target/
@@ -28,3 +30,6 @@ pnpm-debug.log*
 
 # npm secrets (nifty)
 .secrets/
+
+# googology
+*.pdf
