@@ -754,7 +754,7 @@ impl Engine {
                         budget: budget.report(),
                         rules,
                         reasoning,
-                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        reason: Some(Reason::from_error(&error)),
                         bms: None,
                     }),
                     Err(error) => Err(error),
@@ -800,7 +800,7 @@ impl Engine {
                         budget: budget.report(),
                         rules,
                         reasoning,
-                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        reason: Some(Reason::from_error(&error)),
                         bms: None,
                     }),
                     Err(error) => Err(error),
@@ -878,7 +878,7 @@ impl Engine {
                         budget: budget.report(),
                         rules,
                         reasoning,
-                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        reason: Some(Reason::from_error(&error)),
                         bms: None,
                     }),
                     Err(error) => Err(error),
@@ -924,7 +924,7 @@ impl Engine {
                         budget: budget.report(),
                         rules,
                         reasoning,
-                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        reason: Some(Reason::from_error(&error)),
                         bms: None,
                     }),
                     Err(error) => Err(error),
@@ -970,7 +970,7 @@ impl Engine {
                         budget: budget.report(),
                         rules,
                         reasoning,
-                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        reason: Some(Reason::from_error(&error)),
                         bms: None,
                     }),
                     Err(error) => Err(error),
@@ -1019,7 +1019,7 @@ impl Engine {
                         budget: budget.report(),
                         rules,
                         reasoning,
-                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        reason: Some(Reason::from_error(&error)),
                         bms: None,
                     }),
                     Err(error) => Err(error),
@@ -1065,7 +1065,7 @@ impl Engine {
                         budget: budget.report(),
                         rules,
                         reasoning,
-                        reason: Some(Reason::new(error.code.as_str(), error.message)),
+                        reason: Some(Reason::from_error(&error)),
                         bms: None,
                     }),
                     Err(error) => Err(error),
@@ -1332,22 +1332,22 @@ impl Engine {
 
         push_rule(&mut rules, hierarchy.rule_id());
         let mut budget = Budget::new(budget_limit);
-        let (status, evaluated, reason) = match growth::evaluate_ordinal(hierarchy, &value, index, &mut budget, &mut reasoning)
-        {
-            Ok(number) => ("evaluated", Some(number.to_string()), None),
-            Err(error) if error.code == ErrorCode::BudgetExhausted => {
-                ("budget-exhausted", None, Some(Reason::new(error.code.as_str(), error.message)))
-            }
-            Err(error)
-                if matches!(
-                    error.code,
-                    ErrorCode::GrowthValueOverflow | ErrorCode::GrowthTooDeep | ErrorCode::GrowthNotApplicable
-                ) =>
-            {
-                ("undecided", None, Some(Reason::new(error.code.as_str(), error.message)))
-            }
-            Err(error) => return Err(error),
-        };
+        let (status, evaluated, reason) =
+            match growth::evaluate_ordinal(hierarchy, &value, index, &mut budget, &mut reasoning).map_err(GogError::from) {
+                Ok(number) => ("evaluated", Some(number.to_string()), None),
+                Err(error) if error.code == ErrorCode::BudgetExhausted => {
+                    ("budget-exhausted", None, Some(Reason::from_error(&error)))
+                }
+                Err(error)
+                    if matches!(
+                        error.code,
+                        ErrorCode::GrowthValueOverflow | ErrorCode::GrowthTooDeep | ErrorCode::GrowthNotApplicable
+                    ) =>
+                {
+                    ("undecided", None, Some(Reason::from_error(&error)))
+                }
+                Err(error) => return Err(error),
+            };
         let ordinal = match value.as_bocf() {
             Some(term) => match bridge::bocf_to_cnf(term) {
                 Ok(cnf) => cnf.display(),
@@ -1483,7 +1483,7 @@ fn convert_for_growth(
         }
     }
     let error = last_error.unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no bridge accepted this input"));
-    Err(Reason::new(error.code.as_str(), error.message))
+    Err(Reason::from_error(&error))
 }
 
 fn parse_operand(operand: &Operand) -> Result<Parsed> {

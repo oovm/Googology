@@ -27,7 +27,9 @@ use googology_ordinal::{
     veblen::{self, FsOutcome as VeblenOutcome, Veblen},
 };
 use googology_types::{
+    Diagnostic,
     budget::Budget,
+    diagnostic::DiagnosticReport,
     error::{ErrorCode, GogError, Result},
     reasoning::{ReasoningStep, StepKind},
 };
@@ -165,6 +167,78 @@ enum ExpandOutcome {
     NotApplicable(String),
 }
 
+/// Failure while evaluating one hierarchy.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "growth")]
+pub enum GrowthError {
+    /// A hierarchy value left the `u64` range.
+    #[diagnostic(code = "value-overflow")]
+    ValueOverflow {
+        /// Hierarchy symbol: `F`, `H` or `G`.
+        hierarchy: String,
+        /// Rule that overflowed: `zero` or `successor`.
+        rule: String,
+        /// Term being evaluated, when the rule is about a successor.
+        term: Option<String>,
+        /// Index passed to the hierarchy.
+        index: u64,
+    },
+    /// The evaluation exceeded the recursion depth limit.
+    #[diagnostic(code = "too-deep")]
+    TooDeep {
+        /// Highest accepted recursion depth.
+        limit: u64,
+        /// Depth reached.
+        depth: u64,
+    },
+    /// A limit term has no fundamental sequence at this index.
+    #[diagnostic(code = "no-fundamental-sequence")]
+    NoFundamentalSequence {
+        /// Term text.
+        term: String,
+        /// Index requested.
+        index: u64,
+        /// Detail reported by the notation.
+        reason: String,
+    },
+    /// An underlying capability failed the evaluation.
+    #[diagnostic(transparent)]
+    Other(GogError),
+}
+
+impl GrowthError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::ValueOverflow { .. } => ErrorCode::GrowthValueOverflow,
+            Self::TooDeep { .. } => ErrorCode::GrowthTooDeep,
+            Self::NoFundamentalSequence { .. } => ErrorCode::GrowthNotApplicable,
+            Self::Other(inner) => inner.code,
+        }
+    }
+}
+
+impl From<GrowthError> for GogError {
+    fn from(error: GrowthError) -> Self {
+        if let GrowthError::Other(inner) = error {
+            return inner;
+        }
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
+}
+
+impl From<GogError> for GrowthError {
+    fn from(error: GogError) -> Self {
+        Self::Other(error)
+    }
+}
+
 /// Evaluates `hierarchy` at a CNF `term` and `index`.
 pub fn evaluate(
     hierarchy: Hierarchy,
@@ -172,7 +246,7 @@ pub fn evaluate(
     index: u64,
     budget: &mut Budget,
     trace: &mut Vec<ReasoningStep>,
-) -> Result<u64> {
+) -> std::result::Result<u64, GrowthError> {
     evaluate_ordinal(hierarchy, &Ordinal::Cnf(term.clone()), index, budget, trace)
 }
 
@@ -183,7 +257,7 @@ pub fn evaluate_bocf(
     index: u64,
     budget: &mut Budget,
     trace: &mut Vec<ReasoningStep>,
-) -> Result<u64> {
+) -> std::result::Result<u64, GrowthError> {
     evaluate_ordinal(hierarchy, &Ordinal::Bocf(term.clone()), index, budget, trace)
 }
 
@@ -194,7 +268,7 @@ pub fn evaluate_mocf(
     index: u64,
     budget: &mut Budget,
     trace: &mut Vec<ReasoningStep>,
-) -> Result<u64> {
+) -> std::result::Result<u64, GrowthError> {
     evaluate_ordinal(hierarchy, &Ordinal::Mocf(term.clone()), index, budget, trace)
 }
 
@@ -205,7 +279,7 @@ pub fn evaluate_veblen(
     index: u64,
     budget: &mut Budget,
     trace: &mut Vec<ReasoningStep>,
-) -> Result<u64> {
+) -> std::result::Result<u64, GrowthError> {
     evaluate_ordinal(hierarchy, &Ordinal::Veblen(term.clone()), index, budget, trace)
 }
 
@@ -216,7 +290,7 @@ pub fn evaluate_ordinal(
     index: u64,
     budget: &mut Budget,
     trace: &mut Vec<ReasoningStep>,
-) -> Result<u64> {
+) -> std::result::Result<u64, GrowthError> {
     evaluate_at(hierarchy, term, index, 0, budget, trace)
 }
 
@@ -227,18 +301,18 @@ fn evaluate_at(
     depth: u64,
     budget: &mut Budget,
     trace: &mut Vec<ReasoningStep>,
-) -> Result<u64> {
+) -> std::result::Result<u64, GrowthError> {
     budget.spend(1)?;
     if depth > MAX_DEPTH {
-        return Err(GogError::new(
-            ErrorCode::GrowthTooDeep,
-            format!("the evaluation exceeded the recursion depth limit of {MAX_DEPTH}"),
-        ));
+        return Err(GrowthError::TooDeep { limit: MAX_DEPTH, depth });
     }
     if term.is_zero() {
         let value = match hierarchy {
-            Hierarchy::Fast => index.checked_add(1).ok_or_else(|| {
-                GogError::new(ErrorCode::GrowthValueOverflow, format!("F_0({index}) does not fit the u64 value range"))
+            Hierarchy::Fast => index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
+                hierarchy: hierarchy.symbol().to_string(),
+                rule: "zero".to_string(),
+                term: None,
+                index,
             })?,
             Hierarchy::Hardy => index,
             Hierarchy::Slow => 0,
@@ -258,11 +332,11 @@ fn evaluate_at(
     if let Some(predecessor) = term.predecessor() {
         match hierarchy {
             Hierarchy::Fast => {
-                let repetitions = index.checked_add(1).ok_or_else(|| {
-                    GogError::new(
-                        ErrorCode::GrowthValueOverflow,
-                        format!("the successor iteration count {index} + 1 does not fit the u64 range"),
-                    )
+                let repetitions = index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
+                    hierarchy: hierarchy.symbol().to_string(),
+                    rule: "successor".to_string(),
+                    term: Some(term.display()),
+                    index,
                 })?;
                 trace.push(ReasoningStep::new(
                     hierarchy.rule_id(),
@@ -283,11 +357,11 @@ fn evaluate_at(
                 return Ok(value);
             }
             Hierarchy::Hardy => {
-                let next = index.checked_add(1).ok_or_else(|| {
-                    GogError::new(
-                        ErrorCode::GrowthValueOverflow,
-                        format!("the successor argument {index} + 1 does not fit the u64 value range"),
-                    )
+                let next = index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
+                    hierarchy: hierarchy.symbol().to_string(),
+                    rule: "successor".to_string(),
+                    term: Some(term.display()),
+                    index,
                 })?;
                 trace.push(ReasoningStep::new(
                     hierarchy.rule_id(),
@@ -316,11 +390,11 @@ fn evaluate_at(
                     }),
                 ));
                 let inner = evaluate_at(hierarchy, &predecessor, index, depth + 1, budget, trace)?;
-                return inner.checked_add(1).ok_or_else(|| {
-                    GogError::new(
-                        ErrorCode::GrowthValueOverflow,
-                        format!("G_{}({index}) = {inner} + 1 does not fit the u64 value range", term.display()),
-                    )
+                return inner.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
+                    hierarchy: hierarchy.symbol().to_string(),
+                    rule: "successor".to_string(),
+                    term: Some(term.display()),
+                    index,
                 });
             }
         }
@@ -329,10 +403,7 @@ fn evaluate_at(
     let next = match term.expand(index, budget, trace)? {
         ExpandOutcome::Expanded(next) => next,
         ExpandOutcome::NotApplicable(detail) => {
-            return Err(GogError::new(
-                ErrorCode::GrowthNotApplicable,
-                format!("the limit term {} has no countable fundamental sequence at index {index}: {detail}", term.display()),
-            ));
+            return Err(GrowthError::NoFundamentalSequence { term: term.display(), index, reason: detail.to_string() });
         }
     };
     trace.push(ReasoningStep::new(
@@ -351,7 +422,29 @@ fn evaluate_at(
 
 #[cfg(test)]
 mod tests {
+    use googology_types::diagnostic::Diagnostic;
+
     use super::*;
+
+    #[test]
+    fn evaluation_failures_own_their_codes_and_parameters() {
+        let term = bocf::parse("ψ_1(0)").unwrap();
+        let error = evaluate_bocf(Hierarchy::Fast, &term, 5, &mut Budget::new(1_000), &mut Vec::new()).unwrap_err();
+        assert_eq!(Diagnostic::code(&error), "growth/no-fundamental-sequence");
+        assert_eq!(Diagnostic::params(&error)["term"], "ψ_1(0)");
+        assert_eq!(Diagnostic::params(&error)["index"], 5);
+        assert!(Diagnostic::params(&error)["reason"].is_string());
+
+        let overflow = evaluate(Hierarchy::Fast, &Cnf::zero(), u64::MAX, &mut Budget::new(10), &mut Vec::new()).unwrap_err();
+        assert_eq!(Diagnostic::code(&overflow), "growth/value-overflow");
+        assert_eq!(Diagnostic::params(&overflow)["hierarchy"], "F");
+        assert_eq!(Diagnostic::params(&overflow)["rule"], "zero");
+        assert_eq!(Diagnostic::params(&overflow)["index"], u64::MAX);
+        assert_eq!(Diagnostic::params(&overflow)["term"], serde_json::Value::Null);
+
+        assert_eq!(GogError::from(error).code, ErrorCode::GrowthNotApplicable);
+        assert_eq!(GogError::from(overflow).code, ErrorCode::GrowthValueOverflow);
+    }
 
     fn value(hierarchy: Hierarchy, text: &str, index: u64) -> u64 {
         let term = cnf::parse(text).unwrap();
@@ -396,7 +489,7 @@ mod tests {
     fn uncountable_buchholz_limits_report_no_fundamental_sequence() {
         let term = bocf::parse("ψ_1(0)").unwrap();
         let error = evaluate_bocf(Hierarchy::Fast, &term, 0, &mut Budget::new(1_000), &mut Vec::new()).unwrap_err();
-        assert_eq!(error.code, ErrorCode::GrowthNotApplicable);
+        assert_eq!(GogError::from(error).code, ErrorCode::GrowthNotApplicable);
     }
 
     #[test]
@@ -413,7 +506,7 @@ mod tests {
     fn madore_uncountable_limits_report_no_fundamental_sequence() {
         let term = mocf::parse("Ω").unwrap();
         let error = evaluate_mocf(Hierarchy::Fast, &term, 3, &mut Budget::new(1_000), &mut Vec::new()).unwrap_err();
-        assert_eq!(error.code, ErrorCode::GrowthNotApplicable);
+        assert_eq!(GogError::from(error).code, ErrorCode::GrowthNotApplicable);
     }
 
     #[test]
@@ -494,20 +587,20 @@ mod tests {
     fn value_overflow_is_reported() {
         let zero = cnf::parse("0").unwrap();
         let error = evaluate(Hierarchy::Fast, &zero, u64::MAX, &mut Budget::new(1_000_000), &mut Vec::new()).unwrap_err();
-        assert_eq!(error.code, ErrorCode::GrowthValueOverflow);
+        assert_eq!(GogError::from(error).code, ErrorCode::GrowthValueOverflow);
 
         let one = cnf::parse("1").unwrap();
         let error = evaluate(Hierarchy::Fast, &one, u64::MAX, &mut Budget::new(1_000_000), &mut Vec::new()).unwrap_err();
-        assert_eq!(error.code, ErrorCode::GrowthValueOverflow);
+        assert_eq!(GogError::from(error).code, ErrorCode::GrowthValueOverflow);
 
         let error = evaluate(Hierarchy::Hardy, &one, u64::MAX, &mut Budget::new(1_000_000), &mut Vec::new()).unwrap_err();
-        assert_eq!(error.code, ErrorCode::GrowthValueOverflow);
+        assert_eq!(GogError::from(error).code, ErrorCode::GrowthValueOverflow);
     }
 
     #[test]
     fn budget_exhaustion_is_reported() {
         let term = cnf::parse("ω").unwrap();
         let error = evaluate(Hierarchy::Fast, &term, 5, &mut Budget::new(2), &mut Vec::new()).unwrap_err();
-        assert_eq!(error.code, ErrorCode::BudgetExhausted);
+        assert_eq!(GogError::from(error).code, ErrorCode::BudgetExhausted);
     }
 }

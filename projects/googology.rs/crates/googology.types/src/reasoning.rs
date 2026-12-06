@@ -6,6 +6,8 @@
 
 use serde::Serialize;
 
+use crate::error::GogError;
+
 /// A rule as exposed to callers.
 #[derive(Debug, Clone, Serialize)]
 pub struct RuleReference {
@@ -71,12 +73,24 @@ pub struct Reason {
     pub code: String,
     /// Technical explanation.
     pub message: String,
+    /// Structured diagnostic parameters, when the failure carries them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub params: Option<serde_json::Value>,
 }
 
 impl Reason {
     /// Creates a reason from an error code and message.
     pub fn new(code: &str, message: impl Into<String>) -> Self {
-        Self { code: code.to_string(), message: message.into() }
+        Self { code: code.to_string(), message: message.into(), params: None }
+    }
+
+    /// Creates a reason that carries the structured diagnostic of `error`.
+    pub fn from_error(error: &GogError) -> Self {
+        Self {
+            code: error.code.as_str().to_string(),
+            message: error.message.clone(),
+            params: error.diagnostic.as_ref().map(|report| report.params.clone()),
+        }
     }
 }
 
