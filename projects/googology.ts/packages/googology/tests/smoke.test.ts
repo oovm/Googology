@@ -592,6 +592,8 @@ test('the fast-growing hierarchy consumes each term ordinal value', needsNative,
     const overflow = api.fgh(cnf.parse('0'), 0xffff_ffff_ffff_ffffn);
     assert.equal(overflow.status, 'undetermined');
     assert.equal(overflow.reason?.code, 'growth/value-overflow');
+    assert.equal(overflow.reason?.params?.hierarchy, 'F');
+    assert.equal(overflow.reason?.params?.rule, 'zero');
 
     const hardyOmega = api.hardy(cnf.parse('ω'), 2n);
     assert.equal(hardyOmega.status, 'evaluated');
@@ -620,6 +622,8 @@ test('the fast-growing hierarchy consumes each term ordinal value', needsNative,
     const uncountable = api.fgh(api.bocf.parse('ψ_1(0)'), 0n);
     assert.equal(uncountable.status, 'undetermined');
     assert.equal(uncountable.reason?.code, 'growth/no-fundamental-sequence');
+    assert.equal(uncountable.reason?.params?.term, 'ψ_1(0)');
+    assert.equal(uncountable.reason?.params?.index, 0);
 
     const madore = api.fgh(api.mocf.parse('ψ(Ω)'), 0n);
     assert.equal(madore.status, 'evaluated');

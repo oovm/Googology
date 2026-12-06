@@ -61,6 +61,7 @@ export interface ReasoningStep {
 export interface Reason {
     readonly code: string;
     readonly message: string;
+    readonly params?: Readonly<Record<string, unknown>>;
 }
 
 /** Budget snapshot of one operation. */
