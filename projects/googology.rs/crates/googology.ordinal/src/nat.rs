@@ -5,10 +5,58 @@ use std::cmp::Ordering;
 /// Version of this notation ruleset.
 pub const VERSION: &str = "1";
 
-use googology_types::error::{ErrorCode, GogError, Result};
+use googology_types::{
+    Diagnostic,
+    diagnostic::DiagnosticReport,
+    error::{ErrorCode, GogError},
+};
 
 /// Maximum decimal digits accepted for one finite integer.
 pub const MAX_DIGITS: usize = 100_000;
+
+/// Failure while parsing a finite integer.
+///
+/// Every variant owns its stable wire code and structured parameters; the
+/// transitional [`GogError`] wrapper is produced at the boundary only.
+#[derive(Debug, Diagnostic)]
+#[diagnostic(prefix = "nat")]
+pub enum NatParseError {
+    /// The input is empty.
+    #[diagnostic(code = "input/empty", absolute)]
+    Empty,
+    /// The input is not written as non-negative decimal digits.
+    InvalidInteger {
+        /// The rejected input.
+        text: String,
+    },
+    /// The decimal input exceeds the digit limit.
+    TooLarge {
+        /// Number of decimal digits written.
+        digits: usize,
+        /// Highest accepted digit count.
+        limit: usize,
+    },
+}
+
+impl NatParseError {
+    /// Legacy code carried by the transitional [`GogError`] boundary.
+    fn legacy_code(&self) -> ErrorCode {
+        match self {
+            Self::Empty => ErrorCode::InputEmpty,
+            Self::InvalidInteger { .. } => ErrorCode::NatInvalidInteger,
+            Self::TooLarge { .. } => ErrorCode::NatTooLarge,
+        }
+    }
+}
+
+impl From<NatParseError> for GogError {
+    fn from(error: NatParseError) -> Self {
+        let report = DiagnosticReport::from(&error);
+        let code = error.legacy_code();
+        let message = error.to_string();
+        GogError::new(code, message).with_diagnostic(report)
+    }
+}
 
 /// A non-negative finite integer in canonical decimal form.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,22 +66,16 @@ pub struct NatTerm {
 
 impl NatTerm {
     /// Parses a decimal finite integer.
-    pub fn parse(text: &str) -> Result<Self> {
+    pub fn parse(text: &str) -> std::result::Result<Self, NatParseError> {
         let trimmed = text.trim();
         if trimmed.is_empty() {
-            return Err(GogError::new(ErrorCode::InputEmpty, "a finite integer is required"));
+            return Err(NatParseError::Empty);
         }
         if !trimmed.bytes().all(|byte| byte.is_ascii_digit()) {
-            return Err(GogError::new(
-                ErrorCode::NatInvalidInteger,
-                format!("`{trimmed}` is not a non-negative decimal integer"),
-            ));
+            return Err(NatParseError::InvalidInteger { text: trimmed.to_string() });
         }
         if trimmed.len() > MAX_DIGITS {
-            return Err(GogError::new(
-                ErrorCode::NatTooLarge,
-                format!("the integer has {} digits; the limit is {MAX_DIGITS}", trimmed.len()),
-            ));
+            return Err(NatParseError::TooLarge { digits: trimmed.len(), limit: MAX_DIGITS });
         }
         let digits = trimmed.trim_start_matches('0');
         Ok(Self { digits: if digits.is_empty() { "0".to_string() } else { digits.to_string() } })
@@ -67,6 +109,8 @@ impl NatTerm {
 
 #[cfg(test)]
 mod tests {
+    use googology_types::diagnostic::Diagnostic;
+
     use super::*;
 
     #[test]
@@ -86,7 +130,21 @@ mod tests {
 
     #[test]
     fn negative_and_fractional_input_is_rejected() {
-        assert_eq!(NatTerm::parse("-1").unwrap_err().code, ErrorCode::NatInvalidInteger);
-        assert_eq!(NatTerm::parse("1.5").unwrap_err().code, ErrorCode::NatInvalidInteger);
+        for text in ["-1", "1.5"] {
+            let error = NatTerm::parse(text).unwrap_err();
+            assert_eq!(Diagnostic::code(&error), "nat/invalid-integer", "{text}");
+            assert_eq!(Diagnostic::params(&error)["text"], text);
+            assert_eq!(GogError::from(error).code, ErrorCode::NatInvalidInteger);
+        }
+    }
+
+    #[test]
+    fn empty_and_oversized_input_own_their_codes() {
+        assert_eq!(Diagnostic::code(&NatTerm::parse("  ").unwrap_err()), "input/empty");
+        let oversized = "1".repeat(MAX_DIGITS + 1);
+        let error = NatTerm::parse(&oversized).unwrap_err();
+        assert_eq!(Diagnostic::code(&error), "nat/too-large");
+        assert_eq!(Diagnostic::params(&error)["digits"], MAX_DIGITS + 1);
+        assert_eq!(Diagnostic::params(&error)["limit"], MAX_DIGITS);
     }
 }

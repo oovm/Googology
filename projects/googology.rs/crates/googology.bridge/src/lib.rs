@@ -331,7 +331,7 @@ pub fn cnf_to_nat(value: &Cnf) -> Result<NatTerm> {
         ));
     }
     let number = value.terms.first().map_or(0, |term| term.coeff);
-    NatTerm::parse(&number.to_string())
+    NatTerm::parse(&number.to_string()).map_err(GogError::from)
 }
 
 /// Largest zero-row matrix accepted when embedding a finite integer into BMS.
@@ -369,7 +369,7 @@ pub fn bms_to_nat(value: &bms::Matrix) -> Result<NatTerm> {
             "the bridge bms-to-nat only accepts zero-row matrices whose columns are all empty",
         )
     })?;
-    NatTerm::parse(&number.to_string())
+    NatTerm::parse(&number.to_string()).map_err(GogError::from)
 }
 
 /// Extracts the height-one column values of a BMS matrix, where an empty column is 0.
