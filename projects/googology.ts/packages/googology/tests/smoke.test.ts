@@ -133,6 +133,38 @@ test('a typed Cantor failure carries its code and structured parameters', needsN
     );
 });
 
+test('a typed hydra failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => api.hydra.parse('(x)'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'hydra/invalid-term' &&
+            error.params.expected === '`(` or `)`' &&
+            error.params.position === 2 &&
+            error.params.found === 'x',
+    );
+});
+
+test('a typed Goodstein failure carries its code and structured parameters', needsNative, () => {
+    assert.throws(
+        () => api.goodstein.parse('g[3](ω·3)'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'goodstein/invalid-term' &&
+            error.params.base === 3 &&
+            error.params.coefficient === 3,
+    );
+    assert.throws(
+        () => api.goodstein.parse('g[1](ω)'),
+        (error: unknown) =>
+            isGoogologyError(error) &&
+            error.code === 'goodstein/invalid-term' &&
+            error.params.base === 1 &&
+            error.params.min === 2 &&
+            error.params.max === 1_000_000,
+    );
+});
+
 test('tryParse narrows instead of throwing', needsNative, () => {
     const ok = cnf.tryParse('ω');
     assert.equal(ok.ok, true);
