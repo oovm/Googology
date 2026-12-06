@@ -110,8 +110,8 @@ impl SystemId {
             | SystemId::Bocf
             | SystemId::Mocf
             | SystemId::Hydra
-            | SystemId::Goodstein
-            | SystemId::Pss => ComparisonKind::OrdinalOrder,
+            | SystemId::Goodstein => ComparisonKind::OrdinalOrder,
+            SystemId::Pss => ComparisonKind::NotationOrder,
         }
     }
 
@@ -180,6 +180,8 @@ pub enum ComparisonKind {
     OrdinalOrder,
     /// Strength of a function-growth assignment.
     GrowthStrength,
+    /// Order of the written notation, without an ordinal interpretation.
+    NotationOrder,
 }
 
 impl ComparisonKind {
@@ -189,6 +191,7 @@ impl ComparisonKind {
             "finite-size" | "size" => Some(ComparisonKind::FiniteSize),
             "ordinal-order" | "ordinal" => Some(ComparisonKind::OrdinalOrder),
             "growth-strength" | "growth" => Some(ComparisonKind::GrowthStrength),
+            "notation-order" | "notation" | "lexicographic" => Some(ComparisonKind::NotationOrder),
             _ => None,
         }
     }
@@ -199,6 +202,7 @@ impl ComparisonKind {
             ComparisonKind::FiniteSize => "finite-size",
             ComparisonKind::OrdinalOrder => "ordinal-order",
             ComparisonKind::GrowthStrength => "growth-strength",
+            ComparisonKind::NotationOrder => "notation-order",
         }
     }
 }
@@ -311,7 +315,7 @@ pub fn systems() -> Vec<SystemInfo> {
             id: "pss",
             version: SystemId::Pss.version(),
             domain: SystemId::Pss.domain(),
-            comparison_kinds: vec![ComparisonKind::OrdinalOrder.as_str()],
+            comparison_kinds: vec![ComparisonKind::NotationOrder.as_str()],
             operations: vec!["cmp", "fs", "conv"],
             fundamental_sequence: true,
             ordinal_value: SystemId::Pss.ordinal_value(),
