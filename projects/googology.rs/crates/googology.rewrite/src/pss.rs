@@ -106,11 +106,16 @@ pub fn parent0(columns: &[[u32; 2]], index: usize) -> Option<usize> {
 
 /// Whether `(0, earlier) <=_M (0, later)` holds in row 0.
 ///
-/// `<=_M` is the transitive closure of `<Next_M`. Row 0 has at most one parent
-/// per column, so the closure is the parent chain.
+/// `<=_M` is the reflexive chain relation of section 5.1: a one-element chain
+/// gives `(0,j) <=_M (0,j)`, and a longer chain is a sequence of `<Next_M`
+/// links. Row 0 has at most one parent per column, so the chain is the parent
+/// chain.
 pub fn le0(columns: &[[u32; 2]], earlier: usize, later: usize) -> bool {
-    if earlier >= later {
+    if later >= columns.len() || earlier > later {
         return false;
+    }
+    if earlier == later {
+        return true;
     }
     let mut current = later;
     while current > earlier {

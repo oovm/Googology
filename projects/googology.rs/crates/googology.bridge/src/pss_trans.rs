@@ -15,6 +15,7 @@ use std::cmp::Ordering;
 
 use googology_ordinal::bocf::{Bocf, Principal, Subscript};
 use googology_rewrite::pss::{Pss, le0};
+use googology_rewrite::pss_structure::{adm, admissible, is_monomial, is_zero_term, p_components, pred};
 use googology_types::error::{ErrorCode, GogError, Result};
 
 /// Translates a reduced pair sequence into a Buchholz term.
@@ -49,8 +50,8 @@ fn trans_term(term: &Pss) -> Result<Bocf> {
         return Ok(if first == [0, 0] { zero() } else { d(first[1], zero()) });
     }
     if is_monomial(term) {
-        let pred = predecessor(term);
-        let t1 = trans_term(&pred)?;
+        let previous = pred(term);
+        let t1 = trans_term(&previous)?;
         if t1.is_zero() {
             return Ok(d(0, d(columns[j1][1], zero())));
         }
@@ -92,13 +93,13 @@ fn mark_term(term: &Pss, m: usize) -> Result<Bocf> {
         if m > j1 {
             return Err(internal("a Mark index must not exceed the last column"));
         }
-        let pred = predecessor(term);
-        let t1 = trans_term(&pred)?;
+        let previous = pred(term);
+        let t1 = trans_term(&previous)?;
         if t1.is_zero() {
             return Ok(if m == 0 { d(0, d(columns[j1][1], zero())) } else { d(columns[j1][1], zero()) });
         }
         let (c2, c1) = monomial_replacement(term)?;
-        let c0 = mark_term(&pred, m)?;
+        let c0 = mark_term(&previous, m)?;
         // Footnote 43 records the fallback branch; it is unreachable for the
         // fragment accepted here, but the source defines it explicitly.
         return Ok(replace_on_spine(&c0, &c1, &c2).unwrap_or_else(|_| d(columns[j1][1], zero())));
@@ -125,8 +126,8 @@ fn monomial_replacement(term: &Pss) -> Result<(Bocf, Bocf)> {
         .find(|&j| le0(columns, j, j1))
         .ok_or_else(|| internal("a monomial term has no row-0 ancestor at the last column"))?;
     let admissible = admissible(term, j0);
-    let pred = predecessor(term);
-    let c1 = mark_term(&pred, adm(term, j0))?;
+    let previous = pred(term);
+    let c1 = mark_term(&previous, adm(term, j0))?;
     let (v, t2) = split_principal(&c1)?;
     let c2 = build_c2(term, j0, v, &t2, admissible)?;
     Ok((c2, c1))
@@ -166,86 +167,6 @@ fn nested_branch(v: u32, root: u32, last: u32, t2: &Bocf) -> Bocf {
     }
     let inner = ordinal_add(t2, &d(last, zero()));
     d(v, ordinal_add(t2, &d(root, inner)))
-}
-
-/// `(0, earlier) <=_M (0, later)` via the row-0 `<Next` chain.
-fn is_monomial(term: &Pss) -> bool {
-    let columns = &term.columns;
-    if columns.is_empty() || is_zero_term(term) {
-        return false;
-    }
-    if columns.len() == 1 {
-        return true;
-    }
-    le0(columns, 0, columns.len() - 1)
-}
-
-/// A zero term is a one-column term with row-1 entry zero.
-fn is_zero_term(term: &Pss) -> bool {
-    term.columns.len() == 1 && term.columns[0][1] == 0
-}
-
-fn predecessor(term: &Pss) -> Pss {
-    if term.columns.len() <= 1 {
-        return term.clone();
-    }
-    Pss { columns: term.columns[..term.columns.len() - 1].to_vec() }
-}
-
-/// `P(M)`: the zero or monomial components of a pair sequence.
-fn p_components(term: &Pss) -> Result<Vec<Pss>> {
-    if is_zero_term(term) || is_monomial(term) {
-        return Ok(vec![term.clone()]);
-    }
-    let columns = &term.columns;
-    let j1 = columns.len() - 1;
-    let j0 = (1..=j1)
-        .find(|&j| j == j1 || le0(columns, j, j1))
-        .ok_or_else(|| internal("the P decomposition found no split column"))?;
-    let mut components = p_components(&Pss { columns: columns[..j0].to_vec() })?;
-    components.push(Pss { columns: columns[j0..].to_vec() });
-    for component in &components {
-        if !is_zero_term(component) && !is_monomial(component) {
-            return Err(internal("a P component is neither zero nor monomial"));
-        }
-    }
-    Ok(components)
-}
-
-/// Row-1 `<Next` of section 5.1.
-fn next1(term: &Pss, earlier: usize, later: usize) -> bool {
-    let columns = &term.columns;
-    if earlier >= later || later >= columns.len() {
-        return false;
-    }
-    if columns[earlier][1] >= columns[later][1] {
-        return false;
-    }
-    if !le0(columns, earlier, later) {
-        return false;
-    }
-    for between in (earlier + 1)..later {
-        if le0(columns, between, later) && columns[between][1] < columns[later][1] {
-            return false;
-        }
-    }
-    true
-}
-
-/// Section 6.3: `j` is M-admissible unless it exceeds the length or lies
-/// strictly between two consecutive row-1 `<Next` links.
-fn admissible(term: &Pss, j: usize) -> bool {
-    if j > term.columns.len() {
-        return false;
-    }
-    let left = j > 0 && next1(term, j - 1, j);
-    let right = next1(term, j, j + 1);
-    !(left && right)
-}
-
-/// `Adm_M(j)`, the greatest M-admissible index at or below `j`.
-fn adm(term: &Pss, j: usize) -> usize {
-    if admissible(term, j) { j } else { (0..j).rev().find(|&candidate| admissible(term, candidate)).unwrap_or(0) }
 }
 
 fn split_principal(term: &Bocf) -> Result<(u32, Bocf)> {
