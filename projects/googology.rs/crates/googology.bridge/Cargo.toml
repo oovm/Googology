@@ -11,3 +11,4 @@ googology-ordinal = { path = "../googology.ordinal" }
 googology-rewrite = { path = "../googology.rewrite" }
 googology-types = { path = "../googology.types" }
 serde = { workspace = true }
+serde_json = { workspace = true }
