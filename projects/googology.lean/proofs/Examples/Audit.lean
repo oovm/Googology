@@ -635,7 +635,25 @@ run_cmd do
     ``Googology.Y.One.Panel.accessible,
     ``Googology.Y.One.Panel.exact_rank,
     ``Googology.Y.One.Panel.exact_index,
-    ``Googology.Y.One.Panel.through
+    ``Googology.Y.One.Panel.through,
+    ``Googology.Y.One.Ladder.pairs,
+    ``Googology.Y.One.Ladder.shape,
+    ``Googology.Y.One.Ladder.root,
+    ``Googology.Y.One.Ladder.pair,
+    ``Googology.Y.One.Ladder.caps,
+    ``Googology.Y.One.Ladder.value,
+    ``Googology.Y.One.Ladder.correct_at,
+    ``Googology.Y.One.Ladder.even,
+    ``Googology.Y.One.Ladder.odd,
+    ``Googology.Y.One.Ladder.instruction_eq,
+    ``Googology.Y.One.Ladder.standard,
+    ``Googology.Y.One.Ladder.raw_step,
+    ``Googology.Y.One.Ladder.step,
+    ``Googology.Y.One.Ladder.next_pair,
+    ``Googology.Y.One.Ladder.criterion,
+    ``Googology.Y.One.Ladder.limit,
+    ``Googology.Y.One.Ladder.lower_bound,
+    ``Googology.Y.One.Ladder.cross_lower_bound
   ]
   for decl in targets do
     let deps ← collectAxioms decl

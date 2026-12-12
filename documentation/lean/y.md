@@ -455,6 +455,16 @@ pack(x) = [2,5] ++ map (· + 1) x.tail
 
 `Panel.through` 证明不大于该端点的所有标准词可及，不需要全域终止假设。
 
+## 1-Y 的成对阶梯
+
+令 u = [1,3,2,5,4]。[Ladder.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Ladder.lean) 的 `pairs` 证明复制区内每一对的第一列高 1，指向上一对的第一列；第二列高 2，两条边都指向本对第一列。两列的顶值分别为 1 和 2。[LadderRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/LadderRead.lean) 据此从左向右回填，得到完整基本列：
+
+```text
+u[d] = [1,3] ++ [2,5, 3,6, …, d+2,d+5]     d ≥ 0
+```
+
+[LadderLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/LadderLimit.lean) 的 `criterion` 去掉前两个已知可及的分支：u 可及等价于对所有 d，u[d+2] 可及。首个剩余分支是 [1,3,2,5,3,6,4,7]。给定 u 可及，`limit` 表明 ρ(u) 是全部分支排名的上确界，`lower_bound` 给出 ρ(u) > H^H。这里每对的两项都增加 1，与 [1,3,3] 展开时按二次幂增长的数对不同。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
