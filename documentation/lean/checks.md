@@ -1,18 +1,20 @@
 # 复验本地证明
 
-从 `projects/googology.lean` 开始，使用仓库锁定的工具链。先构建核心 VM，再检查序数证明和公理列表：
+[Lean 工作流](../../.github/workflows/check-lean.yml) 在推送到 `dev`、`master` 或以它们为目标的拉取请求中运行，也可手动触发。它独立构建两个 Lean 包，检查示例和公理依赖，最后核对两份 Lake 锁文件。使用仓库锁定的工具链，从 `projects/googology.lean` 开始可在本地复验：
 
 ```sh
 lake build
 lake env lean examples/Countdown.lean
 cd proofs
 lake build
+lake env lean Examples/CountdownRank.lean
 lake env lean Examples/Audit.lean
+git diff --exit-code -- ../lake-manifest.json lake-manifest.json
 ```
 
 [依赖清单](../../projects/googology.lean/proofs/lakefile.toml)只直接引入本地核心包和 Mathlib。所有矩阵证明随默认目标构建。只检查矩阵时，可在 `proofs` 下运行 `lake build GoogologyProofs.BM4`。
 
-[审计入口](../../projects/googology.lean/proofs/Examples/Audit.lean)逐条输出声明的公理依赖。检查退出码和输出名称，允许 `propext`、`Classical.choice`、`Quot.sound` 的子集。出现 `sorryAx`、其他公理或缺少目标声明时，不能把该项计入证明结果。
+[审计入口](../../projects/googology.lean/proofs/Examples/Audit.lean)使用 `Lean.collectAxioms` 逐条计算声明的传递公理依赖，仅允许 `propext`、`Classical.choice`、`Quot.sound`。出现 `sorryAx`、其他公理或缺少目标声明时，Lean 返回非零退出码。检查只覆盖 `targets` 里的声明及其依赖，不会判断定理的前提是否已由具体记号满足。
 
 | 修改的位置 | 需要核对的声明 |
 | --- | --- |
@@ -22,4 +24,4 @@ lake env lean Examples/Audit.lean
 | 排名及上确界 | `rank_exact`、`rowType_diagonal`、`Cuts.limit`、`Cuts.strata`、`full_eq_sup` |
 | 一行森林 | `OneRow.reads_iff_rank`、`OneRow.diagonal_rank`、`OneRow.rowType_one` |
 
-表中短名相对于 `Googology.BM4`。适用域和证明过程见[矩阵良序](bms.md)，其他记号的检查入口见[定理索引](results.md)。
+表中短名相对于 `Googology.BM4`。数列部分可运行 `lake build GoogologyProofs.Y.Lift`，并按 [Y 数列证明](y.md) 中的适用域核对 `Zero`、`Flat`、`Lift` 与 `Exhaustion` 各组声明。适用域和证明过程见[矩阵良序](bms.md)，其他记号的检查入口见[定理索引](results.md)。

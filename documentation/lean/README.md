@@ -5,6 +5,7 @@
 - [接入新记号](extending.md)：从倒计时示例理解覆盖性、排名和序型。
 - [定理索引](results.md)：按模块查找已证明的结论及其适用域。
 - [独立复验](checks.md)：在本地构建证明并审计公理依赖。
+- [Y 数列的生成域与极限](y.md)：区分数列指令、父链接读数、提升分支和有限层覆盖。
 - [固定行数的 BM4](bms.md)：查看父列指令、良序、精确排名和一行 ε₀ 证明。
 
 ## 构建核心包
@@ -38,9 +39,9 @@ lake env lean Examples/Audit.lean
 | `Googology.Framework` | 核心包根目录 | 虚拟机、下降证明、模拟、调用、展开与覆盖 |
 | `Googology` | 核心包根目录 | 核心框架和各记号系统示例 |
 | `GoogologyProofs.Framework` | `proofs` | 核心框架、序数排名和精确标定 |
-| `GoogologyProofs` | `proofs` | 证明框架和各体系定理，包括 BM4 固定行数 |
+| `GoogologyProofs` | `proofs` | 证明框架和各体系定理，包括矩阵与 Y 数列片段 |
 
-[公理审计程序](../../projects/googology.lean/proofs/Examples/Audit.lean) 会列出选定声明直接或间接依赖的公理。逐项核对，预期只出现 `propext`、`Classical.choice`、`Quot.sound` 中的部分或全部。构建成功本身不能排除 `sorryAx`。
+[公理审计程序](../../projects/googology.lean/proofs/Examples/Audit.lean) 自动检查选定声明直接或间接依赖的公理。若发现 `propext`、`Classical.choice`、`Quot.sound` 之外的公理（包括 `sorryAx`），检查失败。新增主要定理时须把声明名加入审计数组。
 
 ## 独立复验
 
