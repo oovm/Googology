@@ -25,4 +25,4 @@ git diff --exit-code -- ../lake-manifest.json lake-manifest.json
 | 补行与排名比较 | `Pads.simulate`、`MarkedDomain.padded` |
 | 一行森林 | `OneRow.reads_iff_rank`、`OneRow.diagonal_rank`、`OneRow.rowType_one` |
 
-表中短名相对于 `Googology.BM4`。数列部分可运行 `lake build GoogologyProofs.Y.One.First`，并按 [Y 数列证明](y.md) 中的适用域核对 `Zero`、`One`、`Flat`、`Lift` 与 `Exhaustion` 各组声明。检查 `One.First.initial_type` 时，核对左边使用的 `SegmentLt` 是严格前段，且定理没有 `program.Terminates` 参数。`One.First.strict` 才要求全域终止。适用域和证明过程见[矩阵良序](bms.md)，其他记号的检查入口见[定理索引](results.md)。
+表中短名相对于 `Googology.BM4`。数列部分可运行 `lake build GoogologyProofs.Y.One.Extra`，并按 [Y 数列证明](y.md) 中的适用域核对 `Zero`、`One`、`Flat`、`Lift` 与 `Exhaustion` 各组声明。检查 `One.First.initial_type` 时，核对左边使用的 `SegmentLt` 是严格前段，且定理没有 `program.Terminates` 参数。`One.First.strict` 才要求全域终止。检查 `One.Triangle.commute` 时，应保留末项大于 1 的条件；`One.Triangle.criterion` 右侧的 `Extra` 是需要独立验证的可及性命题。适用域和证明过程见[矩阵良序](bms.md)，其他记号的检查入口见[定理索引](results.md)。

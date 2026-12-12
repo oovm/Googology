@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.One.First`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.One.Extra`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -105,6 +105,35 @@ T(h+1) 的末两列覆盖高度 h+1 的矩阵种子，固定 n 行的对角阵�
 ```
 
 所有 P(n) 都是入口的直接后继，且穷尽所有直接后继。对两侧取上确界，得到 `First.limit`。再由排名等于严格前段序型，得到 `First.initial_type`。这里用到的是两族排名互相逼近，无须把两种 VM 的词逐个等同。
+
+## 从相邻种子到全域终止
+
+[Seeds.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Seeds.lean) 的 `seed_instruction` 对任意自然数 k、d 证明：
+
+```text
+[1,k+2][d] = [1,k+1,(k+1)²,…,(k+1)ᵈ]
+```
+
+右侧按指数 0 到 d 取值，共 d+1 项。两列输入的递归每深入一层，末值减一，根仍为 0。每次回填，若顶值为 bⁱ，第 i 列第 r 行就读出 bʳ·(b+1)ⁱ⁻ʳ。因此底行的幂底数增加一。例如 `[1,4][3] = [1,3,9,27]`。
+
+[Triangle.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Triangle.lean) 把这个计算推广到任意合法词 w。记 T(w) 为 `Triangle.encode w`。把 w 的第 i 项放在坐标 (i,i)，再依下式算到底行：
+
+```text
+A(i,i) = w[i]
+A(i,r) = A(i,r+1) + A(i-1,r)    (r < i)
+T(w)[i] = A(i,0)
+```
+
+每行在有效范围内严格递增，因此差分搜索首先命中左邻。第 i 列恰有 i 条链接；顶行的左邻缺位，所以搜索停止。提取出的值、有效范围内的候选指针与原词一致；`recover_resolve` 证明从提取层递归求得的结果也相同。
+
+[Synchronize.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Synchronize.lean) 分两种情况：
+
+- 末项大于 1：复制时，块首与块内各列都保持列高等于列号、父链接指向左邻。`commute` 给出每个指标 d 的等式 T(w)[d] = T(w[d])。
+- 末项等于 1：原指令直接删尾。由 `drop`，提升后取指标 0 可得到同一结果的编码。正指标可能给出额外后继，不能由上述等式处理。
+
+[Extra.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Extra.lean) 的 `embedding` 将 T 限制到标准词，保持并反映字典序。`raise_seed` 证明 T 把每个种子送到下一个种子，`cofinal` 证明像在整个生成域中共终。这些结论只使用有限路径。
+
+定义 `Extra z` 为 T(z) 的每一个正指标后继都可及。若种子 `[1,k+2]` 已可及，`next_seed` 证明下一种子可及当且仅当所有不大于该种子的末项为 1 的标准词 z 都满足 `Extra z`，这里的上界是**提升前**的 `[1,k+2]`。`four` 代入已证的 `three_accessible`，将 `[1,4]` 的问题限制在序型已经标定的前段内。`criterion` 给出全域版本。它们尚未证明所有这些正指标后继可及。
 
 ## 1-Y 全域的条件结论
 

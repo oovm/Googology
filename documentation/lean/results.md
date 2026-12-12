@@ -33,6 +33,9 @@
 | [GoogologyProofs.Y.Flat](../../projects/googology.lean/proofs/GoogologyProofs/Y/Flat.lean) | `Y.Flat.commute`、`generated_iff`、`terminates`、`limit` 证明阶梯种子下的数列复制指令终止，生成域字典序型恰为 ε₀。 |
 | [GoogologyProofs.Y.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/Limit.lean) | `Y.Exhaustion.limit` 给出初始段覆盖的一般定理。`Y.Zero.diagonal_limit`、`isLimit` 与 `epsilon_cut` 用于读数域。 |
 | [GoogologyProofs.Y.One.Native](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Native.lean) | `Y.One.progress`、`preserves`、`step_lt` 证明合法输入的单步进展、合法性保持与严格下降。`Y.One.segment` 给出从 [1,3] 可达的 ε₀ + ω 子序。 |
+| [GoogologyProofs.Y.One.Seeds](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Seeds.lean) | `Y.One.seed_instruction` 证明种子 [1,k+2] 的第 d 个展开为以 k+1 为底、指数从 0 到 d 的幂数列。 |
+| [GoogologyProofs.Y.One.Synchronize](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Synchronize.lean) | `Y.One.Triangle.commute` 在末项大于 1 时逐指标交换展开与编码；`step` 对所有合法词保持单步。 |
+| [GoogologyProofs.Y.One.Extra](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Extra.lean) | `Y.One.Triangle.reflects`、`cofinal` 证明编码保持并反映比较且像共终。`four` 和 `criterion` 将可及性归约到末项为 1 的标准词提升后的正指标分支。 |
 | [GoogologyProofs.Y.One.Order](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Order.lean) | `Y.One.paths` 证明标准词字典序等价于非空执行路径，`covers` 给出一步覆盖。 |
 | [GoogologyProofs.Y.One.Threshold](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Threshold.lean) | `Y.One.threshold_type` 将 [1,2,4] 的严格前段标定为 ε₀，`below_terminates` 证明直到该入口的终止性。 |
 | [GoogologyProofs.BM4.PaddedRank](../../projects/googology.lean/proofs/GoogologyProofs/BM4/PaddedRank.lean) | `BM4.MarkedDomain.padded` 证明保留有效地址的前缀平移和补行不会降低带标记列带的排名。 |
