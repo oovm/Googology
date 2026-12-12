@@ -31,6 +31,9 @@
 | [Extend](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Extend.lean) 与 [Transport](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Transport.lean) | `Extend.least_extend` 构造添加一个最大元后的最小元原理推导。 |
 | [Successor](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Successor.lean) | `Presentation.extend_height` 证明序型恰好加一，`omega_twice` 和 `pto_limit` 给出 ω + ω 下界和极限性，`finite_cap_iff` 将每份表示的上界限制到有限行。 |
 | [Simulation](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Simulation.lean) | `row_paths` 保留有限行内路径，`bounds_by_machines` 给出双向模拟判据，`match_zero` 构造零行实例。 |
+| [Induct](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Induct.lean) | `Induct.derive` 从最小元推导构造任意带参数公式的超限归纳推导。 |
+| [Product](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Product.lean) 与 [ProductStep](../../projects/googology.lean/proofs/GoogologyProofs/Z2/ProductStep.lean) | `Product.relation` 验证配对地址的字典序语义，`Product.least_product` 用两层归纳构造最小元推导。 |
+| [Multiply](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Multiply.lean) | `Presentation.product_paths`、`product_height` 计算路径和序型，`mul_closed` 证明范数以下的乘法封闭性，`omega_power_le` 给出 ω ^ ω 下界。 |
 
 ## 序数证明
 
