@@ -3,9 +3,9 @@ import GoogologyProofs.Y.One.ShiftBound
 namespace Googology.Y.One.Double
 open BM4
 
-structure Shape (m : Layer) (j : ℕ) : Prop where
-  root : m.value j = 2
-  tip : m.value (j+1) = 5
+structure Shape (m : Layer) (j : ℕ) (δ : ℕ := 0) : Prop where
+  root : m.value j = 2+δ
+  tip : m.value (j+1) = 5+δ
   base : (m.col j).height = 1
   cap : m.roof j = 1
   ht : (m.col (j+1)).height = 2
@@ -13,22 +13,14 @@ structure Shape (m : Layer) (j : ℕ) : Prop where
   high : (m.col (j+1)).parent 1 = j
   top : m.roof (j+1) = 2
 
-theorem shape {w : List ℕ} (hw : Sequence.Legal (w ++ [2,5])) :
-    Shape (initial (w ++ [2,5])) w.length := by
-  let m := initial (w ++ [2,5])
-  let j := w.length
-  have a : Anchored m (j+1) := anchored hw (by simp [j])
-  have v : m.value j = 2 := by simp [m,j,initial]
-  have t : m.value (j+1) = 5 := by simp [m,j,initial]
-  obtain ⟨i,h⟩ := seek_hit a (i := j) (z := 2) (by omega) (by decide) v.ge
-  have one : m.value i = 1 := by have := Layer.seek_spec h;omega
-  have p : m.parent j = some i := by rw [Layer.parent,v,h]
-  obtain ⟨base,_,cap⟩ := Period.tip p (by rw [one,v])
+theorem from_link {m : Layer} {j i δ : ℕ} (v : m.value j = 2+δ)
+    (t : m.value (j+1) = 5+δ) (b : m.prior (j+1) = j)
+    (p : m.parent j = some i) (one : m.value i = 1+δ) : Shape m j δ := by
+  obtain ⟨base,_,cap⟩ := Period.tip p (by rw [one,v];omega)
   have q : m.parent (j+1) = some j := by
-    have b : m.prior (j+1) = j := rfl
-    rw [Layer.parent,Layer.seek,b,dite_eq_left (by omega),v,t,ite_eq_left (by decide)]
-  have b : m.next.value j = 1 := by simp [Layer.next,p,one,v]
-  have u : m.next.value (j+1) = 3 := by simp [Layer.next,q,t,v]
+    rw [Layer.parent,Layer.seek,b,dite_eq_left (by omega),v,t,ite_eq_left (by omega)]
+  have b : m.next.value j = 1 := by simp only [Layer.next,p,one,v];omega
+  have u : m.next.value (j+1) = 3 := by simp only [Layer.next,q,t,v];omega
   have edge : m.next.parent (j+1) = some j := by
     have g : m.next.prior (j+1) = j := by simp [Layer.next,q]
     rw [Layer.parent,Layer.seek,g,dite_eq_left (by omega),b,u,ite_eq_left (by decide)]
@@ -49,7 +41,6 @@ theorem shape {w : List ℕ} (hw : Sequence.Legal (w ++ [2,5])) :
       rw [Layer.stop b.le];rfl
     rw [Layer.parent,Layer.seek,back,dite_eq_left (by omega),blank,ite_eq_right (by omega),
       Layer.seek,endAt,dite_eq_right (lt_irrefl _)]
-  change Shape m j
   have e : (m.col (j+1)).height = 2 ∧ (m.col (j+1)).parent 0 = j ∧
       (m.col (j+1)).parent 1 = j ∧ m.roof (j+1) = 2 := by
     unfold Layer.col Layer.roof
@@ -61,7 +52,19 @@ theorem shape {w : List ℕ} (hw : Sequence.Legal (w ++ [2,5])) :
     exact ⟨rfl,rfl,rfl,next⟩
   exact ⟨v,t,base,cap,e.1,e.2.1,e.2.2.1,e.2.2.2⟩
 
-variable {m : Layer} {j : ℕ} (h : Shape m j)
+theorem shape {w : List ℕ} (hw : Sequence.Legal (w ++ [2,5])) :
+    Shape (initial (w ++ [2,5])) w.length := by
+  let m := initial (w ++ [2,5])
+  let j := w.length
+  have a : Anchored m (j+1) := anchored hw (by simp [j])
+  have v : m.value j = 2 := by simp [m,j,initial]
+  have t : m.value (j+1) = 5 := by simp [m,j,initial]
+  obtain ⟨i,h⟩ := seek_hit a (i := j) (z := 2) (by omega) (by decide) v.ge
+  have one : m.value i = 1 := by have := Layer.seek_spec h;omega
+  have p : m.parent j = some i := by rw [Layer.parent,v,h]
+  exact from_link v t rfl p one
+
+variable {m : Layer} {j δ : ℕ} (h : Shape m j δ)
 include h
 
 theorem upper : (m.extract.col (j+1)).height = 1 ∧

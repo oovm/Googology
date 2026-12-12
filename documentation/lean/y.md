@@ -429,7 +429,31 @@ u[1] = [1,3,2,4]                           ρ = H · ε₀
 π([1,3,2,5,3,5]) = H · ε₀    Batch.exact_index
 ```
 
-`Batch.through` 证明不大于这一端点的所有标准词可及。生成路径上的 [1,3,2,5,3,6] 更大，它的可及性不由这条定理保证。
+`Batch.through` 证明不大于这一端点的所有标准词可及。
+
+## 1-Y 的任意有限行与 H^H
+
+取严格小于 [1,3] 的标准单块词 x。保留前缀 p，将 x 的首项 1 替换为 [2,5]，其余各项加一：
+
+```text
+pack(x) = [2,5] ++ map (· + 1) x.tail
+ρ(p ++ pack(x)) = ρ(p) · H^ρ(x)
+```
+
+[PanelRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PanelRank.lean) 的 `full` 要求 p 可及，p 和拼接结果都是标准单块词。x 的可及性由 [1,3] 的可及性给出。这里的指数是完整排名 ρ(x)，而非单块排名 π(x)。
+
+[Panel.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Panel.lean) 把源地址 0 送到 p 的长度，正地址 i 送到 p 的长度加 1 + i。多出的一列 5 不参与源词的父链：寻找 3 的父列时跳过它，寻找更大项的父列时先遇到 3。[PanelRows.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PanelRows.lean) 证明取差后对应位置的数值相等。[PanelTerminal.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PanelTerminal.lean) 用列复制和回填保持这个对应，只有底行的读数多 1。
+
+对单块前驱作良基归纳。x = [1] 时直接使用 [2,5] 的因子 H。末项为 2 时，删除末项使 π 减少一个后继；目标末项 3 触发整块重复，因子由 α 变成 α^ω。末项大于 2 时，[PanelStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PanelStep.lean) 的 `commute` 逐指标交换展开与拼接，再由严格递增的分支取上确界。
+
+[PanelBoundary.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PanelBoundary.lean) 的 `instruction_eq` 证明 p ++ [2,5,3,6] 的第 d 个分支为 p ++ [2,5] 后接 2^(i+1) + 1（0 ≤ i ≤ d）。这正是对 [1,2,4,…,2^(d+1)] 使用 pack。源词排名为 β(d)，因此分支因子为 H^β(d)。由 H = sup_d β(d) 和序数指数对指数变量的连续性，端点因子为 H^H。取 p = [1,3]，由 1 + H = H 得：
+
+```text
+ρ([1,3,2,5,3,6]) = H^H      Panel.exact_rank
+π([1,3,2,5,3,6]) = H · H    Panel.exact_index
+```
+
+`Panel.through` 证明不大于该端点的所有标准词可及，不需要全域终止假设。
 
 ## 1-Y 全域的条件结论
 
