@@ -119,14 +119,15 @@ theorem example_step : instruction [1,3,3] 1 = some [1,3,2,5] := by
   change some [o.value 0,o.value 1,o.value 2,o.value 3] = _
   rw [a,b,show o.value 2 = 2 by omega,g]
 
-theorem start : Standard [1,3,2,4] := by
+theorem five_standard : Standard [1,3,2,5] := by
   have h : Standard [1,3,9] := .next (One.seed 2).property ⟨2,by decide,seed_instruction 2 2⟩
   have step (k) (g : Standard [1,3,k+2]) : Standard [1,3,k+1] :=
     lower_last (w := [1,3]) g
   have three := step 2 (step 3 (step 4 (step 5 (step 6 (step 7 h)))))
-  have five : Standard [1,3,2,5] :=
-    .next three ⟨1,by decide,example_step⟩
-  exact lower_last (w := [1,3,2]) five
+  exact .next three ⟨1,by decide,example_step⟩
+
+theorem start : Standard [1,3,2,4] :=
+  lower_last (w := [1,3,2]) five_standard
 
 def top : Prime.State := ⟨⟨_,start⟩,by
   refine ⟨by decide,fun i h l => ?_⟩

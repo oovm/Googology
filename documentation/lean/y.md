@@ -318,6 +318,34 @@ x ≤ [1,3,2,4]  ⇒  x 可及              through
 
 这里的半开单块区间只覆盖 B([1,2]) 的一部分。该混合区间的上端点是 T([1,2,1]) = [1,3,6]，上述定理尚未覆盖整个区间。
 
+## 后缀加一的适用域
+
+设 p 是可及的标准单块词，矩阵 s 满足 `Chart`，即有标记、父链接堆叠且引用行有支撑。令 v 为 s 的底行读数，z = p ++ v.map Nat.succ。**还需独立证明 z 是标准词。** 在这个前提下，[ShiftRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ShiftRank.lean) 给出 z 的可及性和两个精确等式，其中 μ 是带标记矩阵 VM 的排名：
+
+```text
+π(z) = π(p) + μ(s)
+ρ(z) = ρ(p) · ω ^ μ(s)
+```
+
+1. [ShiftRows.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ShiftRows.lean) 与 [ShiftColumns.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ShiftColumns.lean) 证明正高度列的父地址整体平移 p 的长度。原零高度列变为高度 1，新增的底行链接指向整词的第 0 列。第二次差分后，后缀与源矩阵的稀疏读数和搜索路径对齐。
+2. [ShiftCopy.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ShiftCopy.lean) 证明复制时新增链接仍指向第 0 列。[ShiftRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ShiftRead.lean) 的 `fill` 对列号和剩余行数递归，得到正行读数不变，底行恰好加一。末列有正高度时，两个 VM 逐指标给出对应的后继。
+3. 原末列高度为零时，z 的末项为 2。完整 VM 可能复制去尾后的整词，多份复制会出现第二个 1。[ShiftBlock.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ShiftBlock.lean) 的 `transport` 与 `recover` 在单块域内证明两个方向的模拟，此时只保留去尾。对矩阵 VM 的后继归纳得到 π 的加法公式，再用 `Prime.power` 得到 ρ。
+
+若 p ++ [2,4] 也是标准单块词，[ShiftBound.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ShiftBound.lean) 的 `bound` 证明落入该端点以下的标准拼接必须满足 μ(s) < ε₀。取前三个二次幂 [1,2,4] 的矩阵，μ(s) = ε₀，加一得到的 [2,3,5] 却小于 [2,4]。因此 `excluded` 排除了 p ++ [2,3,5] 以及它的所有延长。具体地，**[1,3,2,3,5] 不在生成域中**。对更长的二次幂序列，`no_taper` 由前缀封闭性得到同一结论。
+
+## 端点 [1,3,2,5] 的实际分支
+
+[Return.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Return.lean) 的 `instruction_eq` 直接计算原生指令。末列有两条指向列 2 的链接，顶值为 2，因此还要提取一次。上层在列 2 处复制常数 1，返回时各列的高度依次为 1、2、3、……。按行回填后得到：
+
+```text
+u = [1,3,2,5]
+u[d] = [1,3] ++ [2,4,8,…,2^(d+1)]          d ≥ 0
+u[0] = [1,3,2]                             ρ = H · ω
+u[1] = [1,3,2,4]                           ρ = H · ε₀
+```
+
+[ReturnLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnLimit.lean) 证明这些分支严格递增，且对 u 以下的每个标准词 x，都有某个 d 使 x < u[d]。由前两个分支的可及性，`criterion` 将 u 可及等价地化为对每个自然数 d 证明 u[d+2] 可及。给定 u 可及，`limit` 得到 ρ(u) = sup_d ρ(u[d+2])。这个等式仍以可及性为前提；从 [1,3,2,4,8] 起的分支需要另证。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
