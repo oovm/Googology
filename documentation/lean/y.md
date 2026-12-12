@@ -344,7 +344,34 @@ u[0] = [1,3,2]                             ρ = H · ω
 u[1] = [1,3,2,4]                           ρ = H · ε₀
 ```
 
-[ReturnLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnLimit.lean) 证明这些分支严格递增，且对 u 以下的每个标准词 x，都有某个 d 使 x < u[d]。由前两个分支的可及性，`criterion` 将 u 可及等价地化为对每个自然数 d 证明 u[d+2] 可及。给定 u 可及，`limit` 得到 ρ(u) = sup_d ρ(u[d+2])。这个等式仍以可及性为前提；从 [1,3,2,4,8] 起的分支需要另证。
+[ReturnLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnLimit.lean) 证明这些分支严格递增，且对 u 以下的每个标准词 x，都有某个 d 使 x < u[d]。由前两个分支的可及性，`criterion` 将 u 可及等价地化为对每个自然数 d 证明 u[d+2] 可及。给定 u 可及，`limit` 得到 ρ(u) = sup_d ρ(u[d+2])。下面构造这一可及性证明，并计算上确界。
+
+## 共享首项的拼接与区间序型
+
+设 p、x 是标准单块词，p 可及且 x < [1,3]。把 x 的首项 1 换成 p，记作 G(p,x) = p ++ x.tail。例如 G([1,3], [1,2,4,8]) = [1,3,2,4,8]。对属于标准单块域的 y = G(p,x)，[GraftRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/GraftRank.lean) 证明 y 可及，并给出
+
+```text
+π(y) = π(p) + π(x)
+ρ(y) = ρ(p) · ρ(x)
+```
+
+右乘顺序来自 ω^(π(p)+π(x))。与读数加一不同，G 保留 x 的每个正位置上的数值。
+
+1. [Graft.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Graft.lean) 保持地址 0，把正地址 i 送到 i + p.length − 1。若 x 不止一项，它的第二项必为 2。底行搜索 2 时只能命中整词开头的 1；搜索更大的值时至迟在这个 2 处停止。因此插入的部分不会截获搜索。对每次差分归纳，得到各列的高度、顶值和父地址对应。
+2. [GraftLast.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/GraftLast.lean) 的 `unit_roof` 沿生成路径证明 [1,3] 以下的标准词都有满足 `Chart` 的源矩阵。因此末列顶值为 1。若末项大于 2，复制根不可能是第 0 列：否则由父列高度约束，末列只有一条链接，末项只能是 1 + 1。复制根与末列都平移，块宽不变。[GraftCopy.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/GraftCopy.lean) 将地址对应传过任意次数的复制和逐行回填。
+3. [GraftStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/GraftStep.lean) 的 `commute` 对末项大于 2 的词逐指标证明完整指令交换。若末项为 2，单块后继只能是去尾。[GraftBlock.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/GraftBlock.lean) 在这两种情形下都给出双向模拟。到 x = [1] 时，目标恰好回到 p。
+
+取 p = [1,3]，x = [1,2,4,…,2^(d+1)]。拼接结果就是 u[d]，由实际指令保证标准性。[ReturnRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnRank.lean) 结合 `First.power_type` 得到
+
+```text
+ρ(u[d]) = H · β(d)                     child_rank
+ρ(u)    = sup_d (H · β(d)) = H · H    exact_rank
+π(u)    = H + H                       exact_index
+```
+
+这里 H = |0-Y| = sup_d β(d)，最后一步使用 ω^H = H 和 ω 指数的严格单调性。`through` 覆盖所有不大于 u 的标准词，不要求 1-Y 全域终止。
+
+[ReturnMap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnMap.lean) 的 `generated` 证明每个小于 [1,3] 的标准单块词 x 都能这样拼接：先在某个二次幂分支下找到 x，再沿单块路径逐步搬运。[ReturnStrip.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnStrip.lean) 用 π(y) − H 恢复原像的排名，得到序同构 `iso`。因此 **[1,3] 至 [1,3,2,5] 的左闭右开单块区间序型恰为 H**。该区间未到达 B([1,2]) 的上端点 [1,3,6]。
 
 ## 1-Y 全域的条件结论
 
