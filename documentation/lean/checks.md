@@ -25,6 +25,6 @@ git diff --exit-code -- ../lake-manifest.json lake-manifest.json
 | 补行与排名比较 | `Pads.simulate_keep`、`MarkedDomain.padded_add`、`Cuts.absorb` |
 | 一行森林 | `OneRow.reads_iff_rank`、`OneRow.diagonal_rank`、`OneRow.rowType_one` |
 
-在 `proofs` 中运行 `lake build GoogologyProofs.Z2.Comparison` 可单独复验[二阶算术比较](z2.md)。检查 `Z2.Natural.least_nat` 的结论是 `Proves (least natural)`，检查 `Presentation` 没有以良基性为字段。两个方向的 `iff` 只给出判据；单独通过审计不能说明所有嵌入已经构造。
+在 `proofs` 中运行 `lake build GoogologyProofs.Z2.Simulation` 可单独复验[二阶算术比较](z2.md)。检查 `Z2.Natural.least_nat` 的结论是 `Proves (least natural)`，检查 `Presentation` 没有以良基性为字段。`Extend.least_extend` 必须从原表示的有限推导得到新推导。检查 `match_zero` 覆盖双向模拟的全部零行状态和自然数状态。`bounds_by_machines` 只给出一般判据，不能替代两族模拟的构造。
 
 表中短名相对于 `Googology.BM4`。数列部分可运行 `lake build GoogologyProofs.Y.One.Units`，并按 [Y 数列证明](y.md) 中的适用域核对 `Zero`、`One`、`Flat`、`Lift` 与 `Exhaustion` 各组声明。检查 `One.First.initial_type` 时，核对左边使用的 `SegmentLt` 是严格前段，且定理没有 `program.Terminates` 参数。`One.First.strict` 才要求全域终止。`One.Beyond.classify` 与 `One.Beyond.initial_type` 要覆盖严格前段的全部标准词，包括 [1,3] 本身。检查 `One.Triangle.commute` 时，应保留末项大于 1 的条件；`One.Triangle.criterion` 右侧的 `Extra` 是需要独立验证的可及性命题。核对 `One.Triangle.projection` 不依赖全域终止；`four_iff` 的索引是 `First.Segment` 中的所有词，`units_width` 只处理全 1 索引。适用域和证明过程见[矩阵良序](bms.md)，其他记号的检查入口见[定理索引](results.md)。

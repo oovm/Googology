@@ -15,6 +15,8 @@
 | [Googology.Growth.Conway](../../projects/googology.lean/Googology/Growth/Conway.lean) | `Growth.Conway.terminates`、`nest` | 有限正整数链，反向存储，元素和结果均减一编码 |
 | [Googology.Ordinal.Sequence](../../projects/googology.lean/Googology/Ordinal/Sequence.lean) | `Sequence.legal_lex_not_wellFounded` | 全部合法词上的字典序存在下降链：[1,2] > [1,1,2] > [1,1,1,2] > … |
 
+[VM.Realization](../../projects/googology.lean/proofs/GoogologyProofs/VM/Realization.lean) 的 `VM.realized_iff` 证明总下降模拟与序嵌入等价，前提是非空路径序和目标序均已良序。
+
 ## 二阶算术
 
 [理论侧定义与比较](z2.md)使用单独的公式语法。下表短名相对于 `Googology.Z2`。
@@ -26,6 +28,9 @@
 | [Presentation](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Presentation.lean) | `least_iff`、`least_element` 将对象语言中的最小元原理转为良基性与最小元存在。`Presentation.exact_rank`、`height_eq` 识别对应机器的排名和序型。 |
 | [Natural](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Natural.lean) | `Natural.least_nat` 给出通常小于关系的有限推导，`Natural.rank` 和 `Natural.height` 分别给出排名 n 和序型 ω。 |
 | [Comparison](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Comparison.lean) | `countable_pto` 证明范数可数，`first_match` 对齐零行实例，`upper_iff`、`lower_iff` 给出一般比较各自的等价条件。 |
+| [Extend](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Extend.lean) 与 [Transport](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Transport.lean) | `Extend.least_extend` 构造添加一个最大元后的最小元原理推导。 |
+| [Successor](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Successor.lean) | `Presentation.extend_height` 证明序型恰好加一，`omega_twice` 和 `pto_limit` 给出 ω + ω 下界和极限性，`finite_cap_iff` 将每份表示的上界限制到有限行。 |
+| [Simulation](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Simulation.lean) | `row_paths` 保留有限行内路径，`bounds_by_machines` 给出双向模拟判据，`match_zero` 构造零行实例。 |
 
 ## 序数证明
 
