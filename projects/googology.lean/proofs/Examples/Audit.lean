@@ -1,0 +1,33 @@
+import GoogologyProofs
+
+#print axioms Googology.VM.covers_iff_paths
+#print axioms Googology.VM.covers_iff_rank
+#print axioms Googology.VM.rank_le
+#print axioms Googology.Calibration.orderType
+#print axioms Googology.Cantor.orderType
+#print axioms Googology.Veblen.orderType
+#print axioms Googology.Madore.psi_zero
+#print axioms Googology.Growth.Nested.active_type
+#print axioms Googology.Growth.Conway.ordinal_bound
+#print axioms Googology.BM4.below_seed_iff
+#print axioms Googology.BM4.rowType_diagonal
+#print axioms Googology.BM4.rowType_strict
+#print axioms Googology.BM4.full_eq_sup
+#print axioms Googology.BM4.OneRow.reads_iff_rank
+#print axioms Googology.BM4.OneRow.diagonal_rank
+#print axioms Googology.BM4.OneRow.rowType_one
+#print axioms Googology.BM4.Room.start
+#print axioms Googology.BM4.smaller
+#print axioms Googology.BM4.terminates
+#print axioms Googology.BM4.comparable
+#print axioms Googology.BM4.rank_exact
+#print axioms Googology.BM4.diagonal_shape
+#print axioms Googology.BM4.diagonal_digit
+#print axioms Googology.BM4.digit_order
+#print axioms Googology.BM4.matrix_injective
+#print axioms Googology.BM4.Cuts.increasing
+#print axioms Googology.BM4.Cuts.limit
+#print axioms Googology.BM4.Cuts.point_digits
+#print axioms Googology.BM4.Cuts.strata
+#print axioms Googology.BM4.Cuts.fragment_iff
+#print axioms Googology.BM4.Cuts.fragment_type

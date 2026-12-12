@@ -1,6 +1,4 @@
-import Googology.VM
-import Googology.VM.Descent
-import Googology.VM.Expansion
+import Googology.Framework
 import Googology.Growth.Nested
 import Googology.Growth.Conway
 import Googology.Ordinal.Cantor
