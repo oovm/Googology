@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.One.Extra`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.One.Unit`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -105,6 +105,20 @@ T(h+1) 的末两列覆盖高度 h+1 的矩阵种子，固定 n 行的对角阵�
 ```
 
 所有 P(n) 都是入口的直接后继，且穷尽所有直接后继。对两侧取上确界，得到 `First.limit`。再由排名等于严格前段序型，得到 `First.initial_type`。这里用到的是两族排名互相逼近，无须把两种 VM 的词逐个等同。
+
+## 越过 [1,3] 后的第一个极限
+
+[Successor.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Successor.lean) 证明每个标准词 w 都可以追加 1。先找一个以 w 为真前缀的标准词：如果 w 来自复制，把复制次数加一；如果来自删尾，直接取它的来源。截取多一项的前缀，再通过展开和截取把末项逐次减到 1。由 `successor_step`，新词的唯一直接后继是 w；结合路径比较，这说明 w 与追加 1 的词之间没有其他标准词。
+
+[Unit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Unit.lean) 的 `unit_branch` 证明，对任意使输入合法的前缀 w，`w ++ [1,2]` 取指标 d 恰好得到 w 后接 d+1 个 1。末项的父列就在左邻，复制宽度为 1，所有副本的列高都为零。
+
+`Beyond.start` 从 `[1,4]` 展开到 `[1,3,9]`，逐次降低末项得到 `[1,3,2]`，取指标 1 得到 `[1,3,1,3]`，再降低末项得到 `[1,3,1,2]`。`Beyond.classify` 证明严格低于这个入口的标准词恰分成两段：严格低于 `[1,3]` 的标准词，以及 `[1,3]` 后接 n 个 1 的词（n 从 0 开始）。因此
+
+```text
+type { w : 1-Y 标准词 | w < [1,3,1,2] } = |0-Y| + ω     Beyond.initial_type
+```
+
+`Beyond.through` 证明所有不大于这个入口的标准词都可及。这两个结论都不要求全域终止。
 
 ## 从相邻种子到全域终止
 
