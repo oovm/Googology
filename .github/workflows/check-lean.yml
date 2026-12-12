@@ -1,0 +1,38 @@
+name: Lean
+
+on:
+  push:
+    branches: [master, dev]
+  pull_request:
+    branches: [master, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: projects/googology.lean
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pinned Lean toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check the core and its example
+        run: |
+          lake build
+          lake env lean examples/Countdown.lean
+      - name: Build ordinal proofs and check examples
+        working-directory: projects/googology.lean/proofs
+        run: |
+          lake exe cache get Mathlib.SetTheory.Ordinal.Rank Mathlib.SetTheory.Ordinal.Veblen Mathlib.SetTheory.Cardinal.Regular
+          lake build
+          lake env lean Examples/CountdownRank.lean
+          lake env lean Examples/Audit.lean
+          git diff --exit-code -- ../lake-manifest.json lake-manifest.json
