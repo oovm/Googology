@@ -2,8 +2,7 @@ import Googology.VM
 
 /-!
 A seed is an allowed entry state, not a bound on the length of a run.
-The proof pattern is the representation descent of Hunter's BM4 proof:
-a state can have several witnesses, and every current witness must support
+A state can have several witnesses, and every current witness must support
 each possible next instruction. No choice of a canonical witness is needed.
 -/
 
