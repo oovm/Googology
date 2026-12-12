@@ -173,7 +173,21 @@ run_cmd do
     ``Googology.Y.One.Triangle.lift_acc,
     ``Googology.Y.One.Triangle.next_seed,
     ``Googology.Y.One.Triangle.criterion,
-    ``Googology.Y.One.Triangle.four
+    ``Googology.Y.One.Triangle.four,
+    ``Googology.Y.One.extends_standard,
+    ``Googology.Y.One.prefix_standard,
+    ``Googology.Y.One.lower_last,
+    ``Googology.Y.One.append_one,
+    ``Googology.Y.One.successor_step,
+    ``Googology.Y.One.successor_acc,
+    ``Googology.Y.One.unit_branch,
+    ``Googology.Y.One.Beyond.start,
+    ``Googology.Y.One.Beyond.branch,
+    ``Googology.Y.One.Beyond.accessible,
+    ``Googology.Y.One.Beyond.top_acc,
+    ``Googology.Y.One.Beyond.through,
+    ``Googology.Y.One.Beyond.classify,
+    ``Googology.Y.One.Beyond.initial_type
   ]
   for decl in targets do
     let deps ← collectAxioms decl
