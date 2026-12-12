@@ -78,7 +78,25 @@ run_cmd do
     ``Googology.Y.Zero.Native.orderType,
     ``Googology.Y.Zero.Native.isLimit,
     ``Googology.Y.Zero.Native.stair_expansion,
-    ``Googology.Y.Zero.Native.reaches_empty
+    ``Googology.Y.Zero.Native.reaches_empty,
+    ``Googology.Y.One.Layer.seek_spec,
+    ``Googology.Y.One.Layer.height_bound,
+    ``Googology.Y.One.Layer.extract_lt,
+    ``Googology.Y.One.copy_length,
+    ``Googology.Y.One.flat_instruction,
+    ``Googology.Y.One.stairs,
+    ``Googology.Y.One.lifted_branch,
+    ``Googology.Y.One.routes,
+    ``Googology.Y.One.fromSeed_lt,
+    ``Googology.Y.One.segment,
+    ``Googology.Y.One.resolve_ok,
+    ``Googology.Y.One.progress,
+    ``Googology.Y.One.Layer.split_value,
+    ``Googology.Y.One.correct,
+    ``Googology.Y.One.preserves,
+    ``Googology.Y.One.step_lt,
+    ``Googology.Y.One.sound,
+    ``Googology.Y.One.total
   ]
   for decl in targets do
     let deps ← collectAxioms decl
