@@ -284,6 +284,40 @@ sup_h 序型(B(U(h+1))) = |0-Y|               units_limit
 
 [EpsilonIndex.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/EpsilonIndex.lean) 用 ε 函数给正行数的固定点编号。令 ξ(h) 为满足 ε_{ξ(h)} = β(h+1) 的唯一序数，ξ = sup_h ξ(h)。因 β(1) = ε₀ 且各行序型严格递增，ξ(0) = 0，ξ(h) ≥ h，ξ 是非零极限序数。因此 ε_ω ≤ H = ε_ξ。编号由已证明的固定点反求，尚未独立计算 ξ。上述结果均不需要 1-Y 全域终止。
 
+## 混合区间内的一行矩阵
+
+以下短名相对于 `One.Period`。设 p 是可及单块词，要求 z = p ++ [2,4] 本身也在生成域中。对一行矩阵 x，记 v 为其 0-Y 读数，定义
+
+```text
+push(p,v) = p ++ v.map (· + 1)
+```
+
+[Period.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Period.lean) 的 `Cycle` 跟踪第 0 行上的复制。设待展开列号为 n，唯一父链接指向 j。复制后，原块内的地址按宽度 n−j 周期重复；指向 j 之前的链接仍用原地址。`read` 证明投回原列后，逐行回填所得的读数不变。
+
+[ShiftFlat.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ShiftFlat.lean) 和 [FlatBlock.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FlatBlock.lean) 处理平坦后缀的两种末项：
+
+- 末项大于 1：每个数字加 1 不改变后缀内部向左寻找较小正数的结果。末列仍只有一条链接，顶值仍为 1。由周期读数公式，所有指标下的展开与先执行平坦指令、再做 push 一致。
+- 末项为 1：平坦指令去尾。加 1 后末项为 2，原机器会生成整块重复。单块机器只保留去尾的结果，指标 0 正好给出这个结果。此时对应的是步骤关系，不能要求每个指标都留在单块域内。
+
+[FlatRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FlatRank.lean) 的 `transport`、`recover` 在后缀非空时给出两个方向的步骤对应。记 π 为单块排名，ρ 为原机器排名，r(x) 为矩阵排名。沿矩阵 VM 归纳得到
+
+```text
+π(push(p,v)) = π(p) + r(x)             rank
+ρ(push(p,v)) = ρ(p) · ω ^ r(x)         full_rank
+```
+
+[StairCopy.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StairCopy.lean) 证明 z 取指标 d 恰好得到 p ++ [2,3,…,d+2]。这些后缀来自一行对角阵，排名共终于 ε₀。[StairLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StairLimit.lean) 因而证明 z 可及，π(z) = π(p) + ε₀，ρ(z) = ρ(p) · ε₀。[FlatStrip.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FlatStrip.lean) 的 `iso` 进一步给出一行矩阵与半开区间 [p,z) 中**全部单块词**的序同构。满射性使用单块排名之差恢复矩阵排名；空矩阵对应 p。
+
+具体地，从 [1,4] 展开并降低末项得到 [1,3,3]。其指标 1 的展开是 [1,3,2,5]，再降低末项得到 [1,3,2,4]。令 H = |0-Y|，则无需全域终止就有
+
+```text
+π([1,3,2,4]) = H + ε₀                 top_index
+ρ([1,3,2,4]) = H · ε₀                 top_rank
+x ≤ [1,3,2,4]  ⇒  x 可及              through
+```
+
+这里的半开单块区间只覆盖 B([1,2]) 的一部分。该混合区间的上端点是 T([1,2,1]) = [1,3,6]，上述定理尚未覆盖整个区间。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
