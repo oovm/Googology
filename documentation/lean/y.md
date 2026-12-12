@@ -373,6 +373,35 @@ u[1] = [1,3,2,4]                           ρ = H · ε₀
 
 [ReturnMap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnMap.lean) 的 `generated` 证明每个小于 [1,3] 的标准单块词 x 都能这样拼接：先在某个二次幂分支下找到 x，再沿单块路径逐步搬运。[ReturnStrip.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnStrip.lean) 用 π(y) − H 恢复原像的排名，得到序同构 `iso`。因此 **[1,3] 至 [1,3,2,5] 的左闭右开单块区间序型恰为 H**。该区间未到达 B([1,2]) 的上端点 [1,3,6]。
 
+## 重复双列与有限幂的极限
+
+记 D = [2,5]，Dⁿ 表示顺序拼接 n 个 D。设 p 是可及的标准单块词。以下排名公式均要求所得整词属于标准单块域，幂和乘法使用序数运算。
+
+[DoubleShape.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/DoubleShape.lean) 和 [Double.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Double.lean) 把基本列计算推广到任意合法的 p ++ D。末尾 2 的父列读数为 1；5 在底行和第一差分行都指向这个 2。提取后以 2 所在的列为根，回填依次产生 2、4、8、……。[DoubleRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/DoubleRank.lean) 结合共享首项的拼接定理，给出 ρ(p ++ D) = ρ(p) · H。
+
+在 p ++ [2,5,3] 中，末尾 3 跳过 5，指向 2。差分值为 1，复制块恰为 D。[DoubleCopies.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/DoubleCopies.lean) 的 `repeat_eq` 与 [DoubleLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/DoubleLimit.lean) 的 `finite_rank`、`limit_rank` 证明：
+
+```text
+(p ++ [2,5,3])[d] = p ++ D^(d+1)
+ρ(p ++ D^(d+1))   = ρ(p) · H^(d+1)
+ρ(p ++ [2,5,3])   = ρ(p) · H^ω
+```
+
+每个中间前缀的标准性由整词的标准性推出。指标 0 保留一个 D；分支严格递增，所以取排名上确界时可以省去后继运算。
+
+### 从 [1,3,3] 生成端点
+
+[Cross.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Cross.lean) 与 [CrossRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CrossRead.lean) 直接计算 [1,3,3] 的跨块提升。指标 d 给出 d+1 对数，按 i = 0,…,d 排列，第 i 对是 (2^i, 2^(i+1)+1)。偶列高度为 i，指向前一偶列；奇列高度为 i+1，指向同对偶列。两类列的顶值分别为 1 和 2。
+
+指标 2 给出 [1,3,2,5,4,9]。取前缀 [1,3,2,5,4] 后降低末项，就得到标准词 z = [1,3,2,5,3]。令 p = [1,3]，利用 H · H^ω = H^(1+ω) = H^ω，[CrossRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CrossRank.lean) 无条件证明：
+
+```text
+ρ(z) = H^ω              Cross.exact_rank
+π(z) = H · ω            Cross.exact_index
+```
+
+`Cross.through` 覆盖所有不大于 z 的标准词。对更大的 [1,3,3]，`Cross.criterion` 只需再证明每个指标 d ≥ 2 的分支可及。上述生成证明只用了一条有限路径，不能推出这些分支可及。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
