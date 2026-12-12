@@ -15,6 +15,18 @@
 | [Googology.Growth.Conway](../../projects/googology.lean/Googology/Growth/Conway.lean) | `Growth.Conway.terminates`、`nest` | 有限正整数链，反向存储，元素和结果均减一编码 |
 | [Googology.Ordinal.Sequence](../../projects/googology.lean/Googology/Ordinal/Sequence.lean) | `Sequence.legal_lex_not_wellFounded` | 全部合法词上的字典序存在下降链：[1,2] > [1,1,2] > [1,1,1,2] > … |
 
+## 二阶算术
+
+[理论侧定义与比较](z2.md)使用单独的公式语法。下表短名相对于 `Googology.Z2`。
+
+| 模块 | 主要声明与范围 |
+| --- | --- |
+| [Syntax](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Syntax.lean) | `Formula.holds_sub`、`holds_rename` 和 `agree` 分别处理数项替换、集合重命名和算术公式的自由变量。 |
+| [Calculus](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Calculus.lean) | `Proves.sound` 在标准模型中验证每条有限推导，`consistent` 排除假命题的推导。 |
+| [Presentation](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Presentation.lean) | `least_iff`、`least_element` 将对象语言中的最小元原理转为良基性与最小元存在。`Presentation.exact_rank`、`height_eq` 识别对应机器的排名和序型。 |
+| [Natural](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Natural.lean) | `Natural.least_nat` 给出通常小于关系的有限推导，`Natural.rank` 和 `Natural.height` 分别给出排名 n 和序型 ω。 |
+| [Comparison](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Comparison.lean) | `countable_pto` 证明范数可数，`first_match` 对齐零行实例，`upper_iff`、`lower_iff` 给出一般比较各自的等价条件。 |
+
 ## 序数证明
 
 | 导入模块 | 结论 |

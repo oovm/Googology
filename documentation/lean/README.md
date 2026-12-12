@@ -6,6 +6,7 @@
 - [定理索引](results.md)：按模块查找已证明的结论及其适用域。
 - [独立复验](checks.md)：在本地构建证明并审计公理依赖。
 - [Y 数列的生成域与极限](y.md)：区分数列指令、父链接读数、提升分支和有限层覆盖。
+- [二阶算术与证明论序数](z2.md)：从有限推导构造可证良序表示和对应的下降机器。
 - [固定行数的 BM4](bms.md)：查看父列指令、良序、精确排名和一行 ε₀ 证明。
 
 ## 构建核心包
@@ -26,7 +27,7 @@ lake env lean examples/Countdown.lean
 
 ```sh
 cd proofs
-lake exe cache get Mathlib.SetTheory.Ordinal.Rank Mathlib.SetTheory.Ordinal.Veblen Mathlib.SetTheory.Cardinal.Regular
+lake exe cache get Mathlib.SetTheory.Ordinal.Rank Mathlib.SetTheory.Ordinal.Veblen Mathlib.SetTheory.Cardinal.Regular Mathlib.Computability.RE Mathlib.Tactic.DeriveCountable
 lake build
 lake env lean Examples/CountdownRank.lean
 lake env lean Examples/Audit.lean
