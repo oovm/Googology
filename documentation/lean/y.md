@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.Native` 和 `GoogologyProofs.Y.Lift`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.One.Native`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -57,18 +57,36 @@ word   = [R(0,0), …, R(n,0)]
 
 `Native.isLimit` 证明这个上确界是非零极限序数。这里的 β(h) 是 [BM4 有限行生成域](bms.md) 的序型。要把上确界标定为二阶算术的证明论序数，还需要在独立定义的推导关系上证明上下界。
 
+## 1-Y 的稀疏差分与提升
+
+[One/Native.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Native.lean) 定义从 `[1,n+2]` 出发的生成域。指令只接收数列和自然数指标。成功返回 `some v`，空列为 `some []` 中的值；无法找到展开根时的 `none` 不构成 VM 指令。
+
+[稀疏行](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Sparse.lean)以 0 表示缺位，沿继承的父链查找严格正且更小的数。缺父列时本列停在当前值。各列顶值组成新的对角线；其候选指针来自顶端下方一行的父链根。若末列顶值大于 1，继续在这个新输入上确定复制根。每次递归的末值严格减小，见 `Layer.extract_lt`。
+
+[展开指令](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Expand.lean)在末列顶值等于 1 时用本地矩阵指令复制链接，同时周期复制顶值。返回下层时，以根高为参考行，沿该行可回到根的列才提升。提升留下的行重复引用参考行的父列。每个新块首列延续前一个块末端的链接。最后用上层返回的数作为各列顶值求和还原。
+
+| 声明 | 结论 |
+| --- | --- |
+| [`One.progress`](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Progress.lean) | 对首项为 1 的非空正整数词，每个自然数指标都能产生结果。 |
+| [`One.correct`](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Correct.lean) | 复制根严格在末列左侧。旧末列前的数保持不变，若有副本则新块首项恰好减一。 |
+| `One.preserves`、`One.step_lt`、`One.total` | 结果仍合法，字典序严格下降，生成域内任意非空状态都可以继续执行。 |
+| [`One.flat_instruction`](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Flat.lean) | 平坦标准词上，所有指标的结果与平坦 VM 一致。 |
+| [`One.routes`、`One.segment`](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Routes.lean) | 两个入口的展开公式对所有指标成立。从 `[1,3]` 实际生成的词中有一个序型恰为 ε₀ + ω 的子序。 |
+
+`One.step_lt` 本身不能排除无限执行，因为全部合法词的字典序不良基。全生成域的良序与精确极限还需独立证明。
+
 ## 提升与有限层覆盖
 
 [Lift.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/Lift.lean) 考察平坦生成域加上一列额外的词：`[1,2,4]`、`[1,2,4,8]`、……。`flat_lt` 证明每个平坦词都在这些词之前，`reflects` 证明显示为数列前后比较一致，`segment_type` 得到这个子序的序型 ε₀ + ω。它和 `Zero.epsilon_cut` 的差异可用于检查误把提升规则写成原样复制的问题。
 
-将这个下界用于一台具体机器 M，需要构造 `Lift.Routes M` 的三个字段：
+`One.routes` 已为本地 1-Y 机器证明 `Lift.Routes` 的三个字段：
 
 - `lift`：对每个 n，`[1,3]` 取指标 n 得到从 1 到 2ⁿ 的二次幂数列。
 - `stairs`：对每个 n，`[1,2,4]` 取指标 n 得到 `stair (n+1)`。
-- `flat`：每个平坦标准词的复制步骤都可在 M 中执行。
+- `flat`：每个平坦标准词的复制步骤都可在 1-Y 中执行。
 
 `reachable` 由此给出所有入选词的生成证明。`lower` 还要求从 `[1,3]` 出发的生成域按字典序良序，才可推出该入口的排名至少为 ε₀ + ω。这里没有假定入选词穷尽严格前段。
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/Limit.lean) 的 `Exhaustion` 允许各有限层使用不同表示。每层必须良序，映射必须保持并反映比较，而且像中任意点之前的所有点都要在像中。最后要证明每个全域状态都来自某层。`wellFounded` 由这些条件推出全域良基；`terminates` 还要求每条指令下降；若全域关系是良序，`limit` 得出全域序型等于各层序型的上确界。层序型严格递增时，`isLimit` 进一步排除零和后继序数。
 
-`Zero.slices` 给出了多行读数域上的完整实例。1-Y 的稀疏行和提升、n-Y 的分层指令、ω-Y 的行标与补齐还没有对应的完整实例。有限层之间仅有保序映射不足以推得 ω-Y 的极限。
+`Zero.slices` 给出了多行读数域上的完整实例。1-Y 的全域良序、n-Y 的分层指令、ω-Y 的行标与补齐还没有对应的完整实例。有限层之间仅有保序映射不足以推得 ω-Y 的极限。
