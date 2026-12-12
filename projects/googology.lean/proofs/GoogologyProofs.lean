@@ -3,6 +3,7 @@ import GoogologyProofs.BM4
 import GoogologyProofs.Y.Lift
 import GoogologyProofs.Y.Native
 import GoogologyProofs.Y.One.Units
+import GoogologyProofs.Z2.Comparison
 import GoogologyProofs.Madore
 import GoogologyProofs.Calibration
 import GoogologyProofs.CallBounds
