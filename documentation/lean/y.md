@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.One.Limit`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.One.First`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -83,17 +83,43 @@ word   = [R(0,0), …, R(n,0)]
 
 [Threshold.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Threshold.lean) 的 `flat_iff` 证明严格小于 `[1,2,4]` 的标准词恰好是平坦标准词：由路径等价，必须先从这个入口展开到某个阶梯词，此后所有指令都留在平坦域。反过来，每个平坦词都已在入口之前。`threshold_type` 因而将整个严格前段标定为 ε₀。`below_terminates` 还覆盖入口本身。
 
+## 1-Y 中序型恰为 |0-Y| 的初始段
+
+[First.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/First.lean) 的 `First.initial_type` 给出不依赖全域终止的等式：
+
+```text
+type { w : 1-Y 标准词 | w < [1,3] } = type Zero.Native.Earlier = sup_h β(h)
+```
+
+这里取严格前段。入口本身也终止，但不计入左侧序型。相同的词在两种 VM 中可以有不同排名，例如 0-Y 的 `[1,3]` 只有 ε₀。
+
+1. [Taper.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Taper.lean) 构造列带 T(n)：第 i 列高 i，所有有效链接都指向前一列。读数为 P(n) = `[1,2,4,…,2ⁿ]`，恰好是 `[1,3]` 取指标 n 的结果。列带带有下降标记，满足逐行回溯条件，且所有被引用的行在父列中都有读数。这三个条件合称 `Chart`，在展开后保持。
+2. [Mask.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Mask.lean) 证明遮去稀疏行的缺位后仍能找到原父列，进而恢复列高和顶值。[Three.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Three.lean) 的 `Chart.instruction_eq` 把每个指标的展开与矩阵指令对齐。`through_three` 证明所有不大于 `[1,3]` 的标准词都可及。
+3. 在从 `[1,3]` 出发的 VM 上记最小排名为 H。`First.full_domain` 用路径比较证明这个生成域恰好覆盖直到入口的所有标准词。`First.chart_height` 双向模拟每条指令，将 H(P(n)) 化为 T(n) 在所有带标记列带上的排名。
+4. [Padding.lean](../../projects/googology.lean/proofs/GoogologyProofs/BM4/Padding.lean) 允许添加前缀和额外高行，要求旧链接的地址随前缀平移。先展开并截取前缀，消去末列多出的行，再同步复制，就能把源指令模拟为目标的非空路径。[PaddedRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/BM4/PaddedRank.lean) 的 `MarkedDomain.padded` 由此证明补行不会降低排名。
+
+T(h+1) 的末两列覆盖高度 h+1 的矩阵种子，固定 n 行的对角阵又覆盖 T(n)。因此 `First.lower` 与 `First.upper` 分别给出
+
+```text
+β(h) ≤ H(P(h+1))       H(P(n)) < β(n)
+```
+
+所有 P(n) 都是入口的直接后继，且穷尽所有直接后继。对两侧取上确界，得到 `First.limit`。再由排名等于严格前段序型，得到 `First.initial_type`。这里用到的是两族排名互相逼近，无须把两种 VM 的词逐个等同。
+
+## 1-Y 全域的条件结论
+
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
 
 以下公式的参数 `wf : program.Terminates` 仍待构造。令 ρ 为该参数给出的 VM 最小排名，则：
 
 ```text
 ρ([1,2,4]) = ε₀                                 rank_threshold
-ρ([1,3]) = sup_n ρ([1,2,4,…,2ⁿ]) ≥ ε₀ + ω       powers_cofinal、seed_lower
+ρ([1,3]) = sup_n ρ([1,2,4,…,2ⁿ]) = |0-Y|         powers_cofinal、First.rank_three
+|0-Y| < |1-Y|                                    First.strict
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
+`seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
 ## 提升与有限层覆盖
 

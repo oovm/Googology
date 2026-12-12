@@ -35,6 +35,9 @@
 | [GoogologyProofs.Y.One.Native](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Native.lean) | `Y.One.progress`、`preserves`、`step_lt` 证明合法输入的单步进展、合法性保持与严格下降。`Y.One.segment` 给出从 [1,3] 可达的 ε₀ + ω 子序。 |
 | [GoogologyProofs.Y.One.Order](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Order.lean) | `Y.One.paths` 证明标准词字典序等价于非空执行路径，`covers` 给出一步覆盖。 |
 | [GoogologyProofs.Y.One.Threshold](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Threshold.lean) | `Y.One.threshold_type` 将 [1,2,4] 的严格前段标定为 ε₀，`below_terminates` 证明直到该入口的终止性。 |
+| [GoogologyProofs.BM4.PaddedRank](../../projects/googology.lean/proofs/GoogologyProofs/BM4/PaddedRank.lean) | `BM4.MarkedDomain.padded` 证明保留有效地址的前缀平移和补行不会降低带标记列带的排名。 |
+| [GoogologyProofs.Y.One.Three](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Three.lean) | `Y.One.Chart.instruction_eq` 对齐每个指标，`through_three` 给出直到 [1,3] 的可及性。 |
+| [GoogologyProofs.Y.One.First](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/First.lean) | `Y.One.First.initial_type` 无条件证明 [1,3] 的严格前段序型恰为完整 0-Y 的序型。将它解释为全域排名的 `rank_three` 和比较全域序型的 `strict` 需要 1-Y 全域终止。 |
 | [GoogologyProofs.Y.One.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) | `Y.One.seed_test` 将终止性归约到各个种子。全域排名及 `limit_eq` 仍以全域终止为前提。 |
 | [GoogologyProofs.Y.Lift](../../projects/googology.lean/proofs/GoogologyProofs/Y/Lift.lean) | `Y.Lift.segment_type` 计算所选子序的序型，`lower` 在指令与良序前提下给出 ε₀ + ω 的下界。 |
 
