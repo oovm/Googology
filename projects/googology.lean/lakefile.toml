@@ -1,0 +1,9 @@
+name = "googology"
+defaultTargets = ["Googology"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "Googology"
