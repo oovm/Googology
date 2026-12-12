@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.One.Multiples`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.One.PrimeLimit`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -230,6 +230,37 @@ sup_h 序型(B(U(h+1))) = |0-Y|               units_limit
 
 最后一式使用已证的 [1,3] 可及性。`Repeat.through` 覆盖所有不超过 [1,3,2] 的标准词；它没有覆盖 [1,4] 之前的全部标准词。
 
+## 单块机器与指数排名
+
+称非空标准词中只有首项为 1 的词为单块词。例如 [1]、[1,3,2] 是单块词，[1,3,1,3] 不是。[Prime.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Prime.lean) 的 `Prime.machine` 只保留原机器中起点与终点均为单块词的指令，没有增添边。`Prime.acc_iff` 证明对每个单块词，两台机器的可及性等价；`Prime.terminates_iff` 将等价推广到全域，因为所有种子都是单块词。
+
+证明按单块词的末项分情况：
+
+1. [1] 的原指令到达空词，单块机器中没有后继。
+2. 末项为 2 时，左侧唯一更小的正数是首项 1。设去尾的词为 u。[Single.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Single.lean) 的 `Prime.two` 证明指标 d 给出 d+1 份 u。单块机器保留指标 0 的去尾步骤。其他结果由 u 的可及性和拼接加法处理。
+3. 末项大于 2 时，[Linked.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Linked.lean) 的 `Prime.large` 证明每个直接展开都是单块词。复制和递归提升都保留首列之外各列的底行父链接，回填的两个正数之和至少为 2。
+
+[Index.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Index.lean) 用单块词中严格排在 x 之前的词定义序型 π(x)。若 x 在原机器中可及，`Prime.path_iff` 证明通往较小单块词的非空路径与字典序等价。原指令进入重复块时，任何不超过该重复块的单块词都不超过第一份 u，因而指标 0 足以覆盖这些词。
+
+[BasePower.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BasePower.lean) 和 [PrimePower.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PrimePower.lean) 的 `Prime.power` 得到精确换算：
+
+```text
+ρ(x) = ω ^ π(x)                  x 为可及单块词
+π([1]) = 0                       ρ([1]) = 1
+π(u ++ [2]) = π(u) + 1           ρ(u ++ [2]) = ρ(u) · ω
+```
+
+第三行要求 u ++ [2] 为可及单块词。末项大于 2 时，分支随指标严格递增，π(x) 是这些分支单块排名的上确界，指数函数在此上确界处连续。代入 [1,3] 得 `Prime.three`：|0-Y| = ω ^ π([1,3])。这条等式没有假定全域终止，也没有把指数认作 |0-Y|。
+
+[PrimeLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PrimeLimit.lean) 的 `Prime.localMachine w` 把单块机器限制到 B(w)。三角形编码 T 把非空词变为单块词。结合区间投影，得到：
+
+```text
+1-Y 全域终止 ↔ 对每个标准词 w，Prime.localMachine w 终止                 Prime.all
+[1,4] 可及 ↔ 对每个 [1,2] ≤ w < [1,3] 的标准词，Prime.localMachine w 终止   Prime.mixed
+```
+
+后一条用 [1,3] 的可及性消去了所有 w < [1,2] 的情形。区间索引 w 本身仍遍历指定范围内的全部标准词；单块限制只施加于区间内的机器状态。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
@@ -242,6 +273,8 @@ sup_h 序型(B(U(h+1))) = |0-Y|               units_limit
 |0-Y| < |1-Y|                                    First.strict
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
+
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。固定点方程本身无法选出唯一的 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 

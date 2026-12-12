@@ -70,6 +70,9 @@
 | [Offset](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Offset.lean)、[CopyOffset](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CopyOffset.lean)、[LiftOffset](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/LiftOffset.lean) | `Y.One.Offset.append_exec` 保持合法后缀的逐指标执行，包含复制与递归提升。 |
 | [Addition](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Addition.lean) | `Y.One.Offset.append_acc`、`append_rank` 对可生成的拼接词证明可及性及序数加法。 |
 | [Repeat](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Repeat.lean)、[Multiples](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Multiples.lean) | `Y.One.Repeat.exact_rank` 计算 [1,p,2] 的严格前段，`three` 无条件给出 [1,3,2] 的严格前段序型为 0-Y 序型右乘 ω。 |
+| [Single](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Single.lean)、[Linked](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Linked.lean)、[Prime](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Prime.lean) | `Y.One.Prime.two` 和 `large` 分别处理复制与保持单块的情形，`acc_iff` 和 `terminates_iff` 证明可及性与终止性等价。 |
+| [Index](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Index.lean)、[BasePower](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BasePower.lean)、[PrimePower](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PrimePower.lean) | `Y.One.Prime.power` 将可及单块词的原排名精确表示为 ω 的单块排名次幂。 |
+| [PrimeLimit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PrimeLimit.lean) | `Y.One.Prime.mixed` 缩小 [1,4] 的待证范围；`three` 给出 0-Y 的指数表示，`fixed` 在全域终止前提下证明 1-Y 序型为指数固定点。 |
 | [GoogologyProofs.Y.One.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) | `Y.One.seed_test` 将终止性归约到各个种子。全域排名及 `limit_eq` 仍以全域终止为前提。 |
 | [GoogologyProofs.Y.Lift](../../projects/googology.lean/proofs/GoogologyProofs/Y/Lift.lean) | `Y.Lift.segment_type` 计算所选子序的序型，`lower` 在指令与良序前提下给出 ε₀ + ω 的下界。 |
 
