@@ -34,6 +34,8 @@
 | [Induct](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Induct.lean) | `Induct.derive` 从最小元推导构造任意带参数公式的超限归纳推导。 |
 | [Product](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Product.lean) 与 [ProductStep](../../projects/googology.lean/proofs/GoogologyProofs/Z2/ProductStep.lean) | `Product.relation` 验证配对地址的字典序语义，`Product.least_product` 用两层归纳构造最小元推导。 |
 | [Multiply](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Multiply.lean) | `Presentation.product_paths`、`product_height` 计算路径和序型，`mul_closed` 证明范数以下的乘法封闭性，`omega_power_le` 给出 ω ^ ω 下界。 |
+| [Exponent](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Exponent.lean) | `Radix.least_power` 构造有限推导，`Presentation.power_height` 给出指数序型，`pto_fixed` 与 `epsilon_lower` 证明 ω ^ pto = pto、ε₀ ≤ pto。 |
+| [Tower](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Tower.lean) | `match_tower` 和 `covers_one` 给出覆盖一行的逐段双向模拟，`seed_two` 标定 [1,2,4]，`same_index` 给出 ε 索引相等判据。 |
 
 ## 序数证明
 
