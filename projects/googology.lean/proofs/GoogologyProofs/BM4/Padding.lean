@@ -112,9 +112,19 @@ theorem sync {f} (m : Marked s f) (len : s.length = n+1)
     simp only [expand,Function.iterate_succ_apply]
     exact ih next mg newlen new other
 
+omit p in
+theorem keep {t : Tape} (d : ℕ) : t.dropLast <+: expand t d := by
+  induction d with
+  | zero => exact List.prefix_rfl
+  | succ d ih =>
+    apply ih.trans
+    unfold expand
+    rw [Function.iterate_succ_apply']
+    exact grow_prefix _
+
 private theorem trim {f} (m : Marked t f) (len : s.length = n+1)
     (extra : (cell s n).height < (cell t (o+n)).height) :
-    ∃ u, Relation.TransGen machine.Step u t ∧ Pads s u o := by
+    ∃ u, Relation.TransGen machine.Step u t ∧ t.dropLast <+: u ∧ Pads s u o := by
   let a := o+n
   let r := (cell t a).height-1
   let j := (cell t a).parent r
@@ -142,7 +152,14 @@ private theorem trim {f} (m : Marked t f) (len : s.length = n+1)
     unfold insert
     rw [read_tab (by omega),ite_eq_right (lt_irrefl _),ite_eq_left rfl]
   have bound : (cell s n).height ≤ r := by change (cell s n).height < (cell t a).height at extra;omega
-  refine ⟨u,Relation.TransGen.tail' pre ⟨1,live,rfl⟩,?_,?_,?_⟩
+  refine ⟨u,Relation.TransGen.tail' pre ⟨1,live,rfl⟩,?_,?_,?_,?_⟩
+  · apply List.prefix_iff_getElem?.mpr
+    intro i hi
+    have b := hi
+    rw [List.length_dropLast] at b
+    unfold u
+    rw [List.getElem?_take,ite_eq_left (by omega)]
+    exact List.prefix_iff_getElem?.mp (keep 1) _ hi
   · simp only [u,List.length_take,l];omega
   · intro i hi
     rcases (show i < n ∨ i = n by omega) with g | e
@@ -169,29 +186,40 @@ theorem marks_on_path {t u : Tape} (m : ∃ f, Marked t f) (path : Reach u t) :
     obtain ⟨_,w,_⟩ := smaller h e
     exact ⟨_,w⟩
 
-theorem expose (m : ∃ f, Marked t f) (len : s.length = n+1) :
-    ∃ u, Reach u t ∧ Pads s u o ∧ (cell u (o+n)).height = (cell s n).height := by
+theorem expose_keep (m : ∃ f, Marked t f) (len : s.length = n+1) :
+    ∃ u, Reach u t ∧ t.dropLast <+: u.dropLast ∧ Pads s u o ∧ (cell u (o+n)).height = (cell s n).height := by
   have acc : Acc (Relation.TransGen machine.Step) t := by
     obtain ⟨_,h⟩ := m
     exact (accessible h).transGen
   induction acc with
   | intro t _ ih =>
     rcases (p.high n (by omega)).eq_or_lt with e | lt
-    · exact ⟨t,.refl,p,e.symm⟩
-    obtain ⟨u,path,pad⟩ := p.trim m.choose_spec len lt
-    obtain ⟨v,q,b,e⟩ := ih u path pad (marks_on_path m path.to_reflTransGen)
-    exact ⟨v,q.trans path.to_reflTransGen,b,e⟩
+    · exact ⟨t,.refl,List.prefix_rfl,p,e.symm⟩
+    obtain ⟨u,path,pre,pad⟩ := p.trim m.choose_spec len lt
+    obtain ⟨v,q,pref,b,e⟩ := ih u path pad (marks_on_path m path.to_reflTransGen)
+    have same : t.dropLast <+: u.dropLast := by
+      have sameLen : t.length = u.length := p.len.trans pad.len.symm
+      apply List.prefix_iff_getElem?.mpr
+      intro i hi
+      rw [List.getElem?_dropLast,ite_eq_left (by rw [List.length_dropLast,sameLen] at hi;exact hi)]
+      exact List.prefix_iff_getElem?.mp pre _ hi
+    exact ⟨v,q.trans path.to_reflTransGen,same.trans pref,b,e⟩
 
-theorem simulate (m : ∃ f, Marked s f) (b : ∃ g, Marked t g) {x}
-    (e : machine.Step x s) : ∃ y, Relation.TransGen machine.Step y t ∧ Pads x y o := by
+theorem expose (m : ∃ f, Marked t f) (len : s.length = n+1) :
+    ∃ u, Reach u t ∧ Pads s u o ∧ (cell u (o+n)).height = (cell s n).height := by
+  obtain ⟨u,q,_,b,h⟩ := p.expose_keep m len
+  exact ⟨u,q,b,h⟩
+
+theorem simulate_keep (m : ∃ f, Marked s f) (b : ∃ g, Marked t g) {x}
+    (e : machine.Step x s) : ∃ y, Relation.TransGen machine.Step y t ∧ t.dropLast <+: y ∧ Pads x y o := by
   obtain ⟨d,live,rfl⟩ := e
   let n := s.length-1
   have := List.length_pos_iff.mpr live
   have len : s.length = n+1 := by omega
-  obtain ⟨u,path,pad,eq⟩ := p.expose b len
+  obtain ⟨u,path,pre,pad,eq⟩ := p.expose_keep b len
   have l := pad.len
   have ne := List.length_pos_iff.mp (show 0 < u.length by omega)
-  refine ⟨expand u d, Relation.TransGen.head' ⟨d,ne,rfl⟩ path,?_⟩
+  refine ⟨expand u d, Relation.TransGen.head' ⟨d,ne,rfl⟩ path,pre.trans (keep d),?_⟩
   cases z : (cell s n).height with
   | zero =>
     have g : grow s = s := by simp [grow,len,z]
@@ -199,6 +227,11 @@ theorem simulate (m : ∃ f, Marked s f) (b : ∃ g, Marked t g) {x}
     rw [expand,expand,Function.iterate_fixed g,Function.iterate_fixed f]
     exact pad.drop live
   | succ k => exact pad.sync m.choose_spec len z (eq.trans z) d
+
+theorem simulate (m : ∃ f, Marked s f) (b : ∃ g, Marked t g) {x}
+    (e : machine.Step x s) : ∃ y, Relation.TransGen machine.Step y t ∧ Pads x y o := by
+  obtain ⟨y,q,_,pad⟩ := p.simulate_keep m b e
+  exact ⟨y,q,pad⟩
 
 end Pads
 end Googology.BM4
