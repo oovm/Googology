@@ -1,67 +1,50 @@
-# Notation catalog
+# 记号目录
 
-The catalog is the family-level registry behind `gog catalog`. It covers modern
-Googology notations, methods, structures and functions without pretending they
-share one semantics. The Rust core still owns executable rules; the TypeScript
-catalog owns names, versions, sources and capability boundaries.
+`gog catalog` 读取记号族注册表，涵盖现代大数记号、方法、结构和函数。各体系保留自己的语义。Rust 核心实现可执行规则；TypeScript 目录记录名称、版本、来源和支持范围。
 
-## Layers
+## 能力分层
 
-Each scheme records these layers separately:
+每个方案独立记录以下九层能力：
 
-| Layer | Meaning |
+| 层 | 含义 |
 | --- | --- |
-| `syntax` | parsing and normalization |
-| `construct` | object construction and equality |
-| `compare` | order comparison under the scheme's rules |
-| `expand` | expansion, killing, fundamental sequence or rewrite |
-| `termination` | termination or well-order evidence |
-| `ordinal` | ordinal interpretation and its applicable range |
-| `convert` | conversion to another scheme and its fidelity claim |
-| `diagram` | mountain, expansion or dependency figure |
-| `export` | `toTex()`, JSON and shareable case format |
+| `syntax` | 解析与正规化 |
+| `construct` | 对象构造与相等判定 |
+| `compare` | 按该方案的规则比较次序 |
+| `expand` | 展开、斩首、基本列或重写 |
+| `termination` | 终止性或良序性的证据 |
+| `ordinal` | 序数解释及其适用域 |
+| `convert` | 向其他方案转换以及转换所保持的性质 |
+| `diagram` | 山形图、展开图或依赖图 |
+| `export` | `toTex()`、JSON 和可共享样例格式 |
 
-States are `supported`, `partial`, `evidence-gap`, `planned` and
-`not-supported`. An `evidence-gap` means the computational layer may exist while
-the proof obligation is not discharged in this build. A `planned` scheme has no
-executable rule yet.
+状态包括 `supported`（支持）、`partial`（部分支持）、`evidence-gap`（缺少证据）、`planned`（计划中）和 `not-supported`（不支持）。`evidence-gap` 表示可能已有计算能力，但当前版本未完成相应证明。`planned` 方案尚无可执行规则。
 
-## Families
+## 记号族
 
-| Family | Scope |
+| 记号族 | 范围 |
 | --- | --- |
-| Basic ordinal | ordinal arithmetic, CNF, ε/ζ, Veblen φ and extensions |
-| OCF / collapse | ψ, ψZ, BOCF, MOCF, NOCF and custom collapsing schemes |
-| Sequence / Hydra | PrSS, PSS, LPrSS, HPrSS, waiting/admissible/star Hydra, HSS/SSS/ZSS, SGH and Catching |
-| Matrix systems | BMS4, double-row BMS, BM3.3, TBMS, non-recursive BMS, LPMS/LPMS2, UPMS, GBMS, Ω-row DBMS, IBMS, Martant BMS, BLM |
-| Y sequences | 0-Y, 1-Y, ω-Y, weak MMS, BrSS, III Y, TBMS analysis and same-level mountains |
-| Reflection / stability | Π₁–Πω reflection, onto composites, I/M functions, inaccessible/Mahlo/weakly compact, stability and M notation |
-| Projection | 1/2/3 projection, upward projection, ψH, projection sequences and reflection-in-OCF behavior |
-| Worm / Cutting | Cutting, BO, transfinite Worm, P notation, complexity/transitive patterns and user-defined schemes |
-| Large-number functions | FGH, SGH, Hydra and bad-sequence functions, slow descent, Goodstein, TREE, SCG |
+| 基础序数 | 序数算术、CNF、ε/ζ、Veblen φ 及其扩展 |
+| OCF 与坍缩函数 | ψ、ψZ、BOCF、MOCF、NOCF 和自定义坍缩方案 |
+| 序列与 Hydra | PrSS、PSS、LPrSS、HPrSS、等待型、可容许型和星型 Hydra，HSS/SSS/ZSS、SGH 和 Catching |
+| 矩阵系统 | BMS4、双行 BMS、BM3.3、TBMS、非递归 BMS、LPMS/LPMS2、UPMS、GBMS、Ω 行 DBMS、IBMS、Martant BMS、BLM |
+| Y 序列 | 0-Y、1-Y、ω-Y、弱 MMS、BrSS、III Y、TBMS 分析和同层山形图 |
+| 反射与稳定性 | Π₁ 至 Πω 反射、满射复合、I/M 函数、不可达基数、Mahlo 基数、弱紧致基数、稳定性及 M 记号 |
+| 投影 | 一、二、三重投影，向上投影、ψH、投影序列和 OCF 内的反射行为 |
+| Worm 与 Cutting | Cutting、BO、超限 Worm、P 记号、复杂度与传递模式、自定义方案 |
+| 大数函数 | FGH、SGH、Hydra 函数、坏序列函数、缓慢下降、Goodstein、TREE、SCG |
 
-## Registry
+## 注册表
 
-`src/catalog.ts` exports `NotationCatalog`, `CATALOG`, `NOTATION_FAMILIES` and
-the layer types. `NotationCatalog.register` rejects duplicate family or scheme
-ids. A family groups schemes but does not merge their rule versions.
+`src/catalog.ts` 导出 `NotationCatalog`、`CATALOG`、`NOTATION_FAMILIES` 和能力层类型。`NotationCatalog.register` 拒绝重复的族 ID 或方案 ID。同族方案仍各自维护规则版本。
 
-The catalog and the operation matrix (`gog support`) are complementary:
+`gog catalog` 用于查有哪些方案及各层的支持状态；`gog support` 用于查当前系统有哪些可执行操作。两者分别对应记号目录和[操作支持矩阵](support.md)。
 
-- `gog catalog` answers "which schemes exist, and which layers are available?";
-- `gog support` answers "which operations are executable for the current
-  systems?".
+## 将能力标为已支持的条件
 
-## Rules for promotion
+1. 锁定定义和来源。
+2. 固定输入与版本，能够复现来源样例。
+3. 通过独立预期值或证明核对结果。
+4. 超出已声明的适用域时返回准确的错误。
 
-A scheme may move a layer to `supported` only when:
-
-1. its definition and source are pinned;
-2. a source case can be replayed at a fixed input and version;
-3. the result is checked against an independent expectation or proof;
-4. the declared domain returns precise errors outside its range.
-
-Expansion support is not inferred from parsing or rendering. Ordinal
-interpretation is not inferred from expansion agreement. A conversion is
-accepted only with its preservation claim: same expansion step, order relation,
-or candidate ordinal correspondence.
+解析或渲染成功不能证明支持展开；展开结果一致不能证明序数解释正确。登记转换时必须说明其承诺：保持单步展开、保持次序，或仅提出候选序数对应。

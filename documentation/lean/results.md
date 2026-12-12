@@ -1,0 +1,32 @@
+# 定理索引
+
+下列本地声明均相对于 `Googology` 命名空间。按[构建指南](README.md)选择包。各项结论只针对相应的 Lean 状态域和关系；产品支持范围见[规则表](../rules.md)。
+
+## 核心包
+
+| 导入模块 | 主要声明 | 适用范围 |
+| --- | --- | --- |
+| [Googology.VM](../../projects/googology.lean/Googology/VM.lean) | `VM.no_infinite_run`、`VM.steps_of_cover` | 任意指令选择与非空路径 |
+| [Googology.VM.Descent](../../projects/googology.lean/Googology/VM/Descent.lean) | `VM.Descent.compose`、`VM.wellFounded_of_realizations` | 允许多个见证的关系；从当前实现出发模拟 |
+| [Googology.Ordinal.Cantor](../../projects/googology.lean/Googology/Ordinal/Cantor.lean) | `Cantor.strict`、`Cantor.normal_wellFounded` | 重复主项表示系数，嵌入零下标 Veblen 项 |
+| [Googology.Ordinal.Veblen](../../projects/googology.lean/Googology/Ordinal/Veblen.lean) | `Veblen.decreases`、`Veblen.wellFounded` | 用[树路径序](../../projects/googology.lean/Googology/Ordinal/Path.lean)处理二元 φ 和有限和 |
+| [Googology.BM4.OmegaSquared](../../projects/googology.lean/Googology/BM4/OmegaSquared.lean) | `BM4.OmegaSquared.smaller_iff_steps`、`no_nat_rank` | 仅限形如 `(01)^m 0^n` 的词，不覆盖全部一行矩阵 |
+| [Googology.Growth.Nested](../../projects/googology.lean/Googology/Growth/Nested.lean) | `Growth.Nested.terminates`、`ack_succ_succ`、`arrows_succ_succ`、`one_arrow` | Ackermann–Péter 和 Knuth 递归，零箭头表示乘法 |
+| [Googology.Growth.Conway](../../projects/googology.lean/Googology/Growth/Conway.lean) | `Growth.Conway.terminates`、`nest` | 有限正整数链，反向存储，元素和结果均减一编码 |
+| [Googology.Ordinal.Sequence](../../projects/googology.lean/Googology/Ordinal/Sequence.lean) | `Sequence.legal_lex_not_wellFounded` | 全部合法词上的字典序存在下降链：[1,2] > [1,1,2] > [1,1,1,2] > … |
+
+## 序数证明
+
+| 导入模块 | 结论 |
+| --- | --- |
+| [GoogologyProofs.Normal](../../projects/googology.lean/proofs/GoogologyProofs/Normal.lean) | `Cantor.less_iff` 与 `Veblen.less_iff` 证明正规形比较与序数值比较等价。正规形排除不动点别名。 |
+| [GoogologyProofs.Calibration](../../projects/googology.lean/proofs/GoogologyProofs/Calibration.lean) | `Cantor.orderType` 为 ε₀，`Veblen.orderType` 为 Γ₀。各自的 `represent` 定理为界下每个序数给出一个正规形。 |
+| [GoogologyProofs.Madore](../../projects/googology.lean/proofs/GoogologyProofs/Madore.lean) | `Madore.spec`、`strict`、`wellFounded` 分别刻画最小遗漏可数序数、参数属于自身闭包时的严格单调性、语义比较的良基性。 |
+| [GoogologyProofs.MadoreBounds](../../projects/googology.lean/proofs/GoogologyProofs/MadoreBounds.lean) | `Madore.countable_zero` 与 `psi_zero` 证明 C(0) 的可数部分是 [0, ε₀)，因此 ψ(0) = ε₀。这里仅标定一个坍缩值。 |
+| [GoogologyProofs.CallBounds](../../projects/googology.lean/proofs/GoogologyProofs/CallBounds.lean) | `Growth.Nested.active_type` 证明抽象调用图中正级非空路径的序型是 ω²。`Growth.Conway.ordinal_bound` 给出低于 ω³ 的严格排名。两者都不是快增长层级的下标。 |
+| [GoogologyProofs.BM4](../../projects/googology.lean/proofs/GoogologyProofs/BM4.lean) | [矩阵良序](bms.md)：生成域上任意指标的执行都终止；数字字典序与严格路径等价。 |
+| [GoogologyProofs.BM4.Height](../../projects/googology.lean/proofs/GoogologyProofs/BM4/Height.lean) | `below_seed_iff` 对齐实际列高和种子前段，`diagonal_shape` 给出每个对角阵的父列。 |
+| [GoogologyProofs.BM4.OneRow](../../projects/googology.lean/proofs/GoogologyProofs/BM4/OneRow.lean) | `OneRow.rowType_one` 通过逐步森林赋值证明一行序型恰为 ε₀。 |
+| [GoogologyProofs.BM4.Bottom](../../projects/googology.lean/proofs/GoogologyProofs/BM4/Bottom.lean) | `Cuts.fragment_type` 识别末行有界片段，`Cuts.limit` 识别固定高度的上确界。 |
+
+0-Y、1-Y 与 ω-Y 目前没有收录具体展开的终止性定理。接入时应分别证明生成域、进展性和下降性，见[接入新记号](extending.md)。

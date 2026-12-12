@@ -1,104 +1,61 @@
-# Architecture
+# 架构与职责
 
-## Layers
+## 分层
 
-| Layer | Responsibility |
+| 模块 | 职责 |
 | --- | --- |
-| `googology.types` | Shared identifiers, budgets, diagnostics and reasoning records. No rules or dependencies on other Googology crates. |
-| `googology.ordinal` | Finite integers, CNF, Veblen, Buchholz and Madore. Owns each notation's representation and rules. |
-| `googology.rewrite` | BM4, PSS, Hydra and Goodstein. Hydra and Goodstein use the CNF rank representation from `googology.ordinal`. |
-| `googology.bridge` | Declared conversions and their domains, including PSS Trans/Mark. Uses the concrete types from the notation crates. |
-| `googology.growth` | Bounded FGH, Hardy and slow-growing evaluation over supported ordinal terms. Accepts a typed ordinal; bridge selection belongs to `googology.engine`. |
-| `googology.presentation` | TeX and figures over notation data and recorded observations. This crate alone consumes Boost Plotter. |
-| `googology.engine` | Dispatches operations by `SystemId`, selects registered bridges, composes capability and rule metadata, and owns the diagram entry points that fill in each system's registered version. |
-| `googology` | Public Rust facade. Declares the public namespaces and re-exports the crates that own them. No dispatch, registry, default parameter or mathematical rule. |
-| `gog-napi` | Value mapping only: JSON requests in, JSON reports out. Depends on the `googology` facade. No mathematical rule. |
-| `gog-wasm` | Browser value mapping only: JSON requests in, JSON reports out for `wasm32`. Depends on the `googology` facade. No mathematical rule. |
-| `@sxo/googology` | SDK and CLI: per-system term modules, argument shaping, display text, exit codes and the lazy observation stream. |
-| `@sxo/googology-unknown-wasm32` | Private workspace facade over `gog-wasm`; initializes the browser module and parses JSON. Not part of the SDK and not published. |
-| VMZ homepage | Static install, examples, support matrix and rule provenance. Its browser client consumes the WASM workspace package. |
+| `googology.types` | 定义共用标识符、预算、诊断和推导记录。不实现数学规则，不依赖其他 Googology crate。 |
+| `googology.ordinal` | 实现有限整数、CNF、Veblen、Buchholz 和 Madore 的表示及规则。 |
+| `googology.rewrite` | 实现 BM4、PSS、Hydra 和 Goodstein。后两者复用 `googology.ordinal` 的 CNF 排名。 |
+| `googology.bridge` | 声明转换及适用域，包括 PSS 的 Trans/Mark，直接使用各记号 crate 的具体类型。 |
+| `googology.growth` | 对具备明确类型的序数项做有界 FGH、Hardy 和慢增长层级求值。由 `googology.engine` 选择桥接路径。 |
+| `googology.presentation` | 根据记号数据和已有观测记录生成 TeX 与图形。只有该 crate 依赖 Boost Plotter。 |
+| `googology.engine` | 按 `SystemId` 分派操作，选择已注册的桥，汇总能力与规则元数据，为绘图入口填入各体系注册的版本。 |
+| `googology` | Rust 公共门面，只声明命名空间并重新导出相应 crate。 |
+| `gog-napi` | 依赖 `googology` 门面，只映射值，接收 JSON 请求并返回 JSON 报告。 |
+| `gog-wasm` | 面向 `wasm32` 的浏览器值映射，依赖同一门面，输入输出均为 JSON。 |
+| `@sxo/googology` | SDK 和 CLI，提供分体系的项模块、参数整理、显示文本、退出码和惰性观测流。 |
+| `@sxo/googology-unknown-wasm32` | 工作区私有包，包装 `gog-wasm`，初始化浏览器模块并解析 JSON。不属于 SDK，不单独发布。 |
+| VMZ 官网 | 静态展示安装方法、示例、支持矩阵和规则来源。浏览器端使用工作区内的 WASM 包。 |
 
-System IDs are exact kebab-case on Rust, Node-API, WASM and CLI boundaries.
-The current nine IDs are single words; `bms` denotes BM4.
+Rust、Node-API、WASM 和 CLI 使用完全相同的小写连字符系统 ID。当前九个 ID 均为单个单词，`bms` 专指 BM4。
 
-`googology/src` contains only module declarations and `pub use`. Consumers
-reach the implementation crates through `googology::types`,
-`googology::ordinal`, `googology::rewrite`, `googology::bridge`,
-`googology::growth`, `googology::presentation` and `googology::engine`.
-Anything that needs a function body, an `impl`, a registry, a default policy or
-a delegation belongs to the crate that owns the behavior, not to the facade.
+`googology/src` 只包含模块声明与 `pub use`。调用方通过 `googology::types`、`googology::ordinal`、`googology::rewrite`、`googology::bridge`、`googology::growth`、`googology::presentation` 和 `googology::engine` 访问实现。函数体、`impl`、注册表、默认策略及委托逻辑由负责该行为的 crate 实现。
 
-## No universal AST
+## 各体系的数据表示
 
-Each system owns its representation:
+引擎只通过枚举分派不透明的系统值。解析一个项时不需要先转换成其他体系的语法，也不要求使用统一 AST。
 
-- `nat`: canonical decimal digits.
-- `cnf`: descending `ω^exponent · coefficient` components, with recursive
-  exponents below ε₀.
-- `bms`: columns of equal height, restricted to BM4 height-one standard forms
-  (0-prefixed, adjacent step at most +1).
-- `veblen`: descending sums of `φ_index(argument)` principal terms. Fixed
-  points such as `φ_0(φ_1(0))` collapse to `φ_1(0)` during normalization.
-- `bocf`: descending sums of Buchholz `ψ_ν(argument)` principal terms with
-  `ν ≤ ω`. Standard-form input must satisfy `argument ∈ C_ν(argument)`;
-  non-standard input is rejected rather than folded into another term.
-- `mocf`: descending sums of Madore principal terms `ω^β`, `Ω`, finite `Ω^n`
-  and `ψ(β)` below `ε_{Ω+1}`. Standard-form input must satisfy `β < ω^β` and
-  `β ∈ C(β)`; non-standard input is rejected rather than folded into another
-  term.
-- `hydra`: a rooted ordered tree of parenthesized nodes, canonicalized to the
-  unique tree produced by the inverse of its Cantor normal form ordinal.
-- `goodstein`: `g[b](E)` pairs a base with a hereditary exponent expression
-  whose digits are below `b`; its ordinal rank is `E` and its step rule bumps
-  the base and strictly decreases that rank.
-- `pss`: non-empty lists of two-entry columns restricted to the reduced
-  fragment. The term records columns only; comparison is lexicographic and the
-  section 5.3 expansion is owned by the Rust module. `googology.bridge/src/pss_trans.rs` owns `Trans`
-  and `Mark` from section 7.3, translating both reduced and non-reduced terms
-  into Buchholz terms; the non-reduced clause applies `Red` with a guard and
-  reports a fixed point as out of domain. No ordinal value or order-preserving
-  comparison is registered, so the value enum stores the term rather than a
-  rank.
+- `nat`：规范十进制数字串。
+- `cnf`：按指数降序排列的 `ω^exponent · coefficient` 分量，指数递归表示且低于 ε₀。
+- `bms`：等高列，限 BM4 一行标准形。首项为 0，相邻项最多增加 1。
+- `veblen`：由 `φ_index(argument)` 主项按非增顺序组成的和。正规化会消去不动点别名，例如将 `φ_0(φ_1(0))` 化为 `φ_1(0)`。
+- `bocf`：Buchholz 主项 `ψ_ν(argument)` 的非增和，其中 `ν ≤ ω`。参数必须满足 `argument ∈ C_ν(argument)`，不满足时拒绝输入。
+- `mocf`：`ε_{Ω+1}` 以下的 Madore 主项非增和。主项包括 `ω^β`、`Ω`、有限次幂 `Ω^n` 和 `ψ(β)`。幂项和坍缩项分别检查 `β < ω^β` 和 `β ∈ C(β)` 等条件，拒绝非标准输入。
+- `hydra`：以括号表示的有序有根树，通过 Cantor 正规形逆映射得到唯一规范树。
+- `goodstein`：`g[b](E)` 将底数与各位数字均小于 `b` 的遗传指数表达式配对。序数排名为 `E`，单步规则提升底数并严格降低排名。
+- `pss`：约化域内非空的二元列序列。项只记录列，按字典序比较。Rust 模块实现来源第 5.3 节的展开；`googology.bridge/src/pss_trans.rs` 实现第 7.3 节的 `Trans` 和 `Mark`，将约化和非约化项转换为 Buchholz 项。非约化分支在保护条件下应用 `Red`，若停在非约化不动点则报告超出适用域。当前未注册序数值或保序比较，因此值枚举保存项本身。
 
-The engine keeps an enum of opaque system values only for dispatch. Parsing a
-term never requires converting it into another system's syntax.
+## 系统能力声明
 
-## System capability
+每个系统声明版本、适用域、原生比较种类、基本列支持情况、是否提供精确序数值和所属规则。接入新体系时补齐自己的表示、正规化、展开和能力声明，不重写既有体系。
 
-A system declares:
+## 预算与停止条件
 
-- its version and domain;
-- its native comparison kind;
-- whether fundamental sequences are implemented;
-- whether an exact ordinal value is available;
-- the rules it owns.
+一次基本列调用接收工作预算，按规则应用次数和生成的列数计费。`fundamentalSequence` 扣除本次消耗，将余额传给下一次展开。`take(n)` 请求有限数组，`at(index)` 接收一个 `bigint` 指标，两者都不替代预算。迭代按需执行，提前结束迭代就停止计算。
 
-Adding a system means adding its own representation, normalization, expansion
-rules and capability declaration. Existing systems do not get rewritten.
+| 结果 | 含义 |
+| --- | --- |
+| `expanded` | 规则生成了更小的项 |
+| `not-applicable` | 零、后继，或矩阵没有 0-父列 |
+| `budget-exhausted` | 得出结果前预算耗尽 |
+| 错误 | 输入格式错误或超出适用域 |
 
-## Budgets
+预算耗尽是正常的停止原因。预算限制不能代替终止性证明。
 
-A budget counts rule applications and produced columns. It is passed into one
-fundamental-sequence call. `fundamentalSequence` subtracts the consumed units
-and passes the remainder to the next expansion. `take(n)` requests a finite
-array and `at(index)` takes one `bigint` index; both are separate from the
-budget. Iteration is lazy, so stopping early stops the work.
+## 诊断协议
 
-Outcomes are distinct:
-
-- `expanded`: the rule produced a smaller term;
-- `not-applicable`: zero or a successor, or no 0-parent for a matrix;
-- `budget-exhausted`: work ran out before a result;
-- errors: malformed or out-of-domain input.
-
-A budget is not a termination proof. Exhausting it is a normal outcome, not a
-contradiction.
-
-## Diagnostics
-
-A capability error is a typed enum, not a code and a prose string. The enum
-declares its stable prefix once; the `Diagnostic` derive produces the wire code
-from each variant name and serializes the named fields as the parameter object:
+各功能模块用具名枚举变体表示错误。枚举统一声明稳定前缀，`Diagnostic` 派生宏从变体名生成错误码，并把具名字段序列化为参数对象：
 
 ```rust
 #[derive(Debug, Diagnostic)]
@@ -112,40 +69,19 @@ pub enum BmsParseError {
 }
 ```
 
-The wire object is `{ "code": "bms/unsupported-height", "params": { "actual": 3, "supported": [1] } }`.
-Node-API and WASM serialize the same `DiagnosticReport`; the TypeScript layer
-switches on `code` and reads `params`, never on a display message. Localized
-prose is selected by the CLI and the homepage locale catalogs. `absolute` keeps
-a code shared across capabilities, such as `input/empty`, unprefixed.
+上例对应的传输对象为 `{ "code": "bms/unsupported-height", "params": { "actual": 3, "supported": [1] } }`。Node-API 和 WASM 序列化同一份 `DiagnosticReport`；TypeScript 按 `code` 分派并读取 `params`。CLI 和官网分别从语言资源选择文案，不依赖显示文本执行分支。`absolute` 让 `input/empty` 等跨模块共用的错误码免加前缀。
 
-`BmsParseError` no longer needs a transitional wrapper: every parse failure has
-its own variant and code. `GogError` remains for capability paths that have not
-migrated yet; a boundary enum may wrap one with `#[diagnostic(transparent)]`,
-which delegates to its diagnostic instead of introducing a second hand-written
-code table. New code must start from the typed variant.
+`BmsParseError` 已为每类解析失败定义独立变体和错误码。尚未迁移的功能仍可能返回 `GogError`，边界枚举可用 `#[diagnostic(transparent)]` 转交原有诊断，无须另写错误码表。新增代码直接定义具名变体。
 
-## Bridges
+## 跨体系桥接
 
-A bridge is a separate module with:
+每条桥是独立模块，声明稳定 ID、版本、源体系、目标体系、适用域和保持的关系。跨体系比较只走已注册且保持比较关系的路径。若两个方向均无可用转换，不做启发式猜测。
 
-- a stable id and version;
-- a source and target system;
-- a declared domain;
-- the relation it preserves.
+完全没有已注册路径时报告 `bridge/unregistered`。已有路径但输入或所需关系超出适用域时报告 `bridge/out-of-domain`。仅支持转换的路径不能用于推断比较结果。
 
-A bridge is used only when both directions of a comparison have no other route.
-If a conversion is outside the bridge domain, the operation is rejected; it is
-not replaced by a heuristic. A pair with no registered path at all reports
-`bridge/unregistered`; every system pair in this build now has at least one
-declared path, so an inapplicable path reports `bridge/out-of-domain` instead.
+## 推导步骤
 
-## Derivations
-
-A derivation record is a list of `ReasoningStep` values. Each step carries the
-rule id, a `kind` from a closed enum (`parse`, `normalize`, `compare`,
-`bridge`, `convert`, `expand`, `evaluate`, `step`, `value`) and a structured
-parameter object owned by that rule. Callers localize the kind and read fields
-such as `from`, `index` and `to`; they never parse an English sentence.
+推导记录是按执行顺序排列的 `ReasoningStep` 列表。每步包含规则 ID、封闭枚举 `kind` 和由规则定义的结构化参数。可用种类为 `parse`、`normalize`、`compare`、`bridge`、`convert`、`expand`、`evaluate`、`step`、`value`。调用方本地化步骤名称并读取 `from`、`index`、`to` 等字段，无须解析英文句子。
 
 ```json
 {
@@ -155,97 +91,46 @@ such as `from`, `index` and `to`; they never parse an English sentence.
 }
 ```
 
-Normal stops stay structured as well: budget exhaustion, bridge
-out-of-domain and rule non-applicability each keep their own reason code
-instead of being folded into an error string.
+预算耗尽、超出桥接适用域、规则不适用等正常停止情况也保留各自的原因码。
 
-## Growth layer
+## 增长层级
 
-`googology.growth/src/lib.rs` is a derivation layer over standard CNF, Buchholz,
-Madore and Veblen terms. It owns `fgh/definition@1`, `hardy/definition@1` and
-`sgh/definition@1` and uses the term's own fundamental-sequence expansion; it
-adds no notation rule. `Engine::growth` prefers a CNF image below ε₀, then
-tries order-preserving bridge paths to Buchholz and Madore, and finally falls
-back to the direct Veblen expansion, then runs the bounded recursion. The SDK exposes `fgh`, `hardy` and `sgh`; the CLI exposes
-`gog fgh`, `gog hardy` and `gog sgh`. Value overflow, recursion depth, missing
-countable fundamental sequences and budget exhaustion are distinct outcomes;
-the layer never truncates a value.
+`googology.growth/src/lib.rs` 在标准 CNF、Buchholz、Madore 和 Veblen 项上实现 `fgh/definition@1`、`hardy/definition@1` 和 `sgh/definition@1`。它复用各项自己的基本列，不增加记号规则。`Engine::growth` 优先选择 ε₀ 以下的 CNF 表示，其次尝试通向 Buchholz、Madore 的保序桥，最后直接使用 Veblen 展开，再执行有界递归。
 
-## Parsed terms
+SDK 暴露 `fgh`、`hardy`、`sgh`，CLI 对应 `gog fgh`、`gog hardy`、`gog sgh`。值溢出、递归过深、缺少可数基本列和预算耗尽分别报告，不静默截断结果。
 
-`cnf.parse`, `bms.parse`, `veblen.parse`, `bocf.parse`, `mocf.parse`, `hydra.parse`, `goodstein.parse`, `pss.parse` and `nat.parse` return an immutable, system-typed term
-with `system`, `ruleset` and normalized `text`. The ruleset is written
-`system@version`. Persist these three fields and re-parse under the same
-ruleset when loading; no other field carries hidden state. `parse` accepts an
-explicit `{ version }`; a mismatch is reported as `rule/unavailable` with
-`params.expected` and `params.actual`.
+## 已解析的项
 
-Same-system methods are typed, so a `BmsTerm` cannot be passed to
-`cnf.compare`. The generic `compare(a, b)` is the only cross-system entry, and
-it decides only through a registered bridge.
+`cnf.parse`、`bms.parse`、`veblen.parse`、`bocf.parse`、`mocf.parse`、`hydra.parse`、`goodstein.parse`、`pss.parse` 和 `nat.parse` 返回带体系类型的不可变项。持久化只需保存 `system`、`ruleset` 和正规化后的 `text`，其中规则集写作 `system@version`。加载时按原规则集重新解析，没有其他隐藏状态。
 
-## Reasoning records
+`parse` 接受显式 `{ version }`。版本不匹配时返回 `rule/unavailable`，提供 `params.expected` 和 `params.actual`。同体系方法受静态类型约束，例如 `cnf.compare` 不接受 `BmsTerm`。跨体系比较统一使用 `compare(a, b)`，只通过已注册的桥判定。
 
-Every report includes:
+## 报告字段
 
-- `rules`: the rule references used, with version, domain and preserved relation;
-- `reasoning`: ordered steps, returned only when the caller passes `details: true`;
-- `reason`: present when the judgement is `undetermined` or `not-applicable`.
+- `rules`：实际使用的规则引用，含版本、适用域及保持的关系。
+- `reasoning`：有序推导步骤，仅在传入 `details: true` 时返回。
+- `reason`：判定为 `undetermined` 或 `not-applicable` 时提供。
 
-The CLI prints these records. The JSON mode exposes the same data.
+CLI 文本和 JSON 模式均使用这些结构化记录。
 
-## TeX and sample records
+## TeX 与采样记录
 
-`term.toTex()` asks the Rust core for a mathematical fragment; the TypeScript
-layer never re-parses or re-normalizes text to typeset it. CNF powers, BMS
-matrices and finite integers each have one renderer. The fragment excludes
-`$...$` and `\[...\]` so the host chooses KaTeX, MathJax or another renderer.
+`term.toTex()` 调用 Rust 核心输出数学片段，TypeScript 不重新解析或正规化。CNF 幂、BMS 矩阵、有限整数各有一个渲染器。片段不含 `$...$` 或 `\[...\]`，宿主自行选择 KaTeX、MathJax 等渲染工具。
 
-`fundamentalSequence().sample({ take })` returns a record, not a stream. Each
-entry keeps the original term, the actual `bigint` index, the pinned ruleset and
-the rule id; a BMS entry also keeps the parent, good part, bad part, copies and
-added columns. A rule stop or budget stop is stored in `stop`, with
-`truncated = true`; `take(n)` remains the plain-array shortcut. The diagram
-layer accepts either form and never re-runs an expansion.
+`fundamentalSequence().sample({ take })` 返回记录。每项保留原始项、实际 `bigint` 指标、锁定的规则集和规则 ID。BMS 还记录父列、好部、坏部、副本数和新增列。规则或预算导致停止时写入 `stop` 并置 `truncated = true`。`take(n)` 仍返回普通数组。绘图层接受两种形式，直接消费已有结果。
 
-`ExpansionTrace.toTex()` and `Sampling.toTex()` align a derivation into one
-multi-line fragment. A community example is one executable script, one
-independent expected JSON and one `gog example` command; the homepage publishes
-the TeX, figures and explanation from that same run.
+`ExpansionTrace.toTex()` 和 `Sampling.toTex()` 把推导排成对齐的多行片段。每个社区样例包含一份可执行脚本、一份独立预期 JSON 和一条 `gog example` 命令。官网发布同一次运行产生的 TeX、图形和说明。
 
-## Notation catalog
+## 记号目录与支持矩阵
 
-`src/catalog.ts` is the family-level registry. It names families, schemes,
-methods, structures and functions, pins each scheme's version and scope, and
-records nine capability layers from syntax to export. `NotationCatalog.register`
-validates duplicate ids. The catalog is descriptive: executable rules remain in
-the Rust core, and a `planned` or `evidence-gap` layer is never promoted by a
-display-only entry.
+`src/catalog.ts` 按族登记方案、方法、结构和函数，锁定每个方案的版本与适用域，记录从语法到导出的九层能力。`NotationCatalog.register` 检查重复 ID。展示条目不能把 `planned` 或 `evidence-gap` 自动提升为已支持，实际规则仍由 Rust 核心实现。
 
-## Support matrix
+`src/capabilities.ts` 是 CLI 和官网共用的操作级约定，按版本和适用域列出解析、比较、展开、轨迹、图形、TeX 和转换。计划项没有可执行规则，部分支持项须注明子域。能力矩阵不能替代规则测试。
 
-`src/capabilities.ts` is the operation-level contract shared by the CLI and the
-homepage. It lists parse, compare, expansion, trace, figures, TeX and conversion
-for every notation, with a version and scope. A planned row has no executable
-rule; a partial row names its subdomain. The matrix is descriptive, not a
-substitute for rule-level tests.
+## 研究记录与范围限制
 
-## Research ledger
+`src/research.ts` 定义研究记录，`gog research` 读取它们。每条记录列出公开来源、待核查主张、复现条件、首次差异、证明缺口和核查清单，与可执行样例分开维护。
 
-The research ledger is separate from the executable examples. Each record names
-a public source, the claim under audit, whether this build can reproduce it, the
-first recorded divergence, the proof gaps and a checklist. The CLI exposes it
-through `gog research`; the record type lives in `src/research.ts`.
+运行时仅支持 BM4 一行子域，因此三行、四行案例受阻于 `bms/out-of-domain`。读取受阻记录本身仍可成功。需要可复现见证或明确被反驳的命题，才能标记数学反例。BMZ 的定义和版本顺序核实前不纳入记录。
 
-A blocked record is data, not a failed command: the three-row and four-row cases
-are blocked by `bms/out-of-domain` because the engine implements only BM4
-height-one. No record is promoted to a mathematical counterexample without a
-reproduced witness or a specific refuted sentence. BMZ is outside the ledger
-until its definitions and revision order are verified.
-
-## Deliberate exclusions
-
-- No GUI or interactive workbench.
-- No Lean development or termination proof in the build, run or release chain.
-- No automatic cross-system comparison from parsing or expansion.
-- No growth-strength claim from finite observation.
+产品不提供 GUI 或交互工作台。Lean 与终止性证明独立于产品构建、运行和发布。解析或展开不会自动触发跨体系比较，有限观测不能推出增长强度。

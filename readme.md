@@ -206,6 +206,7 @@ height-one.
 - [Notation support matrix](documentation/support.md)
 - [Notation catalog](documentation/catalog.md)
 - [Development](documentation/development.md)
+- [Lean developer guide](documentation/lean/README.md)
 - [Delivery gates](documentation/roadmap.md)
 
 The user-facing homepage lives under `projects/googology.ts/sites/homepage`.

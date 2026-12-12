@@ -1,151 +1,108 @@
-# Notation support matrix
+# 记号支持矩阵
 
-`gog support` is the operation-level contract. A notation is advertised only
-up to what is executable under a named rule version and a declared scope.
+`gog support` 按操作列出能力。每项能力必须绑定规则版本和适用域，支持范围以实际可执行的操作为准。
 
-## Operations
+## 操作
 
-| Operation | Meaning |
+| 操作 | 含义 |
 | --- | --- |
-| `parse` | parse or construct a term |
-| `compare` | decide the notation order under its rule version |
-| `expand` | expand a limit term or give a fundamental sequence |
-| `trace` | expose the parent, copied part, copies and added columns |
-| `diagram` | render a mountain or expansion figure from computed records |
-| `tex` | return a TeX fragment |
-| `convert` | convert to another notation with a declared preserved relation |
+| `parse` | 解析或构造项 |
+| `compare` | 按指定规则版本判定记号次序 |
+| `expand` | 展开极限项或给出基本列 |
+| `trace` | 提供父列、复制区域、副本数和新增列 |
+| `diagram` | 根据已有记录绘制山形图或展开图 |
+| `tex` | 返回 TeX 片段 |
+| `convert` | 转换到其他记号体系，声明所保持的关系 |
 
-Statuses are `supported`, `partial`, `planned` and `not-supported`. `partial`
-always names its subdomain. `planned` means there is no executable rule yet;
-a parse-only or render-only notation is listed separately and is not counted as
-supporting expansion.
+状态为 `supported`（支持）、`partial`（部分支持）、`planned`（计划中）和 `not-supported`（不支持）。部分支持项必须列出子域。计划项尚无可执行规则；只能解析或渲染的记号另列，不计入展开支持。
 
-## Current rows
+## 各体系的实现范围
 
-| Notation | Batch | Current state |
+| 记号 | 批次 | 能力和限制 |
 | --- | --- | --- |
-| `nat` | baseline | parse, compare, TeX and finite bridges |
-| `cnf` | baseline | parse, compare, expansion, trace, figures, TeX and finite bridges |
-| `bms` | first | BMS4 default name; height-one only in this build; `rank` is partial and exact on zero-row matrices and canonical primitive sequences, and other matrices are refused; canonical primitive sequences bridge to CNF below ε₀, zero-row matrices additionally to `nat` |
-| `bm33` | first | planned; separate rule version, not BMS4 |
-| `0y` | first | planned; round-trip with BMS on a declared common domain |
-| `bocf` | first | Buchholz ψ_ν with ν ≤ ω, including the singular Ω_ω: parse, compare, rank, TeX and the six-rule fundamental sequences for terms of cofinality ω; uncountable cofinality reports not-applicable; ψ_0-only terms below ε₀ also bridge to CNF |
-| `mocf` | first | Madore ψ below ε_{Ω+1}: parse, compare, rank, TeX and the source fundamental-sequence rules 1–8, 10 and 11 for terms of cofinality ω; uncountable cofinality reports not-applicable; CNF bridges cover pure ω^β terms below ε₀ and direct Veblen bridges cover countable ω/ψ sums plus ψ over uniform finite Ω-power sums |
-| `hydra` | first | Kirby–Paris hydras below ε₀: parse, compare, rank, TeX, the ordinal fundamental sequences, a chop step that strictly decreases the ordinal and a bounded battle trace; the tree bridges to CNF in both directions |
-| `goodstein` | first | Goodstein hereditary base representations below ε₀: parse, compare, rank, TeX, a one-step derivation that strictly decreases the ordinal rank, a bounded sequence trace, and CNF bridges in both directions; there is no fundamental sequence |
-| `pss` | first | Pair Sequence System on the reduced two-row fragment: parse, lexicographic compare, the section 5.3 fundamental sequence and a `pss-to-bocf` translation for terms whose recursive `P` components are reduced and whose image is standard; no ordinal value, so rank is undecided |
-| `1y` | second | planned |
-| `omega-y` | second | planned |
-| `zss-hydra` | second | planned |
-| `projection` | second | planned; independent research module |
-| `upms` | experimental | planned; replay only a sourced local case |
-| `tbms` | experimental | planned; not interchangeable with BMS4 |
-| `iii-y` | experimental | planned; the source says its formal definition is incomplete |
+| `nat` | 基础 | 解析、比较、TeX 和有限序数桥接。 |
+| `cnf` | 基础 | 解析、比较、展开、轨迹、图形、TeX 和有限序数桥接。 |
+| `veblen` | 已实现 | 二元 Veblen 正规形的解析、比较、序数排名、极限项基本列及适用域内的桥接。 |
+| `bms` | 首批 | 默认指 BMS4，运行时限一行子域。`rank` 只对零行矩阵和规范原始序列提供精确值，拒绝其他矩阵。规范原始序列可桥接到 ε₀ 以下的 CNF，零行矩阵还可桥接到 `nat`。 |
+| `bm33` | 首批 | 计划中；单独定义规则版本，不能与 BMS4 混用。 |
+| `0y` | 首批 | 计划中；目标是在明确的共同域上与 BMS 双向往返。 |
+| `bocf` | 首批 | Buchholz ψ_ν，ν ≤ ω，含奇异极限 Ω_ω。支持解析、比较、排名、TeX 和共终度为 ω 时的六条基本列规则。不可数共终度返回不适用。ε₀ 以下仅含 ψ_0 的项可桥接到 CNF。 |
+| `mocf` | 首批 | ε_{Ω+1} 以下的 Madore ψ。支持解析、比较、排名、TeX 和来源规则 1 至 8、10、11。不可数共终度不适用。CNF 桥覆盖 ε₀ 以下纯 ω^β 项；Veblen 直连桥覆盖可数的 ω 幂项与 ψ 项之和，以及参数为同次有限 Ω 幂之和的 ψ 项。 |
+| `hydra` | 首批 | ε₀ 以下的 Kirby–Paris Hydra。支持解析、比较、排名、TeX、序数基本列、严格降低序数的斩首步骤、有界战斗轨迹和双向 CNF 转换。 |
+| `goodstein` | 首批 | ε₀ 以下的 Goodstein 遗传进位表示。支持解析、比较、排名、TeX、严格降低序数排名的单步推导、有界序列轨迹和双向 CNF 转换，无基本列。 |
+| `pss` | 首批 | 约化二行二元序列。支持解析、字典序比较和来源第 5.3 节的基本列。只有递归 `P` 分量均已约化且像为标准项时，才支持 `pss-to-bocf` 转换。未注册序数值，排名无法判定。 |
+| `1y`、`omega-y`、`zss-hydra` | 第二批 | 计划中。 |
+| `projection` | 第二批 | 计划中，独立研究模块。 |
+| `upms` | 实验 | 计划中，仅复现有来源的局部案例。 |
+| `tbms` | 实验 | 计划中，与 BMS4 不可互换。 |
+| `iii-y` | 实验 | 计划中，来源明确指出形式定义尚不完整。 |
 
-## Expansion gate
+## 展开验收条件
 
-A notation moves to `supported` for expansion only when:
+将展开能力标为 `supported` 前，须锁定规则版本与来源，按固定指标复现来源中的展开，记录父列、复制部分、副本数和新增列，并在超出适用域时返回类型化错误。
 
-1. its rule version and source are pinned;
-2. a source expansion can be replayed at a fixed index;
-3. the parent, copied part, copies and added columns are recorded;
-4. a typed error is returned outside the declared domain.
+转换单独验收。必须说明保持的是同一步展开、次序关系，还是仅有候选序数对应。少数样例吻合不能证明整个域上的保序性。
 
-A conversion is accepted separately. It must state whether it preserves the
-same expansion step, the order relation, or only a candidate ordinal
-correspondence. A few matching examples do not establish order preservation
-over a whole domain.
+## 推导层
 
-## Derivation layer
+`fgh@1`、`hardy@1` 和 `sgh@1` 分别计算快增长、Hardy 和慢增长层级。引擎优先使用 CNF 值，再尝试 Buchholz、Madore 或直接使用 Veblen。因此 `nat`、`cnf`、`bms`、`veblen`、`bocf`、`mocf`、`hydra`、`goodstein` 均可在各自的保序桥接域内进入推导层。存在 Buchholz 或 Madore 像时可处理超出 ε₀ 的项，桥接域外的 Veblen 下标可使用直接后端。
 
-`fgh@1`, `hardy@1` and `sgh@1` evaluate the fast-growing, Hardy and
-slow-growing hierarchies. The engine uses the CNF value when one exists and
-otherwise the Buchholz, Madore or direct Veblen value, so `nat`, `cnf`, `bms`,
-`veblen`, `bocf`, `mocf`, `hydra` and `goodstein` reach the layer on their
-bridged domains, including terms beyond ε₀ when a Buchholz or Madore image
-exists and Veblen terms whose index is outside those bridges. `pss` has only
-a translation into Buchholz terms, without an order-preservation claim, so it
-does not reach this layer; the operation reports `bridge/out-of-domain`. Values
-are bounded by `u64`; overflow, excessive recursion and uncountable limits
-without a countable fundamental sequence are explicit outcomes. This layer
-does not decide the `growth-strength` comparison kind.
+`pss` 到 Buchholz 只支持翻译，未声明保序，推导返回 `bridge/out-of-domain`。数值限于 `u64`；溢出、递归过深、不可数极限没有可数基本列均单独报告。推导层不判定 `growth-strength`。
 
-## Cross-system coverage
+<a id="cross-system-coverage"></a>
 
-Every ordered pair among `nat`, `cnf`, `bms`, `veblen`, `bocf`, `mocf`,
-`hydra` and `goodstein` has an executable comparison path. The tests
-`every_ordered_system_pair_decides_a_shared_finite_value` and
-`every_ordinal_system_pair_decides_a_shared_omega_power` in
-`projects/googology.rs/crates/googology/tests/engine.rs` compare the same values after
-conversion:
+## 跨体系覆盖
 
-- the finite ordinal `3`, written as `3`, `()()()`, `(()()())` or `g[4](3)`,
-  decides every ordered pair including the eight same-system pairs;
-- `ω^ω`, written as `ω^ω` in `cnf` and `mocf`, `(0)(1)(2)` in `bms`,
-  `φ(0,ω)` in `veblen`, `ψ_0(ω)` in `bocf`, `(((())))` in `hydra` and
-  `g[2](ω^ω)` in `goodstein`, decides every ordered pair among the seven
-  ordinal systems.
+除 `pss` 外，上述八个已实现体系的任意有序对都有可执行比较路径。[引擎测试](../projects/googology.rs/crates/googology/tests/engine.rs) 中的 `every_ordered_system_pair_decides_a_shared_finite_value` 和 `every_ordinal_system_pair_decides_a_shared_omega_power` 验证转换后的同值比较：
 
-`pss` has a translation into Buchholz through `pss-to-bocf`. On the fragment
-whose recursive `P` components are reduced and whose image is standard, the
-section 7.3 `Trans`/`Mark` map applies, for example `(0,0)(1,0)` → `ψ_0(1)` and
-`(0,0)(1,1)` → `ψ_0(ψ_1(0))`. The source does not prove that the native
-lexicographic order on `RTPS` is reflected by the image order, so the bridge is
-available to `conv` but not to `compare`; a cross-system comparison reports
-`bridge/out-of-domain`. Components that need the section 6.5 reduction map are
-rejected in the same way.
+- 有限序数 `3` 写作 `3`、`()()()`、`(()()())` 或 `g[4](3)`。包括八个同体系对在内，64 个有序对均可判定。
+- `ω^ω` 在 `cnf` 和 `mocf` 中写作 `ω^ω`，在 `bms` 中为 `(0)(1)(2)`，在 `veblen` 中为 `φ(0,ω)`，在 `bocf` 中为 `ψ_0(ω)`，在 `hydra` 中为 `(((())))`，在 `goodstein` 中为 `g[2](ω^ω)`。七个序数体系的 49 个有序对均可判定。
 
-The unordered pairs and the bridges they use:
+`pss-to-bocf` 使用来源第 7.3 节的 `Trans` 和 `Mark`，例如 `(0,0)(1,0)` → `ψ_0(1)`、`(0,0)(1,1)` → `ψ_0(ψ_1(0))`。来源没有证明像上的次序能反映整个 `RTPS` 的原生字典序，所以该桥供 `conv` 使用，不参与 `compare`，跨体系比较报告 `bridge/out-of-domain`。递归分量的约化要求见[规则表](rules.md)。
 
-| Pair | Bridges | Common fragment |
+下表按无序对列出路径和共同适用域：
+
+| 体系对 | 桥接路径 | 共同适用域 |
 | --- | --- | --- |
-| `nat`–`cnf` | `nat-to-cnf`, `cnf-to-nat` | finite ordinals |
-| `nat`–`bms` | `nat-to-bms`, `bms-to-nat` | zero-row matrices |
-| `nat`–`veblen` | via `cnf` | finite ordinals |
-| `nat`–`bocf` | via `cnf` | finite ordinals |
-| `nat`–`mocf` | via `cnf` | finite ordinals |
-| `cnf`–`bms` | `cnf-to-bms`, `bms-to-cnf` | canonical primitive sequences below ε₀ |
-| `cnf`–`veblen` | `cnf-to-veblen`, `veblen-to-cnf` | `φ_0`-only terms below ε₀ |
-| `cnf`–`bocf` | `cnf-to-bocf`, `bocf-to-cnf` | `ψ_0`-only terms below ε₀ |
-| `cnf`–`mocf` | `cnf-to-mocf`, `mocf-to-cnf` | pure `ω^β` terms below ε₀ |
-| `bms`–`veblen` | via `cnf` | canonical primitive sequences below ε₀ |
-| `bms`–`bocf` | via `cnf` | canonical primitive sequences below ε₀ |
-| `bms`–`mocf` | via `cnf` | canonical primitive sequences below ε₀ |
-| `veblen`–`bocf` | `veblen-to-bocf`, `bocf-to-veblen` | finite Veblen index fragment |
-| `veblen`–`mocf` | `veblen-to-mocf`, `mocf-to-veblen` | `φ_0`/`φ_1` with `φ_0`-only arguments below ε₀; `φ_k(n)` for finite `k ≥ 2`; inverse countable sums and uniform Ω-power arguments |
-| `bocf`–`mocf` | via `cnf` | `ψ_0`-only terms below ε₀ |
-| `nat`–`hydra` | via `cnf` | finite ordinals |
-| `cnf`–`hydra` | `cnf-to-hydra`, `hydra-to-cnf` | all ordinals below ε₀ |
-| `bms`–`hydra` | via `cnf` | canonical primitive sequences below ε₀ |
-| `veblen`–`hydra` | via `cnf` | `φ_0`-only terms below ε₀ |
-| `bocf`–`hydra` | via `cnf` | `ψ_0`-only terms below ε₀ |
-| `mocf`–`hydra` | via `cnf` | pure `ω^β` terms below ε₀ |
-| `nat`–`goodstein` | via `cnf` | finite ordinals |
-| `cnf`–`goodstein` | `cnf-to-goodstein`, `goodstein-to-cnf` | all ordinals below ε₀ |
-| `bms`–`goodstein` | via `cnf` | canonical primitive sequences below ε₀ |
-| `veblen`–`goodstein` | via `cnf` | `φ_0`-only terms below ε₀ |
-| `bocf`–`goodstein` | via `cnf` | `ψ_0`-only terms below ε₀ |
-| `mocf`–`goodstein` | via `cnf` | pure `ω^β` terms below ε₀ |
-| `hydra`–`goodstein` | via `cnf` | all ordinals below ε₀ |
+| `nat`–`cnf` | `nat-to-cnf`, `cnf-to-nat` | 有限序数 |
+| `nat`–`bms` | `nat-to-bms`, `bms-to-nat` | 零行矩阵 |
+| `nat`–`veblen` | 经 `cnf` | 有限序数 |
+| `nat`–`bocf` | 经 `cnf` | 有限序数 |
+| `nat`–`mocf` | 经 `cnf` | 有限序数 |
+| `cnf`–`bms` | `cnf-to-bms`, `bms-to-cnf` | ε₀ 以下规范原始序列 |
+| `cnf`–`veblen` | `cnf-to-veblen`, `veblen-to-cnf` | ε₀ 以下仅含 `φ_0` 的项 |
+| `cnf`–`bocf` | `cnf-to-bocf`, `bocf-to-cnf` | ε₀ 以下仅含 `ψ_0` 的项 |
+| `cnf`–`mocf` | `cnf-to-mocf`, `mocf-to-cnf` | ε₀ 以下纯 `ω^β` 项 |
+| `bms`–`veblen` | 经 `cnf` | ε₀ 以下规范原始序列 |
+| `bms`–`bocf` | 经 `cnf` | ε₀ 以下规范原始序列 |
+| `bms`–`mocf` | 经 `cnf` | ε₀ 以下规范原始序列 |
+| `veblen`–`bocf` | `veblen-to-bocf`, `bocf-to-veblen` | 有限 Veblen 下标子域 |
+| `veblen`–`mocf` | `veblen-to-mocf`, `mocf-to-veblen` | `φ_0`、`φ_1` 的参数仅含 `φ_0` 且低于 ε₀；有限 `k ≥ 2` 的 `φ_k(n)`；逆向接受可数序数之和及同次 Ω 幂参数 |
+| `bocf`–`mocf` | 经 `cnf` | ε₀ 以下仅含 `ψ_0` 的项 |
+| `nat`–`hydra` | 经 `cnf` | 有限序数 |
+| `cnf`–`hydra` | `cnf-to-hydra`, `hydra-to-cnf` | ε₀ 以下全部序数 |
+| `bms`–`hydra` | 经 `cnf` | ε₀ 以下规范原始序列 |
+| `veblen`–`hydra` | 经 `cnf` | ε₀ 以下仅含 `φ_0` 的项 |
+| `bocf`–`hydra` | 经 `cnf` | ε₀ 以下仅含 `ψ_0` 的项 |
+| `mocf`–`hydra` | 经 `cnf` | ε₀ 以下纯 `ω^β` 项 |
+| `nat`–`goodstein` | 经 `cnf` | 有限序数 |
+| `cnf`–`goodstein` | `cnf-to-goodstein`, `goodstein-to-cnf` | ε₀ 以下全部序数 |
+| `bms`–`goodstein` | 经 `cnf` | ε₀ 以下规范原始序列 |
+| `veblen`–`goodstein` | 经 `cnf` | ε₀ 以下仅含 `φ_0` 的项 |
+| `bocf`–`goodstein` | 经 `cnf` | ε₀ 以下仅含 `ψ_0` 的项 |
+| `mocf`–`goodstein` | 经 `cnf` | ε₀ 以下纯 `ω^β` 项 |
+| `hydra`–`goodstein` | 经 `cnf` | ε₀ 以下全部序数 |
 
-Growth strength stays `undecided` with `rule/unavailable` for every one of the
-sixty-four ordered pairs. Terms outside a bridge's declared domain stay
-`undecided` with `bridge/out-of-domain`; the matrix test
-`ordinal_system_pairs_report_out_of_domain_on_unbridged_fragments` pins
-`bocf ψ_0(Ω + 1)` versus `veblen φ(ω,0)`, `mocf ψ(Ω+1)` versus
-`veblen φ(2,ω)`, and bare `mocf Ω` versus `veblen φ(2,ω)`. The formerly
-out-of-domain pair `mocf ψ(0)` versus `bocf ψ_0(ψ_1(0))` is now decided as
-equal through `veblen`. Pairs that involve
-`nat` cannot produce an out-of-domain sample on the finite side, because every
-finite integer has an embedding; their undecided cases arise on the ordinal
-side and are reported by the same rule.
+64 个有序对的增长强度比较均返回 `undecided`，原因是 `rule/unavailable`。桥已注册但不适用于给定项时，返回 `undecided` 和 `bridge/out-of-domain`。测试 `ordinal_system_pairs_report_out_of_domain_on_unbridged_fragments` 固定了以下三个域外案例：
 
-## First-batch samples
+- `bocf ψ_0(Ω + 1)` 与 `veblen φ(ω,0)`；
+- `mocf ψ(Ω+1)` 与 `veblen φ(2,ω)`；
+- 单独的 `mocf Ω` 与 `veblen φ(2,ω)`。
 
-- BMS4 versus BM3.3: the same matrix, and the first copied item affected by the
-  rule difference.
-- 0-Y versus BMS: round-trip on the common domain, plus expand-then-convert
-  against convert-then-expand.
-- BOCF versus MOCF: the lifting sample and the Ω_ω–I_ω cases, recording whether
-  a change is in a folding parameter, a folding subscript or an outer
-  operation.
+`mocf ψ(0)` 和 `bocf ψ_0(ψ_1(0))` 现可经 `veblen` 判等。涉及 `nat` 的样例中，每个有限整数在数学上都有嵌入；检查域外案例时应区分序数一侧的表示限制和实现中的数值上限。
+
+## 首批对照样例
+
+- BMS4 与 BM3.3：固定相同矩阵，定位受规则差异影响的首个复制项。
+- 0-Y 与 BMS：验证共同域上的往返，并对照先展开再转换和先转换再展开。
+- BOCF 与 MOCF：记录提升样例和 Ω_ω 至 I_ω 的案例，区分折叠参数、折叠下标和外层操作的变化。

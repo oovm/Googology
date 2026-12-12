@@ -1,246 +1,58 @@
-# CLI contract
+# CLI 接口约定
 
-`gog` is built by WAE and calls the native addon. It owns only argument parsing,
-display text and exit codes.
+[命令注册与报告映射](../projects/googology.ts/packages/googology/src/cli.ts)由 TypeScript 维护。CLI 解析参数、调用 SDK 或原生服务、选择输出格式并设置退出码。比较、正规化、展开和预算消耗由 Rust 核心决定。修改接口时，先确定改动属于哪一层，再核对对应报告和退出码。
 
-## Operands
+## 从参数到报告
 
-A term is written as `system:term`:
+1. WAE 的 `actionCtx` 取得位置参数和选项，`guard` 统一处理异常。[operand.ts](../projects/googology.ts/packages/googology/src/operand.ts) 负责分离体系与项，`parseInput` 把结果交给 `parseTerm`。单项或左操作数缺少体系时返回 `input/system-required`。比较时，右操作数未指明体系且没有 `--system`，会继承左项的体系。
+2. [systems.ts](../projects/googology.ts/packages/googology/src/systems.ts) 提供类型化操作。[service.ts](../projects/googology.ts/packages/googology/src/service.ts) 提供 CLI 所需的原生报告。修改字段时同时核对 [types.ts](../projects/googology.ts/packages/googology/src/types.ts)、命令的映射函数以及文本和 JSON 两条输出路径。
+3. 业务结果由各命令的渲染函数或 `fsExit` 决定退出码。抛出的 [GoogologyError](../projects/googology.ts/packages/googology/src/errors.ts) 由 `guard` 写入标准错误。两条路径分别测试，不能通过解析显示文本判断结果。
 
-```sh
-gog cmp nat:5 nat:100
-gog fs cnf:"ω^2" --index 2
-gog fs veblen:"φ(1,0)" --index 1
-gog fs bms:"(0)(1)(2)" --index 2
-```
+## 计算命令
 
-Alternatively, pass `--system <id>` and write bare terms:
+| 命令 | 调用与映射 | 需要保持的语义 |
+| --- | --- | --- |
+| `cmp` | `compare(..., { details: true })` → `renderCompare` | 省略种类时使用原生比较。跨体系时保留转换路径和规则依据，记号次序只在同体系内比较。 |
+| `rank` | `service.rank` → `mapRank` → `renderRank` | `nat` 默认取 `finite-size`，其余默认取 `ordinal-order`。核心的 `undecided` 映射为 `undetermined`；区间的上下界分别附依据。 |
+| `fs` | `service.fs` → `mapFs` → `fsExit` | 对同一输入递增指标，逐次传递剩余预算。保留第一条停止报告，随即结束。 |
+| `fgh`、`hardy`、`sgh` | 同名 SDK 函数 → `renderGrowth` | 分别计算快增长、Hardy、慢增长层级的一个值。保留层级、指标、序数和桥接依据。单点求值不能判定增长率的最终支配关系。 |
+| `conv` | `service.convert` → `mapConvert` → `renderConvert` | `--to` 必须指向已注册体系。成功时使用目标体系和正规化结果，保留 `bridge` 与 `bridges`；未转换的报告映射为 `undetermined`。 |
 
-```sh
-gog cmp "5" "100" --system nat
-gog fs "ω^2" --system cnf --index 2
-```
+`kindOption` 负责把 `size`、`ordinal`、`growth`、`notation` 和 `lexicographic` 等别名映射为比较种类。修改比较种类时，核对[适用域和桥接条件](rules.md)。支持转换并不自动意味着保序。
 
-A bare term without `--system` is an error (`input/system-required`).
+`fs` 和三种层级求值的默认指标为 0，默认预算为 8192。`fs` 的 `--steps` 默认为 1，不能小于 1。JSON 形状取决于**实际返回的报告数**：一条输出对象，多条输出数组。请求三步但第一步即停止时仍是对象。
 
-## Commands
+## 图形、样例和元数据
 
-### `cmp <left> <right>`
+| 入口 | 维护位置 | 回归检查 |
+| --- | --- | --- |
+| `draw` | [diagram.ts](../projects/googology.ts/packages/googology/src/diagram.ts)、`drawMountain`、`drawExpansion` | 山图只接受 BMS。基本列模式采样同一项，连续模式将结果作为下次输入。图形消费已有记录，保留 `summary.stop` 与 `summary.truncated`。 |
+| `example` | [examples.ts](../projects/googology.ts/packages/googology/src/examples.ts)、[独立预期](../projects/googology.ts/packages/googology/examples/) | 核对 `result.json`、`formula.tex` 和 SVG。TeX 片段不带数学环境分隔符。 |
+| `research` | [研究记录](research.md)、[research-figure.ts](../projects/googology.ts/packages/googology/src/research-figure.ts) | 只输出记录中已有的证据。复制模型图不能当作实际展开轨迹；没有复现的差异不填 `firstDivergence`。 |
+| `catalog`、`support` | [记号目录](catalog.md)、[支持矩阵](support.md) | 方案状态、版本和子域必须一致。目录收录不代表可执行。 |
+| `systems`、`rules`、`version` | [systems.ts](../projects/googology.ts/packages/googology/src/systems.ts) | 核对绑定实际返回的体系、桥、规则版本与适用域，避免另存一份常量表。 |
 
-Options: `--system`, `--kind`.
+`draw` 默认将 SVG 写到标准输出。`--out` 负责文件写入，`--json` 使标准输出改为摘要。两者同时使用时应能同时得到 SVG 文件与可解析的 JSON。绘图成功即返回 0，即使图中记录了展开停止。
 
-`--kind` is one of `finite-size`, `ordinal-order`, `growth-strength` or
-`notation-order` (aliases `size`, `ordinal`, `growth`, `notation`,
-`lexicographic`). If omitted, the system's native kind is used. `notation-order`
-is defined only inside a notation system; `pss` uses it natively. A cross-system
-comparison uses a registered bridge and reports `compared_in`, `bridge` and the
-converted operand.
+## 退出码与本地化
 
-```sh
-gog cmp cnf:"ω^2" cnf:"ω*3 + 50"
-gog cmp nat:5 cnf:ω
-gog cmp bms:"(0)(1)" cnf:"ω"
-```
+| 码 | 正常报告 | 异常路径 |
+| --- | --- | --- |
+| 0 | 判定、求值、观测或渲染成功 | 无 |
+| 1 | 当前规则无法判定、基本列不适用等 | `rule/*`、`native/error`、`internal` 及非领域异常 |
+| 2 | 无 | 用法错误、非法参数、未知体系及其他输入错误 |
+| 3 | 基本列的 `budget-exhausted` 或层级求值的 `budget_exhausted` | `budget/exhausted` |
 
-The third example is `undecided`: no bridge connects BM4 and CNF. It exits 1
-and prints `current rules cannot decide`.
+新增错误码时核对 `errorKeys`、`exitCode`、[中文资源](../projects/googology.ts/packages/googology/locales/zh-CN/cli.json)和[英文资源](../projects/googology.ts/packages/googology/locales/en-US/cli.json)。错误码和结构化参数是程序接口，展示语言可以改变。特别注意：返回一份无法转换的报告与抛出域外错误经过不同路径，不能统一改成同一退出码。
 
-### `rank <term>`
+## 回归用例
 
-Options: `--system`, `--kind`.
+先按[开发指南](development.md)构建原生模块和 TypeScript 包，运行[冒烟测试](../projects/googology.ts/packages/googology/tests/smoke.test.ts)。涉及命令映射时，再从构建后的 CLI 核对以下场景。检查标准输出、标准错误和进程退出码，避免只对比本地化文本。
 
-- `nat` with `finite-size`: exact size.
-- `nat` with `ordinal-order`: exact finite ordinal.
-- `cnf` with `ordinal-order`: exact ordinal value.
-- `bms` with `ordinal-order`: exact for zero-row matrices and canonical
-  height-one Primitive Sequence forms; non-canonical sequences are rejected with
-  `bms/out-of-domain` rather than rewritten.
-- any system with `growth-strength`: `undecided` (no growth rules).
-
-`rank` is a CLI command over the native core. It is not part of the first
-stable author API; `rank` and `convert` return to the SDK once each has an
-independent sample and rule set.
-
-An exact report has a value and its rule. An interval report would need a
-separate justification for each bound; this build does not fabricate one.
-
-### `fs <term>`
-
-Options: `--system`, `--index <n>` (default 0), `--steps <k>` (default 1),
-`--budget <n>` (default 8192).
-
-One step:
-
-```sh
-gog fs cnf:"ω^2" --index 2
-# ω^2[2] = ω·3
-```
-
-A bounded stream:
-
-```sh
-gog fs bms:"(0)(1)(2)" --index 0 --steps 3
-# (0)(1)(2)[0] = (0)(1)
-# (0)(1)(2)[1] = (0)(1)(1)
-# (0)(1)(2)[2] = (0)(1)(1)(1)
-```
-
-Outcomes:
-
-- `expanded`: exit 0.
-- `not-applicable` (zero, successor, or no 0-parent): exit 1.
-- `budget-exhausted`: exit 3.
-
-### `conv <term> --to <system>`
-
-Options: `--system`, `--to`.
-
-- Same system: canonical normalization, labelled with the system's
-  `normalize` rule.
-- Different systems: a registered bridge.
-- No bridge: `undecided`, exit 1.
-- Outside the bridge domain: rejected, exit 2.
-
-```sh
-gog conv nat:42 --to cnf
-gog conv cnf:"42" --to nat
-gog conv bms:"(0)(1)" --to cnf   # undecided
-```
-
-### `draw <term>`
-
-Options: `--system`, `--kind <mountain|expansion>`, `--mode
-<fundamental-sequence|continuous>`, `--take <n>` (default 4), `--index <n>`
-(default 0), `--budget <n>` (default 8192), `--out <path>`, `--json`.
-
-- `mountain` requires `bms`. It draws the declared levels, the parent reference
-  of every column and the last-column boundary. Other systems fail with
-  `diagram/unsupported` and exit 2.
-- `expansion` with `fundamental-sequence` samples the same `α` at indices
-  `0..take-1`. Every edge is labelled with its index.
-- `expansion` with `continuous` feeds each result into the next step at the
-  requested `--index`.
-
-The SDK equivalents are `mountain(matrix)`, `expansion(samples)` and
-`reduction(trace)` from `@sxo/googology/diagram`. `expansion` accepts a
-`sample({ take })` record or a plain `take(n)` array. The last two consume
-records the caller already computed and never re-run an expansion. A not-applicable
-rule or a budget exhaustion is drawn as an explicit stop node
-and reported in `summary.stop`. A truncated range is marked on the figure and
-reported in `summary.truncated`. A rendered figure exits 0 even when it
-contains a stop marker, because the stop is data, not a CLI failure.
-
-Without `--out`, the SVG is written to stdout. With `--out`, the SVG is written
-to the file; `--json` prints the summary instead of the SVG.
-
-```sh
-gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
-gog draw cnf:"ω^2" --kind expansion --take 4 --out samples.svg
-gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
-```
-
-### `example <id>`
-
-Options: `--out <dir>`, `--json`.
-
-The first release examples are `cnf-index-conventions` and `bms-single-step`.
-Each one is backed by one script and one independent expectation under
-`projects/googology.ts/packages/googology/examples/`. `--out` writes `result.json`, `formula.tex`
-and every figure to the directory:
-
-```sh
-gog example cnf-index-conventions --json
-gog example bms-single-step --out projects/googology.ts/sites/homepage/public/examples/bms-single-step
-```
-
-The SDK exposes the same TeX with `term.toTex()`, `sampling.toTex()` and
-`reduction.toTex()`. The fragment has no `$...$` or `\[...\]`; KaTeX or MathJax
-is the host's choice.
-
-These two examples are SDK and rendering checks. They are not mathematical
-research results.
-
-### `research [id]`
-
-Without an id, lists the research ledger. With an id, prints one record:
-public sources, the claim under audit, whether this build can reproduce it, the
-first recorded divergence (if any), open proof gaps and the checklist.
-`--json` returns the same data. `--out <dir>` writes `record.json` and, when the
-record has a copy model, a deterministic `figure.svg`.
-
-```sh
-gog research
-gog research bms-three-row-lifting
-gog research bms-three-row-lifting --out research/bms-three-row-lifting
-gog research bms4-part6 --json
-```
-
-The generated figure is a schematic of a transcribed copy model. It is not a
-rule-derived expansion figure and does not fill an unexported parent chain.
-
-A record with no reproduced divergence has no `firstDivergence`. A blocked
-record names its blocker; the three-row and four-row cases are blocked by
-`bms/out-of-domain` because this build implements only BM4 height-one. See
-`documentation/research.md` for the state vocabulary and workflow.
-
-### `catalog [family|scheme]`
-
-Lists notation families, or one family's schemes, or one scheme's version,
-scope, capability layers, sources and related research records. `--json`
-returns the same data.
-
-```sh
-gog catalog
-gog catalog matrix
-gog catalog bms
-gog catalog bocf --json
-```
-
-A family groups notations but does not merge their semantics. A `planned`
-layer means no executable rule exists yet; `evidence-gap` means the
-computational layer may exist while the proof obligation is open. See
-`documentation/catalog.md`.
-
-### `support`
-
-Prints the operation-level support matrix: parse, compare, expansion, trace,
-figures, TeX and cross-notation conversion. It also prints each notation's
-version, scope and source. `--json` returns the same data.
-
-```sh
-gog support
-gog support --json
-```
-
-A `planned` cell means no executable rule exists yet. A `partial` cell names
-its subdomain; for `bms` the current subdomain is height-one. See
-`documentation/support.md` for the gate.
-
-### `systems`, `rules`, `version`
-
-`systems` prints the versioned capability matrix and bridges. `rules` prints each
-rule id, domain and preserved relation. `version` prints the native binding
-version.
-
-## Output modes
-
-Every command accepts `--json`, which prints the full report from the core.
-With `fs --steps`, JSON mode prints one object when there is one report and an
-array otherwise.
-
-## Exit codes
-
-| code | meaning |
+| 输入 | 预期 |
 | --- | --- |
-| 0 | decided or observed |
-| 1 | current rules cannot decide, or the rule is not applicable |
-| 2 | invalid input, usage, or out-of-domain rejection |
-| 3 | observation budget exhausted |
-
-Framework-level command/option errors also exit 2.
-
-## Localization
-
-Error codes come from the Rust error variants. The CLI maps a code to a locale
-key under `cli.error.*` and appends the technical detail from the core. The
-mathematical message is not parsed for control flow.
+| `gog cmp nat:5 100 --json` | 右项继承 `nat`，左项较小，退出码 0 |
+| `gog cmp bms:"(0)(1)" cnf:ω --json` | 规范一行原始序列经桥接与 ω 相等，退出码 0 |
+| `gog fs bms:"(0)(1)(2)" --index 0 --steps 3 --json` | 三条结果依次为 `(0)(1)`、`(0)(1)(1)`、`(0)(1)(1)(1)`，退出码 0 |
+| `gog fs cnf:0 --steps 3 --json` | 一条停止报告，退出码 1 |
+| `gog fs cnf:ω --steps 0` | 标准错误含 `cli/invalid-number`，退出码 2 |

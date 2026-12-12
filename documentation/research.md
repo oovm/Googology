@@ -1,78 +1,61 @@
-# Research ledger
+# 研究记录
 
-The research ledger records public material that is being checked. It is not a
-table of results. A record can cite a paper, a wiki page, a commit or a tool,
-but it does not become a mathematical conclusion until the rule version, the
-reproduction and the proof obligation are all accounted for.
+研究记录用于复核论文、Wiki、代码提交和工具中的公开主张。只有核对规则版本、复现实验和证明义务后，才能给出数学结论。
 
-Run `gog research` to list the records and `gog research <id>` to read one.
-`--json` returns the same record as data. `--out <dir>` writes `record.json`
-and, for a case with a copy model, a deterministic `figure.svg`:
+`gog research` 列出记录，`gog research <id>` 读取单条记录。`--json` 返回同一记录的结构化数据，`--out <dir>` 写出 `record.json`。含复制模型的样例还会生成可重复得到的 `figure.svg`。
 
-## What a record contains
+## 记录字段
 
-- `state`: what the source actually establishes;
-- `claim`: the sentence under audit, with a source label;
-- `reproduction`: whether this build can reproduce it, and the blocker if not;
-- `firstDivergence`: the first recorded step where two runs or two rules differ;
-- `whatItWouldRefute`: the specific sentence a witness would refute;
-- `proofGaps`: the obligations that are still open;
-- `checklist`: the steps needed before a verdict;
-- `sources` and `notes`.
-
-A record with no reproduced divergence leaves `firstDivergence` absent. A
-missing cofinality proof is a proof gap, not a counterexample.
-
-## States
-
-| State | Meaning |
+| 字段 | 内容 |
 | --- | --- |
-| `implementation-retracted` | A maintainer removed or replaced implementation support. This is not a mathematical refutation. |
-| `implementation-divergence-unreproduced` | A patch or report names a difference, but the old and new outputs were not rerun under a pinned rule. |
-| `community-claim-unverified` | A community source gives an ordinal expression or a correspondence, but this build has not independently checked it. |
-| `source-marked-erroneous` | A source marks an analysis as containing errors, without naming the first wrong equation or a witness. |
+| `state` | 来源实际能支持的结论 |
+| `claim` | 待核查的具体陈述及来源标签 |
+| `reproduction` | 当前版本能否复现，若不能则说明阻碍 |
+| `firstDivergence` | 两次运行或两条规则首次出现差异的步骤 |
+| `whatItWouldRefute` | 该见证能够反驳的具体陈述 |
+| `proofGaps` | 尚未完成的证明义务 |
+| `checklist` | 判定前需要完成的步骤 |
+| `sources`、`notes` | 来源及备注 |
 
-## First records
+没有复现差异时省略 `firstDivergence`。缺少共终性证明属于证据不足，不能当作反例。
 
-| Id | Source subject | Current state |
+## 状态语义
+
+| 状态 | 含义 |
+| --- | --- |
+| `implementation-retracted` | 维护者移除或替换了实现支持，不能据此判定数学命题错误。 |
+| `implementation-divergence-unreproduced` | 补丁或报告提到差异，但尚未按固定规则重跑新旧实现。 |
+| `community-claim-unverified` | 社区给出了序数表达式或对应关系，当前版本尚未独立验证。 |
+| `source-marked-erroneous` | 来源标注分析有误，但没有指出首个错误等式或提供见证。 |
+
+## 首批记录
+
+| ID | 核查对象 | 当前状态 |
 | --- | --- | --- |
-| `bms-three-row-lifting` | `(0)(1,1,1)(2,1)(1,1,1)` and the community `ψ((Ω_ω)²)` claim | Claim unverified; expansion blocked by the height-one engine. |
-| `bms4-part6` | Four-row analysis from `(0)(1,1,1,1)` | Source marked erroneous; first wrong equation not found. |
-| `bms4-part7` | Four-row analysis from `(0)(1,1,1,1)(2,2)` | Source marked erroneous; first wrong equation not found. |
-| `bms4-retraction` | Withdrawal of matrix support | Implementation support retracted; no minimal matrix found. |
-| `yseq-parent-1212` | Parent selection on input `1,2,1,2` | Implementation difference named; runs not reproduced. |
+| `bms-three-row-lifting` | `(0)(1,1,1)(2,1)(1,1,1)` 与社区主张 `ψ((Ω_ω)²)` | 主张未核实；运行时引擎仅支持一行，无法展开。 |
+| `bms4-part6` | 从 `(0)(1,1,1,1)` 出发的四行分析 | 来源标注有误，首个错误等式尚未定位。 |
+| `bms4-part7` | 从 `(0)(1,1,1,1)(2,2)` 出发的四行分析 | 来源标注有误，首个错误等式尚未定位。 |
+| `bms4-retraction` | 矩阵支持撤回记录 | 实现支持已撤回，未找到最小矩阵。 |
+| `yseq-parent-1212` | 父列选择，输入 `1,2,1,2` | 已指出实现差异，尚未复现运行结果。 |
 
 ```sh
 gog research bms-three-row-lifting
 gog research bms-three-row-lifting --out research/bms-three-row-lifting
 ```
 
-The first figure is a schematic of the transcribed copy model, not a
-rule-derived expansion figure. It shows the selected `(2,1,0)` column, the
-`F(k) = (2 + k, 1 + k, 0)` copy family, the first constant-fold difference at
-`k=1` on row 2, and the still-open ordinal question. It does not draw a parent
-chain that this build cannot compute.
+第一个样例的图是按公开笔记转录的复制模型示意图。它显示选中的 `(2,1,0)` 列、复制族 `F(k) = (2 + k, 1 + k, 0)`、第 2 行在 `k=1` 时首次出现的常量折叠差异，以及未解决的序数问题。它不画当前实现无法计算的父链，也不能作为规则实际展开的图证。
 
-The three-row and four-row records cannot be expanded by this build. The `bms`
-system implements only the BM4 height-one subdomain, so a matrix such as
-`(0)(1,1,1)` is rejected as `bms/out-of-domain` before expansion. The copy
-columns are transcribed from the public note and marked as such.
+运行时 `bms` 仅实现 BM4 一行子域。三行和四行记录均无法用它展开，例如 `(0)(1,1,1)` 在展开之前即返回 `bms/out-of-domain`。图中复制列标明来自公开笔记。
 
-## Workflow
+## 复核流程
 
-1. Pin the public source and the exact notation version.
-2. Transcribe a reference expansion before changing the engine.
-3. Export the matrix, parent edges, copied columns and each column change.
-4. Record the first step where two runs or two rules differ.
-5. Decide whether that step refutes a specific sentence or only exposes a
-   missing proof.
-6. Keep the verdict separate from implementation support.
+1. 锁定公开来源与具体记号版本。
+2. 修改引擎前，先按来源转录参考展开。
+3. 导出矩阵、父边、复制列和逐列变化。
+4. 记录两次运行或两条规则首次不同的步骤。
+5. 明确该步骤反驳了哪句陈述，或仅暴露了哪项证明缺口。
+6. 分开记录数学判定与实现支持状态。
 
-## Boundaries
+## 证据边界
 
-- A whole-system result does not give a fixed-height subdomain calibration.
-- A finite expansion match does not prove cofinality or an exact ordinal.
-- A tool output is not a criterion unless its domain and rule version match the
-  case.
-- BMZ is not in this ledger. Its definitions, revision order and retraction
-  record have not been verified.
+完整系统的结果不会自动给出固定高度子域的标定。有限次展开吻合也不能证明共终性或精确序型。只有工具的适用域和规则版本与样例一致时，输出才可作为判据。BMZ 的定义、修订顺序和撤回记录尚未核实，暂不收录。

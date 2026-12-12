@@ -1,456 +1,241 @@
-# Rules and provenance
+# 数学规则与依据
 
-A rule is versioned, declares its domain, and states what it preserves. The
-engine has no hidden rule. Cross-system rules are maintained separately from the
-systems they connect.
+每条规则都要声明版本、适用域和保持的性质。引擎没有隐式规则。跨体系桥接与具体记号的规则分开维护。
 
-## Systems
+## 记号系统
 
-### `nat` version 1
+<a id="nat-version-1"></a>
 
-- Domain: non-negative finite integers in decimal.
-- Native comparison kind: `finite-size`.
-- Fundamental sequence: unavailable (finite terms are not limits).
-- Ordinal value: exact (the finite ordinal).
-- Rules: `nat/decimal@1`, `nat/size-order@1`, `nat/finite-ordinal@1`,
-  `nat/normalize@1`.
+### `nat` 第 1 版：有限整数
 
-### `cnf` version 1
+- 适用域：十进制非负有限整数。
+- 原生比较：`finite-size`。有限项不是极限项，不提供基本列。
+- 序数值：对应的有限序数，结果精确。
+- 规则：`nat/decimal@1`、`nat/size-order@1`、`nat/finite-ordinal@1`、`nat/normalize@1`。
 
-- Domain: Cantor normal form below ε₀.
-- Native comparison kind: `ordinal-order`.
-- Fundamental sequence: yes.
-- Ordinal value: exact.
-- Rules: `cnf/syntax@1`, `cnf/order@1`, `cnf/fundamental-sequence@1`,
-  `cnf/ordinal-value@1`, `cnf/normalize@1`.
+<a id="cnf-version-1"></a>
 
-Syntax: `ω` (or `w`), powers with `^`, coefficients with `*` or `·`, sums with
-`+`, and parentheses for composite exponents. Examples: `ω^2 + ω·2 + 7`,
-`ω^(ω^2+1)`.
+### `cnf` 第 1 版：Cantor 正规形
 
-### `veblen` version 1 (binary Veblen normal form)
+- 适用域：ε₀ 以下的 Cantor 正规形。
+- 原生比较：`ordinal-order`。支持基本列和精确序数值。
+- 规则：`cnf/syntax@1`、`cnf/order@1`、`cnf/fundamental-sequence@1`、`cnf/ordinal-value@1`、`cnf/normalize@1`。
 
-- Domain: finite sums of principal terms `φ_index(argument)` below the small
-  Veblen ordinal.
-- Native comparison kind: `ordinal-order`.
-- Fundamental sequence: yes, for limits in the declared normal form.
-- Ordinal value: exact under `veblen/ordinal-value@1`.
-- Rules: `veblen/syntax@1`, `veblen/order@1`,
-  `veblen/fundamental-sequence@1`, `veblen/ordinal-value@1`,
-  `veblen/normalize@1`.
+`ω` 也可写成 `w`。用 `^` 表示幂、`*` 或 `·` 表示系数、`+` 表示和，复合指数用括号包围。例如 `ω^2 + ω·2 + 7`、`ω^(ω^2+1)`。
 
-Syntax: `φ(α, β)`, `φ_α(β)`, `phi(α, β)`, `ω`, `ε`, decimal terms and sums
-with `+`. Examples: `φ(1,0)`, `φ(0,φ(1,0))`, `φ(0,2) + 7`.
+<a id="veblen-version-1-binary-veblen-normal-form"></a>
 
-Normalization sorts principal terms into non-increasing order and collapses
-fixed points: for example `φ_0(φ_1(0))` normalizes to `φ_1(0)`. Fundamental
-sequences use `φ_α(β[n])` when `β` is a limit, the CNF convention
-`φ_0(β+1)[n] = φ_0(β)·(n+1)`, and fixed-point iteration for successor indices.
+### `veblen` 第 1 版：二元 Veblen 正规形
 
-### `bocf` version 1 (Buchholz ψ, ν ≤ ω)
+- 适用域：由小 Veblen 序数以下的 `φ_index(argument)` 主项构成的有限和。
+- 原生比较：`ordinal-order`。对规定正规形中的极限项提供基本列，按 `veblen/ordinal-value@1` 给出精确值。
+- 规则：`veblen/syntax@1`、`veblen/order@1`、`veblen/fundamental-sequence@1`、`veblen/ordinal-value@1`、`veblen/normalize@1`。
 
-- Domain: standard Buchholz `ψ_ν` terms with `Ω_0 = 1` and `ν ≤ ω`, where
-  `Ω_ν` is the `ν`-th uncountable cardinal for `1 ≤ ν < ω` and `Ω_ω` is the
-  singular limit `sup {Ω_n | n < ω}`. A principal `ψ_ν(α)` is
-  accepted only when `α ∈ C_ν(α)`, the standard-form condition of Buchholz's
-  1986 definition.
-- Native comparison kind: `ordinal-order`.
-- Fundamental sequence: the six rules listed for Buchholz ψ. A sum expands its
-  last principal; `ψ_ω(0)[η] = ψ_η(0)`; `ψ_ν(β+1)[η] = ψ_ν(β)·η`; a countable-cofinality argument
-  expands pointwise as `ψ_ν(β[η])`; a cardinal-cofinality argument larger than
-  `ν` uses the rule-6 iteration `γ[0] = Ω_μ`, `γ[η+1] = ψ_μ(β[γ[η]])`,
-  `ψ_ν(β)[η] = ψ_ν(β[γ[η]])`, where `μ` comes from `cof(β) = Ω_{μ+1}`. The
-  observation index is the `η`, so index 0 yields the empty coefficient
-  in rule 4. Terms of uncountable cofinality, such as `ψ_1(0)` and
-  `ψ_1(ψ_1(0))`, have no ω-indexed sequence and report `rule/not-applicable`
-  instead of a guessed approximation.
-- Ordinal value: exact under `bocf/ordinal-value@1`.
-- Rules: `bocf/syntax@1`, `bocf/order@1`, `bocf/fundamental-sequence@2`,
-  `bocf/ordinal-value@1`, `bocf/normalize@1`.
+支持 `φ(α, β)`、`φ_α(β)`、`phi(α, β)`、`ω`、`ε`、十进制项和用 `+` 连接的和。例如 `φ(1,0)`、`φ(0,φ(1,0))`、`φ(0,2) + 7`。
 
-Syntax: `ψ_ν(α)` or `psi_ν(α)`; `ψ(α)` means `ψ_0(α)`, `Ω` means `ψ_1(0)`,
-`Ω_ν` means `ψ_ν(0)`, `Ω_ω` and `ψ_ω(0)` are the same term, `ω` means
-`ψ_0(1)`; decimal finite terms and sums with `+`. Examples:
-`ψ_0(ψ_1(0))` (ε₀), `ψ_0(ψ_1(0)+1)`, `ψ_0(ψ_1(ψ_1(0)))` (Γ₀), `Ω_2`,
-`Ω_ω`, `Ω + 1`.
+正规化将主项排成非增顺序，消去不动点别名，例如将 `φ_0(φ_1(0))` 化为 `φ_1(0)`。参数 `β` 为极限时取 `φ_α(β[n])`；零下标后继参数沿用 CNF 的约定 `φ_0(β+1)[n] = φ_0(β)·(n+1)`；后继下标使用不动点迭代。
 
-Comparison orders principal terms by subscript, then by argument, and sums
-lexicographically. A term is canonical only when every argument lies in its own
-closure: `ψ_0(ψ_0(ψ_1(0)))` denotes ε₀ again and is rejected as
-`bocf/non-standard-term` instead of being rewritten. Subscripts too large to
-represent are `bocf/out-of-domain`. The `cnf-to-bocf` and `bocf-to-cnf`
-bridges cover the
-`ψ_0`-only subdomain below ε₀. The `veblen-to-bocf` and `bocf-to-veblen`
-bridges add `φ_0(β) = ψ_0(β)` for any `φ_0`-only `β`, the index-one identity
-`φ_1(β) = ψ_0(Ω·(1+β))` with `ψ_1(γ) = Ω·ω^γ`, and
-`φ_k(β) = ψ_0(Ω^k(1+β))` for `k ≥ 2` with finite `β`. This decides comparisons
-such as `veblen φ(2,0)` versus `bocf ψ_0(ψ_1(ψ_1(0)))` (both ζ₀) and
-`veblen φ(1,ω)` versus `bocf ψ_0(ψ_1(1))` (both ε_ω). A Veblen index above one
-with an infinite second argument, or a `ψ_0` argument that is neither
-elementary nor an all-`ψ_1` elementary sum, stays `undecided` with
-`bridge/out-of-domain`.
+### `bocf` 第 1 版：Buchholz ψ，ν ≤ ω
 
-Only the `ν ≤ ω`
-fragment is frozen in this build; the Mahlo extension and the `Ω_ω–I_ω`
-comparison remain planned and are not implied by these rules.
+适用域是 `Ω_0 = 1`、`ν ≤ ω` 的标准 Buchholz `ψ_ν` 项。`1 ≤ ν < ω` 时 `Ω_ν` 是第 `ν` 个不可数基数，`Ω_ω` 是奇异极限 `sup {Ω_n | n < ω}`。主项 `ψ_ν(α)` 必须满足 Buchholz 1986 年定义中的标准形条件 `α ∈ C_ν(α)`。
 
-### `mocf` version 1 (Madore ψ below ε_{Ω+1})
+原生比较为 `ordinal-order`，精确序数值由 `bocf/ordinal-value@1` 给出。规则为 `bocf/syntax@1`、`bocf/order@1`、`bocf/fundamental-sequence@2`、`bocf/ordinal-value@1` 和 `bocf/normalize@1`。
 
-- Domain: standard Madore ψ terms `C(α) = ⋃_n C_n(α)` generated from
-  `{0, 1, ω, Ω}` by addition, multiplication, exponentiation and
-  `ξ ↦ ψ(ξ)` for `ξ < α`, with `ψ(α) = min {β < Ω : β ∉ C(α)}`. A term is a
-  non-increasing sum of principal terms `Ω`, `Ω^n` with finite `n ≥ 2`,
-  `ω^β`, and `ψ(β)`. A principal `ω^β` is accepted only when `β < ω^β` and
-  `β` is not a positive finite multiple of `Ω`; a principal `ψ(β)` is
-  accepted only when `β ∈ C(β)`.
-- Native comparison kind: `ordinal-order`.
-- Comparison: sums compare lexicographically. `Ω^m` orders by height, `ψ`
-  by argument because `ψ` is strictly increasing on standard arguments, and
-  `ω^α` by exponent. Since `Ω^n = ω^(Ω·n)` and `Ω = ω^Ω`, the cross-kind
-  cases reduce to `ω^α < Ω^n ⟺ α < Ω·n` and `ω^α < Ω ⟺ α < Ω`.
-- Standard-form decision: `β ∈ C(β)` is decided syntactically. The base
-  contains `0, 1, ω, Ω` and the closure is under addition and exponentiation,
-  so `β ∈ C(β)` holds exactly when every ψ-argument occurring in `β` is below
-  `β`. For example `ψ(Ω)` is standard but `ψ(ψ(Ω))` is rejected, because
-  `ψ(Ω) = ζ₀` and `Ω < ζ₀` fails.
-- Ordinal value: exact under `mocf/ordinal-value@1`.
-- Fundamental sequences: the rules 1–8, 10 and 11 at an observation
-  index `η`. A sum expands its last principal; `ω^β` uses rule 2 for a limit
-  exponent and rule 3 for a successor exponent; `ψ(0)` and `ψ(β+1)` iterate
-  `x ↦ ω^x`; `ψ(β)` for a limit `β` uses rule 10 when `cof(β)=ω` and rule 11
-  (`ψ(β[ψ(β)[n]])`) when `cof(β)=Ω`; `Ω^β` uses rule 7 for a successor
-  exponent and rule 8 for an exponent of cofinality `Ω`. Rule 9 expands
-  `ε_{Ω+1}`, which has no finite normal form in this fragment. Terms of
-  cofinality `Ω`, such as `Ω` and `Ω^2`, have no ω-indexed sequence and report
-  `rule/not-applicable`.
-- Rules: `mocf/syntax@1`, `mocf/order@1`, `mocf/fundamental-sequence@1`,
-  `mocf/ordinal-value@1`, `mocf/normalize@1`. The `cnf-to-mocf` and
-  `mocf-to-cnf` bridges cover the pure `ω^β` subdomain below ε₀. The
-  `veblen-to-mocf` and `mocf-to-veblen` bridges additionally cover
-  `φ_0(β) = ω^β`, `φ_1(β) = ψ(β)` for a `φ_0`-only `β < ε₀`, and
-  `φ_k(n) = ψ(Ω^{k-1}·(n+1))` for finite `k ≥ 2`. The inverse accepts sums of
-  `ω^γ` and `ψ(β)` with `β,γ < ε₀`, plus the uniform finite `Ω`-power arguments
-  of `ψ`; bare `Ω`, `Ω^n`, and mixed or transfinite `Ω`-power arguments are
-  outside this bridge and report `bridge/out-of-domain`.
+**语法与比较。** 接受 `ψ_ν(α)` 或 `psi_ν(α)`、十进制有限项和加法。`ψ(α)` 表示 `ψ_0(α)`，`Ω` 表示 `ψ_1(0)`，`Ω_ν` 表示 `ψ_ν(0)`，`Ω_ω` 与 `ψ_ω(0)` 相同，`ω` 表示 `ψ_0(1)`。例如 `ψ_0(ψ_1(0))`（ε₀）、`ψ_0(ψ_1(0)+1)`、`ψ_0(ψ_1(ψ_1(0)))`（ζ₀）、`Ω_2`、`Ω_ω` 和 `Ω + 1`。
 
-Syntax: `ω^α` or `omega^α`, `Ω` or `Omega`, `Ω^n` with finite `n`, `ψ(α)` or
-`psi(α)`, decimal finite terms and sums with `+`. Examples: `ψ(0)` (ε₀),
-`ψ(Ω)` (ζ₀), `ψ(Ω+1)`, `Ω^2`, `ω^(Ω+1)` (Ω·ω), `ψ(ω^(Ω+1))`.
+主项先比较下标，再比较参数；和按字典序比较。只有每个参数都属于自身闭包时，项才是标准形。`ψ_0(ψ_0(ψ_1(0)))` 仍表示 ε₀，但输入会被拒绝并返回 `bocf/non-standard-term`，不自动改写。下标超出可表示范围时报告 `bocf/out-of-domain`。
 
-The term, order, fundamental-sequence and ordinal-value fragment is frozen in
-this build; the `Ω^β·γ` coefficient clause and bridges are separate rule
-versions.
+**基本列。** 和只展开最后一个主项；`ψ_ω(0)[η] = ψ_η(0)`；`ψ_ν(β+1)[η] = ψ_ν(β)·η`。共终度为 ω 的参数逐点展开为 `ψ_ν(β[η])`。参数的共终度对应更高基数时，按规则 6 迭代：由 `cof(β) = Ω_{μ+1}` 确定 `μ`，取 `γ[0] = Ω_μ`、`γ[η+1] = ψ_μ(β[γ[η]])` 和 `ψ_ν(β)[η] = ψ_ν(β[γ[η]])`。
 
-### `hydra` version 1 (Kirby–Paris hydras below ε₀)
+观测指标直接使用 `η`，所以规则 4 在指标 0 时系数为零。`ψ_1(0)`、`ψ_1(ψ_1(0))` 等不可数共终度的项没有以 ω 为指标的基本列，返回 `rule/not-applicable`，不猜测近似值。
 
-- Domain: finite ordered rooted trees written with parentheses. `()` is the
-  bare root and `(F)` is a root whose child forest is `F`, a concatenation of
-  trees. The ordinal assignment is `o(node) = Σ_{c ∈ children} ω^{o(c)}`, so
-  every hydra denotes an ordinal below ε₀.
-- Native comparison kind: `ordinal-order`.
-- Canonical form: two trees can share an ordinal (`1 + ω = ω`), so a parsed
-  term is rewritten to the unique tree produced by the inverse of its Cantor
-  normal form. `(()(()))` therefore normalizes to `((()))`, while the reversed
-  order `((())())` is the successor `ω + 1` and stays distinct.
-- Ordinal value: exact under `hydra/ordinal-value@1`; rank reports the Cantor
-  normal form value.
-- Fundamental sequences: the ordinal value is expanded by
-  `cnf/fundamental-sequence@1` and the result is converted back to the
-  canonical tree, giving a cofinal ω-sequence of the same ordinal. Zero and
-  successor hydras report `rule/not-applicable`.
-- Derivation: `hydra/step@1` chops the rightmost head. When its parent is not
-  the root, the parent subtree after removal is copied the requested number of
-  times and inserted immediately after the parent. The literal tree is
-  preserved across steps and the ordinal value strictly decreases. The chop is
-  not an ω-indexed fundamental sequence, so it is exposed as `step`, not `fs`.
-  The bounded battle trace applies step `n` with `n` copies and stops at the
-  bare root or at the requested step limit.
-- Rules: `hydra/syntax@1`, `hydra/order@1`,
-  `hydra/fundamental-sequence@1`, `hydra/ordinal-value@1`,
-  `hydra/normalize@1`, `hydra/step@1`. The `hydra-to-cnf` and `cnf-to-hydra`
-  bridges are total on the ordinals below ε₀, so hydras compare with every
-  other ordinal system.
+**桥接。** `cnf-to-bocf` 和 `bocf-to-cnf` 覆盖 ε₀ 以下仅含 `ψ_0` 的子域。`veblen-to-bocf` 和 `bocf-to-veblen` 还提供以下对应：
 
-Syntax: concatenated parenthesized trees under one root. Examples: `()` (0),
-`(())` (1), `(()()())` (3), `((()))` (ω), `((()()))` (ω²), `(((())))` (ω^ω),
-`(((()))(()))` (ω^ω + ω).
+- 仅含 `φ_0` 的 `β` 满足 `φ_0(β) = ψ_0(β)`。
+- 下标 1 使用 `φ_1(β) = ψ_0(Ω·(1+β))`，其中 `ψ_1(γ) = Ω·ω^γ`。
+- `k ≥ 2` 且 `β` 有限时，`φ_k(β) = ψ_0(Ω^k(1+β))`。
 
+因此 `veblen φ(2,0)` 与 `bocf ψ_0(ψ_1(ψ_1(0)))` 都是 ζ₀；`veblen φ(1,ω)` 与 `bocf ψ_0(ψ_1(1))` 都是 ε_ω。Veblen 下标大于 1 且第二参数无限，或 `ψ_0` 的参数既非初等项也非参数均为初等项的纯 `ψ_1` 之和时，比较返回 `undecided` 和 `bridge/out-of-domain`。
 
-### `goodstein` version 1 (hereditary base representations below ε₀)
+本版本只固定 `ν ≤ ω` 的片段，Mahlo 扩展、`Ω_ω–I_ω` 比较仍在计划中。
 
-- Domain: `g[b](E)` where `2 ≤ b ≤ 1000000` and `E` is a Cantor normal form
-  whose coefficients are all below `b`. Reading `ω` as `b` evaluates `E` to the
-  natural number written in hereditary base `b`; because every digit is below
-  the base, the written representation is unique.
-- Native comparison kind: `ordinal-order`. Two terms compare by the rank `E`,
-  not by the evaluated natural number, so `g[3](ω)` and `g[2](ω + 1)` are
-  ordered `ω < ω + 1`.
-- Ordinal value: exact under `goodstein/ordinal-value@1`; rank reports `E`.
-- Derivation: `goodstein/step@1` bumps the base to `b + 1`, evaluates `E` at
-  the new base, subtracts one, and rewrites the result in hereditary base
-  `b + 1`. The rank of the next term is strictly below the rank of the current
-  term, which is the standard termination measure. The step is not an
-  ω-indexed fundamental sequence, so `fs` reports `rule/not-applicable`. The
-  bounded Goodstein sequence applies the step until the term denotes zero or
-  the requested step limit is reached.
-- Rules: `goodstein/syntax@1`, `goodstein/order@1`,
-  `goodstein/ordinal-value@1`, `goodstein/normalize@1`,
-  `goodstein/step@1`. The `goodstein-to-cnf` and `cnf-to-goodstein` bridges are
-  total on the ordinals below ε₀, choosing the least base above every
-  coefficient in the inverse direction.
+### `mocf` 第 1 版：ε_{Ω+1} 以下的 Madore ψ
 
-Syntax examples: `g[4](3)` (rank 3), `g[3](ω)` (rank ω), `g[2](ω + 1)`
-(rank ω + 1), `g[2](ω^ω + ω + 1)` (rank ω^ω + ω + 1; it evaluates to 7).
-`g[2](2)` is rejected because the digit `2` is not below base `2`; its
-hereditary spelling is `g[2](ω)`.
+**适用域。** 从 `{0, 1, ω, Ω}` 出发，依次对加法、乘法、幂以及参数满足 `ξ < α` 的 `ξ ↦ ψ(ξ)` 取闭包，得到 `C(α) = ⋃_n C_n(α)`。定义 `ψ(α) = min {β < Ω : β ∉ C(α)}`。标准项是 `Ω`、有限 `n ≥ 2` 的 `Ω^n`、`ω^β` 和 `ψ(β)` 等主项按非增顺序构成的和。`ω^β` 要求 `β < ω^β` 且 `β` 不是 `Ω` 的正有限倍；`ψ(β)` 要求 `β ∈ C(β)`。
 
+**比较与标准形。** 原生比较为 `ordinal-order`。和按字典序比较，`Ω^m` 比较幂次，`ψ` 在标准参数上严格递增，因此比较参数，`ω^α` 比较指数。由 `Ω^n = ω^(Ω·n)` 和 `Ω = ω^Ω`，不同主项之间的比较归约为 `ω^α < Ω^n ⟺ α < Ω·n` 和 `ω^α < Ω ⟺ α < Ω`。
 
-### `bms` version 1 (BM4 height-one standard forms)
+实现从语法判定 `β ∈ C(β)`：检查 `β` 中每个 ψ 的参数是否都严格小于 `β`。例如 `ψ(Ω)` 是标准项，但 `ψ(ψ(Ω))` 被拒绝，因为 `ψ(Ω) = ζ₀`，而 `Ω < ζ₀` 不成立。
 
-- Domain: Bashicu Matrix System, fourth version (BM4), height-one standard
-  forms. A height-one matrix starts with column 0 and each following entry is at
-  most one greater than its predecessor. This is the Primitive Sequence
-  subdomain used by this build.
-- Native comparison kind: `ordinal-order` within the declared BM4 notation order.
-  It is a notation order, not a claim of ordinal equality or of an imported
-  well-order proof.
-- Fundamental sequence: yes, for matrices whose last column has a 0-parent.
-- Ordinal value: exact on zero-row matrices (the column count) and on canonical
-  height-one Primitive Sequence forms, which convert to Cantor normal form
-  below ε₀. A non-canonical sequence such as `(0)(0)(1)` is rejected instead of
-  collapsed onto its canonical form.
-- Rules: `bms/syntax@1`, `bms/order@1`, `bms/ordinal-value@1`,
-  `bms/ordinal-value@2`, `bms/fundamental-sequence@1`, `bms/normalize@1`.
+**基本列。** 观测指标为 `η`。规则如下：
 
-The height-one ordinal assignment is the PrSS isomorphism: each column is an
-omega at the nesting depth of its value, and columns of equal depth form a sum
-unless a lower column separates them.
+- 和展开最后一个主项。`ω^β` 的极限指数用规则 2，后继指数用规则 3。
+- `ψ(0)` 和 `ψ(β+1)` 迭代 `x ↦ ω^x`。极限参数的 `ψ(β)` 在 `cof(β)=ω` 时用规则 10，在 `cof(β)=Ω` 时按规则 11 取 `ψ(β[ψ(β)[n]])`。
+- `Ω^β` 对后继指数用规则 7，对共终度为 `Ω` 的指数用规则 8。规则 9 展开 `ε_{Ω+1}`，它在此片段内没有有限正规形。
+- `Ω` 和 `Ω^2` 等共终度为 `Ω` 的项没有以 ω 为指标的基本列，返回 `rule/not-applicable`。
 
-Matrix operations:
+**规则与桥接。** `mocf/syntax@1`、`mocf/order@1`、`mocf/fundamental-sequence@1`、`mocf/ordinal-value@1`（精确值）、`mocf/normalize@1`。`cnf-to-mocf` 和 `mocf-to-cnf` 覆盖 ε₀ 以下的纯 `ω^β` 子域。`veblen-to-mocf` 和 `mocf-to-veblen` 还支持 `φ_0(β) = ω^β`、参数 `β < ε₀` 仅含 `φ_0` 时的 `φ_1(β) = ψ(β)`，以及有限 `k ≥ 2` 时的 `φ_k(n) = ψ(Ω^{k-1}·(n+1))`。逆向接受 `β,γ < ε₀` 的 `ω^γ` 与 `ψ(β)` 之和，以及参数为同次有限 `Ω` 幂之和的 `ψ`。单独的 `Ω`、`Ω^n`、混合或超限 `Ω` 幂参数返回 `bridge/out-of-domain`。
 
-1. Columns are equal-length natural-number sequences.
-2. All-zero bottom rows are removed.
-3. Comparison is lexicographic with columns compared lexicographically.
-4. Expansion finds the 0-parent of the last column, splits the matrix into a
-   good part and a bad part, and appends `index + 1` copies of the bad part.
-   The good part is every column before the parent; the bad part starts at the
-   parent and ends at the column before the last. The last column itself is the
-   boundary, not part of the copied bad part. Height-one matrices have no
-   ascending rows above row zero.
+**语法。** `ω^α` 或 `omega^α`、`Ω` 或 `Omega`、有限 `n` 的 `Ω^n`、`ψ(α)` 或 `psi(α)`、十进制有限项及加法。示例：`ψ(0)`（ε₀）、`ψ(Ω)`（ζ₀）、`ψ(Ω+1)`、`Ω^2`、`ω^(Ω+1)`（Ω·ω）、`ψ(ω^(Ω+1))`。
 
-After all-zero bottom rows are removed, columns with more than one entry, a
-first column other than 0, or an adjacent jump greater than one are rejected as
-`bms/out-of-domain`; they are not approximated by a standard height-one term.
-A syntactically standard sequence that is not in canonical Primitive Sequence
-form, such as `(0)(0)(1)`, is also rejected with its canonical form named in the
-message; it is not silently rewritten.
+当前版本固定项、次序、基本列和序数值的适用范围，`Ω^β·γ` 系数条款和桥接另行管理规则版本。
 
-### `pss` version 1 (reduced two-row pair sequences)
+### `hydra` 第 1 版：ε₀ 以下的 Kirby–Paris Hydra
 
-- Domain: pair sequences, i.e. non-empty lists of columns `(a,b)` of natural
-  numbers, restricted to the reduced fragment `RTPS`: condition (A) requires every column with a row parent to be
-  the parent entry plus one, and condition (B) requires every column without a
-  row-0 parent to have equal entries. Terms outside `RTPS` are rejected as
-  `pss/out-of-domain`; they are not rewritten.
-- Native comparison kind: `notation-order`, the declared lexicographic order
-  (columns lexicographically, then length). It is not registered as an ordinal
-  order and no ordinal value is registered for this fragment, so `rank` reports
-  `rule/unavailable` and cross-system comparison stays undecided.
-- Fundamental sequence: the recursive rule. A one-column term
-  has no proper sequence. If the last column is `(0,0)`, the predecessor drops
-  it. Otherwise let `i1` be the highest row whose last entry is positive. The
-  row-0 parent is the rightmost earlier strictly smaller entry; the row-1
-  parent is the rightmost earlier smaller row-1 entry that is `≤_M`-related to
-  the last column in row 0. With no parent, the predecessor drops the last
-  column. With parent `j0`, the good part is every column before `j0`, the bad
-  part is `j0` through the column before the last, `δ_i` is the last minus the
-  parent entry for `i < i1` and zero otherwise, and `index + 1` copies of the
-  bad part, shifted by `k·δ`, are appended.
-- Rules: `pss/syntax@1`, `pss/order@1`, `pss/fundamental-sequence@1`,
-  `pss/normalize@1`.
-- Structural maps: the rewrite crate implements the definitions
-  `Pred`, `Derp`, `IncrFirst`, `P`, `IdxSum`, `TrMax`, `Br`, `FirstNodes` and
-  `Joints`, together with the admissibility map, in the
-  `pss_structure` module. They are structural maps over pair sequences and do
-  not assign ordinals. Exhaustive small-term tests cover the stated
-  decomposition, trunk and branch invariants.
-- Reduction: the map `Red` is implemented in the `pss_reduce`
-  module. It is total on non-empty pair sequences, preserves length and
-  zero-ness, commutes with `Pred`, is `IncrFirst`-invariant, and its fixed
-  points are exactly the reduced terms. The recursion
-  does not satisfy those claims on degenerate non-standard terms. For example
-  `Red((0,0)(0,2))` is `(0,0)(2,2)`, which is not reduced, and a second
-  application gives `(0,0)(1,1)`. The implementation follows the stated
-  recursion and documents this limitation.
-- Translation: `Trans` and `Mark` map a pair sequence into a
-  Buchholz term. Non-reduced terms use clause 5, which applies `Red` until the
-  reduced fragment is reached. Because reduction need not be idempotent on
-  degenerate terms, a non-reduced fixed point or a run beyond the guard is
-  reported as `bridge/out-of-domain` instead of being approximated. The image is
-  accepted only when it satisfies the Buchholz standard-form condition. The
-  registered bridge is `pss-to-bocf@1`.
-  For example `(0,0)(1,0)` maps to `ψ_0(1)` (ω), `(0,0)(1,0)(1,0)` to `ψ_0(2)`
-  (ω²), and `(0,0)(1,1)` to `ψ_0(ψ_1(0))` (ε₀). There is no proof here that the
-  native lexicographic order on the wider reduced fragment is reflected by the
-  image order. The bridge is therefore a translation for `conv` only;
-  `compare`, `rank` and the derivation layer do not use it. A
-  recursive `P` component that is not reduced, or an image outside the standard
-  fragment, reports `bridge/out-of-domain`. An exhaustive small-term test also
-  checks that every supported fundamental step maps to a strictly smaller
-  Buchholz term; children outside the standard image remain explicit
-  out-of-domain cases.
+**表示。** 用括号书写有限有序有根树。`()` 是只有根的树，`(F)` 表示子森林为 `F` 的根，森林由多棵树连接而成。按子节点的原有顺序求序数和 `o(node) = Σ_{c ∈ children} ω^{o(c)}`，每棵树对应 ε₀ 以下的序数。
 
-Syntax examples: `(0,0)` (zero term), `(0,0)(1,1)`, `(0,0)(1,0)(2,0)`.
-`(0,0)(2,0)` and `(0,0)(0,1)` are rejected because they violate the reduced
-conditions.
+**比较与正规化。** 原生比较为 `ordinal-order`。两棵树可能表示相同序数，例如 `1 + ω = ω`。解析后以 Cantor 正规形的逆映射确定唯一规范树，因此 `(()(()))` 化为 `((()))`。子树顺序反过来时，`((())())` 表示后继 `ω + 1`，二者不同。`hydra/ordinal-value@1` 给出精确值，排名返回 Cantor 正规形。
 
+**基本列与斩首。** `cnf/fundamental-sequence@1` 展开序数值，再转回规范树，得到在原极限序数中共终的 ω 序列。零和后继返回 `rule/not-applicable`。
 
-## Derivation layer: fast-growing, Hardy and slow-growing hierarchies
+`hydra/step@1` 斩去最右边的头。若其父节点不是根，则把删除后剩下的父子树复制指定次数，紧接在原父子树之后插入。各步保留实际树形，序数值严格下降。斩首由 `step` 提供，不作为 ω 指标的 `fs`。有界战斗轨迹在第 `n` 步复制 `n` 次，直至只剩根或达到步数上限。
 
-`fgh/definition@1`, `hardy/definition@1` and `sgh/definition@1` are derivation
-rules, not notation rules. They consume standard CNF terms below ε₀, standard
-Buchholz terms, standard Madore ψ terms or binary Veblen terms and share the
-limit rule
+规则：`hydra/syntax@1`、`hydra/order@1`、`hydra/fundamental-sequence@1`、`hydra/ordinal-value@1`、`hydra/normalize@1`、`hydra/step@1`。`hydra-to-cnf` 和 `cnf-to-hydra` 覆盖 ε₀ 以下的序数，使 Hydra 能在共同域上与其他序数体系比较。
 
-- `F_λ(n) = F_{λ[n]}(n)`, `H_λ(n) = H_{λ[n]}(n)` and `G_λ(n) = G_{λ[n]}(n)`,
-  where `λ[n]` is the term's own CNF, Buchholz, Madore or Veblen expansion at
-  observation index `n`. The notation layers use their own observation
-  conventions; for
-  example CNF `ω` expands to `1` at index 0, while Buchholz `ψ_0(1)` expands to
-  `0` at index 0. The engine prefers a CNF image whenever one exists, so
-  existing values below ε₀ keep the CNF convention.
+示例：`()`（0）、`(())`（1）、`(()()())`（3）、`((()))`（ω）、`((()()))`（ω²）、`(((())))`（ω^ω）、`(((()))(()))`（ω^ω + ω）。
 
-They differ on zero and successors:
+### `goodstein` 第 1 版：ε₀ 以下的遗传进位表示
 
-- fast-growing: `F_0(n) = n + 1`, `F_{α+1}(n) = F_α^{n+1}(n)`;
-- Hardy: `H_0(n) = n`, `H_{α+1}(n) = H_α(n + 1)`;
-- slow-growing: `G_0(n) = 0`, `G_{α+1}(n) = G_α(n) + 1`.
+**表示。** `g[b](E)` 要求 `2 ≤ b ≤ 1000000`，且 Cantor 正规形 `E` 的每一层系数都小于 `b`。将 `ω` 解释为 `b`，即可把 `E` 求值为以 `b` 为底的遗传进位自然数。每位数字严格小于底数，保证写法唯一。
 
-A term in another system is first converted through registered order-preserving
-bridges to CNF when possible, then to Buchholz, then to Madore, and finally uses
-the Veblen backend directly. `pss` has a
-translation
-into Buchholz terms but no order-preservation claim, so it does not supply an
-ordinal input to this layer; the operation reports `bridge/out-of-domain`
-instead of a guessed value. Values are `u64`:
-`growth/value-overflow`, `growth/too-deep` and
-`growth/no-fundamental-sequence` are explicit outcomes, and an exhausted work
-budget reports `budget-exhausted`. An uncountable limit such as `ψ_1(0)` in
-Buchholz or `Ω` in Madore has no countable fundamental sequence and reports the
-last code.
-Evaluating one index is not a `growth-strength` comparison; that kind remains
-unavailable.
+**比较。** 原生比较 `ordinal-order` 按排名 `E` 判定，不按代入底数后的自然数判定。例如 `g[3](ω)` 和 `g[2](ω + 1)` 按 `ω < ω + 1` 排序。`goodstein/ordinal-value@1` 以 `E` 为精确序数值。
 
-## Bridges
+**推导。** `goodstein/step@1` 把底数改为 `b + 1`，按新底数计算 `E`，减一后按 `b + 1` 重写成遗传进位表示。下一项的排名严格小于当前项的排名，这是标准的终止性度量。单步不是基本列，`fs` 返回 `rule/not-applicable`。有界序列反复执行单步，直至得到零或达到步数上限。
 
-| Bridge | Domain | Preserves |
+规则：`goodstein/syntax@1`、`goodstein/order@1`、`goodstein/ordinal-value@1`、`goodstein/normalize@1`、`goodstein/step@1`。`goodstein-to-cnf` 和 `cnf-to-goodstein` 在声明的 ε₀ 以下子域双向转换。逆向选择严格大于所有系数的最小合法底数，并受底数上限约束。
+
+示例：`g[4](3)`（排名 3）、`g[3](ω)`（排名 ω）、`g[2](ω + 1)`（排名 ω + 1）、`g[2](ω^ω + ω + 1)`（排名 ω^ω + ω + 1，自然数值为 7）。`g[2](2)` 的数字 `2` 不小于底数 `2`，应写为 `g[2](ω)`。
+
+<a id="bms-version-1-bm4-height-one-standard-forms"></a>
+
+### `bms` 第 1 版：BM4 一行标准形
+
+运行时采用 Bashicu 矩阵系统第四版（BM4）的一行原始序列子域。矩阵首列为 0，后一项至多比前一项大 1。原生比较 `ordinal-order` 按声明的 BM4 记号次序执行。该次序本身不构成序数同一性或良序性的证明。末列有 0-父列时提供基本列。
+
+零行矩阵的精确序数值为列数；规范一行原始序列可转换为 ε₀ 以下的 Cantor 正规形。拒绝 `(0)(0)(1)` 等非规范序列，不自动改成其他表示。
+
+规则：`bms/syntax@1`、`bms/order@1`、`bms/ordinal-value@1`、`bms/ordinal-value@2`、`bms/fundamental-sequence@1`、`bms/normalize@1`。
+
+一行赋值按森林读取：每列代表嵌套在相应深度的 ω，列值表示深度。同深度的列构成和，除非中间出现更浅的列。
+
+1. 每列是等长的自然数序列。
+2. 删除底部全零行。
+3. 列内按字典序比较，再按列序列的字典序比较矩阵。
+4. 找到末列的 0-父列。父列之前是好部，从父列到倒数第二列是坏部。保留好部并接上 `index + 1` 份坏部。末列只是边界，不复制。一行矩阵在第 0 行以上没有需要提升的行。
+
+去掉底部全零行后，若一列仍有多个值、首列不是 0 或相邻上跳超过 1，返回 `bms/out-of-domain`。语法符合要求但不属于规范原始序列的输入也会被拒绝，并在消息中指出规范形式。Lean 对更高矩阵的结论见[固定行数的 BM4](lean/bms.md)。
+
+### `pss` 第 1 版：约化二行二元序列
+
+**适用域。** 输入是由自然数列 `(a,b)` 构成的非空列表，限约化片段 `RTPS`。条件 A 要求有行父列时相应分量等于父列分量加一；条件 B 要求没有第 0 行父列时两分量相等。超出 `RTPS` 时返回 `pss/out-of-domain`，不自动改写。
+
+**比较。** 原生比较为 `notation-order`，先逐列按字典序比较，再比较长度。该片段未注册序数次序和序数值。`rank` 报告 `rule/unavailable`，跨体系比较无法判定。
+
+**基本列。** 递归规则如下：
+
+1. 单列项没有真基本列。末列为 `(0,0)` 时删除末列得到前驱。
+2. 否则令 `i1` 为末列中分量为正的最高行。第 0 行父列是左侧第 0 行分量严格更小的最右一列。第 1 行父列要满足第 1 行分量更小，且在第 0 行与末列满足 `≤_M` 关系，同样取最右一列。
+3. 没有父列时删除末列。若父列为 `j0`，则此前的列构成好部，从 `j0` 到倒数第二列构成坏部。
+4. 当 `i < i1` 时，`δ_i` 为末列与父列对应分量的差，其他行取零。接上 `index + 1` 份坏部，第 `k` 份按 `k·δ` 平移。
+
+规则：`pss/syntax@1`、`pss/order@1`、`pss/fundamental-sequence@1` 和 `pss/normalize@1`。
+
+**结构映射。** 重写 crate 中的 `pss_structure` 实现 `Pred`、`Derp`、`IncrFirst`、`P`、`IdxSum`、`TrMax`、`Br`、`FirstNodes`、`Joints` 以及可容许性映射。这些映射不赋予序数值。小规模穷举测试覆盖分解、主干和分支不变量。
+
+**约化。** `pss_reduce` 实现 `Red`。该映射在非空二元序列上全定义，保持长度和零性，与 `Pred` 可交换，对 `IncrFirst` 不变，不动点恰为约化项。
+
+`Red` 对退化的非标准项不一定幂等。例如：`Red((0,0)(0,2))` 得到非约化的 `(0,0)(2,2)`，再次应用得到 `(0,0)(1,1)`。
+
+**转换。** `Trans` 和 `Mark` 把二元序列映射为 Buchholz 项。处理非约化项的第 5 条反复应用 `Red` 直到进入约化域。若遇到非约化不动点或触发迭代保护，返回 `bridge/out-of-domain`。仅接受符合 Buchholz 标准形条件的像。注册桥 `pss-to-bocf@1` 要求递归 `P` 分量已经约化，分量不满足要求或像不标准时同样拒绝。
+
+例如 `(0,0)(1,0)` 映到 `ψ_0(1)`（ω），`(0,0)(1,0)(1,0)` 映到 `ψ_0(2)`（ω²），`(0,0)(1,1)` 映到 `ψ_0(ψ_1(0))`（ε₀）。当前没有证明像上的次序能反映更广约化片段上的原生字典序。因此该桥仅用于 `conv`，不用于 `compare`、`rank` 或推导层。小规模穷举还验证了每个受支持的基本列步骤都映到严格更小的 Buchholz 项，像不标准的子项仍明确报告超出适用域。
+
+合法示例：`(0,0)`（零项）、`(0,0)(1,1)`、`(0,0)(1,0)(2,0)`。`(0,0)(2,0)` 和 `(0,0)(0,1)` 违反约化条件。
+
+## 推导层：快增长、Hardy 和慢增长层级
+
+`fgh/definition@1`、`hardy/definition@1` 和 `sgh/definition@1` 使用 ε₀ 以下的标准 CNF 项、标准 Buchholz 项、标准 Madore ψ 项或二元 Veblen 项。它们是推导规则，共用极限处的递归形式：
+
+| 层级 | 零 | 后继 | 极限 |
+| --- | --- | --- | --- |
+| 快增长 | `F_0(n) = n + 1` | `F_{α+1}(n) = F_α^{n+1}(n)` | `F_λ(n) = F_{λ[n]}(n)` |
+| Hardy | `H_0(n) = n` | `H_{α+1}(n) = H_α(n + 1)` | `H_λ(n) = H_{λ[n]}(n)` |
+| 慢增长 | `G_0(n) = 0` | `G_{α+1}(n) = G_α(n) + 1` | `G_λ(n) = G_{λ[n]}(n)` |
+
+`λ[n]` 使用对应记号自身的展开约定。例如指标 0 时，CNF 的 `ω` 展开为 `1`，Buchholz 的 `ψ_0(1)` 展开为 `0`。引擎优先通过已注册的保序桥取得 CNF 表示，使 ε₀ 以下的已有值沿用 CNF 约定；然后依次尝试 Buchholz、Madore，最后直接用 Veblen 后端。`pss` 只有到 Buchholz 的翻译，不保证保序，推导返回 `bridge/out-of-domain`。
+
+结果类型为 `u64`。值溢出、递归过深、缺少基本列分别报告 `growth/value-overflow`、`growth/too-deep`、`growth/no-fundamental-sequence`；工作预算耗尽返回 `budget-exhausted`。Buchholz 的 `ψ_1(0)` 和 Madore 的 `Ω` 等不可数极限没有可数基本列。有限指标上的求值不能判定 `growth-strength`。
+
+<a id="bridges"></a>
+
+## 跨体系桥接
+
+| 桥接规则 | 适用域 | 保持的性质 |
 | --- | --- | --- |
-| `bridge/nat-to-cnf@1` | Non-negative finite integers that fit the Cantor coefficient. | Finite ordinal value and order. |
-| `bridge/cnf-to-nat@1` | CNF terms with no omega power of positive exponent. | Finite ordinal value and order. |
-| `bridge/cnf-to-veblen@1` | CNF terms below ε₀. | Ordinal value and order. |
-| `bridge/veblen-to-cnf@1` | Veblen terms whose principal indices are all zero. | Ordinal value and order. |
-| `bridge/cnf-to-bocf@1` | Turns `ω^α` into `ψ_0(α)` below ε₀. | Ordinal value and order. |
-| `bridge/bocf-to-cnf@1` | Buchholz terms using only `ψ_0`. | Ordinal value and order. |
-| `bridge/cnf-to-mocf@1` | CNF terms below ε₀; each `ω^α` is already the Madore principal `ω^α`. | Ordinal value and order. |
-| `bridge/mocf-to-cnf@1` | Madore terms whose principals are all `ω^β`, with no `Ω`, `Ω^n` or `ψ` at any depth. | Ordinal value and order. |
-| `bridge/hydra-to-cnf@1` | Kirby–Paris hydras below ε₀. | Ordinal value and order. |
-| `bridge/cnf-to-hydra@1` | CNF terms below ε₀; each `ω^β·c` becomes `c` child subtrees of ordinal `β`. | Ordinal value and order. |
-| `bridge/goodstein-to-cnf@1` | Hereditary base representations below ε₀. | Ordinal rank and order. |
-| `bridge/cnf-to-goodstein@1` | CNF terms whose maximum coefficient fits the base limit; the least admissible base is chosen. | Ordinal value and order. |
-| `bridge/veblen-to-mocf@1` | Finite Veblen index; indices 0 and 1 accept a `φ_0`-only argument below ε₀, indices `k ≥ 2` a finite argument. | Ordinal value and order on that fragment. |
-| `bridge/mocf-to-veblen@1` | Sums of `ψ(β)` and `ω^γ` with `β,γ < ε₀`; `ψ` also accepts uniform finite Ω-power sums. Excludes bare `Ω`, `Ω^n` and mixed arguments. | Ordinal value and order on that fragment. |
-| `bridge/veblen-to-bocf@1` | Finite Veblen index; indices 0 and 1 accept a `φ_0`-only second argument, higher indices a finite one. | Ordinal value and order on that fragment. |
-| `bridge/bocf-to-veblen@1` | `ψ_0` principals whose argument is elementary, all-`ψ_1` with elementary arguments, or a uniform finite Ω-power sum. | Ordinal value and order on that fragment. |
-| `bridge/nat-to-bms@1` | Non-negative finite integers up to 100000, written as empty columns. | Finite ordinal value and order. |
-| `bridge/bms-to-nat@1` | Zero-row matrices whose columns are all empty. | Finite ordinal value and order. |
-| `bridge/bms-to-cnf@1` | Canonical height-one Primitive Sequence forms. | Ordinal value and order below ε₀. |
+| `bridge/nat-to-cnf@1` | 能用 Cantor 系数表示的非负有限整数 | 有限序数值和次序 |
+| `bridge/cnf-to-nat@1` | 不含正指数 ω 幂的 CNF 项 | 有限序数值和次序 |
+| `bridge/cnf-to-veblen@1` | ε₀ 以下 CNF 项 | 序数值和次序 |
+| `bridge/veblen-to-cnf@1` | 所有主项下标均为零的 Veblen 项 | 序数值和次序 |
+| `bridge/cnf-to-bocf@1` | ε₀ 以下，将 `ω^α` 转为 `ψ_0(α)` | 序数值和次序 |
+| `bridge/bocf-to-cnf@1` | 仅使用 `ψ_0` 的 Buchholz 项 | 序数值和次序 |
+| `bridge/cnf-to-mocf@1` | ε₀ 以下 CNF 项，`ω^α` 本身就是 Madore 主项 | 序数值和次序 |
+| `bridge/mocf-to-cnf@1` | 只有 `ω^β` 主项，任何层级都不含 `Ω`、`Ω^n` 或 `ψ` | 序数值和次序 |
+| `bridge/hydra-to-cnf@1` | ε₀ 以下的 Kirby–Paris Hydra | 序数值和次序 |
+| `bridge/cnf-to-hydra@1` | ε₀ 以下 CNF 项，将 `ω^β·c` 转为 `c` 棵序数为 `β` 的子树 | 序数值和次序 |
+| `bridge/goodstein-to-cnf@1` | ε₀ 以下的遗传进位表示 | 序数排名和次序 |
+| `bridge/cnf-to-goodstein@1` | 最大系数符合底数上限的 CNF 项，取最小合法底数 | 序数值和次序 |
+| `bridge/veblen-to-mocf@1` | 有限下标；0 和 1 接受 ε₀ 以下仅含 `φ_0` 的参数，`k ≥ 2` 接受有限参数 | 子域内的序数值和次序 |
+| `bridge/mocf-to-veblen@1` | `β,γ < ε₀` 的 `ψ(β)` 和 `ω^γ` 之和；`ψ` 还接受同次有限 Ω 幂之和，不含裸 `Ω`、`Ω^n` 或混合参数 | 子域内的序数值和次序 |
+| `bridge/veblen-to-bocf@1` | 有限下标；0 和 1 接受仅含 `φ_0` 的第二参数，更高下标接受有限参数 | 子域内的序数值和次序 |
+| `bridge/bocf-to-veblen@1` | `ψ_0` 主项，参数是初等项、参数均为初等项的纯 `ψ_1` 之和或同次有限 Ω 幂之和 | 子域内的序数值和次序 |
+| `bridge/nat-to-bms@1` | 不超过 100000 的非负有限整数，用空列表示 | 有限序数值和次序 |
+| `bridge/bms-to-nat@1` | 各列均为空的零行矩阵 | 有限序数值和次序 |
+| `bridge/bms-to-cnf@1` | 规范的一行原始序列 | ε₀ 以下的序数值和次序 |
+| `bridge/cnf-to-bms@1` | 把 CNF 指数序列逐层提升，构造规范原始序列 | ε₀ 以下的序数值和次序 |
+| `bridge/pss-to-bocf@1` | 递归 `P` 分量均已约化且 Buchholz 像标准的约化二元序列 | 只给出第 7.3 节定义的像，不声明保序 |
 
-A comparison between different systems uses registered bridges only. The engine
-tries shortest simple paths (for example `nat -> cnf -> bocf`) and reports the
-bridge chain; `bridge` stays present for a single edge and `bridges` lists the
-whole chain. Every edge must accept the value: if a path exists but no edge
-applies, the result is `undecided` with `bridge/out-of-domain`; if no path
-exists, it is `undecided` with `bridge/unregistered`. Out-of-domain input is
-rejected rather than coerced.
+跨体系比较只用已注册的保序桥。引擎优先尝试最短简单路径，例如 `nat -> cnf -> bocf`。单边路径保留 `bridge`，`bridges` 列出整条链。每条边都必须接受传入值。有路径却无适用转换时返回 `undecided` 和 `bridge/out-of-domain`；无路径时返回 `undecided` 和 `bridge/unregistered`。超出适用域的输入不做强制转换。
 
-## Comparison kinds
+<a id="comparison-kinds"></a>
 
-| Kind | Meaning | Who can decide it |
+## 比较种类
+
+| 种类 | 含义 | 适用体系 |
 | --- | --- | --- |
-| `finite-size` | Size of a finite integer. | `nat` alone. |
-| `ordinal-order` | Order of ordinal terms. | `cnf`, `bms`, `veblen`, `bocf`, `mocf`, `hydra`, `goodstein`, and bridged pairs. |
-| `notation-order` | Order of written notation without an ordinal interpretation. | `pss` alone. |
-| `growth-strength` | Strength of a function-growth assignment. | No rule in this build. |
+| `finite-size` | 有限整数大小 | 仅 `nat` |
+| `ordinal-order` | 序数项次序 | `cnf`、`bms`、`veblen`、`bocf`、`mocf`、`hydra`、`goodstein` 及适用的桥接对 |
+| `notation-order` | 不依赖序数解释的记号次序 | 仅 `pss` |
+| `growth-strength` | 函数增长强度 | 当前版本没有判定规则 |
 
-Requesting a kind a system does not have is an error
-(`compare/kind-not-supported`). Requesting growth strength is an `undecided`
-report, not a made-up bound.
+请求体系不支持的比较种类会产生 `compare/kind-not-supported` 错误。增长强度请求单独返回 `undecided`，不推测上下界。
 
-## Sampling indices
+<a id="sampling-indices"></a>
 
-Fundamental-sequence indices are non-negative `bigint` values and are
-zero-based: index `0` is the first sample. A table that starts at `1` is an
-index-origin presentation of the same rule, not a second rule. `sample()` keeps
-the actual index, so a comparison of tables can show the shift directly.
+## 采样指标
 
-## TeX and sample records
+基本列指标是从 0 开始的非负 `bigint` 值。指标 `0` 对应首个样本。若表格仅把同一规则从 1 开始编号，变化的是展示起点，不是另一套规则。`sample()` 保留实际指标，方便对照不同表格中的偏移。
 
-TeX does not add rules either. `toTex()` renders the parsed structure under the
-same system rules; the fragment has no `$...$` or `\[...\]`, and the host chooses
-KaTeX or MathJax. CNF powers, BMS matrices and finite integers each have one
-renderer.
+## TeX 与采样记录
 
-A `sample({ take })` record keeps:
+`toTex()` 按同一体系的规则渲染已解析结构。片段不含 `$...$` 或 `\[...\]`，宿主可选 KaTeX 或 MathJax。CNF 幂、BMS 矩阵和有限整数各有一个渲染器。
 
-- the original term and its pinned `ruleset`;
-- the actual `bigint` index of every sample;
-- the rule id that produced it;
-- the truncation state, with a `stop` code and message when a rule or the budget
-  stopped the run;
-- for `bms`, the parent column, good part, bad part, copy count and added
-  columns.
+`sample({ take })` 记录原始项、锁定的 `ruleset`、每个样本的实际 `bigint` 指标及生成它的规则 ID。若规则或预算导致停止，记录截断状态、`stop` 原因码和消息。`bms` 还要保存父列、好部、坏部、复制次数和新增列。`take(n)` 是普通数组接口，遇到停止条件会抛出异常。绘图可以使用任一形式，不重新展开。
 
-`take(n)` remains the plain-array shortcut and throws on a stop. A figure
-consumes either form and never re-runs the expansion.
+社区样例在 `projects/googology.ts/packages/googology/examples/` 下保存独立脚本和预期 JSON。`gog example <id> --out <dir>` 写出与官网展示一致的 `result.json`、`formula.tex` 和 SVG。
 
-Community examples keep one executable script and one independent expected JSON
-under `projects/googology.ts/packages/googology/examples/`. `gog example <id> --out <dir>` writes
-the same `result.json`, `formula.tex` and SVGs that the homepage publishes.
+## 图形
 
-## Figures
+图形展示引擎已经判定的事实，不引入额外的数学规则。
 
-Figures do not add rules. They expose facts the engine already decided:
+- `bms` 山形图使用 `bms/fundamental-sequence@1` 的一行父列关系。纵坐标表示列中的单个值，不代表序数排名或增长强度。
+- 展开图使用 `cnf/fundamental-sequence@1` 或 `bms/fundamental-sequence@1`。可对同一项分别采样，也可把上一步的结果作为下一步输入。缺少规则或预算耗尽时显示停止节点，不虚构边。绘图上限导致截断时须在图中标出。
+- 比较图和排名图依赖 `cmp` 与 `rank` 能力。只展示实际可用的规则和界，不能把偏序画成全序。
 
-- A mountain figure for `bms` uses the height-one parent relation from
-  `bms/fundamental-sequence@1`. Vertical position is the single column entry,
-  not an ordinal rank or a growth-strength claim.
-- An expansion figure uses `cnf/fundamental-sequence@1` or
-  `bms/fundamental-sequence@1`. Either every child samples the same term, or
-  each result becomes the next input. Missing rules and exhausted budgets are
-  drawn as stop nodes, never as invented edges. A range cut by the figure limit
-  is marked on the canvas as truncated.
-- A comparison or ranking figure waits for `cmp` and `rank` capabilities. It
-  must show the rule and each bound that is actually available, and must not
-  draw a partial order as a total ranking.
+Rust 核心提供层级、父引用、展开记录、规则及来源引用。项目内适配器将其映射成稳定的节点、边、标签和高亮 ID。Boost Plotter 提供图元和 SVG 输出，不解释记号。首批图形不含动画。
 
-The Rust core owns the levels, parent references, expansion records, rules and
-source references. The project-local adapter maps those facts to stable node,
-edge, label and highlight ids. Boost Plotter supplies primitives and SVG output;
-it holds no notation knowledge. Animation is not part of this first figure
-gate.
+## 外部研究主张
 
-## External research claims
-
-These are not engine rules and are not release criteria:
-
-- Literature discusses the order type of the Primitive Sequence subdomain and of
-  stronger matrix systems. This build implements the stated BM4 height-one
-  syntax, order and expansion; it does not import a well-order proof into the
-  build or release chain.
-- Claims identifying a matrix system with a strong arithmetic or type system
-  require independent verification. They are not product functionality and are
-  not a default premise of `cmp`, `rank` or `fs`.
-- An implementation retraction, a page warning or a blocked reproduction is not
-  a mathematical counterexample. These are tracked separately in
-  `documentation/research.md`.
-- Lean development and termination proofs are outside build, run and release.
+- 运行时只实现指定的 BM4 一行语法、次序和展开，不把良序证明引入产品构建或发布。
+- 矩阵系统与强算术理论或类型系统的对应需要独立验证，不能作为 `cmp`、`rank` 或 `fs` 的默认前提或产品发布标准。
+- 撤回实现、页面警告或复现受阻都不直接构成数学反例，详见[研究记录](research.md)。
+- [Lean 开发与终止性证明](lean/README.md)独立于产品构建、运行和发布。
