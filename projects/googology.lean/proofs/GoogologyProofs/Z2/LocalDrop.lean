@@ -35,7 +35,7 @@ def guardF (p : Formula) :=
 
 def code (p : Formula) := both (guardF p) (raw p (v 0) (v 1))
 
-variable (P : Presentation)
+variable (P : Axis)
 
 theorem key_order (i y x : ℕ) : keys.earlier (value i y) (value i x) ↔
     digit y i < digit x i ∨ (digit y i = digit x i ∧ y < x) :=
@@ -50,20 +50,23 @@ theorem move_iff (env S i d y x) : holds env S (move P.code i d y x) ↔
     far_iff P,Product.pair_holds keys.arith,key_iff,eval_shift,v,Term.eval,push,Presentation.earlier]
 
 theorem max_pos (x : ℕ) (A : ℕ → Prop) (e : ∃ i, A i ∧ 0 < digit x i) :
-    ∃ j, A j ∧ ∀ i, A i → 0 < digit x i → ¬ P.earlier j i := by
+    ∃ j, A j ∧ 0 < digit x j ∧ ∀ i, A i → 0 < digit x i → ¬ P.earlier j i := by
   classical
   let f := (Finset.range x.unpair.1).filter (fun i => A i ∧ 0 < digit x i)
   have mem (i) (h : A i) (u : 0 < digit x i) : i ∈ f := by
     have l : i < x.unpair.1 := by by_contra g;simp [digit,g] at u
     exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr l,h,u⟩
   obtain ⟨k,b,c⟩ := e
-  obtain ⟨j,hj,h⟩ := Finset.exists_max_image f (Ordinal.typein P.earlier) ⟨k,mem k b c⟩
-  exact ⟨j,(Finset.mem_filter.mp hj).2.1,fun i a l g =>
-    (h i (mem i a l)).not_gt ((Ordinal.typein_lt_typein _).mpr g)⟩
+  obtain ⟨Q,e⟩ := P.approx x.unpair.1
+  obtain ⟨j,hj,h⟩ := Finset.exists_max_image f (Ordinal.typein Q.earlier) ⟨k,mem k b c⟩
+  have lt {i} (u : i ∈ f) := Finset.mem_range.mp (Finset.mem_filter.mp u).1
+  exact ⟨j,(Finset.mem_filter.mp hj).2.1,(Finset.mem_filter.mp hj).2.2,fun i a l g =>
+    (h i (mem i a l)).not_gt ((Ordinal.typein_lt_typein _).mpr
+      ((e j i (lt hj) (lt (mem i a l))).mp g))⟩
 
 theorem ceiling_exists (x : ℕ) : ∃ i, ∀ y, ¬Far P i y x := by
   by_cases e : ∃ i, True ∧ 0 < digit x i
-  · obtain ⟨i,_,m⟩ := max_pos P x _ e
+  · obtain ⟨i,_,_,m⟩ := max_pos P x _ e
     exact ⟨i,fun _ ⟨j,h,l,_⟩ => m j trivial (Nat.zero_lt_of_lt l) h⟩
   · exact ⟨0,fun _ ⟨j,_,l,_⟩ => e ⟨j,trivial,Nat.zero_lt_of_lt l⟩⟩
 
@@ -80,16 +83,16 @@ theorem pivot_move {i y x k : ℕ} (e : Pivot P k y x) (b : ¬ P.earlier k i) :
   exact ⟨(key_order _ _ _).mpr (.inl e.1),fixed_above P e.2⟩
 
 theorem decompose (i x : ℕ) :
-    (∀ y, Address P y x → Move P i (value i x) y x) ∨
+    (∀ y, Compare P y x → Move P i (value i x) y x) ∨
     ∃ j, P.earlier j i ∧ ∀ y, Far P j y x → Move P i (value i x) y x := by
   by_cases e : ∃ j, P.earlier j i ∧ 0 < digit x j
-  · obtain ⟨j,a,m⟩ := max_pos P x _ e
+  · obtain ⟨j,a,_,m⟩ := max_pos P x _ e
     exact .inr ⟨j,a,fun _ ⟨k,l,h⟩ =>
       pivot_move P h (fun t => m k t (Nat.zero_lt_of_lt h.1) l)⟩
   · left
     rintro y (⟨k,l,h⟩ | ⟨same,lt⟩)
     · exact pivot_move P (k := k) ⟨l,h⟩ (fun g => e ⟨k,g,Nat.zero_lt_of_lt l⟩)
-    · have eq : digit y = digit x := congrArg Subtype.val same
+    · have eq : digit y = digit x := same
       exact fun _ => ⟨(key_order _ _ _).mpr (.inr ⟨congrFun eq i,lt⟩),
         fixed_above P (fun j _ => congrFun eq j)⟩
 
@@ -101,8 +104,11 @@ theorem guard_true (env S) : holds env S (guardF P.code) := by
   rintro i d x rfl h
   exact (decompose P i x).resolve_left h
 
-theorem relation (y x : ℕ) : rel (code P.code) y x ↔ Address P y x := by
+theorem relation (P : Presentation) (y x : ℕ) : rel (code P.code) y x ↔ Address P y x := by
   unfold rel code
-  rw [holds_both,and_iff_right (guard_true P _ _),raw_iff P];rfl
+  let A := Axis.ofPresentation P
+  change holds (push y (push x (fun _ => 0))) (fun _ _ => False) (both (guardF A.code) (raw A.code (v 0) (v 1))) ↔ _
+  rw [holds_both,and_iff_right (guard_true A _ _),raw_iff A]
+  exact or_congr Iff.rfl (and_congr ⟨fun e => Subtype.ext e,fun e => congrArg Subtype.val e⟩ Iff.rfl)
 
 end Googology.Z2.Radix

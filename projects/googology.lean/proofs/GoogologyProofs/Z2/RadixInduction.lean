@@ -23,9 +23,8 @@ theorem cells :
     (.hyp (by simp)) (.hyp (by simp)) (.hyp (by simp))
     (.hyp (List.mem_cons_of_mem _ List.mem_cons_self)) (.hyp List.mem_cons_self)
 
-theorem levels (d : Proves (least p)) :
-    From [guardF p,progressive (code p)] (all (level p (v 0))) := by
-  apply From.mp (.known (derive a d _))
+theorem level_step :
+    From [guardF p,progressive (code p)] (stepF p (level p (v 0))) := by
   apply From.gen
   apply From.discharge
   have eq : prevF p (level p (v 0)) = lower p (v 0) := by
@@ -50,6 +49,10 @@ theorem levels (d : Proves (least p)) :
     exact r
   rw [Formula.shift,safe_sub a]
   exact use_cell a u (.hyp List.mem_cons_self)
+
+theorem levels (d : Proves (least p)) :
+    From [guardF p,progressive (code p)] (all (level p (v 0))) :=
+  .mp (.known (derive a d _)) (level_step a)
 
 theorem guarded (d : Proves (least p)) :
     From [guardF p,progressive (code p)] (all excluded) := by

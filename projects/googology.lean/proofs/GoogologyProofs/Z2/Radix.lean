@@ -71,16 +71,43 @@ theorem at_eq (env S i y x) : holds env S (atDigit eq i y x) ↔
     digit (y.eval env) (i.eval env) = digit (x.eval env) (i.eval env) := by
   simp [atDigit,holds_someN,holds_both,fetch_iff,holds,Term.eval,eval_shift,v,push]
 
-def Pivot (P : Presentation) (i y x : ℕ) :=
+/-- Only comparisons on a finite set of coordinates are needed to check
+a local drop. The coordinate relation itself need not be certified yet. -/
+structure Axis where
+  code : Formula
+  arith : arithmetic 2 code
+  approx : ∀ n : ℕ, ∃ Q : Presentation, ∀ i j, i < n → j < n →
+    (rel code i j ↔ Q.earlier i j)
+
+namespace Axis
+abbrev earlier (P : Axis) := rel P.code
+
+def ofPresentation (P : Presentation) : Axis :=
+  ⟨P.code,P.arith,fun _ => ⟨P,fun _ _ _ _ => Iff.rfl⟩⟩
+
+theorem linear (P : Axis) (x y) : P.earlier x y ∨ x = y ∨ P.earlier y x := by
+  obtain ⟨Q,e⟩ := P.approx (x+y+1)
+  exact (Q.linear x y).imp (e x y (by omega) (by omega)).mpr
+    (Or.imp_right (e y x (by omega) (by omega)).mpr)
+
+theorem trans (P : Axis) {x y z} (h : P.earlier x y) (k : P.earlier y z) : P.earlier x z := by
+  obtain ⟨Q,e⟩ := P.approx (x+y+z+1)
+  exact (e x z (by omega) (by omega)).mpr (Q.trans ((e x y (by omega) (by omega)).mp h)
+    ((e y z (by omega) (by omega)).mp k))
+end Axis
+
+def Pivot (P : Axis) (i y x : ℕ) :=
   digit y i < digit x i ∧ ∀ j, P.earlier i j → digit y j = digit x j
-def Far (P : Presentation) (i y x : ℕ) := ∃ k, P.earlier i k ∧ Pivot P k y x
+def Far (P : Axis) (i y x : ℕ) := ∃ k, P.earlier i k ∧ Pivot P k y x
+def Compare (P : Axis) (y x : ℕ) := (∃ i, Pivot P i y x) ∨ (digit y = digit x ∧ y < x)
+
 def value (i x : ℕ) := Nat.pair (digit x i) x
 
 theorem key_iff (env S i x d) : holds env S (key i x d) ↔
     d.eval env = value (i.eval env) (x.eval env) := by
   simp [key,holds_someN,holds_both,fetch_iff,addr_holds,eval_shift,Term.eval,v,push,value]
 
-variable (P : Presentation)
+variable (P : Axis)
 
 theorem pivot_iff (env S i y x) : holds env S (pivot P.code i y x) ↔
     Pivot P (i.eval env) (y.eval env) (x.eval env) := by
@@ -91,11 +118,10 @@ theorem far_iff (env S i y x) : holds env S (far P.code i y x) ↔
   simp only [far,holds_someN,holds_both,pair_holds P.arith,pivot_iff P,eval_shift,Term.eval,v,push];rfl
 
 theorem raw_iff (env S y x) : holds env S (raw P.code y x) ↔
-    Address P (y.eval env) (x.eval env) := by
+    Compare P (y.eval env) (x.eval env) := by
   simp only [raw,holds_neg,holds_someN,holds_both,holds,pivot_iff P,at_eq,eval_shift,Term.eval,v,push]
   change (¬(∃ i, Pivot P i _ _) → _) ↔ (∃ i, Pivot P i _ _) ∨ _
   rw [← or_iff_not_imp_left]
-  exact or_congr Iff.rfl (and_congr (⟨fun e => Subtype.ext (funext e),
-    fun e => congrFun (congrArg Subtype.val e)⟩) Iff.rfl)
+  exact or_congr Iff.rfl (and_congr funext_iff.symm Iff.rfl)
 
 end Googology.Z2.Radix
