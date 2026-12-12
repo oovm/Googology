@@ -4,7 +4,7 @@ import GoogologyProofs.Y.One.Routes
 namespace Googology.Y.One
 open Sequence
 
-private theorem shape {w v : List ℕ} {n d : ℕ} (h : Legal w)
+theorem shape {w v : List ℕ} {n d : ℕ} (h : Legal w)
     (len : w.length = n+1) (e : instruction w d = some v) :
     n ≤ v.length ∧ (∀ i, i < v.length → 0 < v[i]?.getD 0) ∧
     (∀ i, i < n → v[i]? = w[i]?) ∧

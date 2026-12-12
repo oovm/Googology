@@ -96,7 +96,31 @@ run_cmd do
     ``Googology.Y.One.preserves,
     ``Googology.Y.One.step_lt,
     ``Googology.Y.One.sound,
-    ``Googology.Y.One.total
+    ``Googology.Y.One.total,
+    ``Googology.Y.One.resolve_agree,
+    ``Googology.Y.One.branches,
+    ``Googology.Y.One.unchanged,
+    ``Googology.Y.One.zero,
+    ``Googology.Y.One.seed_step,
+    ``Googology.Y.One.barrier,
+    ``Googology.Y.One.compare_from,
+    ``Googology.Y.One.comparable,
+    ``Googology.Y.One.paths,
+    ``Googology.Y.One.below_iff,
+    ``Googology.Y.One.covers,
+    ``Googology.Y.One.flat_iff,
+    ``Googology.Y.One.threshold_type,
+    ``Googology.Y.One.threshold_accessible,
+    ``Googology.Y.One.below_terminates,
+    ``Googology.Y.One.seed_cofinal,
+    ``Googology.Y.One.seed_test,
+    ``Googology.Y.One.termination_iff,
+    ``Googology.Y.One.exact_rank,
+    ``Googology.Y.One.rank_threshold,
+    ``Googology.Y.One.limit_eq,
+    ``Googology.Y.One.isLimit,
+    ``Googology.Y.One.powers_cofinal,
+    ``Googology.Y.One.seed_lower
   ]
   for decl in targets do
     let deps ← collectAxioms decl
