@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.One.Unit`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.One.Units`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -148,6 +148,59 @@ T(w)[i] = A(i,0)
 [Extra.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Extra.lean) 的 `embedding` 将 T 限制到标准词，保持并反映字典序。`raise_seed` 证明 T 把每个种子送到下一个种子，`cofinal` 证明像在整个生成域中共终。这些结论只使用有限路径。
 
 定义 `Extra z` 为 T(z) 的每一个正指标后继都可及。若种子 `[1,k+2]` 已可及，`next_seed` 证明下一种子可及当且仅当所有不大于该种子的末项为 1 的标准词 z 都满足 `Extra z`，这里的上界是**提升前**的 `[1,k+2]`。`four` 代入已证的 `three_accessible`，将 `[1,4]` 的问题限制在序型已经标定的前段内。`criterion` 给出全域版本。它们尚未证明所有这些正指标后继可及。
+
+## 三角形提升的区间分解
+
+以下名称相对于 `One.Triangle`。记 S(w) 为 w 末尾追加 1，T 为三角形编码。对每个标准词 w，定义半开区间
+
+```text
+B(w) = { x : 1-Y 标准词 | T(w) ≤ x < T(S(w)) }
+```
+
+[Block.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Block.lean) 和 [Partition.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Partition.lean) 的 `partition` 证明每个标准词恰好属于一个区间。记区间索引为 π(x)。`project_lt` 给出 π(x) < w 当且仅当 x < T(w)。这些结论成立于整个生成域，未使用全域良基性。
+
+投影的关键是 `projection`。从 x 执行一步得到 y 时：
+
+- 若 x 大于区间最小点，T(π(x)) 是 x 的真前缀，删尾前缀仍覆盖它，故 π(y) = π(x)。
+- 若 x 等于区间最小点，则从 π(x) 到 π(y) 恰为一条源指令。末项大于 1 时用 `commute`，末项等于 1 时使用原词的删尾指令。
+
+[Local.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Local.lean) 的 `localVM w` 只保留两端都在 B(w) 内的原指令。由区间凸性，`local_paths` 将其非空路径与区间内的字典序对齐。给定 w 可及，`next_iff` 证明 T(w) 可及等价于所有 z < w 的局部 VM 都终止：先按源指令归纳处理区间之间的变化，再按局部可及性归纳处理区间内部的变化。
+
+```text
+[1,4] 可及  ↔  对每个 z < [1,3]，localVM z 终止      four_iff
+1-Y 全域终止 ↔  对每个标准词 z，localVM z 终止          global_iff
+```
+
+这里的局部 VM 到达下端点就停止，无需证明离开区间之后的任何状态可及。右侧的一般情形仍待证明。
+
+### 区间内的共终序列
+
+取非空 w，末列编号为 j。由 [Plateau.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Plateau.lean) 的 `unit_instruction`，T(S(w)) 取指标 d 得到 `plateau w d`。前 j+1 列就是 T(w)，随后追加 d 列。第 i 列高 min(i,j)，顶值为 w[min(i,j)]，每条有效链接指向左邻。按列从顶向下回填即得输出。d = 0 时得到区间最小点。
+
+[Shelf.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Shelf.lean) 证明从输出重新搜索时，列高、地址与顶值可以恢复。j > 0 时，提取层第 i 列的候选指针是 min(i,j)−1。所有副本都回到 j−1，不能直接拿重复后的顶值列表重新初始化指针。
+
+`point_lt`、`block_cofinal` 证明这些展开在 B(w) 中严格递增且共终。`local_cut` 因而把局部终止性归约为这些展开在局部 VM 上的可及性。[Width.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Width.lean) 的 `width_eq`、`width_limit` 证明，若局部 VM 终止且 w 非空，则区间序型为各展开局部排名的上确界，是至少为 ω 的极限序数。若 T(S(w)) 可及，`successor_width` 给出
+
+```text
+严格前段序型(T(S(w))) = 严格前段序型(T(w)) + 序型(B(w))
+```
+
+### 二次幂边界与全 1 索引
+
+令 P(n) = [1,2,4,…,2ⁿ]，U(n) 为 n+1 个 1。T(U(n)) = P(n)。[Powers.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Powers.lean) 把前面的排名上下界收紧为逐层等式。P(h+1) 对应的列带展开 d 次后仅需 h 行，由 D(h,h+d) 补行覆盖。每个直接展开的排名因而严格小于 β(h)，结合 `First.lower` 得
+
+```text
+1-Y 中 P(h+1) 的排名 = 0-Y 中 [1,h+2] 的排名 = β(h)    First.power_seed
+```
+
+[Units.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Units.lean) 的 `units_terminate` 给出每个全 1 索引的局部终止性。由区间加法和[矩阵排名吸收律](bms.md)，消去等式两侧相同的左加数 β(h)，得到
+
+```text
+序型(B(U(h+1))) = β(h+1)                    units_width
+sup_h 序型(B(U(h+1))) = |0-Y|               units_limit
+```
+
+例如 U(2) = [1,1,1]，对应区间是从 [1,2,4] 到 [1,2,4,8]，含左端点、不含右端点，序型恰为 β(2)。这里取上确界的索引只包含全 1 词，尚未覆盖 `four_iff` 要求的所有索引。
 
 ## 1-Y 全域的条件结论
 

@@ -22,7 +22,7 @@ git diff --exit-code -- ../lake-manifest.json lake-manifest.json
 | 可达性、比较与数值输出 | `comparable`、`digit_order`、`matrix_injective` |
 | 高度与片段 | `below_seed_iff`、`diagonal_shape`、`diagonal_digit`、`Cuts.fragment_iff`、`Cuts.fragment_type` |
 | 排名及上确界 | `rank_exact`、`rowType_diagonal`、`Cuts.limit`、`Cuts.strata`、`full_eq_sup` |
-| 补行与排名比较 | `Pads.simulate`、`MarkedDomain.padded` |
+| 补行与排名比较 | `Pads.simulate_keep`、`MarkedDomain.padded_add`、`Cuts.absorb` |
 | 一行森林 | `OneRow.reads_iff_rank`、`OneRow.diagonal_rank`、`OneRow.rowType_one` |
 
-表中短名相对于 `Googology.BM4`。数列部分可运行 `lake build GoogologyProofs.Y.One.Unit`，并按 [Y 数列证明](y.md) 中的适用域核对 `Zero`、`One`、`Flat`、`Lift` 与 `Exhaustion` 各组声明。检查 `One.First.initial_type` 时，核对左边使用的 `SegmentLt` 是严格前段，且定理没有 `program.Terminates` 参数。`One.First.strict` 才要求全域终止。`One.Beyond.classify` 与 `One.Beyond.initial_type` 要覆盖严格前段的全部标准词，包括 [1,3] 本身。检查 `One.Triangle.commute` 时，应保留末项大于 1 的条件；`One.Triangle.criterion` 右侧的 `Extra` 是需要独立验证的可及性命题。适用域和证明过程见[矩阵良序](bms.md)，其他记号的检查入口见[定理索引](results.md)。
+表中短名相对于 `Googology.BM4`。数列部分可运行 `lake build GoogologyProofs.Y.One.Units`，并按 [Y 数列证明](y.md) 中的适用域核对 `Zero`、`One`、`Flat`、`Lift` 与 `Exhaustion` 各组声明。检查 `One.First.initial_type` 时，核对左边使用的 `SegmentLt` 是严格前段，且定理没有 `program.Terminates` 参数。`One.First.strict` 才要求全域终止。`One.Beyond.classify` 与 `One.Beyond.initial_type` 要覆盖严格前段的全部标准词，包括 [1,3] 本身。检查 `One.Triangle.commute` 时，应保留末项大于 1 的条件；`One.Triangle.criterion` 右侧的 `Extra` 是需要独立验证的可及性命题。核对 `One.Triangle.projection` 不依赖全域终止；`four_iff` 的索引是 `First.Segment` 中的所有词，`units_width` 只处理全 1 索引。适用域和证明过程见[矩阵良序](bms.md)，其他记号的检查入口见[定理索引](results.md)。

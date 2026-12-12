@@ -43,6 +43,13 @@
 | [GoogologyProofs.Y.One.First](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/First.lean) | `Y.One.First.initial_type` 无条件证明 [1,3] 的严格前段序型恰为完整 0-Y 的序型。将它解释为全域排名的 `rank_three` 和比较全域序型的 `strict` 需要 1-Y 全域终止。 |
 | [GoogologyProofs.Y.One.Successor](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Successor.lean) | `Y.One.append_one`、`successor_step` 给出标准词的紧邻后继及其唯一的直接展开结果。 |
 | [GoogologyProofs.Y.One.Unit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Unit.lean) | `Y.One.Beyond.through` 给出直到 [1,3,1,2] 的终止性，`Beyond.initial_type` 证明其严格前段序型为 0-Y 的序型加 ω。 |
+| [GoogologyProofs.BM4.Absorption](../../projects/googology.lean/proofs/GoogologyProofs/BM4/Absorption.lean) | `BM4.MarkedDomain.padded_add` 证明前缀与补行后缀的排名和下界，`Cuts.absorb` 证明 α < β(h) 时 α + β(h) = β(h)。 |
+| [GoogologyProofs.Y.One.Plateau](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Plateau.lean) | `Y.One.Triangle.unit_instruction` 给出提升后末项为 1 的原词的展开公式。[Shelf.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Shelf.lean) 的 `Shelf.prior_extract` 恢复提取层的候选指针。 |
+| [GoogologyProofs.Y.One.Partition](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Partition.lean) | `Y.One.Triangle.partition`、`projection` 给出全域唯一分区和每条原指令的投影。 |
+| [GoogologyProofs.Y.One.Local](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Local.lean) | `Y.One.Triangle.four_iff`、`global_iff` 分别给出 [1,4] 可及性和全域终止性的局部判据。 |
+| [GoogologyProofs.Y.One.Width](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Width.lean) | `Y.One.Triangle.width_eq`、`width_limit` 针对非空索引的良基区间；`successor_width` 要求上端点可及。 |
+| [GoogologyProofs.Y.One.Powers](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Powers.lean) | `Y.One.First.power_seed` 将 1-Y 的二次幂边界逐层对齐 0-Y 的种子排名。 |
+| [GoogologyProofs.Y.One.Units](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Units.lean) | `Y.One.Triangle.units_width`、`units_limit` 计算全 1 索引区间的序型与上确界。 |
 | [GoogologyProofs.Y.One.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) | `Y.One.seed_test` 将终止性归约到各个种子。全域排名及 `limit_eq` 仍以全域终止为前提。 |
 | [GoogologyProofs.Y.Lift](../../projects/googology.lean/proofs/GoogologyProofs/Y/Lift.lean) | `Y.Lift.segment_type` 计算所选子序的序型，`lower` 在指令与良序前提下给出 ε₀ + ω 的下界。 |
 

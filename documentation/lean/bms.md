@@ -52,6 +52,14 @@ sup_h β(h) = type(vm.Steps)
 
 [一行证明](../../projects/googology.lean/proofs/GoogologyProofs/BM4/OneRow.lean) 把列带区间读成森林。空森林取 0，前缀值为 a、末树子森林值为 b 时，整片森林取 a + ω^b。末尾无父链接时删除一列，值减少 1。末尾是叶子调用时，展开得到 a + ω^b · (i+1)，其上确界为 a + ω^(b+1)。嵌套时利用加法和 ω 幂对右参数的连续性。由 `reads_iff_rank`，这个值等于实际 VM 排名。D(1,n) 给出 n+1 层的有限 ω 幂塔，取上确界得到 `rowType_one`。
 
+## 补行模拟与加法吸收
+
+[Padding.lean](../../projects/googology.lean/proofs/GoogologyProofs/BM4/Padding.lean) 的 `Pads.simulate_keep` 证明：若目标列带的后缀覆盖源列带，保留有效行及其平移地址，则源的一步可由目标的一条非空路径模拟。模拟结束后，目标原来除末列以外的前缀仍完整保留。
+
+[Absorption.lean](../../projects/googology.lean/proofs/GoogologyProofs/BM4/Absorption.lean) 的 `MarkedDomain.padded_add` 使用这个前缀。若带标记的 Z 以前缀 X 开始，从 X 的长度处起补行覆盖 Y，那么 ρ(X) + ρ(Y) ≤ ρ(Z)。按 Y 的可及性归纳：当 Y 的排名为零，用前缀路径；否则每一步都可在 Z 中模拟并保留 X，再用排名递推。
+
+取 X = D(h,i)，Y = D(h,j)，Z = D(h,i+1+j)，得到 `Cuts.append_bound`。对 j 取上确界，并用任意 α < β(h) 都小于某个对角阵排名，`Cuts.absorb` 证明 α + β(h) = β(h)。特别地，β(h) + β(h+1) = β(h+1)。这里使用序数加法，加数顺序不可交换。
+
 ## 证明范围
 
 父列是此处的原生输入表示。若接入从任意数值数组重新搜索父列的实现，还需证明搜索得到相同的父列以及每步复制相容。矩阵读取单射本身不能替代这项证明。
