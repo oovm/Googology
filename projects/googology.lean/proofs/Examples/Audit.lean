@@ -341,7 +341,25 @@ run_cmd do
     ``Googology.Y.One.Prime.four,
     ``Googology.Y.One.Prime.three,
     ``Googology.Y.One.Prime.small,
-    ``Googology.Y.One.Prime.mixed
+    ``Googology.Y.One.Prime.mixed,
+    ``Googology.Y.One.Prime.Solid.single,
+    ``Googology.Y.One.Prime.simulate,
+    ``Googology.Y.One.Prime.follow,
+    ``Googology.Y.One.Prime.lower_index,
+    ``Googology.Y.One.Prime.peak_lower,
+    ``Googology.Y.One.Prime.peak_index,
+    ``Googology.Y.One.Prime.row_fixed,
+    ``Googology.Y.One.Prime.zero_fixed,
+    ``Googology.Y.One.Prime.three_index,
+    ``Googology.Y.One.Prime.epsilon_height,
+    ``Googology.Y.One.Prime.index_zero,
+    ``Googology.Y.One.Prime.index_strict,
+    ``Googology.Y.One.Prime.index_bound,
+    ``Googology.Y.One.Prime.zero_index_limit,
+    ``Googology.Y.One.Prime.epsilon_zero_type,
+    ``Googology.Y.One.Prime.epsilon_bound,
+    ``Googology.Y.One.Prime.next_epsilon,
+    ``Googology.Y.One.Prime.three_two_index
   ]
   for decl in targets do
     let deps ← collectAxioms decl

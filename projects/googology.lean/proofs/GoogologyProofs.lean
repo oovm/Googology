@@ -2,7 +2,7 @@ import GoogologyProofs.Framework
 import GoogologyProofs.BM4
 import GoogologyProofs.Y.Lift
 import GoogologyProofs.Y.Native
-import GoogologyProofs.Y.One.PrimeLimit
+import GoogologyProofs.Y.One.EpsilonIndex
 import GoogologyProofs.Z2.Simulation
 import GoogologyProofs.Madore
 import GoogologyProofs.Calibration
