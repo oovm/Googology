@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.One.PrimeLimit`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.One.EpsilonIndex`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -250,7 +250,7 @@ sup_h 序型(B(U(h+1))) = |0-Y|               units_limit
 π(u ++ [2]) = π(u) + 1           ρ(u ++ [2]) = ρ(u) · ω
 ```
 
-第三行要求 u ++ [2] 为可及单块词。末项大于 2 时，分支随指标严格递增，π(x) 是这些分支单块排名的上确界，指数函数在此上确界处连续。代入 [1,3] 得 `Prime.three`：|0-Y| = ω ^ π([1,3])。这条等式没有假定全域终止，也没有把指数认作 |0-Y|。
+第三行要求 u ++ [2] 为可及单块词。末项大于 2 时，分支随指标严格递增，π(x) 是这些分支单块排名的上确界，指数函数在此上确界处连续。代入 [1,3] 得 `Prime.three`：|0-Y| = ω ^ π([1,3])。下面通过矩阵模拟确定等式中的指数。
 
 [PrimeLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PrimeLimit.lean) 的 `Prime.localMachine w` 把单块机器限制到 B(w)。三角形编码 T 把非空词变为单块词。结合区间投影，得到：
 
@@ -260,6 +260,29 @@ sup_h 序型(B(U(h+1))) = |0-Y|               units_limit
 ```
 
 后一条用 [1,3] 的可及性消去了所有 w < [1,2] 的情形。区间索引 w 本身仍遍历指定范围内的全部标准词；单块限制只施加于区间内的机器状态。
+
+## 正行数的指数固定点
+
+[Solid.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Solid.lean) 中，`Prime.Solid` 要求除首列外每列都有底行链接。非空且满足该条件的带标记矩阵读出单块词。在列偏移 o > 0 的补行模拟中，`Prime.simulate` 保证每次模拟的终点仍满足这个条件：
+
+- 源矩阵的末列高度为零时，直接去掉目标末列，避免展开目标多出来的行。
+- 末列高度为正时，先把目标末列降到相同高度，再同步复制。复制根的地址至少是 o，所以不会复制首列的 1。中间状态只须满足矩阵路径条件。
+
+[RowFixed.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RowFixed.lean) 的 `Prime.follow` 把这些非空矩阵路径读成严格下降的标准词。`Prime.lower_index` 对源 VM 归纳，比较源排名与目标单块排名。取 h > 0，把高度 h+1 的矩阵种子放在 P(h+1) 的最后两列，偏移恰好为 h，由此得到
+
+```text
+β(h) ≤ π(P(h+1)) ≤ ω ^ π(P(h+1)) = ρ(P(h+1)) = β(h)
+```
+
+因此 π(P(h+1)) = β(h)，且 ω ^ β(h) = β(h)。零行 β(0) = ω 不满足这个等式。令 H = |0-Y|，对正行数取上确界，再用指数函数的连续性和严格单调性得到：
+
+```text
+ω ^ H = H                  Prime.zero_fixed
+π([1,3]) = H               Prime.three_index
+π([1,3,2]) = H + 1         Prime.three_two_index
+```
+
+[EpsilonIndex.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/EpsilonIndex.lean) 用 ε 函数给正行数的固定点编号。令 ξ(h) 为满足 ε_{ξ(h)} = β(h+1) 的唯一序数，ξ = sup_h ξ(h)。因 β(1) = ε₀ 且各行序型严格递增，ξ(0) = 0，ξ(h) ≥ h，ξ 是非零极限序数。因此 ε_ω ≤ H = ε_ξ。编号由已证明的固定点反求，尚未独立计算 ξ。上述结果均不需要 1-Y 全域终止。
 
 ## 1-Y 全域的条件结论
 
@@ -274,7 +297,7 @@ sup_h 序型(B(U(h+1))) = |0-Y|               units_limit
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。固定点方程本身无法选出唯一的 L。
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。这里的下界和固定点方程仍无法选出唯一的 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 

@@ -73,6 +73,8 @@
 | [Single](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Single.lean)、[Linked](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Linked.lean)、[Prime](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Prime.lean) | `Y.One.Prime.two` 和 `large` 分别处理复制与保持单块的情形，`acc_iff` 和 `terminates_iff` 证明可及性与终止性等价。 |
 | [Index](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Index.lean)、[BasePower](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BasePower.lean)、[PrimePower](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PrimePower.lean) | `Y.One.Prime.power` 将可及单块词的原排名精确表示为 ω 的单块排名次幂。 |
 | [PrimeLimit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PrimeLimit.lean) | `Y.One.Prime.mixed` 缩小 [1,4] 的待证范围；`three` 给出 0-Y 的指数表示，`fixed` 在全域终止前提下证明 1-Y 序型为指数固定点。 |
+| [Solid](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Solid.lean)、[RowFixed](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RowFixed.lean) | `Y.One.Prime.simulate` 保持非首列底行链接，`row_fixed`、`zero_fixed` 证明正行序型及完整 0-Y 序型为指数固定点。 |
+| [EpsilonIndex](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/EpsilonIndex.lean) | `Y.One.Prime.epsilon_bound` 给出 ε_ω 下界，`epsilon_zero_type` 表示极限编号，`next_epsilon` 给出 1-Y 终止时的下一固定点下界。 |
 | [GoogologyProofs.Y.One.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) | `Y.One.seed_test` 将终止性归约到各个种子。全域排名及 `limit_eq` 仍以全域终止为前提。 |
 | [GoogologyProofs.Y.Lift](../../projects/googology.lean/proofs/GoogologyProofs/Y/Lift.lean) | `Y.Lift.segment_type` 计算所选子序的序型，`lower` 在指令与良序前提下给出 ε₀ + ω 的下界。 |
 
