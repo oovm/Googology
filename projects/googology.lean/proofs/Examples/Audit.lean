@@ -359,7 +359,20 @@ run_cmd do
     ``Googology.Y.One.Prime.epsilon_zero_type,
     ``Googology.Y.One.Prime.epsilon_bound,
     ``Googology.Y.One.Prime.next_epsilon,
-    ``Googology.Y.One.Prime.three_two_index
+    ``Googology.Y.One.Prime.three_two_index,
+    ``Googology.Z2.Induct.derive,
+    ``Googology.Z2.Product.arith,
+    ``Googology.Z2.Product.relation,
+    ``Googology.Z2.Product.eliminate,
+    ``Googology.Z2.Product.complete_rows,
+    ``Googology.Z2.Product.least_product,
+    ``Googology.Z2.Presentation.lex_recursive,
+    ``Googology.Z2.Presentation.productOrder,
+    ``Googology.Z2.Presentation.product_paths,
+    ``Googology.Z2.Presentation.product_height,
+    ``Googology.Z2.Presentation.powers_height,
+    ``Googology.Z2.mul_closed,
+    ``Googology.Z2.omega_power_le
   ]
   for decl in targets do
     let deps ← collectAxioms decl

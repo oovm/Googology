@@ -3,7 +3,7 @@ import GoogologyProofs.BM4
 import GoogologyProofs.Y.Lift
 import GoogologyProofs.Y.Native
 import GoogologyProofs.Y.One.EpsilonIndex
-import GoogologyProofs.Z2.Simulation
+import GoogologyProofs.Z2.Multiply
 import GoogologyProofs.Madore
 import GoogologyProofs.Calibration
 import GoogologyProofs.CallBounds
