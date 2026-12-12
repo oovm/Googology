@@ -29,8 +29,9 @@
 | [GoogologyProofs.BM4.OneRow](../../projects/googology.lean/proofs/GoogologyProofs/BM4/OneRow.lean) | `OneRow.rowType_one` 通过逐步森林赋值证明一行序型恰为 ε₀。 |
 | [GoogologyProofs.BM4.Bottom](../../projects/googology.lean/proofs/GoogologyProofs/BM4/Bottom.lean) | `Cuts.fragment_type` 识别末行有界片段，`Cuts.limit` 识别固定高度的上确界。 |
 | [GoogologyProofs.Y.Sum](../../projects/googology.lean/proofs/GoogologyProofs/Y/Sum.lean) | `Y.Zero.word_order`、`faithful`、`limit` 识别父链接生成状态的数列读数、字典序与序型。 |
+| [GoogologyProofs.Y.Native](../../projects/googology.lean/proofs/GoogologyProofs/Y/Native.lean) | `Y.Zero.Native.generated_iff`、`exec_iff` 对齐 0-Y 的原生数列生成域和父链接 VM，`reaches_empty` 证明任意调度到空列，`orderType` 证明序型是有限行序型的上确界。 |
 | [GoogologyProofs.Y.Flat](../../projects/googology.lean/proofs/GoogologyProofs/Y/Flat.lean) | `Y.Flat.commute`、`generated_iff`、`terminates`、`limit` 证明阶梯种子下的数列复制指令终止，生成域字典序型恰为 ε₀。 |
 | [GoogologyProofs.Y.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/Limit.lean) | `Y.Exhaustion.limit` 给出初始段覆盖的一般定理。`Y.Zero.diagonal_limit`、`isLimit` 与 `epsilon_cut` 用于读数域。 |
 | [GoogologyProofs.Y.Lift](../../projects/googology.lean/proofs/GoogologyProofs/Y/Lift.lean) | `Y.Lift.segment_type` 计算所选子序的序型，`lower` 在指令与良序前提下给出 ε₀ + ω 的下界。 |
 
-[数列证明的适用域](y.md)列出了从片段结论到完整 0-Y、1-Y 和 ω-Y 还需证明的对应关系。
+[数列证明的适用域](y.md)列出了 0-Y 与矩阵的对应关系，以及 1-Y 和 ω-Y 仍需满足的条件。

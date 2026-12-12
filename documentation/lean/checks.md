@@ -24,4 +24,4 @@ git diff --exit-code -- ../lake-manifest.json lake-manifest.json
 | 排名及上确界 | `rank_exact`、`rowType_diagonal`、`Cuts.limit`、`Cuts.strata`、`full_eq_sup` |
 | 一行森林 | `OneRow.reads_iff_rank`、`OneRow.diagonal_rank`、`OneRow.rowType_one` |
 
-表中短名相对于 `Googology.BM4`。数列部分可运行 `lake build GoogologyProofs.Y.Lift`，并按 [Y 数列证明](y.md) 中的适用域核对 `Zero`、`Flat`、`Lift` 与 `Exhaustion` 各组声明。适用域和证明过程见[矩阵良序](bms.md)，其他记号的检查入口见[定理索引](results.md)。
+表中短名相对于 `Googology.BM4`。数列部分可运行 `lake build GoogologyProofs.Y.Native GoogologyProofs.Y.Lift`，并按 [Y 数列证明](y.md) 中的适用域核对 `Zero`、`Flat`、`Lift` 与 `Exhaustion` 各组声明。适用域和证明过程见[矩阵良序](bms.md)，其他记号的检查入口见[定理索引](results.md)。

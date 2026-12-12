@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.Lift`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.Native` 和 `GoogologyProofs.Y.Lift`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -37,7 +37,25 @@ word   = [R(0,0), …, R(n,0)]
 | `Zero.diagonal_limit` | 上述边界的各指标对角读数的排名上确界是 β(h) |
 | `Zero.limit`、`Zero.isLimit` | 读数像的序型是所有 β(h) 的上确界，且为非零极限序数 |
 
-读数单射只保证生成状态中的原像唯一。要得到完整 0-Y 的定理，还要证明从裸数列逐层求差、沿上一层祖先链重建的父列恰好是原链接，并验证每个指标的展开相容。把这个上确界标定为二阶算术的证明论序数，还需要在独立定义的推导关系上证明上下界。
+## 0-Y 的数列生成域
+
+[Native.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/Native.lean) 的入口是所有 `[1,h+1]`。状态只存自然数列表。每次执行 `Zero.instruction w d` 都从 w 重算父链接，调用本地的块复制指令 d 次，删除待处理的末列，最后求和得到下一条数列。空列没有出边。
+
+1. [Search.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/Search.lean) 的第零行直接取原数列，候选指针指向左邻。以后每行沿上一行的父链寻找第一个严格较小值；命中时下一行取差，没有父列时取 1，指向自身表示链结束。搜索按列号严格下降。
+2. [Stack.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/Stack.lean) 中，`Above` 证明可以跳过某个候选：沿同一行回溯到同父节点后，只需比较上一层差分。每个有效链接的第一候选要么就是父列，要么满足该跳过条件。这里仅比较祖先链上的候选。
+3. [Splice.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/Splice.lean) 中，`stacked` 证明种子与任意有限展开都满足这个条件。复制后旧根和新块头各有一个地址。低行经过新块头时，可以沿父链回到旧根；活动行及以上的父地址与旧根一致。`recover_parent` 由此逐行证明搜索恰好恢复原图的有效链接。
+4. [Mountain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/Mountain.lean) 的 `height_lt` 给出每列所需差分次数的上界。`reconstruct` 证明列数、列高及有效地址一致；`Same.expand` 证明复制不会使用无效地址，`commute` 得到任意指标的输出相等。
+
+`Native.generated_iff` 证明数列的生成域恰好等于读数像。`Native.exec_iff` 对同一个指标双向对应每条指令。`Native.progress` 和 `Native.reaches_empty` 保证每个非空标准词在任意指标下有严格后继，任意调度最终到空列。`Native.paths` 把非空路径与字典序对齐，`Native.exact_rank` 给出最小排名。由此得到：
+
+```text
+[1,3][n] = [1,2,…,n+1]                 Native.stair_expansion
+ρ([1,h+2]) = β(h)                      Native.seed_rank
+ρ([1,3]) = ε₀                          Native.epsilon
+|0-Y| = sup_h β(h) = type(BM4.vm.Steps) Native.orderType、BM4.full_eq_sup
+```
+
+`Native.isLimit` 证明这个上确界是非零极限序数。这里的 β(h) 是 [BM4 有限行生成域](bms.md) 的序型。要把上确界标定为二阶算术的证明论序数，还需要在独立定义的推导关系上证明上下界。
 
 ## 提升与有限层覆盖
 
