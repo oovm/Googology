@@ -60,7 +60,25 @@ run_cmd do
     ``Googology.Y.Lift.reflects,
     ``Googology.Y.Lift.segment_type,
     ``Googology.Y.Lift.reachable,
-    ``Googology.Y.Lift.lower
+    ``Googology.Y.Lift.lower,
+    ``Googology.Y.Zero.stacked,
+    ``Googology.Y.Zero.recover_parent,
+    ``Googology.Y.Zero.height_lt,
+    ``Googology.Y.Zero.reconstruct,
+    ``Googology.Y.Zero.commute,
+    ``Googology.Y.Zero.Native.generated_iff,
+    ``Googology.Y.Zero.Native.exec_iff,
+    ``Googology.Y.Zero.Native.terminates,
+    ``Googology.Y.Zero.Native.progress,
+    ``Googology.Y.Zero.Native.paths,
+    ``Googology.Y.Zero.Native.exact_rank,
+    ``Googology.Y.Zero.Native.rank_eq,
+    ``Googology.Y.Zero.Native.seed_rank,
+    ``Googology.Y.Zero.Native.epsilon,
+    ``Googology.Y.Zero.Native.orderType,
+    ``Googology.Y.Zero.Native.isLimit,
+    ``Googology.Y.Zero.Native.stair_expansion,
+    ``Googology.Y.Zero.Native.reaches_empty
   ]
   for decl in targets do
     let deps ← collectAxioms decl
