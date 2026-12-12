@@ -148,7 +148,32 @@ run_cmd do
     ``Googology.Y.One.First.full_domain,
     ``Googology.Y.One.First.initial_type,
     ``Googology.Y.One.First.rank_three,
-    ``Googology.Y.One.First.strict
+    ``Googology.Y.One.First.strict,
+    ``Googology.Y.One.Pair.integrate_pow,
+    ``Googology.Y.One.Pair.resolve_pow,
+    ``Googology.Y.One.seed_instruction,
+    ``Googology.Y.One.Triangle.Input.height,
+    ``Googology.Y.One.Triangle.Input.parent,
+    ``Googology.Y.One.Triangle.Input.roof,
+    ``Googology.Y.One.Triangle.Input.prior,
+    ``Googology.Y.One.Triangle.recover,
+    ``Googology.Y.One.Triangle.recover_climb,
+    ``Googology.Y.One.Triangle.recover_resolve,
+    ``Googology.Y.One.Triangle.Input.shifted,
+    ``Googology.Y.One.Triangle.Input.emit_rebuild,
+    ``Googology.Y.One.Triangle.commute,
+    ``Googology.Y.One.Triangle.seed,
+    ``Googology.Y.One.Triangle.geometric_succ,
+    ``Googology.Y.One.Triangle.drop,
+    ``Googology.Y.One.Triangle.step,
+    ``Googology.Y.One.Triangle.standard,
+    ``Googology.Y.One.Triangle.raise_seed,
+    ``Googology.Y.One.Triangle.reflects,
+    ``Googology.Y.One.Triangle.cofinal,
+    ``Googology.Y.One.Triangle.lift_acc,
+    ``Googology.Y.One.Triangle.next_seed,
+    ``Googology.Y.One.Triangle.criterion,
+    ``Googology.Y.One.Triangle.four
   ]
   for decl in targets do
     let deps ← collectAxioms decl
