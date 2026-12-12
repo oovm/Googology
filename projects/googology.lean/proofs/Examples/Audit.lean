@@ -300,7 +300,25 @@ run_cmd do
     ``Googology.Z2.equality_iff,
     ``Googology.Z2.row_paths,
     ``Googology.Z2.bounds_by_machines,
-    ``Googology.Z2.match_zero
+    ``Googology.Z2.match_zero,
+    ``Googology.Y.One.Offset.start,
+    ``Googology.Y.One.Offset.Aligned.extract,
+    ``Googology.Y.One.Offset.expanded,
+    ``Googology.Y.One.Offset.read_eq,
+    ``Googology.Y.One.Offset.raised,
+    ``Googology.Y.One.Offset.resolve_eq,
+    ``Googology.Y.One.Offset.append_exec,
+    ``Googology.Y.One.Offset.rank_at,
+    ``Googology.Y.One.Offset.rank_le,
+    ``Googology.Y.One.Offset.append_acc,
+    ``Googology.Y.One.Offset.append_rank,
+    ``Googology.Y.One.Repeat.instruction_eq,
+    ``Googology.Y.One.Repeat.standard,
+    ``Googology.Y.One.Repeat.finite_rank,
+    ``Googology.Y.One.Repeat.accessible_iff,
+    ``Googology.Y.One.Repeat.exact_rank,
+    ``Googology.Y.One.Repeat.three,
+    ``Googology.Y.One.Repeat.through
   ]
   for decl in targets do
     let deps ← collectAxioms decl
