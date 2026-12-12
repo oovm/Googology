@@ -67,6 +67,9 @@
 | [GoogologyProofs.Y.One.Width](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Width.lean) | `Y.One.Triangle.width_eq`、`width_limit` 针对非空索引的良基区间；`successor_width` 要求上端点可及。 |
 | [GoogologyProofs.Y.One.Powers](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Powers.lean) | `Y.One.First.power_seed` 将 1-Y 的二次幂边界逐层对齐 0-Y 的种子排名。 |
 | [GoogologyProofs.Y.One.Units](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Units.lean) | `Y.One.Triangle.units_width`、`units_limit` 计算全 1 索引区间的序型与上确界。 |
+| [Offset](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Offset.lean)、[CopyOffset](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CopyOffset.lean)、[LiftOffset](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/LiftOffset.lean) | `Y.One.Offset.append_exec` 保持合法后缀的逐指标执行，包含复制与递归提升。 |
+| [Addition](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Addition.lean) | `Y.One.Offset.append_acc`、`append_rank` 对可生成的拼接词证明可及性及序数加法。 |
+| [Repeat](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Repeat.lean)、[Multiples](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Multiples.lean) | `Y.One.Repeat.exact_rank` 计算 [1,p,2] 的严格前段，`three` 无条件给出 [1,3,2] 的严格前段序型为 0-Y 序型右乘 ω。 |
 | [GoogologyProofs.Y.One.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) | `Y.One.seed_test` 将终止性归约到各个种子。全域排名及 `limit_eq` 仍以全域终止为前提。 |
 | [GoogologyProofs.Y.Lift](../../projects/googology.lean/proofs/GoogologyProofs/Y/Lift.lean) | `Y.Lift.segment_type` 计算所选子序的序型，`lower` 在指令与良序前提下给出 ε₀ + ω 的下界。 |
 

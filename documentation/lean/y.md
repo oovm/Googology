@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.One.Units`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.One.Multiples`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -201,6 +201,34 @@ sup_h 序型(B(U(h+1))) = |0-Y|               units_limit
 ```
 
 例如 U(2) = [1,1,1]，对应区间是从 [1,2,4] 到 [1,2,4,8]，含左端点、不含右端点，序型恰为 β(2)。这里取上确界的索引只包含全 1 词，尚未覆盖 `four_iff` 要求的所有索引。
+
+## 拼接与二列重复块
+
+记 ρ(w) 为可及标准词 w 的严格前段序型，即 `Triangle.before`。这里不要求 1-Y 全域终止。
+
+[Offset.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Offset.lean) 从原指令的搜索规则证明：把非空合法后缀 w 放到长度为 k 的前缀 u 后，w 中每个有效父地址平移 k，差分、列高、顶值不变。首项 1 不可能找到更小的正数，所以搜索不会越过后缀的左边界。每次提取都保持这一性质。
+
+[CopyOffset.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CopyOffset.lean) 将地址平移传过末列复制和逐行回填。[LiftOffset.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/LiftOffset.lean) 的 `Offset.append_exec` 处理递归提升：若 w 和 u ++ w 合法，w 以指标 d 执行到 v，则 u ++ w 以同一指标执行到 u ++ v。后缀清空后才轮到前缀。
+
+[Addition.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Addition.lean) 的 `Offset.append_acc` 和 `Offset.append_rank` 由此得到：**若 u、w 是可及标准词，且 u ++ w 也是标准词**，则拼接结果可及，且
+
+```text
+ρ(u ++ w) = ρ(u) + ρ(w)
+```
+
+不能从两段各自可生成直接推出拼接结果也可生成。证明中，`Offset.rank_le` 先把 ρ(x) ≤ α 化为每个直接展开的排名都小于 α，再用同一指标的双向对应分别证明加法的上界和下界。
+
+取 p ≥ 2。[Repeat.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Repeat.lean) 的 `Repeat.instruction_eq` 证明 [1,p,2] 取指标 d 恰好得到 d+1 份 [1,p]。例如，指标 2 把 [1,3,2] 展开为 [1,3,1,3,1,3]。每个新块的首列为 1，次列顶值 p−1，回填后恢复为 p。
+
+[Multiples.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Multiples.lean) 的 `Repeat.standard` 从 [1,p+1] 展开到 [1,p,p²]，再降低末项到 2，给出所需的生成证明。`Repeat.accessible_iff` 证明 [1,p,2] 可及当且仅当 [1,p] 可及。设 α = ρ([1,p])，则
+
+```text
+ρ(d+1 份 [1,p]) = α · (d+1)              Repeat.finite_rank
+ρ([1,p,2]) = α · ω                       Repeat.exact_rank
+ρ([1,3,2]) = |0-Y| · ω                   Repeat.three
+```
+
+最后一式使用已证的 [1,3] 可及性。`Repeat.through` 覆盖所有不超过 [1,3,2] 的标准词；它没有覆盖 [1,4] 之前的全部标准词。
 
 ## 1-Y 全域的条件结论
 
