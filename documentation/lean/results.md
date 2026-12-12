@@ -33,6 +33,9 @@
 | [GoogologyProofs.Y.Flat](../../projects/googology.lean/proofs/GoogologyProofs/Y/Flat.lean) | `Y.Flat.commute`、`generated_iff`、`terminates`、`limit` 证明阶梯种子下的数列复制指令终止，生成域字典序型恰为 ε₀。 |
 | [GoogologyProofs.Y.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/Limit.lean) | `Y.Exhaustion.limit` 给出初始段覆盖的一般定理。`Y.Zero.diagonal_limit`、`isLimit` 与 `epsilon_cut` 用于读数域。 |
 | [GoogologyProofs.Y.One.Native](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Native.lean) | `Y.One.progress`、`preserves`、`step_lt` 证明合法输入的单步进展、合法性保持与严格下降。`Y.One.segment` 给出从 [1,3] 可达的 ε₀ + ω 子序。 |
+| [GoogologyProofs.Y.One.Order](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Order.lean) | `Y.One.paths` 证明标准词字典序等价于非空执行路径，`covers` 给出一步覆盖。 |
+| [GoogologyProofs.Y.One.Threshold](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Threshold.lean) | `Y.One.threshold_type` 将 [1,2,4] 的严格前段标定为 ε₀，`below_terminates` 证明直到该入口的终止性。 |
+| [GoogologyProofs.Y.One.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) | `Y.One.seed_test` 将终止性归约到各个种子。全域排名及 `limit_eq` 仍以全域终止为前提。 |
 | [GoogologyProofs.Y.Lift](../../projects/googology.lean/proofs/GoogologyProofs/Y/Lift.lean) | `Y.Lift.segment_type` 计算所选子序的序型，`lower` 在指令与良序前提下给出 ε₀ + ω 的下界。 |
 
 [数列证明的适用域](y.md)列出了 0-Y 与矩阵的对应关系，以及 1-Y 和 ω-Y 仍需满足的条件。

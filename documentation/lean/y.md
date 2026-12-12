@@ -1,6 +1,6 @@
 # Y 数列的生成域与极限
 
-在证明包中导入 `GoogologyProofs.Y.One.Native`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
+在证明包中导入 `GoogologyProofs.Y.One.Limit`，下列名称相对于 `Googology.Y`。从 [GoogologyVM](../../projects/googology.lean/Googology/VM.lean) 的角度，先规定允许的种子和指令，再问可达数列的字典序型。若只要求首项为 1、各项为正，则有无限下降链 `[1,2] > [1,1,2] > …`，见 [Sequence.lean](../../projects/googology.lean/Googology/Ordinal/Sequence.lean)。
 
 ## 数列指令与精确序型
 
@@ -73,7 +73,27 @@ word   = [R(0,0), …, R(n,0)]
 | [`One.flat_instruction`](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Flat.lean) | 平坦标准词上，所有指标的结果与平坦 VM 一致。 |
 | [`One.routes`、`One.segment`](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Routes.lean) | 两个入口的展开公式对所有指标成立。从 `[1,3]` 实际生成的词中有一个序型恰为 ε₀ + ω 的子序。 |
 
-`One.step_lt` 本身不能排除无限执行，因为全部合法词的字典序不良基。全生成域的良序与精确极限还需独立证明。
+## 1-Y 的路径序与初始段
+
+[Prefix.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Prefix.lean) 证明同一个词的展开随指标按前缀递增。直接复制时，后续复制保留旧块；递归提升时，复制根与指标无关，较短输出范围内的顶值和父列都一致。回填只读取本列和更早的列，所以结果也一致。取指标 0 恰好删掉末项。
+
+[Order.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Order.lean) 的 `barrier` 证明：若 a 是 b 的前缀，从 b 出发的路径终点要么仍以 a 为前缀，要么从 a 可达。因为每步都保留末项之前的内容，路径不能跳过 a。结合各分支的前缀关系，可对有限路径归纳得到 `compare_from`。所有种子可以从更高的共同种子到达，所以 `comparable` 覆盖整个标准生成域。
+
+对标准词 x、y，`paths` 证明 x 的字典序严格小于 y 当且仅当从 y 可以经非空路径到达 x。`below_iff` 的非严格比较允许零步。`covers` 给出一步覆盖。这三条结论都不要求先证明全域终止。
+
+[Threshold.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Threshold.lean) 的 `flat_iff` 证明严格小于 `[1,2,4]` 的标准词恰好是平坦标准词：由路径等价，必须先从这个入口展开到某个阶梯词，此后所有指令都留在平坦域。反过来，每个平坦词都已在入口之前。`threshold_type` 因而将整个严格前段标定为 ε₀。`below_terminates` 还覆盖入口本身。
+
+[Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
+
+以下公式的参数 `wf : program.Terminates` 仍待构造。令 ρ 为该参数给出的 VM 最小排名，则：
+
+```text
+ρ([1,2,4]) = ε₀                                 rank_threshold
+ρ([1,3]) = sup_n ρ([1,2,4,…,2ⁿ]) ≥ ε₀ + ω       powers_cofinal、seed_lower
+|1-Y| = sup_n ρ([1,n+2])                         limit_eq
+```
+
+`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
 ## 提升与有限层覆盖
 
