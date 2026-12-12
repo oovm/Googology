@@ -571,7 +571,31 @@ run_cmd do
     ``Googology.Y.One.Cross.exact_index,
     ``Googology.Y.One.Cross.through,
     ``Googology.Y.One.Cross.criterion,
-    ``Googology.Y.One.Cross.lower_bound
+    ``Googology.Y.One.Cross.lower_bound,
+    ``Googology.Y.One.Batch.repeat_eq,
+    ``Googology.Y.One.Batch.initial_factor,
+    ``Googology.Y.One.Batch.Factor.finite,
+    ``Googology.Y.One.Batch.omega_sup,
+    ``Googology.Y.One.Batch.Factor.iterate,
+    ``Googology.Y.One.Batch.rooted,
+    ``Googology.Y.One.Batch.twice,
+    ``Googology.Y.One.Batch.one_lt,
+    ``Googology.Y.One.Batch.sup_weight,
+    ``Googology.Y.One.Batch.weight_next,
+    ``Googology.Y.One.Batch.child_sup,
+    ``Googology.Y.One.Batch.child_zero,
+    ``Googology.Y.One.Batch.unit_tile,
+    ``Googology.Y.One.Batch.limit,
+    ``Googology.Y.One.Batch.rooted_word,
+    ``Googology.Y.One.Batch.flat,
+    ``Googology.Y.One.Batch.stairs,
+    ``Googology.Y.One.Batch.boundary_factor,
+    ``Googology.Y.One.Batch.example_step,
+    ``Googology.Y.One.Batch.standard,
+    ``Googology.Y.One.Batch.accessible,
+    ``Googology.Y.One.Batch.exact_rank,
+    ``Googology.Y.One.Batch.exact_index,
+    ``Googology.Y.One.Batch.through
   ]
   for decl in targets do
     let deps ← collectAxioms decl

@@ -402,6 +402,35 @@ u[1] = [1,3,2,4]                           ρ = H · ε₀
 
 `Cross.through` 覆盖所有不大于 z 的标准词。对更大的 [1,3,3]，`Cross.criterion` 只需再证明每个指标 d ≥ 2 的分支可及。上述生成证明只用了一条有限路径，不能推出这些分支可及。
 
+## 双列之后的一行矩阵
+
+[BatchRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BatchRank.lean) 用 `Factor v α` 表示：对每个可及的标准单块前缀 p，若 p ++ v 也是标准单块词，则它可及，且 ρ(p ++ v) = ρ(p) · α。这个命题要求调用方给出拼接后的标准性证明。
+
+[Batch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Batch.lean) 的 `Rooted v k` 要求首项 k 为正且严格小于其余各项。于是末尾追加 k+1 时，搜索会跳过所有其他项，回到 v 的首列。第 d 个分支由 p 后接 d+1 份 v 构成。若 k > 1、α > 0，并且 v 的因子为 α，则 `Factor.iterate` 给出 v ++ [k+1] 的因子 α^ω。
+
+设 s 是一行生成矩阵，v 是其底行读数，α 是 s 的矩阵排名。记 tile(v) = [2,5] ++ v.map (· + 2)。[BatchAction.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BatchAction.lean) 的 `flat` 证明：
+
+```text
+ρ(p ++ tile(v)) = ρ(p) · H^(ω^α)
+```
+
+对矩阵 VM 归纳时有三种情况：
+
+1. 空矩阵的排名为 0，tile 只留下 [2,5]，因子为 H。
+2. 末列高度为 0，底行末项为 1，平移后得到 3。去尾后的块以 2 为严格最小项，整块重复使原因子取 ω 次幂，对应矩阵排名取后继。
+3. 末列高度为 1，[BatchFlat.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BatchFlat.lean) 的 `twice` 证明加二后的指令与一行展开逐指标对应。[BatchWeight.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BatchWeight.lean) 的 `child_sup` 用复制长度严格增加和前缀路径证明各分支排名严格递增，`sup_weight` 将上确界传过两次序数指数。
+
+[BatchStair.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BatchStair.lean) 证明 p ++ [2,5,3,5] 的第 d 个分支为 p ++ [2,5,3,4,…,d+3]，后半段即一行对角阵读数加二。对角阵排名共终于 ε₀，且 ω^ε₀ = ε₀，故该端点的因子为 H^ε₀。
+
+[BatchBoundary.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BatchBoundary.lean) 从 [1,3,2,5,4,9] 截取前缀 [1,3,2,5,4]，以指标 1 展开得到 [1,3,2,5,3,6]，再将末项降低到 5。取 p = [1,3]，由 1 + ε₀ = ε₀ 得到：
+
+```text
+ρ([1,3,2,5,3,5]) = H^ε₀      Batch.exact_rank
+π([1,3,2,5,3,5]) = H · ε₀    Batch.exact_index
+```
+
+`Batch.through` 证明不大于这一端点的所有标准词可及。生成路径上的 [1,3,2,5,3,6] 更大，它的可及性不由这条定理保证。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
