@@ -318,7 +318,30 @@ run_cmd do
     ``Googology.Y.One.Repeat.accessible_iff,
     ``Googology.Y.One.Repeat.exact_rank,
     ``Googology.Y.One.Repeat.three,
-    ``Googology.Y.One.Repeat.through
+    ``Googology.Y.One.Repeat.through,
+    ``Googology.Y.One.Prime.two,
+    ``Googology.Y.One.Prime.terminal_large,
+    ``Googology.Y.One.Prime.large,
+    ``Googology.Y.One.Prime.copies_acc,
+    ``Googology.Y.One.Prime.acc_iff,
+    ``Googology.Y.One.Prime.terminates_iff,
+    ``Googology.Y.One.Prime.covers_one,
+    ``Googology.Y.One.Prime.path_iff,
+    ``Googology.Y.One.Prime.position,
+    ``Googology.Y.One.Prime.index_le,
+    ``Googology.Y.One.Prime.copies_rank,
+    ``Googology.Y.One.Prime.branching,
+    ``Googology.Y.One.Prime.limit_case,
+    ``Googology.Y.One.Prime.successor_case,
+    ``Googology.Y.One.Prime.power,
+    ``Googology.Y.One.Prime.raised,
+    ``Googology.Y.One.Prime.lower,
+    ``Googology.Y.One.Prime.fixed,
+    ``Googology.Y.One.Prime.all,
+    ``Googology.Y.One.Prime.four,
+    ``Googology.Y.One.Prime.three,
+    ``Googology.Y.One.Prime.small,
+    ``Googology.Y.One.Prime.mixed
   ]
   for decl in targets do
     let deps ← collectAxioms decl
