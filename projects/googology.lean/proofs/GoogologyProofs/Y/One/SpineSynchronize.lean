@@ -34,11 +34,11 @@ theorem left_part (p s : Word) (a : ℕ)
   rw [← eq]
   rw [show p.length+1 = (p ++ [a]).length by simp,List.drop_left];simp
 
-theorem synchronize (pos : 0 < a) (high : ∀ x ∈ s, a < x)
+theorem synchronize_legal (pos : 0 < a) (high : ∀ x ∈ s, a < x)
     (unit : (initial (p ++ [a])).next.value p.length = 1)
-    (g : Standard (p ++ a :: s)) (big : a+1 < tip (p ++ a :: s)) (d : ℕ) :
+    (g : Sequence.Legal (p ++ a :: s)) (big : a+1 < tip (p ++ a :: s)) (d : ℕ) :
     ∃ v : Word, (∀ x ∈ v, a < x) ∧ instruction (p ++ a :: s) d = some (p ++ a :: v) ∧
-      ∀ u : Word, (∀ x ∈ u, a ≤ x) → Standard (p ++ u ++ a :: s) →
+      ∀ u : Word, (∀ x ∈ u, a ≤ x) → Sequence.Legal (p ++ u ++ a :: s) →
         instruction (p ++ u ++ a :: s) d = some (p ++ u ++ a :: v) := by
   let w := p ++ a :: s
   let n := w.length-1
@@ -53,10 +53,10 @@ theorem synchronize (pos : 0 < a) (high : ∀ x ∈ s, a < x)
     refine ⟨by omega,?_,fun i l r => by rw [show (initial w).value p.length = a from mark];exact above high l r⟩
     rw [prefix_difference (show p ++ [a] <+: w from ⟨s,by simp [w]⟩) (by simp)]
     exact unit
-  have anc := anchored (legal g) len
+  have anc := anchored g len
   obtain ⟨o,e,_⟩ := resolve_ok d anc (by omega : 1 < m.value n)
   have ok := correct anc (by omega : 1 < m.value n) e
-  have lo := root b (legal g) len lt (by change m.value _ + 1 < m.value _;omega) e
+  have lo := root b g len lt (by change m.value _ + 1 < m.value _;omega) e
   let v := (emit n d o).drop (p.length+1)
   have out : emit n d o = p ++ a :: v := left_part p s a lt ok.before
   have step : instruction w d = some (p ++ a :: v) := by
@@ -66,7 +66,7 @@ theorem synchronize (pos : 0 < a) (high : ∀ x ∈ s, a < x)
   refine ⟨v,?_,step,?_⟩
   · intro x hx
     obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp hx
-    have z := b.output (legal g) len lt (by change m.value _ + 1 < m.value _;omega)
+    have z := b.output g len lt (by change m.value _ + 1 < m.value _;omega)
       step (by omega : p.length < p.length+(i+1)) (by simp;omega)
     rw [show (initial w).value p.length = a from mark] at z
     simpa [initial,List.getElem?_append_right,List.getElem?_eq_getElem hi] using z
@@ -79,7 +79,7 @@ theorem synchronize (pos : 0 < a) (high : ∀ x ∈ s, a < x)
     simp only [w,List.length_append,List.length_cons] at len ⊢
     omega
   obtain ⟨q,eq,r,vals⟩ := pair_resolve pair anc e lo ok.root
-  have old := (correct (anchored (legal std) len') (by omega : 1 < t.value (u.length+n)) eq).before
+  have old := (correct (anchored std len') (by omega : 1 < t.value (u.length+n)) eq).before
   simp only [instruction,len',Nat.add_sub_cancel]
   change (if t.value (u.length+n) = 1 then _ else (resolve t (u.length+n) d).map _) = _
   change resolve t (u.length+n) d = some q at eq
@@ -104,5 +104,14 @@ theorem synchronize (pos : 0 < a) (high : ∀ x ∈ s, a < x)
   rw [after _ (by omega),show u.length+(i-u.length) = i by omega] at z
   convert z using 2
   omega
+
+theorem synchronize (pos : 0 < a) (high : ∀ x ∈ s, a < x)
+    (unit : (initial (p ++ [a])).next.value p.length = 1)
+    (g : Standard (p ++ a :: s)) (big : a+1 < tip (p ++ a :: s)) (d : ℕ) :
+    ∃ v : Word, (∀ x ∈ v, a < x) ∧ instruction (p ++ a :: s) d = some (p ++ a :: v) ∧
+      ∀ u : Word, (∀ x ∈ u, a ≤ x) → Standard (p ++ u ++ a :: s) →
+        instruction (p ++ u ++ a :: s) d = some (p ++ u ++ a :: v) := by
+  obtain ⟨v,h,e,f⟩ := synchronize_legal pos high unit (legal g) big d
+  exact ⟨v,h,e,fun u a b => f u a (legal b)⟩
 
 end Googology.Y.One.Spine.Insert
