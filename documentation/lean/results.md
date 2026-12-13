@@ -42,6 +42,8 @@
 | [EpsilonHeight.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/EpsilonHeight.lean) | 对无最大元的可证序 Q，`EpsilonOrder.label_exact` 标定每个平方地址，`EpsilonOrder.height` 构造序型恰为 ε_(height(Q)) 的单份表示。 |
 | [EpsilonClosure.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/EpsilonClosure.lean) | `omega_exact` 给出单份 ε_ω 表示。`epsilon_fixed` 得 ε_(pto) = pto，`zeta_lower` 给出 φ₂(0) ≤ pto。 |
 | [OmegaMatch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/OmegaMatch.lean) | `OmegaMatch.both_ways` 对所有有限前段的并给出双向 VM 模拟；`marker` 对齐各边界词和平方地址。 |
+| [Fragment.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Fragment.lean)、[FragmentRules.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FragmentRules.lean) | `finite_iff` 证明全演算是各有限层的并。`along` 对无集合量词的归纳主体保留原层号。 |
+| [FragmentLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FragmentLimit.lean)、[FragmentTower.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FragmentTower.lean) | `cofinal` 给出各层上确界为 pto。`first_row` 与 `one_row_witness` 给出一行矩阵到第 0 层的下界和排名实现。`assemble` 仍以所有逐行等式为前提。 |
 
 ## 序数证明
 

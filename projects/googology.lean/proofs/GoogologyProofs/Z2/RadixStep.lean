@@ -24,6 +24,9 @@ theorem From.byCases {Γ : List Formula} {f g : Formula}
       (.mp (From.discharge h).add.add (.hyp List.mem_cons_self))
   exact .mp (.hyp List.mem_cons_self) (.mp (From.discharge k).add no)
 
+open Fragment
+variable {n : Nat}
+
 namespace Radix
 open Induct
 
@@ -63,7 +66,7 @@ theorem smallerKeys_sub (i d : Term) (σ : Nat → Term) :
     (smallerKeys p i d).sub σ = smallerKeys p (i.sub σ) (d.sub σ) := by
   simp only [smallerKeys,sub,pair_sub keys.arith,cell_sub a,Term.shift_sub];rfl
 
-theorem use_cell (h : From Γ (cell p i d)) (k : From Γ (key i y d)) : From Γ (safe p i y) := by
+theorem use_cell (h : Ctx n Γ (cell p i d)) (k : Ctx n Γ (key i y d)) : Ctx n Γ (safe p i y) := by
   have u := h.specialize y
   simp only [inst,sub,key_sub,safe_sub a,Term.cancel] at u
   exact .mp u k
@@ -73,39 +76,44 @@ theorem use_level (h : From Γ (level p i)) (x : Term) : From Γ (safe p i x) :=
   simp only [inst,safe_sub a,Term.cancel] at u
   exact u
 
+theorem use_level_at (h : Ctx n Γ (level p i)) (x : Term) : Ctx n Γ (safe p i x) := by
+  have u := h.specialize x
+  simp only [inst,safe_sub a,Term.cancel] at u
+  exact u
+
 omit a in
-theorem inherit_clear (h : From Γ (clear p i x)) (t : From Γ (inherits p i y x)) :
-    From Γ (clear p i y) := by
-  apply From.mp (From.discharge (p := clear p i x) ?_) h
-  apply From.mp (From.discharge (p := inherits p i y x) ?_) t.add
-  apply From.gen
-  apply From.discharge
+theorem inherit_clear (h : Ctx n Γ (clear p i x)) (t : Ctx n Γ (inherits p i y x)) :
+    Ctx n Γ (clear p i y) := by
+  apply Ctx.mp (Ctx.discharge (p := clear p i x) ?_) h
+  apply Ctx.mp (Ctx.discharge (p := inherits p i y x) ?_) t.add
+  apply Ctx.gen
+  apply Ctx.discharge
   let Δ := far p i.shift (v 0) y.shift :: (inherits p i y x).shift :: (clear p i x).shift ::
     Γ.map Formula.shift
-  have g : From Δ (inherits p i y x).shift := .hyp (by simp [Δ])
-  have b : From Δ (clear p i x).shift := .hyp (by simp [Δ])
-  exact .mp (From.openAll b) (.mp (From.openAll g) (.hyp List.mem_cons_self))
+  have g : Ctx n Δ (inherits p i y x).shift := .hyp (by simp [Δ])
+  have b : Ctx n Δ (clear p i x).shift := .hyp (by simp [Δ])
+  exact .mp (Ctx.openAll b) (.mp (Ctx.openAll g) (.hyp List.mem_cons_self))
 
-theorem use_key (h : From Γ (smallerKeys p i d)) (k : From Γ (dropKey i d y)) :
-    From Γ (safe p i y) := by
-  apply From.mp (From.discharge (p := smallerKeys p i d) ?_) h
-  apply From.useN k.add
+theorem use_key (h : Ctx n Γ (smallerKeys p i d)) (k : Ctx n Γ (dropKey i d y)) :
+    Ctx n Γ (safe p i y) := by
+  apply Ctx.mp (Ctx.discharge (p := smallerKeys p i d) ?_) h
+  apply Ctx.useN k.add
   let w := both (pair keys.code (v 0) d.shift) (key i.shift y.shift (v 0))
   let Δ := w :: (smallerKeys p i d).shift :: Γ.map Formula.shift
-  have g : From Δ (smallerKeys p i d).shift := .hyp (by simp [Δ])
-  have e : From Δ w := .hyp List.mem_cons_self
-  have c : From Δ (cell p i.shift (v 0)) := .mp (From.openAll g) (From.left e)
+  have g : Ctx n Δ (smallerKeys p i d).shift := .hyp (by simp [Δ])
+  have e : Ctx n Δ w := .hyp List.mem_cons_self
+  have c : Ctx n Δ (cell p i.shift (v 0)) := .mp (Ctx.openAll g) (Ctx.left e)
   rw [Formula.shift,safe_sub a]
-  exact use_cell a c (From.right e)
+  exact use_cell a c (Ctx.right e)
 
-theorem exclude_move (h : From Γ (smallerKeys p i d)) (c : From Γ (clear p i x))
-    (m : From Γ (move p i d y x)) : From Γ (neg (mem y 0)) := by
-  apply From.byCases (f := far p i y x)
+theorem exclude_move (h : Ctx n Γ (smallerKeys p i d)) (c : Ctx n Γ (clear p i x))
+    (m : Ctx n Γ (move p i d y x)) : Ctx n Γ (neg (mem y 0)) := by
+  apply Ctx.byCases (f := far p i y x)
   · have t := c.specialize y
     simp only [inst,sub,far_sub a,Term.cancel] at t
     exact .mp t.add (.hyp List.mem_cons_self)
-  · have t := From.mp m.add (.hyp List.mem_cons_self)
-    exact .mp (use_key a h.add (From.left t)) (inherit_clear c.add (From.right t))
+  · have t := Ctx.mp m.add (.hyp List.mem_cons_self)
+    exact .mp (use_key a h.add (Ctx.left t)) (inherit_clear c.add (Ctx.right t))
 
 end Radix
 end Googology.Z2
