@@ -797,6 +797,40 @@ Q(d+2)[r] = Q(d) ++ [A(h−1,b) | 0 ≤ b ≤ r]
 
 [FanReduction.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanReduction.lean) 利用 Q(d+1) 是 Q(d+2)[r] 的前缀，证明每个 d 任选一个 r 即可：`sampled` 给出可及性等价式，`envelope` 在起点可及的前提下给出排名上确界。`remaining` 把这个归约用于 C(2) 的全部剩余高度。归约尚未给出所有这些起点的可及性。
 
+## 1-Y 的逐位展开与序数增量
+
+以下短名相对于 `One.Spine`。对标准单块词 w，要求末项至少为 3。令 R(w,n) 为原生指标 n 的展开结果截取前 |w|−1+n 项，D(w,n) 为 R(w,n+1) 的末项。[Spine.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Spine.lean) 证明截取长度足够，任何足够长的展开都给出同一个前缀，每个原生展开结果本身也是某个 R。[SpineDigit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDigit.lean) 的 `extension_iff` 给出精确边界：当 n > 0 时，R(w,n) 追加 b 是标准词，当且仅当 1 ≤ b ≤ D(w,n)。
+
+[SpineMachine.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineMachine.lean) 的指令只读有限词和两个自然数：
+
+```text
+w → R(w,n) ++ [b]       n > 0，3 ≤ b ≤ D(w,n)
+```
+
+每一步词长严格增加，字典序严格下降。[SpineAccess.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineAccess.lean) 将追加 1 归入删尾，追加 2 归入重复整个单块。`divide` 证明 w 在原生 VM 上可及，当且仅当 R(w,1) 在原生 VM 上可及且 w 在逐位 VM 上可及。种子 [1,k+3] 的 R(w,1) 是 [1,k+2]，所以从 [1,2] 归纳可得 `global`：原生全域终止等价于逐位 VM 的所有种子 [1,k+3] 可及。
+
+[SpineTrace.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTrace.lean) 的 `no_trace` 把后一条件改写为不存在从这些种子出发、每一步都符合上述数值指令的无限轨迹。删去每步的末项后，所得前缀逐步嵌套。种子的 R(w,n) 是 [1,k+2,…,(k+2)ⁿ]，D(w,n) = (k+2)^(n+1)。特别地，`four` 将 [1,4] 的原生可及性等价地归约到所有 n > 0、3 ≤ b ≤ 3^(n+1) 的 [1,3,…,3ⁿ,b] 在逐位 VM 上可及。长度增加本身不能排除无限轨迹。
+
+[SpineCost.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCost.lean) 只对逐位 VM 可及的词递归定义 C(w)。在位置 n ≥ 1，先计入追加 2 的单位增量，随后按 b 从小到大做序数加法。再按位置递增累加，空和为零：
+
+```text
+S(w,n) = 1 + Σ_{b=3}^{D(w,n)} C(R(w,n) ++ [b])
+T(w,h) = Σ_{n=1}^h S(w,n)
+C(w)   = sup_h T(w,h)
+```
+
+[SpineRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRank.lean) 的 `partial_sum` 与 `cost_exact` 证明，若另有 R(w,1) 的原生单块指数 α，则 π(R(w,h+1)) = α + T(w,h)，π(w) = α + C(w)。这里的序数和不可交换。[SpineLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLimit.lean) 与 [SpineRows.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRows.lean) 无条件给出：
+
+```text
+C([1,3]) = H = |0-Y|                              cost_three
+T([1,3],h) = S([1,3],h) = β(h)       h ≥ 1        three_total、three_column
+C([1,2,4,…,2^(h+1)]) = β(h)          h ≥ 1        three_peak
+```
+
+最后一行是第 h 个位置取最大末项的单个子节点。它的指数为 β(h)，左端指数严格较小，被 β(h) 吸收。用序数加法的左消去律可知，该子节点的增量已等于整行。h = 1 时，得到 C([1,2,4]) = ε₀。这里没有把 β(0) = ω 当成 ε 数。
+
+若有 `a : All`，令 A(0) = 1，A(k+1) = A(k) + C([1,k+3])。`seed_rank` 给出 ρ([1,k+2]) = ω^A(k)，`limit` 给出 |1-Y| = sup_k A(k)。这两个全域公式仍需排除上面的无限轨迹。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
