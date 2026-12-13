@@ -21,23 +21,39 @@ def up (m : Layer) (j w d : ℕ) := terminal m.extract (j+w) d
 def tape (m : Layer) (j w d : ℕ) := tab (j+w+d*w) (lifted m (j+w) j)
 def val (m : Layer) (j w d t r : ℕ) := integrate (tape m j w d) (up m j w d).value t r
 
-namespace Frame
-variable (h : Frame m j w)
+/-- Only the pending column must return straight to the root.
+Interior columns may follow different parent chains. -/
+structure Head (m : Layer) (j w : ℕ) : Prop where
+  width : 0 < w
+  base : (m.col j).height = j
+  cap : m.roof j = 1
+  small : j ≤ 1
+  value : m.value j = 2^j
+  ht : (m.col (j+w)).height = j+1
+  par : ∀ r ≤ j, (m.col (j+w)).parent r = j
+  roof : m.roof (j+w) = 2
+
+theorem Frame.headData {m : Layer} {j w : ℕ} (h : Frame m j w) : Head m j w :=
+  ⟨h.width,h.base,h.cap,h.small,h.value,h.ht w h.width le_rfl,
+    h.par w h.width le_rfl,h.roof w h.width le_rfl⟩
+
+namespace Head
+variable (h : Head m j w)
 include h
 
 theorem upper : (m.extract.col (j+w)).height = 1 ∧
     (m.extract.col (j+w)).parent 0 = j ∧ m.extract.roof (j+w) = 1 := by
   have pos := h.width
   have p : m.extract.prior (j+w) = j := by
-    have a : link m.col j (j+w) = j := by simp [link,h.ht w pos le_rfl,h.par w pos le_rfl j le_rfl]
+    have a : link m.col j (j+w) = j := by simp [link,h.ht,h.par j le_rfl]
     have b : link m.col j j = j := by simp [link,h.base]
     change (match (m.col (j+w)).height with
       | 0 => j+w | r+1 => ancestor m.col r (j+w)) = j
-    rw [h.ht w pos le_rfl]
+    rw [h.ht]
     change ancestor m.col j (j+w) = j
     rw [ancestor,a,dite_eq_left (by omega),ancestor,b,dite_eq_right (lt_irrefl _)]
   have x : m.extract.value j = 1 := h.cap
-  have y : m.extract.value (j+w) = 2 := h.roof w pos le_rfl
+  have y : m.extract.value (j+w) = 2 := h.roof
   have e : m.extract.parent (j+w) = some j := by
     rw [Layer.parent,Layer.seek,p,dite_eq_left (by omega),x,y,ite_eq_left (by decide)]
   exact Period.tip e (by rw [x,y])
@@ -45,8 +61,8 @@ theorem upper : (m.extract.col (j+w)).height = 1 ∧
 theorem root (d) : (up m j w d).root = j := by simp [up,terminal,h.upper.1,h.upper.2.1]
 
 theorem run (d) : resolve m (j+w) d = some (rebuild m (j+w) d (up m j w d)) := by
-  rw [resolve,dite_eq_left (by rw [h.ht w h.width le_rfl];omega),
-    ite_eq_right (by rw [h.roof w h.width le_rfl];decide)]
+  rw [resolve,dite_eq_left (by rw [h.ht];omega),
+    ite_eq_right (by rw [h.roof];decide)]
   rw [resolve,dite_eq_left (by rw [h.upper.1];decide),ite_eq_left h.upper.2.2];rfl
 
 omit h in
@@ -80,35 +96,10 @@ theorem head (a : i+1 ≤ d) :
   unfold tape
   rw [read_tab (show j+(i+1)*w < j+w+d*w from inside a pos)]
   simp only [lifted,ite_eq_right (by rw [Nat.succ_mul];omega : ¬ j+(i+1)*w < j+w),
-    eq,ite_true,Nat.add_sub_cancel_left,q,h.base,h.ht w pos le_rfl,stretch,mul_one]
+    eq,ite_true,Nat.add_sub_cancel_left,q,h.base,h.ht,stretch,mul_one]
   refine ⟨by omega,fun r l => ?_⟩
-  rw [h.par w pos le_rfl _ (by split <;> omega)]
+  rw [h.par _ (by split <;> omega)]
   simp [bump]
-
-theorem sibling (a : i ≤ d) (p : 0 < k) (b : k < w) :
-    (cell (tape m j w d) (j+i*w+k)).height = j+i+1 ∧
-    ∀ r, r < j+i+1 → (cell (tape m j w d) (j+i*w+k)).parent r = j+i*w := by
-  have pos := h.width
-  unfold tape
-  rw [read_tab (inside a b)]
-  cases i with
-  | zero =>
-    simp only [Nat.zero_mul,Nat.add_zero,lifted,ite_eq_left (by omega : j+k < j+w)]
-    exact ⟨h.ht k p b.le,fun r l => h.par k p b.le r (by omega)⟩
-  | succ i =>
-    have q : (j+(i+1)*w+k-(j+w))/w = i := by
-      rw [show j+(i+1)*w+k-(j+w) = w*i+k by rw [Nat.succ_mul,Nat.mul_comm w i];omega,
-        Nat.mul_add_div pos,Nat.div_eq_of_lt b,Nat.add_zero]
-    have asc : ascends m j j (j+k) = true := by
-      have e : link m.col j (j+k) = j := by simp [link,h.ht k p b.le,h.par k p b.le j le_rfl]
-      rw [ascends,ite_eq_right (by omega),e,dite_eq_left (by omega),ascends,ite_eq_left le_rfl]
-      simp
-    simp only [lifted,ite_eq_right (by rw [Nat.succ_mul];omega : ¬ j+(i+1)*w+k < j+w),
-      src (i+1) b,ite_eq_right (by omega : j+k ≠ j),Nat.add_sub_cancel_left,q,
-      h.base,h.ht w pos le_rfl,h.ht k p b.le,asc,ite_true,stretch,mul_one]
-    refine ⟨by omega,fun r l => ?_⟩
-    rw [h.par k p b.le _ (by split <;> omega)]
-    simp [bump]
 
 theorem first (anc : Anchored m (j+w)) (big : 1 < m.value (j+w)) (a : i ≤ d)
     {r : ℕ} (l : r ≤ j+i) : val m j w d (j+i*w) r = 2^(j+i-r) := by
@@ -139,6 +130,63 @@ theorem first (anc : Anchored m (j+w)) (big : 1 < m.value (j+w)) (a : i ≤ d)
       rw [integrate,dite_eq_left ⟨by omega,by rwa [par r lt]⟩,par r lt,next,
         ih (by omega) (by omega),show j+i+1-(r+1) = j+i-r by omega,
         show j+i+1-r = j+i-r+1 by omega,Nat.pow_succ,Nat.mul_two]
+
+end Head
+
+namespace Frame
+variable (h : Frame m j w)
+include h
+
+theorem upper : (m.extract.col (j+w)).height = 1 ∧
+    (m.extract.col (j+w)).parent 0 = j ∧ m.extract.roof (j+w) = 1 := h.headData.upper
+
+theorem root (d) : (up m j w d).root = j := h.headData.root d
+
+theorem run (d) : resolve m (j+w) d = some (rebuild m (j+w) d (up m j w d)) :=
+  h.headData.run d
+
+omit h in
+theorem inside (a : i ≤ d) (b : k < w) : j+i*w+k < j+w+d*w := Head.inside a b
+
+omit h in
+theorem src (i) (b : k < w) : origin (j+w) j (j+i*w+k) = j+k := Head.src i b
+
+theorem ceiling (a : i ≤ d) (b : k < w) :
+    (up m j w d).value (j+i*w+k) = m.roof (j+k) := h.headData.ceiling a b
+
+theorem head (a : i+1 ≤ d) :
+    (cell (tape m j w d) (j+(i+1)*w)).height = j+i+1 ∧
+    ∀ r, r < j+i+1 → (cell (tape m j w d) (j+(i+1)*w)).parent r = j+i*w :=
+  h.headData.head a
+
+theorem first (anc : Anchored m (j+w)) (big : 1 < m.value (j+w)) (a : i ≤ d)
+    {r : ℕ} (l : r ≤ j+i) : val m j w d (j+i*w) r = 2^(j+i-r) :=
+  h.headData.first anc big a l
+
+theorem sibling (a : i ≤ d) (p : 0 < k) (b : k < w) :
+    (cell (tape m j w d) (j+i*w+k)).height = j+i+1 ∧
+    ∀ r, r < j+i+1 → (cell (tape m j w d) (j+i*w+k)).parent r = j+i*w := by
+  have pos := h.width
+  unfold tape
+  rw [read_tab (inside a b)]
+  cases i with
+  | zero =>
+    simp only [Nat.zero_mul,Nat.add_zero,lifted,ite_eq_left (by omega : j+k < j+w)]
+    exact ⟨h.ht k p b.le,fun r l => h.par k p b.le r (by omega)⟩
+  | succ i =>
+    have q : (j+(i+1)*w+k-(j+w))/w = i := by
+      rw [show j+(i+1)*w+k-(j+w) = w*i+k by rw [Nat.succ_mul,Nat.mul_comm w i];omega,
+        Nat.mul_add_div pos,Nat.div_eq_of_lt b,Nat.add_zero]
+    have asc : ascends m j j (j+k) = true := by
+      have e : link m.col j (j+k) = j := by simp [link,h.ht k p b.le,h.par k p b.le j le_rfl]
+      rw [ascends,ite_eq_right (by omega),e,dite_eq_left (by omega),ascends,ite_eq_left le_rfl]
+      simp
+    simp only [lifted,ite_eq_right (by rw [Nat.succ_mul];omega : ¬ j+(i+1)*w+k < j+w),
+      src (i+1) b,ite_eq_right (by omega : j+k ≠ j),Nat.add_sub_cancel_left,q,
+      h.base,h.ht w pos le_rfl,h.ht k p b.le,asc,ite_true,stretch,mul_one]
+    refine ⟨by omega,fun r l => ?_⟩
+    rw [h.par k p b.le _ (by split <;> omega)]
+    simp [bump]
 
 theorem other (anc : Anchored m (j+w)) (big : 1 < m.value (j+w)) (a : i ≤ d)
     (p : 0 < k) (b : k < w) {r : ℕ} (l : r ≤ j+i+1) :

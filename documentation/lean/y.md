@@ -961,6 +961,40 @@ W(α) = ω^(ω^α)
 
 **不能把两个 5 计为两次独立调用。** V(2) 的指标 1 已经到达 [5,4,9]。`certificate` 证明任何覆盖 V(2) 的 VM 下降证书，其起始高度都大于 H · n（每个有限 n），这里 H = h([5]) = |0-Y|。这是对证书的必要条件；V(2) 与 [1,3,3] 的可及性仍是同一个未决问题。
 
+### 末项 3 的通用返回规则
+
+一个栈以 1 开头，后面每项都大于 2。去掉待处理的末项 3，余下的栈记为 P。令第 0 列的编码值为 2；其余每列的编码值为原值加父列的编码值，父列取左侧最近的严格更小项。去掉开头的 2，记结果为 B(P)。例如：
+
+```text
+P = [1,3,9]        B(P) = [5,14]
+P = [1,4,3,8,4]    B(P) = [6,5,13,9]
+```
+
+[TreeSum.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeSum.lean) 证明，重新寻父时，原先跳过的列仍然不小于当前列，所以父地址只随开头补入的 1 右移一列。第一行差分还原原词。[TreeLayer.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeLayer.lean) 再证明上方各行的父地址与顶值对应。
+
+原机在 P ++ [3] 选择 0 返回 P。对任意 d ≥ 0，[TreeRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeRead.lean) 和 [TreeReturn.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeReturn.lean) 给出同一条返回栈 t：
+
+```text
+原机      P ++ [3]     选 d+1  →  P ++ [2] ++ t
+后缀机    B(P) ++ [5]  选 d    →  t
+```
+
+例如 P = [1,3,9] 时，d = 1 得 t = [5,14,4,9,23]。对标准的 P ++ [3]，可及性等价于 P 和 B(P) ++ [5] 都可及；可及时，ρ(P ++ [3]) = ρ(P) · W(h(B(P) ++ [5]))。证明对任意内部父树成立，不要求 P 严格递增。
+
+**所有种子共用的返回栈。** 取 b ≥ 3，G(k) = [1,b,…,b^k]，S(k) = B(G(k)) ++ [5]。此时 B 是从 2 开始对 b,…,b^k 累加。后缀机选 0 能从 S(k) 返回 B(G(k))，由累加模拟恢复 G(k) 的可及性。[TreeSeed.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeSeed.lean) 和 [TreeHeight.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeHeight.lean) 证明：
+
+```text
+[1,b+1] 可及  ↔  每个 S(k) 都可及
+G(k) ++ [3] 可及  ↔  S(k) 可及
+ρ(G(k) ++ [3]) = W(h(S(k)))
+W(h(S(k))) < h(S(k+1))
+ρ([1,b+1]) = sup_k h(S(k))
+```
+
+高度公式只要求涉及的较大状态可及。首个比较允许 G(0) ++ [3] = G(1)，严格性来自后缀机删尾。若全域终止，|1-Y| 就是这些高度对 b、k 的上确界。b = 3 时得到 [5]、[5,5]、[5,14,5]、[5,14,41,5]、……。第一项高度已知为 |0-Y|，第二项的可及性仍未证明。
+
+**逐步模拟的限制。** [TreeGap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeGap.lean) 比较同一正指标下“先编码再展开”和“先展开再编码”的首个新值。这里编码指补回 [1,2] 的完整词。对以 1 开头、其余项大于 1、末值 x > 2 的词，设末列父值为 a。当 x > a+1 时两个首值相等；当 x = a+1 时，新值降为 a，重新寻父就跳过旧父列，前者比后者恰好多 a。例如 [1,3,9,4] 在每个正指标下分别写 8 和 5。首值相同也不保证余下各列相同。
+
 ### 两种平移和新的不动点下界
 
 [StackFrame.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StackFrame.lean) 直接计算两条指令。记 shift(v,t,d) 为依次拼接 v、v 各项加 t、……、v 各项加 d·t。
