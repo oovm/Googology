@@ -926,6 +926,31 @@ v = p ++ [2] ++ t ++ [3] ++ u，且 u 的各项至少为 3。
 
 最后一行是反例的存在性归约。若全域终止失败，就能选出一条从种子出发、最终只用 b ≥ 4 的无限轨迹。它不要求原始机器的每条无限轨迹都具有这种形式。还需要排除这些最终只用较高末项的轨迹，才能在极限公式中消去终止前提。
 
+## 1-Y 的连续父链与反例分类
+
+在单块词 `p` 上，[SpineChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineChain.lean) 的 `Chain p a` 表示能从前缀逐级支持追加值 `a`。每个单块词都支持 2。若 `p` 支持 `a` 且尾段 `s` 各项严格大于 `a`，则 `p ++ a :: s` 支持 `a+1`。所选的各级父列不必相邻，但中间的读数必须符合这个下界。例如扫描 `[1,2,5,3]` 得到上界 4；再读一个 2，上界变回 3，早先的 3 已不能用来支持追加 4。
+
+**追加定理。** 若 `p ++ [a]` 标准且 `Chain p a`，则 `Ready (p ++ [a]) ↔ Ready p`（`Chain.iff_ready`）。证明分三步：
+
+1. [SpineInsert.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInsert.lean)、[SpineInsertLift.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInsertLift.lean) 和 [SpineInsertBase.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInsertBase.lean) 把长度为 k 的段插到第 c 列之前。地址 i 在 c 之前保持原值，否则移到 k+i。若在边界值 a 前插入的每个值都至少为 a，边界右侧各项都严格大于 a，则边界查找严格较小的父列会跳过插入段，右侧各列则至迟在边界命中。该对应保持每层的求根、复制与回填。
+2. [SpineSynchronize.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSynchronize.lean) 的 `Insert.synchronize` 要求边界的一阶差分为 1，原词和插入后的词均标准，末项大于 a+1。对每个相同指标，两边得到同一新尾段，新尾段的每一项仍大于 a。末项恰为 a+1 时走 `plain_output`，复制整块。
+3. [SpineCarries.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCarries.lean) 对源词的可及性归纳。空尾段必须使用低一层的 `Closes p a`，即对每个合法插入段都能恢复追加 a 的可及性。`Chain.closes` 从 2 起归纳给出这个条件。单列的一阶差分为 1 本身不能替代整条父链。
+
+**逐位筛选。** [SpineFrontier.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFrontier.lean) 中的 `frontier p` 跳过首项，从 h = 2 起从左往右扫描。读到 x 时，若 x ≤ h 就令 h = x+1，否则 h 不变。对单块词，`chain_iff` 给出 `Chain p b ↔ 2 ≤ b ∧ b ≤ frontier p`。[SpineGaps.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineGaps.lean) 的 `gaps` 只保留新词 `v` 满足 `frontier v.dropLast < tip v` 的逐位边。对节点 w 有
+
+```text
+Ready w ↔ Ready (read w 1) ∧ Acc gaps.Step w       gaps_divide
+原生 [1,4] 可及 ↔ Acc gaps.Step [1,4]              gaps_four
+1-Y 全域终止 ↔ 所有 [1,n+3] 对 gaps.Step 可及      gaps_global
+```
+
+**反例分类。** 记第 k 步的已确定前缀为 Pₖ，扫描上界为 hₖ。[SpineProgress.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineProgress.lean) 证明，沿保留的轨迹 hₖ 单调不减；若当前末项等于 hₖ+1，则下一步严格增加。[SpineAlternatives.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineAlternatives.lean) 的 `split_criterion` 把全域终止等价地归约为同时排除以下两种从种子出发的无限逐位轨迹：
+
+- **固定。** 存在 a ≥ 2，从某步起 hₖ = a，末项严格大于 a+1，且从 Pₖ 到 Pₖ₊₁ 新增的每一项都严格大于 a。`Missing` 约束整段新增读数，非仅约束选择的末项。
+- **无界增长。** 对任意 a，从某步起所有 hₖ 都严格大于 a。
+
+这里的分类针对反例的存在性：若原生终止失败，就能选出一条经过筛选的无限轨迹。任意未筛选的轨迹未必有单调上界。两类反例均仍需排除，以上结论没有给出全域良基性或精确序型。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
