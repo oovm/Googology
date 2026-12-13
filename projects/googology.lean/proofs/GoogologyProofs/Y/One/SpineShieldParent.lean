@@ -18,12 +18,12 @@ theorem FollowsStream.first_read (f : FollowsStream p tail w)
 
 /-- The bottom parent is in the marked suffix. Its intervening entries
 are bounded below by the old tip, not just by the parent's value. -/
-theorem Node.split_parent (g : Node w) (e : w.dropLast = p ++ a :: u)
+theorem split_parent_of_legal (leg : Sequence.Legal w) (e : w.dropLast = p ++ a :: u)
     (small : a < tip w) (edge : (initial w).parent (w.length-1) = some j) :
     p.length ≤ j ∧ ∃ z t : Word, a :: u = z ++ (initial w).value j :: t ∧
       ∀ y ∈ t, tip w ≤ y := by
   have live := (Layer.hit edge).1
-  have anc := anchored (legal g.std) (show w.length = w.length-1+1 by omega)
+  have anc := anchored leg (show w.length = w.length-1+1 by omega)
   have inside : p.length < w.dropLast.length := by rw [e];simp
   have marker : (initial w).value p.length = a := by
     rw [prefix_value_eq (List.dropLast_prefix _) inside,e];simp [initial]
@@ -54,6 +54,12 @@ theorem Node.split_parent (g : Node w) (e : w.dropLast = p ++ a :: u)
     Nat.add_sub_cancel_left,List.getElem?_eq_getElem lt,Option.getD_some] at high
   rw [List.getElem_drop]
   exact high
+
+theorem Node.split_parent (g : Node w) (e : w.dropLast = p ++ a :: u)
+    (small : a < tip w) (edge : (initial w).parent (w.length-1) = some j) :
+    p.length ≤ j ∧ ∃ z t : Word, a :: u = z ++ (initial w).value j :: t ∧
+      ∀ y ∈ t, tip w ≤ y :=
+  split_parent_of_legal (legal g.std) e small edge
 
 /-- A first drop of one would leave a permanent successor of the
 bottom parent if the original difference were two. -/

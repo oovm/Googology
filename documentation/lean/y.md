@@ -1281,6 +1281,19 @@ q < length(p₀)，  0 < d+r，  p₀[q]+d+r+1 ≤ a。
 
 `fork_test` 和 `fork_four` 将这一限制用于全域与 [1,4]。固定超界同样满足统一重启结论，但未必有跟随 S 的上界词。仍须排除具备这些搜索性质的回返链，以及原轨迹末项趋于无穷的情形。
 
+## 最近缺失层之上的回返只能固定超界
+
+设一条临界轨迹从某时刻起缺失层固定为 A，且 A > 2。若此后反复固定数值 A+1（即末项反复取 A+2），则从这段轨迹中取得的连续最低访问链上，**每一个旧位置都必须有固定超界**。具体地，记标记 a = A+1，旧前缀为 Pₖ = pₖ ++ [a]。对每个 k，存在 u、y 和 m，使得此后每个 l ≥ m 的尾段都以 u ++ [y] 开头，Pₖ ++ u 标准，但该位置允许的每个数字都严格小于 y。u、y、m 可以依赖 k。
+
+证明使用更一般的条件：p₀ = f ++ [h] ++ s，h = a−2，已有父链支持 h，且 s 中每项都至少为 a。[SpineProbeFrontier.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineProbeFrontier.lean) 用最后一个受到支持的列给出 h = A−1。A = 2 时这个列是初始的 1，没有所需的一阶差，故不在本结论内。
+
+1. [SpineProbeAnchor.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineProbeAnchor.lean) 证明，在相邻访问共同重启且读数上限不同时，搜索根既要越过标记，又不能越过 h 向左。两者之间的列都至少为 a，故根只能是 h。它的一阶差为 1，标记恰好比它大二，所以必须不提取对角线，在第 1 行结束。这里使用的是两边实际的标准重启词。
+2. [SpineProbeGap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineProbeGap.lean) 将父列分解用于合法的加一输入。若重启读取的第一位 b 严格小于稳定尾序列中的全部后项，则重启末项 b+1 与底层父值的差至少是三。差一只会原样复制；差二会在父值之后留下其后继 b，此后不会再回落，违反最小值间隔。第 1 行结束且根的一阶差为 1 却强制父差为二，矛盾。
+3. 因此 [SpineProbeReturn.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineProbeReturn.lean) 的 `Cut.late_dips` 得出：任给 c，在稳定尾序列中任意靠后都能找到一个数字 b，其后连续至少 c 项都严格高于它，但更远处仍会回落到 b 或更低。若稳定尾序列跟随某个非原样复制的上界词，[SpineProbeMinimum.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineProbeMinimum.lean) 证明只要 c 达到一个副本宽度就不可能回落。因为接下来的一个宽度内必有一个块首，块首又严格小于其后所有读数。原样复制已由非周期性排除。
+4. 固定超界与移动超界的二择一遂只剩前者。[SpineProbeTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineProbeTest.lean) 的 `Cut.nearest_chain` 从原轨迹的反复固定条件直接给出这条链，`probe_test`、`probe_four` 分别用于全域与 [1,4]。
+
+本结论排除了上述条件下的移动超界。它仍允许每个旧前缀各有一个固定拒绝点，且这些位置随 k 增长。其他缺失层与最低回返值的间隔、原轨迹末项趋于无穷的分支也尚未排除。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
