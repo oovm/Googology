@@ -904,6 +904,29 @@ z 可及  ↔  p 可及且后缀 VM 从 s 可及
 
 [GridSuffix.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/GridSuffix.lean) 把矩形在第二行开头的 2 处拆开。对 [1,3,3]，前缀恒为已知可及的 [1,3]，剩余任务恰为后缀 [5]、[5,4,9]、[5,4,9,8,17]、…… 全部可及。`five_height` 给出 h([5]) = |0-Y|。`marker_height` 给出 h([5,4,8,9,7]) = ρ([1,3,2,5,4,8,9,7])，且 `second_bound` 证明 [5,4,9] 若可及则高度严格更大。这里尚未证明 [5,4,9] 可及。
 
+### 用单格入口度量整个 1-Y
+
+记 A(n) = [1,n+2]，C(n) = [n+5]，n 从 0 起。ρ 是官方 VM 的高度，h 是后缀 VM 的高度。[Cell.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Cell.lean) 与 [CellRow.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CellRow.lean) 证明：
+
+```text
+A(n+1) 可及  ⇒  C(n) 可及  ⇒  A(n) 可及
+1-Y 全域终止  ↔  所有 C(n) 可及
+全域终止时：ρ(A(n)) ≤ h(C(n)) ≤ ρ(A(n+1))，h(C(n)) 严格递增
+             |1-Y| = sup_n h(C(n))
+```
+
+原机到后缀机的编码是把 1 放到原词前面，作三角编码，再去掉固定的 [1,2]。每一步只要目标非空，就在后缀机上走一步。到空词的最后一步消失，故先得到原高度 ≤ 1 + 后缀高度；种子高度至少为 ω，可以吸收左加的 1。
+
+反向只需检查 C(n) 的所有直接分支。选 d 后的完整输出是 b₁,…,b_d，其中 b₀ = 2，bⱼ = bⱼ₋₁ + (n+2)^j。例如 [6] 选 3 得 [5,14,41]。当 n ≥ 1 时，令 G = [1,n+2,…,(n+2)^d]。官方标准词 G ++ [3] 选 1 得 G ++ [2] ++ [b₁,…,b_d]，且它严格低于 A(n+1)。最后一个 2 分离出整个后缀分支。n = 0 使用已证的 h([5]) = ρ([1,3])。这里没有假设每层都取到上界。
+
+### 哪条指令还需要证明
+
+[CellReturn.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CellReturn.lean) 的 `Returns w` 表示：若 T(w) 可及，则 T(w ++ [1]) 也可及，T 是三角编码。`lift` 用源词的可及性归纳：T(x) 的每个后继落入某个 B(z)，其中 z 是 x 的实际一步后继。归纳给出 T(z) 可及；只需在这个已可及的起点上应用返回性质，就能控制整个 B(z)。
+
+`global` 证明全域终止等价于所有标准词满足返回性质。`four` 把 [1,4] 限定到 w < [1,3]。若 [1,4] 不可及，恰有一个这样的 w 违反返回性质：两个不同区间不可能同时跨过可及初段的终点。对该 w，存在正整数 k，使 T(w ++ [1]) 在指标 d 下的后继可及当且仅当 d < k（`first_failure`、`cutoff`）。这个条件尚未被排除。
+
+首步的累加公式不能直接当作所有步骤的同指标模拟。把 [1,3,1] 去首项后从 2 开始累加得 [5,6]。原词总是弹出末尾 1，后缀机却产生 d+1 个 5（`copy`）。这也解释了为什么只检验指标 0 无法证明返回。
+
 ### 两种平移和新的不动点下界
 
 [StackFrame.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StackFrame.lean) 直接计算两条指令。记 shift(v,t,d) 为依次拼接 v、v 各项加 t、……、v 各项加 d·t。
