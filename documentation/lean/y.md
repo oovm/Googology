@@ -1042,11 +1042,27 @@ Mₙ(S ++ [n+4]) 可及  ↔  对每个 i ≥ 0，Mₙ₊ᵢ(S+i) 可及
 Hₙ₊ᵢ(S+i) < Hₙ(S ++ [n+4])
 ```
 
-所有子调用都少一项，i 无上界。若保留末项一起平移，得到 [FrameRecursion.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameRecursion.lean) 的另一条公式。记 Rᵢ = Hₙ₊ᵢ((S+i) ++ [n+4+i])，则 Rᵢ = Hₙ₊ᵢ(S+i) + ω ^ Rᵢ₊₁。这一列只保证不增，最终稳定在 ε 数，不能用作严格下降。第一个 n+4 已可及后，再追加任意有限个 n+4 都可及；[FrameEntry.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameEntry.lean) 的 `repeat_iff` 也覆盖前面已有 n+3 的情形。
+**层号可以消去。** 固定一条合法后缀 S，把隐含前缀加长一位，同时把所有显式项加一。对每个指标 d，两个方向的输出逐项对应：
 
-**从调用计算高度。** 若每层的 Hₙ₊ᵢ(S+i) 都等于 α，原分支高度就是从 α 出发迭代 x ↦ α + ω^x。其上确界是严格大于 α 的最小 ε 数（[FrameEpsilon.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameEpsilon.lean)）。[FrameFive.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameFive.lean) 用原机已计算的每条有限分支反推出 Hᵢ([5+i]) = H。由此，从 [5] 开始任意次拼接 [4] 或 [4,5]，每次分别把 ε 下标右加 1 或 ω，顺序按拼接次序计算；整个结论允许同时提层和平移（[FrameLoop.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameLoop.lean)）。
+```text
+Mₙ(S) ──d──▶ T    ↔    Mₙ₊₁(S+1) ──d──▶ T+1
+Hₙ₊ᵢ(S+i) = Hₙ(S)    （S 可及时，i ≥ 0）
+```
 
-**剩余指令。** [FrameMachine.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameMachine.lean) 的 `machine` 先拆最后一个 n+3，否则消去末项 n+4。仅当各项至少为 n+4 且末项至少为 n+5 时，需要执行原指令。拆栈和提层都严格缩短显式栈。[FrameDescent.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameDescent.lean) 用已可及调用的高度和栈长做反向模拟。原机 [1,3,3] 可及等价于任务 (0,[5,5]) 可及，原机全域终止等价于所有 (0,[k+5]) 可及。后者成立时，|1-Y| = supₖ H₀([k+5])。高度取自恢复后的调用，不能换成简化机器的步数。任务 (0,[5,5]) 本身仍需执行原指令，对所有这些指令的统一下降证明尚缺。
+底层向左找较小数时，旧首列的父地址是唯一的例外。第二列的值为 2，与父列的差是 1。高行搜索遇到这个单位就会停下，因而看不到左边新插入的列。复制或递归返回后，回填底行只沿一条父链读到原点，高行不再读原点，故每项恰好多 1。对应证明见 [FrameRebase.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameRebase.lean)、[FrameRestore.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameRestore.lean) 和 [FrameNative.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameNative.lean)。[FrameBisim.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameBisim.lean) 单独处理弹栈，证明可及性双向传递与排名相等。于是上面看似无穷多个提层任务只剩一个，连末项一起平移的高度也从起点就相等。
+
+**只用一台后缀机。** 省略下标 0。以下两条规则同时给出终止条件和原调用的高度；E(α) 是严格大于 α 的最小 ε 数。
+
+| 栈 | 终止所需且充分的子调用 | 原高度 |
+|---|---|---|
+| P ++ [3] ++ (T+1)，按最后一个 3 拆开 | P 和 T | H(P) + ω ^ H(T) |
+| S ++ [4]，其中 S 每项至少是 4 | S | E(H(S)) |
+
+第二行的每条有限分支从 α = H(S) 开始迭代 x ↦ α + ω^x，取上确界得到 E(α)，见 [FrameEpsilon.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameEpsilon.lean)。例如 [5,4,3,6,5] 拆成两次 [5,4]，故高度为 A + ω^A = A + A。两份相同的调用可以共用终止证明，但计算高度要保留两份。
+
+[FrameCore.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FrameCore.lean) 的 `Core.machine` 递归应用这两条规则，选择一个还要执行原生指令的子栈，再以指标 d 执行一次。每次选择都缩短栈；只有各项至少为 4 且末项至少为 5 的子栈能执行指令。原机 [1,3,3] 可及等价于这台机器的 [5,5] 可及。取 d = 1 得 [5,4,9]，其中的 4 既不在末尾，也不是 3，故下一步仍需原生展开。这里没有得到所有原生跳转的统一下降量。
+
+原机全域终止等价于每个 [k+5] 在这台机器上可及。成立时 |1-Y| = supₖ H([k+5])，其中 H 是恢复后的后缀机排名。简化机器的步数不保留这个排名。
 
 ### 两种平移和新的不动点下界
 
