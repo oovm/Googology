@@ -876,6 +876,34 @@ h(w) = π(w)，    ρ(w) = ω^h(w)。
 
 特别地，`uniform` 每轮任选一个正整数，直到返回前始终用它，下一轮重新选。整轮排名等于单块指数 π；上例展示的是允许中途换指标的机器。返回后可露出任意大的栈顶，所以固定轮长不能推出轮与轮之间良基。
 
+### 从 [1,4] 返回的矩形
+
+[Grid.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Grid.lean) 证明，若首项为 1、末项为 3、中间各项都大于 2，则官方展开的每一份副本都能从上一份算出。首列依次为 1、2、4、8、……。其余每格等于上一份的同列值，加上本份在**原底行父列**的值。原因是提取层周期复制顶值，回填到新增行的上边界时恢复原值，每多一行就多一次沿底行父链接的求和。
+
+从 [1,4] 依次选择 k、d 后返回，首行 G(k) = [1,3,…,3^k] 严格递增，故父列就是左邻。[GridReturn.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/GridReturn.lean) 的 `route` 给出精确的返回栈：把下表的第 0 至 d 行、第 0 至 k 列逐行拼接。
+
+```text
+1    3    9    27
+2    5   14    41
+4    9   23    64
+8   17   40   104
+```
+
+`square_iff` 证明每轮复用同一个正指标时，全部返回恰好是边长至少为 2 的正方形。任意矩形 R(k,d) 都以 G(k) 开头并严格小于 G(k+1)。因此每个 k ≥ 1 任选一种高度便足以判定 [1,4] 的可及性，若可及则这些返回栈的原生排名上确界恰好等于 [1,4] 的排名（`criterion`、`envelope`）。
+
+### 最后一个 2 之后的独立调用
+
+[Suffix.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Suffix.lean) 的输入是 s，其中每项大于 2。空串停机；末项为 3 时删去它；末项大于 3 时对 [1,2] ++ s 运行官方指令，去掉输出开头的 [1,2]。辅助输入只需合法。对于标准单块 p 和同样为标准单块的 z = p ++ [2] ++ s，`split`、`factor` 和 `index` 证明：
+
+```text
+z 可及  ↔  p 可及且后缀 VM 从 s 可及
+ρ(z) = ρ(p) · ω^(ω^h(s))       π(z) = π(p) + ω^h(s)
+```
+
+这里 h 是后缀 VM 的最小调用高度，等式只在可及时使用。末项 3 在原机中重复从最后一个 2 开始的整块，任意有限次重复给出因子取 ω 次幂，恰好对应 h 加一。末项更高时，所有分支都保留边界，严格递增的分支排名允许取上确界。
+
+[GridSuffix.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/GridSuffix.lean) 把矩形在第二行开头的 2 处拆开。对 [1,3,3]，前缀恒为已知可及的 [1,3]，剩余任务恰为后缀 [5]、[5,4,9]、[5,4,9,8,17]、…… 全部可及。`five_height` 给出 h([5]) = |0-Y|。`marker_height` 给出 h([5,4,8,9,7]) = ρ([1,3,2,5,4,8,9,7])，且 `second_bound` 证明 [5,4,9] 若可及则高度严格更大。这里尚未证明 [5,4,9] 可及。
+
 ### 两种平移和新的不动点下界
 
 [StackFrame.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StackFrame.lean) 直接计算两条指令。记 shift(v,t,d) 为依次拼接 v、v 各项加 t、……、v 各项加 d·t。
