@@ -71,29 +71,47 @@ theorem at_eq (env S i y x) : holds env S (atDigit eq i y x) ↔
     digit (y.eval env) (i.eval env) = digit (x.eval env) (i.eval env) := by
   simp [atDigit,holds_someN,holds_both,fetch_iff,holds,Term.eval,eval_shift,v,push]
 
-/-- Only comparisons on a finite set of coordinates are needed to check
-a local drop. The coordinate relation itself need not be certified yet. -/
+/-- The coordinate relation need not have a well-foundedness proof. -/
+structure Strict (r : ℕ → ℕ → Prop) : Prop where
+  linear : ∀ i j, r i j ∨ i = j ∨ r j i
+  trans : ∀ {i j k}, r i j → r j k → r i k
+  irrefl : ∀ i, ¬r i i
+
+theorem Strict.maximum {r : ℕ → ℕ → Prop} (h : Strict r) (f : Finset ℕ)
+    (ne : f.Nonempty) : ∃ j ∈ f, ∀ i ∈ f, ¬r j i := by
+  classical
+  induction f using Finset.induction_on with
+  | empty => simp at ne
+  | @insert x f _ ih =>
+    by_cases e : f.Nonempty
+    · obtain ⟨j,u,m⟩ := ih e
+      by_cases l : r j x
+      · refine ⟨x,Finset.mem_insert_self _ _,fun i a => ?_⟩
+        rcases Finset.mem_insert.mp a with rfl | a
+        · exact h.irrefl _
+        · exact fun k => m i a (h.trans l k)
+      · refine ⟨j,Finset.mem_insert_of_mem u,fun i a => ?_⟩
+        rcases Finset.mem_insert.mp a with rfl | a
+        · exact l
+        · exact m i a
+    · simp [Finset.not_nonempty_iff_eq_empty.mp e,h.irrefl]
+
 structure Axis where
   code : Formula
   arith : arithmetic 2 code
-  approx : ∀ n : ℕ, ∃ Q : Presentation, ∀ i j, i < n → j < n →
-    (rel code i j ↔ Q.earlier i j)
+  strict : Strict (rel code)
 
 namespace Axis
 abbrev earlier (P : Axis) := rel P.code
 
 def ofPresentation (P : Presentation) : Axis :=
-  ⟨P.code,P.arith,fun _ => ⟨P,fun _ _ _ _ => Iff.rfl⟩⟩
+  ⟨P.code,P.arith,P.linear,P.trans,P.wf.irrefl.irrefl⟩
 
-theorem linear (P : Axis) (x y) : P.earlier x y ∨ x = y ∨ P.earlier y x := by
-  obtain ⟨Q,e⟩ := P.approx (x+y+1)
-  exact (Q.linear x y).imp (e x y (by omega) (by omega)).mpr
-    (Or.imp_right (e y x (by omega) (by omega)).mpr)
+theorem linear (P : Axis) (x y) : P.earlier x y ∨ x = y ∨ P.earlier y x :=
+  P.strict.linear x y
 
-theorem trans (P : Axis) {x y z} (h : P.earlier x y) (k : P.earlier y z) : P.earlier x z := by
-  obtain ⟨Q,e⟩ := P.approx (x+y+z+1)
-  exact (e x z (by omega) (by omega)).mpr (Q.trans ((e x y (by omega) (by omega)).mp h)
-    ((e y z (by omega) (by omega)).mp k))
+theorem trans (P : Axis) {x y z} (h : P.earlier x y) (k : P.earlier y z) : P.earlier x z :=
+  P.strict.trans h k
 end Axis
 
 def Pivot (P : Axis) (i y x : ℕ) :=

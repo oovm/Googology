@@ -57,12 +57,9 @@ theorem max_pos (x : ℕ) (A : ℕ → Prop) (e : ∃ i, A i ∧ 0 < digit x i) 
     have l : i < x.unpair.1 := by by_contra g;simp [digit,g] at u
     exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr l,h,u⟩
   obtain ⟨k,b,c⟩ := e
-  obtain ⟨Q,e⟩ := P.approx x.unpair.1
-  obtain ⟨j,hj,h⟩ := Finset.exists_max_image f (Ordinal.typein Q.earlier) ⟨k,mem k b c⟩
-  have lt {i} (u : i ∈ f) := Finset.mem_range.mp (Finset.mem_filter.mp u).1
-  exact ⟨j,(Finset.mem_filter.mp hj).2.1,(Finset.mem_filter.mp hj).2.2,fun i a l g =>
-    (h i (mem i a l)).not_gt ((Ordinal.typein_lt_typein _).mpr
-      ((e j i (lt hj) (lt (mem i a l))).mp g))⟩
+  obtain ⟨j,hj,h⟩ := P.strict.maximum f ⟨k,mem k b c⟩
+  exact ⟨j,(Finset.mem_filter.mp hj).2.1,(Finset.mem_filter.mp hj).2.2,
+    fun i a l => h i (mem i a l)⟩
 
 theorem ceiling_exists (x : ℕ) : ∃ i, ∀ y, ¬Far P i y x := by
   by_cases e : ∃ i, True ∧ 0 < digit x i

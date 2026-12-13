@@ -37,6 +37,8 @@
 | [Exponent](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Exponent.lean) | `Radix.least_power` 构造有限推导，`Presentation.power_height` 给出指数序型，`pto_fixed` 与 `epsilon_lower` 证明 ω ^ pto = pto、ε₀ ≤ pto。 |
 | [Tower](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Tower.lean) | `match_tower` 和 `covers_one` 给出覆盖一行的逐段双向模拟，`seed_two` 标定 [1,2,4]，`same_index` 给出 ε 索引相等判据。 |
 | [OneRow](../../projects/googology.lean/proofs/GoogologyProofs/Z2/OneRow.lean) | `Hereditary.height` 验证一份序型恰为 ε₀ 的可证表示，`match_one` 覆盖完整一行的双向模拟，`next_lower` 给出 ε₁ ≤ pto。 |
+| [NextEpsilon.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/NextEpsilon.lean) | `Presentation.next_le` 刻画严格大于输入的最小 ε 数。`finite_epsilon` 为每个有限 n 给出 εₙ 的精确表示，`omega_lower` 得 ε_ω ≤ pto。 |
+| [FiniteCuts.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FiniteCuts.lean) | `match_finite` 给出各 εₙ 前段的双向 VM 模拟，`native_covered_iff` 确定这些前段合起来恰好覆盖排名小于 ε_ω 的 0-Y 标准词。 |
 
 ## 序数证明
 

@@ -71,14 +71,17 @@ theorem prog_power (b : From Γ (laws p)) (g : From Γ (progressive p)) :
   have s : From Δ (smaller (Radix.code p)).shift := .hyp (by simp [Δ])
   exact .mp (From.openAll s) (.mp r (.hyp List.mem_cons_self))
 
-theorem at_level (b : From Γ (laws p)) (g : From Γ (progressive p))
+theorem level_of (g : From Γ (progressive (Radix.code p))) (b : From Γ (guardF p))
     (h : From Γ (accessibleF p x)) : From Γ (level p x) := by
   have d := From.close (From.discharge (From.discharge (level_step a)))
-  have s := From.mp (From.mp (.known d) (prog_power a b g)) (From.left b)
+  have s := From.mp (From.mp (.known d) g) b
   have u := instantiate a _ h s
   rw [inst,level_sub a] at u
   exact u
 
+theorem at_level (b : From Γ (laws p)) (g : From Γ (progressive p))
+    (h : From Γ (accessibleF p x)) : From Γ (level p x) :=
+  level_of a (prog_power a b g) (From.left b) h
 
 theorem no_pred (h : From Γ (emptyAt p x)) (g : From Γ (progressive p)) :
     From Γ (neg (mem x 0)) := by
@@ -93,15 +96,27 @@ theorem no_pred (h : From Γ (emptyAt p x)) (g : From Γ (progressive p)) :
   have k : From Δ (emptyAt p x).shift := .hyp (by simp [Δ])
   exact From.absurd (.mp (From.openAll k) (.hyp List.mem_cons_self))
 
+namespace Criterion
+
+variable {L : Formula} (closed : arithmetic 0 L)
+  (parts : ∀ {Δ}, From Δ L → From Δ (guardF p) ∧ From Δ (all (cap p (v 0))))
+  (power : ∀ {Δ}, From Δ L → From Δ (progressive p) → From Δ (progressive (Radix.code p)))
+
+omit a in
+theorem constant (σ : Nat → Term) (h : arithmetic 0 L) : L.sub σ = L :=
+  Formula.fixed h (fun _ l => (Nat.not_lt_zero _ l).elim)
+
+include closed parts power
+
 theorem one_at :
-    From [progressive p,previous p (v 0),laws p] excluded := by
-  let Γ := [progressive p,previous p (v 0),laws p]
+    From [progressive p,previous p (v 0),L] excluded := by
+  let Γ := [progressive p,previous p (v 0),L]
   have g : From Γ (progressive p) := .hyp List.mem_cons_self
-  have l : From Γ (laws p) := .hyp (by simp [Γ])
+  have l : From Γ L := .hyp (by simp [Γ])
   apply From.byCases (f := emptyAt p (v 0))
   · exact no_pred a (.hyp List.mem_cons_self) g.add
   have bound : From Γ (cap p (v 0)) := by
-    have k := (From.right (From.right l)).specialize (v 0)
+    have k := ((parts l).2).specialize (v 0)
     simp only [inst,cap,emptyAt,someN,both,neg,sub,pair_sub a,ceilingF_sub a] at k
     exact k
   apply From.useN (From.mp bound.add (.hyp List.mem_cons_self))
@@ -110,11 +125,11 @@ theorem one_at :
   have w : From Δ W := .hyp List.mem_cons_self
   have k : From Δ (previous p (v 0)).shift := .hyp (by simp [Δ,Γ])
   have u : From Δ (accessibleF p (v 0)) := .mp (From.openAll k) (From.left w)
-  have m : From Δ (laws p).shift := .hyp (by simp [Δ,Γ])
+  have m : From Δ L.shift := .hyp (by simp [Δ,Γ])
   have z : From Δ (progressive p).shift := .hyp (by simp [Δ,Γ])
-  conv at m => rhs; rw [Formula.shift,laws_sub a]
+  conv at m => rhs; rw [Formula.shift,constant _ closed]
   conv at z => rhs; rw [Formula.shift,Access.prog_sub a]
-  apply From.mp (use_level a (at_level a m z u) (v 1))
+  apply From.mp (use_level a (level_of a (power m z) (parts m).1 u) (v 1))
   apply From.mp (From.discharge (p := ceilingF p (v 0) (v 1)) ?_) (From.right w)
   apply From.gen
   apply From.discharge
@@ -122,58 +137,81 @@ theorem one_at :
   have e : From D (ceilingF p (v 0) (v 1)).shift := .hyp (by simp [D])
   exact From.absurd (.mp (From.openAll e) (.hyp List.mem_cons_self))
 
-theorem every : From [laws p] (all (accessibleF p (v 0))) := by
+theorem every : From [L] (all (accessibleF p (v 0))) := by
   apply From.mp (.known (derive Natural.presentation.arith Natural.least_nat _))
   apply From.gen
   apply From.discharge
   have eq : prevF natural (accessibleF p (v 0)) = previous p (v 0) := by
     unfold prevF previous
     rw [acc_sub a];rfl
-  change From [prevF natural (accessibleF p (v 0)),(laws p).shift] (accessibleF p (v 0))
-  rw [eq,Formula.shift,laws_sub a]
+  change From [prevF natural (accessibleF p (v 0)),L.shift] (accessibleF p (v 0))
+  rw [eq,Formula.shift,constant _ closed]
   apply From.setGen
   apply From.discharge
   have f : (previous p (v 0)).shiftSet = previous p (v 0) := by
     simp only [previous,Formula.shiftSet,rename,acc_rename a]
-  simp only [List.map_cons,List.map_nil,f,show (laws p).shiftSet = laws p from
-    rename_arith (laws_arith (n := 0) a) _]
-  exact one_at a
+  simp only [List.map_cons,List.map_nil,f,show L.shiftSet = L from
+    rename_arith (closed) _]
+  exact one_at a closed parts power
 
-theorem valid : From [laws p,progressive (checked p)] (all excluded) := by
-  have l : From [laws p,progressive (checked p)] (laws p) := .hyp List.mem_cons_self
-  have t := From.mp (.known (From.close (From.discharge (every a)))) l
+variable (wide : arithmetic 2 L)
+include wide
+
+theorem valid : From [L,progressive (both L p)] (all excluded) := by
+  have l : From [L,progressive (both L p)] L := .hyp List.mem_cons_self
+  have t := From.mp (.known (From.close (From.discharge (every a closed parts power)))) l
   apply From.mp (From.discharge (p := all (accessibleF p (v 0))) ?_) t
   apply From.gen
-  let Δ := [(all (accessibleF p (v 0))).shift,(laws p).shift,(progressive (checked p)).shift]
+  let Δ := [(all (accessibleF p (v 0))).shift,L.shift,(progressive (both L p)).shift]
   have k : From Δ (all (accessibleF p (v 0))).shift := .hyp List.mem_cons_self
   apply use_at a (From.openAll k)
   apply From.gen
   apply From.discharge
   let D := smaller p :: Δ.map Formula.shift
-  have g : From D (progressive (checked p)).shift.shift := .hyp (by simp [D,Δ])
-  conv at g => rhs; rw [Formula.shift,Access.prog_sub (checked_arith a)]
+  have arith : arithmetic 2 (both L p) := ⟨⟨wide,a,trivial⟩,trivial⟩
+  have g : From D (progressive (both L p)).shift.shift := .hyp (by simp [D,Δ])
+  conv at g => rhs; rw [Formula.shift,Access.prog_sub (arith)]
   apply From.mp (From.openAll g)
   apply From.gen
   apply From.discharge
-  let E := checked p :: D.map Formula.shift
+  let E := both L p :: D.map Formula.shift
   have s : From E (smaller p).shift := .hyp (by simp [E,D])
-  exact .mp (From.openAll s) (From.right (.hyp (p := checked p) List.mem_cons_self))
+  exact .mp (From.openAll s) (From.right (.hyp (p := both L p) List.mem_cons_self))
 
-theorem least_checked : Proves (least (checked p)) := by
+theorem least_checked : Proves (least (both L p)) := by
   apply Proves.setGen
   apply From.close
   apply From.discharge
-  apply From.byCases (f := laws p)
-  · exact valid a
+  apply From.byCases (f := L)
+  · exact valid a closed parts power wide
   apply From.gen
-  let Δ := [(neg (laws p)).shift,(progressive (checked p)).shift]
-  have g : From Δ (progressive (checked p)).shift := .hyp (by simp [Δ])
+  let Δ := [(neg L).shift,(progressive (both L p)).shift]
+  have g : From Δ (progressive (both L p)).shift := .hyp (by simp [Δ])
   apply From.mp (From.openAll g)
   apply From.gen
   apply From.discharge
-  let D := checked p :: Δ.map Formula.shift
-  have n : From D (neg (laws p)).shift.shift := .hyp (by simp [D,Δ])
-  conv at n => rhs; simp only [Formula.shift,neg,sub,laws_sub a]
-  exact From.absurd (.mp n (From.left (.hyp (p := checked p) List.mem_cons_self)))
+  let D := both L p :: Δ.map Formula.shift
+  have n : From D (neg L).shift.shift := .hyp (by simp [D,Δ])
+  conv at n => rhs; simp only [Formula.shift,neg,sub,constant _ closed]
+  exact From.absurd (.mp n (From.left (.hyp (p := both L p) List.mem_cons_self)))
+
+end Criterion
+
+omit a in
+theorem parts (h : From Γ (laws p)) : From Γ (guardF p) ∧ From Γ (all (cap p (v 0))) :=
+  ⟨From.left h,From.right (From.right h)⟩
+
+theorem one_at :
+    From [progressive p,previous p (v 0),laws p] excluded :=
+  Criterion.one_at a (laws_arith a) parts (prog_power a)
+
+theorem every : From [laws p] (all (accessibleF p (v 0))) :=
+  Criterion.every a (laws_arith a) parts (prog_power a)
+
+theorem valid : From [laws p,progressive (checked p)] (all excluded) :=
+  Criterion.valid a (laws_arith a) parts (prog_power a) (laws_arith a)
+
+theorem least_checked : Proves (least (checked p)) :=
+  Criterion.least_checked a (laws_arith a) parts (prog_power a) (laws_arith a)
 
 end Googology.Z2.SelfOrder

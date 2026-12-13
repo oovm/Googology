@@ -94,9 +94,10 @@ theorem correct {n t : ℕ} (h : Table n t) {x y} (a : x < n) (b : y < n) :
     rw [h i (by omega) j (by omega),unfold_order]
     exact local_eq (n := k) (by omega) (by omega) (ih (by omega))
 
-theorem exists_table (n : ℕ) : ∃ t, Table n t := by
+theorem tabulate (r : ℕ → ℕ → Prop) (n : ℕ) :
+    ∃ t, ∀ i j, i < n → j < n → (bit t i j ↔ r i j) := by
   classical
-  let f := fun z : ℕ => if z.unpair.1 < n ∧ z.unpair.2 < n ∧ Earlier z.unpair.1 z.unpair.2
+  let f := fun z : ℕ => if z.unpair.1 < n ∧ z.unpair.2 < n ∧ r z.unpair.1 z.unpair.2
     then 1 else 0
   have support : FiniteDigits f := by
     refine ⟨Nat.pair n n + 1,fun i hi => ?_⟩
@@ -111,9 +112,13 @@ theorem exists_table (n : ℕ) : ∃ t, Table n t := by
   let P := Natural.presentation
   let u : Vector P := ⟨f,support,fun i h => ((Ordinal.typein_lt_type P.earlier i).not_ge h).elim⟩
   obtain ⟨t,e⟩ := onto P u
-  have eq (i j) (a : i < n) (b : j < n) : bit t i j ↔ Earlier i j := by
+  have eq (i j) (a : i < n) (b : j < n) : bit t i j ↔ r i j := by
     have q : digit t = f := congrArg Subtype.val e
     simp [bit,q,f,a,b]
+  exact ⟨t,eq⟩
+
+theorem exists_table (n : ℕ) : ∃ t, Table n t := by
+  obtain ⟨t,eq⟩ := tabulate Earlier n
   exact ⟨t,fun i a j b => (eq i j a b).trans ((unfold_order i j).trans
     (local_eq a.le b.le (fun _ _ l r => (eq _ _ l r).symm)))⟩
 

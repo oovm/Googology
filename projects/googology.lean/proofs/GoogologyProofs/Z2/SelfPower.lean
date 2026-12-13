@@ -6,7 +6,11 @@ open Formula Extend Radix SelfOrder Digits
 def axis : Axis where
   code := formula
   arith := arith
-  approx n := ⟨tower n,fun i j u w => (formula_iff i j).trans (stage u w)⟩
+  strict := by
+    constructor
+    · intro i j;rw [formula_iff,formula_iff];exact linear i j
+    · intro i j k;rw [formula_iff,formula_iff,formula_iff];exact trans
+    · intro i;rw [formula_iff];exact (tower (i+i+1)).wf.irrefl.irrefl i
 
 theorem compare_iff (x y) : Compare axis x y ↔ Earlier x y := by
   rw [unfold_order]
