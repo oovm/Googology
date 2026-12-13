@@ -935,6 +935,32 @@ C(n) 可及  ↔  A(n+1) 可及
 
 首步的累加公式不能直接当作所有步骤的同指标模拟。把 [1,3,1] 去首项后从 2 开始累加得 [5,6]。原词总是弹出末尾 1，后缀机却产生 d+1 个 5（`copy`）。这也解释了为什么只检验指标 0 无法证明返回。
 
+### 同一个父列上的返回
+
+[SumCode.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SumCode.lean) 把上面的差别定位到一条指令。设 Σ 为累加编码。原词末项大于 1 时，Σ(x) 可及当且仅当原机每个直接后继的编码都可及。若 Σ(x) = p ++ [a]，则 Σ(x ++ [1]) = p ++ [a,a+1]；这时后缀机选 d 得 p 后接 d+1 个 a（`active_iff`、`unit_copies`）。空编码由 `unit_empty` 处理。
+
+以 Σ([1,3,1]) = [5,6] 为例。记 U(m) 为 1 后接 m 个 3，V(m) 为 m 个 5。原机 [1,3,4] 和后缀机 [5,6] 选 d 分别得到 U(d+1) 和 V(d+1)。对 m ≥ 1，同一行有 m 列，行号 i 从 0 开始：
+
+```text
+第 i 行 = [2^i] ++ (m−1 个 2^(i+1)+1)
+原机 U(m) 选 d+1：依次输出第 0 至 d+1 行
+后缀 V(m) 选 d：依次输出第 1 至 d+1 行，去掉开头的 2
+```
+
+例如 V(2) 选 1 得 [5,4,9]，V(3) 选 1 得 [5,5,4,9,9]。[SharedRoot.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SharedRoot.lean) 与 [SharedRows.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SharedRows.lean) 从父地址证明这个公式：寻父要求严格更小，因而相等的列会越过彼此；复制后每行首列引用上一行首列，其余列都引用本行首列。
+
+第 0 行正是 U(m−1)。对正指标按最后一个 2 分解，原机只多出这个等待返回的前缀。原机选 0 则直接返回 U(m−1)，后缀机从 V(m) 选 0 也能返回 V(m−1)。因此可按 m 归纳。[SharedReturn.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SharedReturn.lean) 与 [SharedRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SharedRank.lean) 给出：
+
+```text
+U(m) 可及 ↔ V(m) 可及                  ρ(U(m)) = W(h(V(m)))   (m ≥ 1)
+[1,3,4] 可及 ↔ [5,6] 可及              ρ([1,3,4]) = W(h([5,6]))
+W(α) = ω^(ω^α)
+```
+
+高度等式以相应状态可及为前提。先对全部正指标取上确界，得到 ρ(U(m−1)) · W(h(V(m)))。由于删尾是严格一步，前一个后缀高度更小，故 W(α) · W(β) = W(β)（α < β）消去旧因子。
+
+**不能把两个 5 计为两次独立调用。** V(2) 的指标 1 已经到达 [5,4,9]。`certificate` 证明任何覆盖 V(2) 的 VM 下降证书，其起始高度都大于 H · n（每个有限 n），这里 H = h([5]) = |0-Y|。这是对证书的必要条件；V(2) 与 [1,3,3] 的可及性仍是同一个未决问题。
+
 ### 两种平移和新的不动点下界
 
 [StackFrame.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StackFrame.lean) 直接计算两条指令。记 shift(v,t,d) 为依次拼接 v、v 各项加 t、……、v 各项加 d·t。
