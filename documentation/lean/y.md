@@ -1535,6 +1535,35 @@ Hₖ₊₁(J)  →⁺  Hₖ₊₁(Rₗ)       每步输出的末项都 > y，终
 
 因此跨历史直接拼接有两个障碍：留在旧历史，终点已可及；把整个片段移到新历史，起点已不标准。改变左侧历史本身没有被证明是内层原生步。这里得到的是任意晚的有限路径及其限制，尚未排除假想的无限临界轨迹。
 
+## 相同高段、首次分歧与第二层稳定尾序列
+
+在上节的假设下，可以把严格下降与指令起点的关系加强为**充要条件**。这里始终在该位置最后一次被改写所对应的历史中判断。对足够靠后的连续三个低点：
+
+```text
+… y Sⱼ y Sⱼ₊₁ y
+Sⱼ₊₁ < Sⱼ  ⇔  第三个 y 是一条指令写入的第一项。
+Sⱼ₊₁ = Sⱼ  ⇒  第二个 y 和第三个 y 由同一条指令写入。
+```
+
+**共同前缀不能从中间断开。** 先取写入第二个 y 的实际指令。即使这个 y 本身落在某次复制的内部，该指令继续展开也会给出 Sⱼ 和下一个 y。若其中一段前缀已经稳定，实际读取就必须覆盖它。否则，下一状态至多等于提前停止处再读一项的结果，后续已定部分严格小于该状态，达不到稳定前缀。由于各次外层访问的尾段按字典序下降，一旦完整出现了这个稳定前缀，以后也不能丢掉它。相等时，这个结论一直覆盖到第三个 y；把这个 y 加一会超过读取上限。见 [SpineMarkerStream.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineMarkerStream.lean)、[SpineCopyRun.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCopyRun.lean) 和 [SpineMarkerExact.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineMarkerExact.lean)。
+
+**首次分歧只有两种去向。** 设前一个高段以 u ++ [d] 开头，后一个高段连同末尾 y 以 u ++ [e] 开头，e < d。若高段提前结束，e 就是 y。记新 e 的位置为 D，第二个 y 的最后改写为 k，下一次永久替换为 l。原指令写完第二个 y 和 u 时，因 e+1 ≤ d，可以选择 e+1。共同前缀不能断开，故 D ≤ Rₗ。
+
+1. D < Rₗ：原轨迹下一状态就是这一位置加一后的词。若继续多读一项，e 就不可能低于上限。
+2. D = Rₗ：原指令可以改用较短读取或同长度下的较小选择，到达旧历史里的可及词。第 l 次永久替换实际选择的恰是 e+1，换到第 l+1 次历史后，得到临界态 x(tₗ+1)。
+
+[SpineForceNext.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineForceNext.lean) 和 [SpineDeparture.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDeparture.lean) 对指定的首次分歧证明了上述结论；没有限制中间临时改写的次数。
+
+**内层极限也跳过紧邻的后继。** 记外层访问尾段的稳定极限为 T₁。若其中有反复出现的数字，取反复出现的最小值 y，按 y 切出的高段 Sⱼ 最终不增，且有无限严格下降子列。该子列的任意固定长度前缀最终稳定，由不增性，夹在其间的高段也共享此前缀。因此得到第二层无限序列 T₂。对每个有限稳定前缀 w，都有
+
+```text
+T₁ 的每项 ≥ a+2，   y ≥ a+2，   T₂ 的每项 ≥ y+2 ≥ a+4。
+```
+
+理由是删除旧历史而回放失败时，在原轨迹上有任意靠后的真实指令，其搜索根越过外层标记 a。保留实际历史和该指令加一前缀的标准性，才能利用刚证明的共同前缀性质。这样的指令不能在 y 上开始，否则只能从上个 y 原样复制；也不能在紧接 y 的共同前缀 w 内开始，否则它要把复制内部的读数加一。它只能在 w 之后开始。此时若 w 中有 y+1，最近的 y 和这个 y+1 就阻止根向左越过外层标记，矛盾。见 [SpineLiveCross.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiveCross.lean)、[SpineCrossLocation.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCrossLocation.lean) 和 [SpineInnerGap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInnerGap.lean) 的 `Cut.second_limit`。
+
+例如 a = 3、y = 5 时，第二层稳定尾序列的每一项都至少为 7。结论不要求每个有限高段处处避开 6，也没有把第二层稳定尾序列认作新的临界轨迹。尚需证明进一步分块时哪些指令性质会保留，并处理没有反复出现数字的情形。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

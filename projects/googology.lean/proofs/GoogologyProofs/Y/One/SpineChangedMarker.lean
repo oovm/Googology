@@ -55,6 +55,44 @@ theorem Node.changed_marker (g : Node w) (step : machine.Step W w)
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a c k n : ℕ} {q : Word}
 
+/-- Locate the writer of a particular stable low digit in the interval
+of its last touch. The output can contain several such digits. -/
+theorem TailChain.marker_writer (chain : TailChain x a time tail) (t : Trace x i r)
+    (seed : x 0 = [1,n+3]) (pos : 0 < a) (floor : StableFloor tail b c)
+    (st : StablePrefix tail (v ++ [b])) (late : c < offset i time tail k)
+    (le : offset i time tail k ≤ v.length+1)
+    (last : ∀ l > k, v.length+1 < offset i time tail l)
+    (ctx : AtContext x time tail a (k+1) q) :
+    ∃ h, time k < h ∧ h < time (k+1) ∧ ∃ z, (x h).dropLast ++ z = q ++ [a] ++ v ∧
+      (∀ y ∈ z, b ≤ y) ∧ q ++ [a] ++ v ++ [b] <+: (x (h+1)).dropLast := by
+  let f := q ++ [a]
+  have final : FinalChange i time tail k := fun l kl => le.trans_lt (last l kl)
+  have here := chain.touch_prefix t seed pos st (k := k) (by simpa only [List.length_append,List.length_singleton] using last)
+  obtain ⟨w,_,size,out⟩ := ctx.outgoing chain t seed pos final
+  have start : (x (time k+1)).dropLast = f ++ w := by
+    rw [out,← List.cons_append,← List.append_assoc,List.dropLast_concat];simp [f]
+  have finish : (x (time (k+1))).dropLast = f ++ tail (k+1) := by
+    rw [show x (time (k+1)) = _ from ctx,List.dropLast_concat];simp [f]
+  have clk : time k+1 ≤ time (k+1) := chain.rises (Nat.lt_succ_self k)
+  have keep := t.keep seed clk
+  rw [start,finish] at keep
+  obtain ⟨z,eq⟩ : w <+: v := by
+    obtain ⟨z,eq⟩ := keep
+    rw [List.append_assoc] at eq
+    exact shorter_prefix (show w <+: tail (k+1) from ⟨z,List.append_cancel_left eq⟩)
+      ((show v <+: v ++ [b] from ⟨_,rfl⟩).trans here) (by omega)
+  have high : ∀ y ∈ z, b ≤ y := by
+    have low := floor v (st.sub (show v <+: v ++ [b] from ⟨_,rfl⟩))
+    rw [← eq,List.drop_append_of_le_length (by omega : c ≤ w.length)] at low
+    exact fun y hy => low y (List.mem_append_right _ hy)
+  have before : (x (time k+1)).dropLast ++ z = f ++ v := by
+    rw [start,List.append_assoc f,eq]
+  have after : f ++ v ++ [b] <+: (x (time (k+1))).dropLast := by
+    obtain ⟨z',ez⟩ := here
+    exact ⟨z',by simp [finish,← ez]⟩
+  obtain ⟨h,low,lt,_,left,hi,right⟩ := t.writes_marker seed clk before high after
+  exact ⟨h,low,lt,_,left,hi,right⟩
+
 /-- Every changed pair of successive blocks after the floor settles
 gives the specified critical state, at the specified occurrence. -/
 theorem TailChain.changed_tip (chain : TailChain x a time tail) (t : Trace x i r)
@@ -67,33 +105,9 @@ theorem TailChain.changed_tip (chain : TailChain x a time tail) (t : Trace x i r
     (ctx : AtContext x time tail a (k+1) q) :
     ∃ h, time k < h ∧ h < time (k+1) ∧
       x h = (q ++ [a] ++ p) ++ (b :: s) ++ (b :: v) ++ [b+1] := by
-  let U := p ++ (b :: s) ++ (b :: v)
-  let f := q ++ [a]
-  have final : FinalChange i time tail k := fun l kl => le.trans_lt (last l kl)
-  have here := chain.touch_prefix t seed pos st (k := k) (by simpa [Nat.add_assoc] using last)
-  obtain ⟨w,_,size,out⟩ := ctx.outgoing chain t seed pos final
-  have start : (x (time k+1)).dropLast = f ++ w := by
-    rw [out,← List.cons_append,← List.append_assoc,List.dropLast_concat];simp [f]
-  have finish : (x (time (k+1))).dropLast = f ++ tail (k+1) := by
-    rw [show x (time (k+1)) = _ from ctx,List.dropLast_concat];simp [f]
-  have clk : time k+1 ≤ time (k+1) := chain.rises (Nat.lt_succ_self k)
-  have keep := t.keep seed clk
-  rw [start,finish] at keep
-  obtain ⟨z,eq⟩ : w <+: U := by
-    obtain ⟨z,eq⟩ := keep
-    rw [List.append_assoc] at eq
-    exact shorter_prefix (show w <+: tail (k+1) from ⟨z,List.append_cancel_left eq⟩)
-      ((show U <+: U ++ [b] from ⟨_,rfl⟩).trans here) (by unfold U;omega)
-  have high : ∀ y ∈ z, b ≤ y := by
-    have low := floor U (st.sub (show U <+: U ++ [b] from ⟨_,rfl⟩))
-    rw [← eq,List.drop_append_of_le_length (by omega : c ≤ w.length)] at low
-    exact fun y hy => low y (List.mem_append_right _ hy)
-  have before : (x (time k+1)).dropLast ++ z = f ++ p ++ (b :: s) ++ (b :: v) := by
-    rw [start,List.append_assoc f,eq];simp [U]
-  have after : f ++ p ++ (b :: s) ++ (b :: v) ++ [b] <+: (x (time (k+1))).dropLast := by
-    obtain ⟨z',ez⟩ := here
-    exact ⟨z',by simp [finish,← ez]⟩
-  obtain ⟨h,low,lt,_,left,hi,right⟩ := t.writes_marker seed clk before high after
+  obtain ⟨h,low,lt,z,left,hi,right⟩ :=
+    chain.marker_writer t seed pos floor st late le last ctx
+  rw [← List.append_assoc (q ++ [a]),← List.append_assoc (q ++ [a])] at left right
   exact ⟨h,low,lt,(t.node seed h).changed_marker (t.step h) left right hi old new diff⟩
 
 end Googology.Y.One.Spine
