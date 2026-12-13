@@ -874,6 +874,31 @@ v = p ++ [2] ++ t ++ [3] ++ u，且 u 的各项至少为 3。
 
 起点 [1,4] 本身不满足 `Deep`，但下一步就可能到达 [1,3,5]：取位置 1 时允许的最大末项是 9。故上述证明仍未排除从 [1,4] 出发的无限轨迹。`visit_limit` 以所有种子的访问可及性 `VisitAll` 为前提，极限公式中的增量仍由逐位 VM 计算。
 
+## 任意深度的边界与回返
+
+以下短名相对于 `One.Spine`。列号从 0 开始。把轨迹在时刻 m 的词记为 x(m)，其末列号为 N(m) = |x(m)|−1，末项为 b(m)。末列之前的部分称为已确定前缀。`Node.settle` 和 `Trace.fixed_tip` 证明：一步后，旧末列被写成 b(m)−1，此后这个位置的值不再改变。
+
+[SpineBoundary.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBoundary.lean) 中，`Boundary w j` 要求 j 为有效列，其一阶差分为 1，而且右侧所有项都严格大于该列的值 a。若 j 在末列之前且末项大于 a+1，则原生指令取任何指标后，j 右侧的所有输出仍严格大于 a。逐位指令还可主动降低最后一项，`Boundary.step` 因此要求新的末项也大于 a。该结论不限制词长、列高或提取深度。
+
+- [SpineGuard.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineGuard.lean) 的 `Guard` 允许值为 1 的列把候选指针指到 j 左侧，因为寻找更小正值的搜索不会越过它。提取时，首层只有一条链接的列可能沿底行越过边界；`Wall.unit` 证明这类列的顶值为 1，故仍满足条件。
+- [SpineInterval.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInterval.lean) 的 `Within` 要求底行父地址位于从 j 到当前列之前的区间。直接复制和上层回填均保持这个条件。沿父地址回溯时每次至少增加一个正值，故右侧读数严格大于边界值。[SpineWall.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWall.lean) 的 `Wall.output` 合并这两条路径。
+
+[SpineStable.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineStable.lean) 和 [SpineCrossing.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCrossing.lean) 将单步引理用于从种子出发的逐位轨迹。设 m ≤ l，时刻 m 有边界 j < N(m)，边界值为 a。`Trace.crossing` 给出：
+
+```text
+存在 j < k < N(l)，使 x(l)[k] ≤ a
+  ↔ 存在 m ≤ s < l，使 b(s) ≤ a+1。
+```
+
+左侧排除时刻 l 的末列，右侧排除时刻 l 的指令。反向取 k = N(s) 即可。正向若所有中间末项都大于 a+1，则逐步保留边界；最后一步只检查已确定前缀，无需假定 b(l) 的大小。
+
+这给出两个可直接用于反例分析的判据：
+
+- 若时刻 m 的已确定前缀已有 2，取其中最后一个 2 作为边界。`Trace.new_two` 证明区间 [N(m), N(l)) 中出现 2，当且仅当 [m,l) 有末项 3。`Trace.recurrent_two` 证明不断出现新的已确定的 2，等价于末项 3 反复出现；后一个等价式无需预设初始词中有 2。
+- 若 m < l 且两端末项均为 a+2，时刻 l 不满足原样复制条件，则 `Trace.return_below` 证明严格中间某步的末项至多为 a+1。否则 m 留下的 a+1 和仍然有效的边界会迫使 l 原样复制。[SpineReturn.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReturn.lean) 的 `Trace.four_returns` 因而证明：若末项 4 的非复制节点反复出现，就一定反复出现末项 3 的原样复制节点。
+
+这些约束允许中间经过任意高的列，尚未给出所有访问节点的统一下降量。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
