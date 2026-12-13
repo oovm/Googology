@@ -63,9 +63,11 @@
 | [GoogologyProofs.Y.Sum](../../projects/googology.lean/proofs/GoogologyProofs/Y/Sum.lean) | `Y.Zero.word_order`、`faithful`、`limit` 识别父链接生成状态的数列读数、字典序与序型。 |
 | [GoogologyProofs.Y.Native](../../projects/googology.lean/proofs/GoogologyProofs/Y/Native.lean) | `Y.Zero.Native.generated_iff`、`exec_iff` 对齐 0-Y 的原生数列生成域和父链接 VM，`reaches_empty` 证明任意调度到空列，`orderType` 证明序型是有限行序型的上确界。 |
 | [NativeExact.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/NativeExact.lean) | `Native.zero_eq_bm4` 直接给出两边序型相等，`dynamicsIso` 对应非空路径，`schedule_iff` 与 `seed_schedule` 保留每个有限指标序列。 |
+| [Endpoint.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/Endpoint.lean) | `Endpoint.same_domain`、`same_paths`、`rank`、`eq_bm4` 对齐有限端点与完整复制的标准域、严格路径、排名和总序型。 |
 | [GoogologyProofs.Y.Flat](../../projects/googology.lean/proofs/GoogologyProofs/Y/Flat.lean) | `Y.Flat.commute`、`generated_iff`、`terminates`、`limit` 证明阶梯种子下的数列复制指令终止，生成域字典序型恰为 ε₀。 |
 | [GoogologyProofs.Y.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/Limit.lean) | `Y.Exhaustion.limit` 给出初始段覆盖的一般定理。`Y.Zero.diagonal_limit`、`isLimit` 与 `epsilon_cut` 用于读数域。 |
 | [GoogologyProofs.Y.One.Native](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Native.lean) | `Y.One.progress`、`preserves`、`step_lt` 证明合法输入的单步进展、合法性保持与严格下降。`Y.One.segment` 给出从 [1,3] 可达的 ε₀ + ω 子序。 |
+| [Diagonal.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Diagonal.lean)、[RootSearch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RootSearch.lean) | `Diagonal.seek`、`diagram` 证明两种查找的命中与列图相同；`RootSearch.run` 保留失败和成功，`active` 给出提取次数上界与输出长度。 |
 | [GoogologyProofs.Y.One.Seeds](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Seeds.lean) | `Y.One.seed_instruction` 证明种子 [1,k+2] 的第 d 个展开为以 k+1 为底、指数从 0 到 d 的幂数列。 |
 | [GoogologyProofs.Y.One.Synchronize](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Synchronize.lean) | `Y.One.Triangle.commute` 在末项大于 1 时逐指标交换展开与编码；`step` 对所有合法词保持单步。 |
 | [GoogologyProofs.Y.One.Extra](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Extra.lean) | `Y.One.Triangle.reflects`、`cofinal` 证明编码保持并反映比较且像共终。`four` 和 `criterion` 将可及性归约到末项为 1 的标准词提升后的正指标分支。 |

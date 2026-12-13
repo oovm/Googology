@@ -1846,7 +1846,31 @@ run_cmd do
     ``Googology.Z2.Fragment.Zeta.cofinal,
     ``Googology.Z2.Fragment.Zeta.ranks,
     ``Googology.Z2.Fragment.Zeta.native_iff,
-    ``Googology.Z2.Fragment.Zeta.first_segment
+    ``Googology.Z2.Fragment.Zeta.first_segment,
+    ``Googology.Y.Zero.Native.Endpoint.prefix_standard,
+    ``Googology.Y.Zero.Native.Endpoint.closed,
+    ``Googology.Y.Zero.Native.Endpoint.sound_cut,
+    ``Googology.Y.Zero.Native.Endpoint.terminates_cut,
+    ``Googology.Y.Zero.Native.Endpoint.paths_cut,
+    ``Googology.Y.Zero.Native.Endpoint.standard_cut,
+    ``Googology.Y.Zero.Native.Endpoint.between,
+    ``Googology.Y.Zero.Native.Endpoint.same_domain,
+    ``Googology.Y.Zero.Native.Endpoint.same_paths,
+    ``Googology.Y.Zero.Native.Endpoint.rank,
+    ``Googology.Y.Zero.Native.Endpoint.eq_bm4,
+    ``Googology.Y.Zero.Native.Endpoint.lengths,
+    ``Googology.Y.Zero.Native.Endpoint.distinct,
+    ``Googology.Y.One.Diagonal.peak,
+    ``Googology.Y.One.Diagonal.walk_spec,
+    ``Googology.Y.One.Diagonal.seek,
+    ``Googology.Y.One.Diagonal.parent,
+    ``Googology.Y.One.Diagonal.next,
+    ``Googology.Y.One.Diagonal.diagram,
+    ``Googology.Y.One.RootSearch.Plan.run_root,
+    ``Googology.Y.One.RootSearch.run,
+    ``Googology.Y.One.RootSearch.root,
+    ``Googology.Y.One.RootSearch.depth,
+    ``Googology.Y.One.RootSearch.active
   ]
   for decl in targets do
     let deps ← collectAxioms decl

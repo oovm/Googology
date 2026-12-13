@@ -59,6 +59,22 @@ word   = [R(0,0), …, R(n,0)]
 
 `Native.isLimit` 证明这个上确界是非零极限序数。这里的 β(h) 是 [BM4 有限行生成域](bms.md) 的序型。[二阶算术](z2.md)已经给出独立的有限推导关系和零行实例。将整个上确界标定为其证明论序数仍需完成两个方向的嵌入。
 
+## 0-Y 的有限端点
+
+[Endpoint.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/Endpoint.lean) 的下标从 0 开始。令 E(d) 为完整复制 d 次的输出。有限端点 F(d) 取 E(d+1) 的前 |E(d)|+1 项，若不足则取全部。末项为 1 时两者均删尾。对末列号 n、坏根列号 j < n 的活动词，`lengths` 给出：
+
+```text
+|E(d)|   = n + d·(n−j)
+|F(d)|   = n + d·(n−j) + 1
+|E(d+1)| = n + d·(n−j) + (n−j)
+```
+
+例如 `distinct` 证明输入 [1,2,2] 时，后两个长度分别为 2d+3、2d+4。不能把完整复制的同指标路径定理直接移到有限端点。
+
+`Between` 允许在每个非空标准词上独立选取 E(d) 与 E(d+1) 之间的任意前缀。上侧包含关系使所得词仍在生成域中，且严格下降；下侧包含关系保证它覆盖完整指令能覆盖的每个更小目标。用 VM 的 `covers_iff_paths` 可得相同的非空路径关系。这一步只使用标准域内的前缀封闭与良基性。
+
+有限端点的种子从 [1,2] 开始，另一个种子 [1,1] 通过严格路径获得。`same_domain` 证明标准词集合相同，`same_paths`、`rank` 和 `eq_bm4` 分别给出严格路径、逐词最小排名和总序型的结论。适用域是标准词；未把结论推广到任意合法起点。
+
 ## 1-Y 的稀疏差分与提升
 
 [One/Native.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Native.lean) 定义从 `[1,n+2]` 出发的生成域。指令只接收数列和自然数指标。成功返回 `some v`，空列为 `some []` 中的值；无法找到展开根时的 `none` 不构成 VM 指令。
@@ -74,6 +90,14 @@ word   = [R(0,0), …, R(n,0)]
 | `One.preserves`、`One.step_lt`、`One.total` | 结果仍合法，字典序严格下降，生成域内任意非空状态都可以继续执行。 |
 | [`One.flat_instruction`](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Flat.lean) | 平坦标准词上，所有指标的结果与平坦 VM 一致。 |
 | [`One.routes`、`One.segment`](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Routes.lean) | 两个入口的展开公式对所有指标成立。从 `[1,3]` 实际生成的词中有一个序型恰为 ε₀ + ω 的子序。 |
+
+### 对角线的两种查找
+
+[Diagonal.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Diagonal.lean) 在同一份列图上直接走稀疏行。处于高度 r+1 时，先取第 r 行的父列 p。若 p 在 r+1 行缺位，落到第 r 行停止；若 p 恰在 r+1 行封顶，也停止；只有 p 继续向上延伸时才向左追踪。零高列的查找在本列结束。
+
+`walk_spec` 区分两种停点。落到缺位下方时，地址就是压缩查找的终点；同高封顶时，停点的顶值不小于原列顶值，且继续沿第 r 行追踪会得到同一终点。因此虽然候选指针可能不同，`seek` 对所有不超过原列顶值的阈值返回同一结果。`parent`、`next`、`diagram` 依次得到实际父列、下一差分行和各列图相等。
+
+[RootSearch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RootSearch.lean) 的 `search` 只接收层和末列号，不接收复制次数。它保存终止层和等待回填的层。对每个 d，`run` 证明复用原回填操作执行这份记录与 `resolve` 的结果相同，包括失败分支。`active` 证明合法词末值 z > 1 时一定能找到根 j < n，继续提取的次数至多 z−2，输出长度为 n+d·(n−j)。这是一次指令内部的界，不能用它推出连续执行任意多条指令的良基性。
 
 ## 1-Y 的路径序与初始段
 

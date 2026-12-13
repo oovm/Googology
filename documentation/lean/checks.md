@@ -35,6 +35,8 @@ git diff --exit-code -- ../lake-manifest.json lake-manifest.json
 
 统一表示的入口是 `EpsilonOrder.presentation`。核对 `least_checked` 的输入是原表示的推导，`rules_true` 在标准模型中验证算术条件，`height` 使用无最大元条件。自然数序特例要求 `omega_exact` 和 `omega_strict`。核对 `OmegaMatch.instruction`、`paths`、`both_ways` 与 `marker` 使用同一个 `omegaStage`，且作用域只到 ε_ω。`epsilon_fixed` 不直接推出整体等式，须分别检查 `index_lower_iff` 和 `index_upper_iff` 的全称量词。`bounds_by_machines` 只给出一般判据，不能替代两族模拟的构造。
 
+运行 `lake build GoogologyProofs.Y.Endpoint GoogologyProofs.Y.One.RootSearch` 检查端点和找根。对 0-Y，先核对 `Endpoint.distinct` 中两种长度，再核对 `standard_cut` 的起始词与 `paths_cut` 的非空路径。对 1-Y，检查 `Diagonal.walk_spec` 的同高分支，以及 `RootSearch.run` 在查找失败时是否仍返回 `none`。两侧使用相同的差分行表示和回填操作，不能据此断言其他行构造或回填实现与之等价。
+
 表中短名相对于 `Googology.BM4`。数列部分可运行 `lake build GoogologyProofs.Y.One.SpineAlternatives`，并按 [Y 数列证明](y.md) 中的适用域核对 `Zero`、`One`、`Flat`、`Lift` 与 `Exhaustion` 各组声明。核对 `One.Spine.no_trace` 中的轨迹仅使用数值指令；`three_column` 与 `three_peak` 对每个正行数成立，`limit` 另要求 `All`。检查 `Plain.decreases` 时，上界 k 在整段复制中固定；`Trace.hard` 的起始位置任意，`jump_global` 要覆盖 [1,n+4] 的所有自然数 n。检查 `Trace.deep` 时，k 只约束最后一个 2 后、首个 3 前的记录。`visit_four` 的起点不必满足 `Deep`，终点必须满足，且每次访问都要经过非空路径。检查 `Trace.crossing` 时，边界列的一阶差分必须为 1，目标词的末列不计入已确定前缀；`Trace.new_two` 要求起点已确定前缀含 2。检查 `Zero.Native.schedule_iff` 时，两侧使用同一完整指标列表。`One.Spine.three_iff` 需要单块词已有 2；`upper_trace_criterion` 是反例存在性的归约。
 
 检查 `Insert.synchronize` 时，插入段允许等于边界值，原尾段和新尾段均须严格大于它。`Chain.iff_ready` 要求追加后的词标准；`gaps_exec` 在原生逐位边上对新词的删尾前缀扫描。核对 `split_criterion` 两个分支的量词：固定情形要求每段新增读数全都高于固定值，无界情形要求最终超过任意给定自然数。
