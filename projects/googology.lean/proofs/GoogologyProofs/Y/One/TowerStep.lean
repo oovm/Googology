@@ -5,7 +5,7 @@ open Prime Graft
 
 variable {x : State} {n : ℕ}
 
-theorem commute (b : Frame) (ctx : Context b.n b.p) (hw : Sequence.Legal (b.p ++ pack b.n b.v (word x))) (l : word x < [1,3])
+theorem commute (b : Frame) (hw : Sequence.Legal (b.p ++ pack b.n b.v (word x))) (l : word x < [1,3])
     (len : (word x).length = n+1) (big : 2 < (src x).value n) (d : ℕ) :
     instruction (b.p ++ pack b.n b.v (word x)) d =
       (instruction (word x) d).map (fun w => b.p ++ pack b.n b.v w) := by
@@ -28,7 +28,7 @@ theorem commute (b : Frame) (ctx : Context b.n b.p) (hw : Sequence.Legal (b.p ++
     rw [last];omega
   have u' : 0 < (t.col (k+n)).height := by rw [colRef.ht];exact u
   have pre := (terminal_correct (d := d) (anchored hw sz) u' o).before
-  obtain ⟨root,v⟩ := terminal_eq b ctx hw l len big d
+  obtain ⟨root,v⟩ := terminal_eq b hw l len big d
   simp only [instruction,len,sz,Nat.add_sub_cancel]
   change (if t.value (k+n) = 1 then _ else (resolve t (k+n) d).map _) =
     (if m.value n = 1 then _ else (resolve m n d).map _).map _

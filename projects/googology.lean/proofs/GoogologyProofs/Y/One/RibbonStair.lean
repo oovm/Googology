@@ -6,7 +6,7 @@ open BM4 Period
 set_option maxRecDepth 4096
 set_option maxHeartbeats 2500000
 
-theorem standard : Standard [1,3,2,5,4,5,7] := by
+theorem standard_eight : Standard [1,3,2,5,4,5,8] := by
   have top : Standard [1,3,2,5,4,9] := Cross.child_standard 2
   have down (k) (a : Standard [1,3,2,5,4,k+2]) : Standard [1,3,2,5,4,k+1] :=
     lower_last (w := [1,3,2,5,4]) a
@@ -45,7 +45,10 @@ theorem standard : Standard [1,3,2,5,4,5,7] := by
       a.before 3 (by decide),a.before 4 (by decide),five,six]
     rfl
   have g : Standard [1,3,2,5,4,5,8,o.value 7] := .next start ⟨1,by decide,step⟩
-  exact lower_last (w := [1,3,2,5,4,5]) (prefix_standard g ⟨[o.value 7],rfl⟩)
+  exact prefix_standard g ⟨[o.value 7],rfl⟩
+
+theorem standard : Standard [1,3,2,5,4,5,7] :=
+  lower_last (w := [1,3,2,5,4,5]) standard_eight
 
 theorem stairs (d : ℕ) : instruction [1,3,2,5,4,5,7] d =
     some ([1,3] ++ block 0 (Flat.stair (d+1))) := by

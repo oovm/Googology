@@ -99,21 +99,63 @@ theorem summit (pos : 0 < i) (hi : i < (word x).length) :
 open BM4 (Tape cell)
 variable {s v : Tape} {n : ℕ} {f g : ℕ → ℕ}
 
+/-- Above the bottom row a read never depends on the distinguished root. -/
+def ProtectedRows (s : Tape) : Prop :=
+  ∀ i r, r < (cell s i).height → (cell s i).parent r = 0 → r = 0
+
+omit l in
+theorem protected_expand (a : ProtectedRows s) (d : ℕ) : ProtectedRows (BM4.expand s d) := by
+  have grow {u : Tape} (h : ProtectedRows u) : ProtectedRows (BM4.grow u) := by
+    let j := u.length - 1
+    cases z : (cell u j).height with
+    | zero => simpa only [BM4.grow,← show j = u.length - 1 from rfl,z] using h
+    | succ k =>
+      let p := (cell u j).parent k
+      have e : BM4.grow u = BM4.insert u j p k := by
+        simp only [BM4.grow,← show j = u.length - 1 from rfl,z];rfl
+      rw [e]
+      intro i r hi hp
+      by_cases b : i < j+(j-p)+1
+      · simp only [BM4.insert,BM4.read_tab b] at hi hp
+        by_cases old : i < j
+        · rw [ite_eq_left old] at hi hp;exact h _ _ hi hp
+        rw [ite_eq_right old] at hi hp
+        by_cases eq : i = j
+        · simp only [ite_eq_left eq,BM4.splice] at hi hp
+          split at hp
+          · exact h j _ (by omega) hp
+          · exact h p _ (by omega) hp
+        · simp only [ite_eq_right eq,BM4.shift,BM4.bump] at hi hp
+          exact h _ _ hi (by split at hp <;> omega)
+      · have miss : (BM4.insert u j p k).length ≤ i := by simpa [BM4.insert] using le_of_not_gt b
+        simp only [BM4.cell,List.getElem?_eq_none miss] at hi
+        exact (Nat.not_lt_zero _ hi).elim
+  have it : ProtectedRows (BM4.grow^[d] s) := by
+    induction d with
+    | zero => exact a
+    | succ d ih => rw [Function.iterate_succ_apply'];exact grow ih
+  intro i r hi hp
+  simp only [BM4.expand,cell,List.getElem?_dropLast] at hi hp
+  by_cases b : i < (BM4.grow^[d] s).length - 1
+  · rw [ite_eq_left b] at hi hp;exact it _ _ hi hp
+  · rw [ite_eq_right b] at hi;exact (Nat.not_lt_zero _ hi).elim
+
 omit l in
 theorem read_eq (a : Layout.Maps (atCol t) s v n)
     (cap : ∀ i, 0 < i → i < n → g (atCol t i) = 1 ∧ f i = 1)
-    (base : ∀ r, integrate v g (atCol t 0) r = integrate s f 0 r + (if r = 0 then t.n+1 else 0))
-    (big : ∀ i, 0 < i → i < n → 1 < integrate s f i 0) {i} (hi : i < n) (r) :
+    (safe : ProtectedRows s) (base : integrate v g (atCol t 0) 0 = integrate s f 0 0 + (t.n+1))
+    (big : ∀ i, 0 < i → i < n → 1 < integrate s f i 0) {i} (hi : i < n) (r) (useRoot : i = 0 → r = 0) :
     integrate v g (atCol t i) r = integrate s f i r + (if r = 0 then t.n+1 else 0) := by
   by_cases z : i = 0
-  · subst i;exact base r
+  · subst i;rw [useRoot rfl];exact base
   have pos := Nat.pos_of_ne_zero z
   have b := a i pos hi
   have cc := cap i pos hi
   by_cases h : r < (cell s i).height ∧ (cell s i).parent r < i
   · rw [integrate,integrate.eq_1 s f i r,b.ht,b.par _ h.1,
       dite_eq_left ⟨h.1,(layout t).mono h.2⟩,dite_eq_left h,
-      read_eq a cap base big hi (r+1),read_eq a cap base big (h.2.trans hi) r]
+      read_eq a cap safe base big hi (r+1) (by omega),
+      read_eq a cap safe base big (h.2.trans hi) r (safe _ _ h.1)]
     simp [Nat.add_assoc]
   · have nz : r ≠ 0 := by
       intro e

@@ -66,9 +66,9 @@ theorem full (r : Rooted v (k+2)) (high : 1 < β) (f : Acts k v β)
       change 2 < (dst t x).value _
       rw [h];omega
     refine Acts.limit sz endAt (fun d => pack k v (word (y d))) _ ?_ ?_
-    · intro p ctx hw d
+    · intro p _ hw d
       have g : instruction (word x) d = some (word (y d)) := (run d).2
-      have h := commute (x := x) ⟨k,p,v,r⟩ ctx hw l len big d
+      have h := commute (x := x) ⟨k,p,v,r⟩ hw l len big d
       rw [g] at h;exact h
     · intro d
       have s : machine.Step (y d) x := ⟨d,run d⟩

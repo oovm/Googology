@@ -6,7 +6,7 @@ open BM4 (cell read_tab tab_length)
 
 variable {x : State} {n : ℕ}
 
-theorem terminal_eq (b : Frame) (ctx : Context b.n b.p) (hw : Sequence.Legal (b.p ++ pack b.n b.v (word x))) (l : word x < [1,3])
+theorem terminal_eq (b : Frame) (hw : Sequence.Legal (b.p ++ pack b.n b.v (word x))) (l : word x < [1,3])
     (len : (word x).length = n+1) (big : 2 < (src x).value n) (d : ℕ) :
     let a := terminal (src x) n d
     let result := terminal (dst b x) (off b+n) d
@@ -46,30 +46,27 @@ theorem terminal_eq (b : Frame) (ctx : Context b.n b.p) (hw : Sequence.Legal (b.
   have col : cell (m.diagram n) n = m.col n := read_tab (by omega)
   have copy := (layout b).expanded same (tab_length _ _) (tab_length _ _)
     (r := r) (by rw [col];omega) (by rw [col]) lo lt d
-  have shape : (t.col b.p.length).height = 1 ∧ t.roof b.p.length = 1 := by
-    unfold t dst
-    unfold pack at hw ⊢
-    rw [← List.append_assoc] at hw ⊢
-    exact root_shape b.root ctx hw
-  have root (i) : integrate v g (atCol b 0) i = integrate s f 0 i + (if i = 0 then b.n+1 else 0) := by
-    have id : atCol b 0 = b.p.length := rfl
-    rw [id]
+  have safe : ProtectedRows s := by
+    apply protected_expand
+    intro i r hi hp
+    by_cases e : i < n+1
+    · unfold Layer.diagram at hi hp
+      rw [read_tab e] at hi hp
+      have hgt := m.parent_height _ _ hi
+      rw [hp] at hgt
+      have h0 : (m.col 0).height = 0 := by
+        unfold Layer.col
+        rw [Layer.climb,Layer.stop one.le];rfl
+      omega
+    · have miss : cell (m.diagram n) i = BM4.blank := by
+        unfold cell
+        rw [List.getElem?_eq_none (by rw [Layer.diagram,tab_length];omega)];rfl
+      rw [miss] at hi;exact (Nat.not_lt_zero _ hi).elim
+  have root : integrate v g (atCol b 0) 0 = integrate s f 0 0 + (b.n+1) := by
     have pre : b.p.length < k+n := by have := nonempty b.root;unfold k off;rw [List.length_append];omega
-    cases i with
-    | zero =>
-      change integrate v g b.p.length 0 = (terminal m n d).value 0 + (b.n+1)
-      rw [← orig,tr.before _ pre,mr.before _ pos,one];exact (value b (show 0 < (word x).length by omega)).trans (by rw [show (src x).value 0 = 1 from first x])
-    | succ i =>
-      have z : (cell s 0).height = 0 := by
-        unfold s
-        rw [Panel.old pos,Layer.col,Layer.climb,Layer.stop one.le];rfl
-      have y : (cell v b.p.length).height = 1 := by
-        unfold v
-        rw [Panel.old pre];exact (shape).1
-      rw [integrate,dite_eq_right (by omega),integrate,dite_eq_right (by omega)]
-      simp only [g,f,origin,ite_eq_left pre,ite_eq_left pos,Nat.succ_ne_zero,ite_false,Nat.add_zero]
-      rw [show t.roof b.p.length = 1 from (shape).2]
-      exact (Graft.roof l 0 (by omega)).symm
+    change integrate v g b.p.length 0 = (terminal m n d).value 0 + (b.n+1)
+    rw [← orig,tr.before _ pre,mr.before _ pos]
+    exact value b (show 0 < (word x).length by omega)
   have high (i) (pi : 0 < i) (hi : i < n+d*(n-j)) : 1 < integrate s f i 0 := by
     refine terminal_large (m := m) (n := n) a one ?_ big roof d pi hi
     intro w pw hw'
@@ -85,6 +82,6 @@ theorem terminal_eq (b : Frame) (ctx : Context b.n b.p) (hw : Sequence.Legal (b.
   refine ⟨par,fun i hi => ?_⟩
   change (terminal t (k+n) d).value (atCol b i) = _
   rw [orig]
-  exact read_eq b copy caps root high hi 0
+  exact read_eq b copy caps safe root high hi 0 (fun _ => rfl)
 
 end Googology.Y.One.Tower

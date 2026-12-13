@@ -3,14 +3,14 @@ import GoogologyProofs.Y.One.CascadeLimit
 namespace Googology.Y.One.Ribbon
 open BM4 Ladder
 
-/-- A pending twin points to the root. The internal columns are arbitrary. -/
-structure Stage (s t : Tape) (j w a : ℕ) : Prop where
+/-- The upper link goes to the root. The bottom link may land q columns later. -/
+structure Stage (s t : Tape) (j w a q : ℕ) : Prop where
   len : t.length = j+a+w+1
   base : (cell t (j+a)).height = 1
   copy : ∀ i, 0 < i → i ≤ w → cell t (j+a+i) = shift j a (cell s (j+i))
-  prev : 0 < a → (cell t (j+a)).parent 0 = j+a-w
+  prev : 0 < a → (cell t (j+a)).parent 0 = j+a-w+q
 
-variable {s t : Tape} {j w a : ℕ}
+variable {s t : Tape} {j w a q : ℕ}
 
 theorem shift_twice (c : Column) (j a w) :
     shift (j+a) w (shift j a c) = shift j (a+w) c := by
@@ -21,15 +21,17 @@ theorem shift_twice (c : Column) (j a w) :
   unfold bump
   split_ifs <;> omega
 
-theorem advance (p : 0 < w) (tip : Twin (cell s (j+w)) j)
-    (st : Stage s t j w a) : Stage s (grow t) j w (a+w) := by
+theorem advance (p : 0 < w) (ht : (cell s (j+w)).height = 2)
+    (lo : (cell s (j+w)).parent 0 = j+q) (hi : (cell s (j+w)).parent 1 = j)
+    (st : Stage s t j w a q) : Stage s (grow t) j w (a+w) q := by
   let z := j+a
-  have last : Twin (cell t (z+w)) z := by
+  have last : (cell t (z+w)).height = 2 ∧ (cell t (z+w)).parent 0 = z+q ∧
+      (cell t (z+w)).parent 1 = z := by
     rw [st.copy _ p le_rfl]
-    exact ⟨tip.1,fun r l => by simp [z,shift,bump,tip.2 r l]⟩
+    simp [shift,bump,ht,lo,hi,z,Nat.add_right_comm j q a]
   have eq : grow t = BM4.insert t (z+w) z 1 := by
     have len : t.length = z+w+1 := st.len
-    simp [grow,len,last.1,last.2 1 (by decide)]
+    simp [grow,len,last.1,last.2.2]
   have head : cell (grow t) (j+(a+w)) = splice 1 (cell t z) (cell t (z+w)) := by
     rw [← Nat.add_assoc,eq]
     unfold BM4.insert
@@ -45,7 +47,7 @@ theorem advance (p : 0 < w) (tip : Twin (cell s (j+w)) j)
     rw [move,st.copy i u b,shift_twice]
   · intro _
     rw [head,← Nat.add_assoc,Nat.add_sub_cancel]
-    exact last.2 _ (by decide)
+    exact last.2.1
 
 private theorem keep {s : Tape} {i : ℕ} (h : i+1 < s.length) (d : ℕ) :
     cell (BM4.expand s d) i = cell s i := by
@@ -60,14 +62,15 @@ private theorem keep {s : Tape} {i : ℕ} (h : i+1 < s.length) (d : ℕ) :
   rw [List.prefix_iff_getElem?.mp pre _ (by simp;omega),List.getElem_dropLast,
     List.getElem?_eq_getElem (by omega)]
 
-theorem copied (len : s.length = j+w+1) (p : 0 < w)
-    (base : (cell s j).height = 1) (tip : Twin (cell s (j+w)) j)
+theorem copied_offset (len : s.length = j+w+1) (p : 0 < w)
+    (base : (cell s j).height = 1) (ht : (cell s (j+w)).height = 2)
+    (lo : (cell s (j+w)).parent 0 = j+q) (hi : (cell s (j+w)).parent 1 = j)
     (d b : ℕ) (le : b ≤ d) :
     let z := j+b*w
     let u := BM4.expand s d
-    (cell u z).height = 1 ∧ (0 < b → (cell u z).parent 0 = z-w) ∧
+    (cell u z).height = 1 ∧ (0 < b → (cell u z).parent 0 = z-w+q) ∧
     ∀ i, 0 < i → i < w → cell u (z+i) = shift j (b*w) (cell s (j+i)) := by
-  have stages (i) : Stage s (grow^[i] s) j w (i*w) := by
+  have stages (i) : Stage s (grow^[i] s) j w (i*w) q := by
     induction i with
     | zero =>
       rw [Nat.zero_mul,Function.iterate_zero_apply]
@@ -75,7 +78,7 @@ theorem copied (len : s.length = j+w+1) (p : 0 < w)
       simp [shift,bump]
     | succ i ih =>
       rw [Function.iterate_succ_apply',Nat.succ_mul]
-      exact advance p tip ih
+      exact advance p ht lo hi ih
   have st := stages b
   have l := st.len
   have e (i) (h : i < j+b*w+w) : cell (BM4.expand s d) i = cell (grow^[b] s) i := by
@@ -88,5 +91,14 @@ theorem copied (len : s.length = j+w+1) (p : 0 < w)
   refine ⟨st.base,fun h => st.prev (Nat.mul_pos h p),fun i a b => ?_⟩
   rw [e _ (by omega)]
   exact st.copy i a b.le
+
+theorem copied (len : s.length = j+w+1) (p : 0 < w)
+    (base : (cell s j).height = 1) (tip : Twin (cell s (j+w)) j)
+    (d b : ℕ) (le : b ≤ d) :
+    let z := j+b*w
+    let u := BM4.expand s d
+    (cell u z).height = 1 ∧ (0 < b → (cell u z).parent 0 = z-w) ∧
+    ∀ i, 0 < i → i < w → cell u (z+i) = shift j (b*w) (cell s (j+i)) := by
+  exact copied_offset (q := 0) len p base tip.1 (tip.2 0 (by decide)) (tip.2 1 (by decide)) d b le
 
 end Googology.Y.One.Ribbon
