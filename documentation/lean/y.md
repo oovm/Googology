@@ -1428,6 +1428,33 @@ length(vₖ) ≥ length(pₖ) − length(p₀) + Mₖ，   length(pₖ) − leng
 
 固定的是同一旧位置对稳定尾序列的首次拒绝。换到新位置时，这个拒绝可以越来越晚；上式甚至要求它如此。排除移动超界还没有排除无限回返。
 
+## 共同前缀计入两次，有限情形的界是紧的
+
+先看标记 3 的两次原生读取。把词的末项去掉以后，新读出的前三项如下：
+
+```text
+[1,3,5]       → [1,3]       ++ [4,7,11]
+[1,3,9,3,5]   → [1,3,9,3]   ++ [4,7,16]
+```
+
+因此候选尾词 [4,7,16] 在插入完整旧块 [3,9] 后合法，在原位置不合法，原位置第三项上限为 11。这两个位置与种子直接相连：[1,4] 选 (2,4) 到 [1,3,9,4]，再选 (1,5) 到长词。第一个选择也可以改成 (1,5) 直接到短词。
+
+**有限区间上的双向等价。** 考察第 k 次和第 l 次最低访问，k ≤ l。记 B = length(pₖ) − length(p₀)。候选尾词 v 的每一项都大于 a，v 按字典序不超过第 l 次实际尾段，且与第 k 次尾段共享前 e 项。则
+
+```text
+length(v) ≤ B + 2(e+1)  ⇒  Standard(pₖ ++ [a] ++ v) ↔ Standard(pₗ ++ [a] ++ v)。
+```
+
+[SpineSynchronized.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSynchronized.lean) 的 `TailChain.transfer_twice_iff` 允许任意多次中间访问。每个中间尾段也共享这 e 项。对相邻位置，若 v 是原尾段前缀，两边都能接；否则从第一次降低处开始比较，取满上限就同时继续读，取小就同时重启。若有一边先拒绝，必先遇到同一次读取的两个不同上限。
+
+为什么是两次？重启前已经保留至少 e 项。假设根 q 在插入点之前，第一次不同的读数下标为 J。旧块与短词在标记和随后 e 项上仍相同，故 J ≥ length(p) − q + e + 1。根还在这 B 项历史之前，所以 J ≥ B + e + 2。加上重启前保留的 e 项，就有至少 B + 2(e+1) 项相同，下一项才可能分开。
+
+[SpineSourcePrefix.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSourcePrefix.lean) 和 [SpineSourceWindow.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSourceWindow.lean) 同时使用两种地址对应：末列随插入平移，共同源前缀按原下标比较。前缀内的差分列、对角线祖先和拉伸判定逐层相同。回填时，指向根左边的父引用不动，指向根及右边的父引用按副本宽度平移，两个宽度之差恰为插入长度。这个推导对任意提取深度和终层行号成立。
+
+**对无限临界轨迹的约束。** [SpineSourceDigit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSourceDigit.lean) 的 `IntervalFault.source_bound` 把永久替换的下界加强为 J ≥ length(pₖ) − q + Rₖ。结合上文的时间定位，Rₗ ≥ Rₘ + Δ(h) + length(pₖ) − q + Rₖ。对固定拒绝点，[SpineSourceBarrier.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSourceBarrier.lean) 的 `Cut.double_minimum` 给出 length(vₖ) ≥ B + 2Mₖ。若下一次实际尾段已经无法接回第 k 个位置，则从 tₖ+1 到 tₖ₊₁ 新增长度严格大于 B + Rₖ + 1。
+
+**有限界不能统一再加一。** [SpineSharp.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSharp.lean) 的 `Batch.sharp_window` 对任意 e 从 [1,4] 构造例子。取 z 为从 9 开始的连续 e 个 3 的幂，y 为下一个幂。旧块为 [3] ++ z ++ [y]，新读数的源词以 [3] ++ z ++ [5] 收尾。两边都保留 z，再读出 4；在长度 2(e+1)+1 处，已有长侧合法、短侧非法的候选。这里 B = 0，击中单次插入的界。候选含有 4，即 a+1，而无限临界链的稳定尾序列不能含 a+1。故这个例子不能证明稳定拒绝点的界也是紧的。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
