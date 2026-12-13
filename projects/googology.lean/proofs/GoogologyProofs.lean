@@ -45,6 +45,7 @@ import GoogologyProofs.Y.One.TreeHeight
 import GoogologyProofs.Y.One.ReturnVisits
 import GoogologyProofs.Y.One.FrameExample
 import GoogologyProofs.Y.One.FrameCore
+import GoogologyProofs.Y.One.GrowthView
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore
