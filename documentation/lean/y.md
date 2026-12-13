@@ -831,6 +831,23 @@ C([1,2,4,…,2^(h+1)]) = β(h)          h ≥ 1        three_peak
 
 若有 `a : All`，令 A(0) = 1，A(k+1) = A(k) + C([1,k+3])。`seed_rank` 给出 ρ([1,k+2]) = ω^A(k)，`limit` 给出 |1-Y| = sup_k A(k)。这两个全域公式仍需排除上面的无限轨迹。
 
+## 1-Y 的原样复制与跳转
+
+设 w = p ++ [a] ++ t ++ [a+1]，其中 a > 0，t 的每一项都大于 a。[SpinePlain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpinePlain.lean) 把这一条件记作 `Plain`。最近的较小项恰为 a，首层差值为 1，`plain_output` 证明指标 d 的输出为 p 后接 d+1 份 [a] ++ t。例如 [1,2,4,3] 取指标 2 得到 [1,2,4,2,4,2,4]。
+
+[SpineScore.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineScore.lean) 给出独立于原生可及性的序数排名。固定严格大于词中每个数的自然数 k。起始层为 0，按当前层的值 s 分块，保留空块，按原顺序求和。每块的贡献为 ω 的幂，指数由下一层对该块递归计算；到第 k 层时返回 0。若要复制的块以 a 开头，在第 a 层比较时，t 的权重严格小于 t ++ [a+1] 的权重。后一权重是 ω 的幂，任意有限个较小权重的和仍严格小于它。更低各层按指数的严格单调性传递这个不等式。
+
+[SpineDescent.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDescent.lean) 的 `Plain.decreases` 证明原样复制后，逐位 VM 截短并降低末项仍保持同一个上界 k，且排名严格下降。因此任何无限轨迹都不能从某处起只经过原样复制节点。[SpineHard.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineHard.lean) 进一步排除末项 3 的干扰：若前缀含 2，取最后一个 2 即满足原样复制条件；否则下一步会留下一个永久保留在删尾前缀中的 2。
+
+定义 `Hard w` 为 w 不满足 `Plain` 且末项至少为 4。`Trace.hard` 证明从种子出发的任何无限轨迹，越过任意给定步数后都还会遇到这种词。[SpineJump.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineJump.lean) 的 `Hop` 从当前词沿逐位 VM 走至少一步，恰在下一个满足 `Hard` 的词停下。中途不得跳过其他这样的词。
+
+```text
+[1,4] 在原生 VM 上可及  ↔  [1,4] 在跳转 VM 上可及            jump_four
+1-Y 全域终止            ↔  每个 [1,n+4] 在跳转 VM 上可及     jump_global
+```
+
+正向用非空路径保持可及性，逆向用 `Trace.land` 从无限轨迹不断截出下一次跳转。`jump_limit` 在右侧条件成立时沿用上节累计指数的上确界。跳转只保留终止判据，公式中仍按原来的逐位 VM 计算增量。对所有这些跳转构造统一下降证明仍是待证问题。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
