@@ -504,6 +504,28 @@ C(2)[1] = [1,3,2,5,4,8]
 
 [RayLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RayLimit.lean) 的 `first_iff` 用已经证明的 C(2)[0] 可及性，将 C(2) 可及归约为所有 C(2)[d+1] 可及。每个后继分支比前一项多一个末项，因而排名严格递增。`limit` 在 C(k) 可及的前提下给出其排名等于全部分支排名的上确界。
 
+## 任意多个 4 与 ε 下标的极限
+
+记 B(k,n) 为 [k+2,k+5] 后接 n 个 k+4。它在第 k 层的作用因子为 ε_(ξ+n)，其中 H = ε_ξ。对 n 归纳时，必须同时处理所有 k，因为复制时每一块都要升高一层。
+
+[BandShape.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BandShape.lean) 证明：在满足第 k 层前缀条件的合法输入中，B(k,n+1) 的首列高 1，其余各列高 2，且两条边都指向首列。第二列的顶值是 2，其他列的顶值都是 1。[Band.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Band.lean) 证明复制后每块的首列指向上一块首列。[BandRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BandRead.lean) 逐列回填，[BandStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BandStep.lean) 得到完整指令等式：
+
+```text
+(p ++ B(k,n+1))[d] = p ++ B(k,n) ++ B(k+1,n) ++ … ++ B(k+d,n)
+```
+
+[BandRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BandRank.lean) 的 `epsilon_eq` 证明，从任意 ε_α 开始迭代 x ↦ (ε_α)^x，有限次迭代的上确界是 ε_(α+1)。将这一结论用于上式的 d+1 个块，`factor` 就从第 n 次重复得到第 n+1 次重复的作用因子。
+
+[BandLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/BandLimit.lean) 的 `repeat_step` 证明 [1,3,2,5,4,5] 的第 d 个分支为 [1,3] ++ B(0,d+1)。对 n ≥ 1，H 严格小于 ε_(ξ+n)，左侧的 H 被右侧的 ε 数吸收。n = 0 时两者相等，必须保留乘积。
+
+```text
+ρ([1,3,2,5])                     = H · H
+ρ([1,3,2,5] ++ n 个 4)           = ε_(ξ+n)       n ≥ 1
+ρ([1,3,2,5,4,5]) = π([1,3,2,5,4,5]) = ε_(ξ+ω)
+```
+
+`Band.through` 无条件覆盖该端点及以下的全部标准词。它尚未覆盖以 [4,8] 结尾的 C(2)[1]。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
