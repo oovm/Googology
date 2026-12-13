@@ -863,6 +863,25 @@ h(w) = π(w)，    ρ(w) = ω^h(w)。
 
 若全域终止，记 L = |1-Y|。种子共终和单块公式给出 L = supₙ ω^h([1,n+2])。由 ω^L = L 和指数函数的连续性、严格单调性，`Stack.limit` 得到 **L = supₙ h([1,n+2])**。此式没有预先给出下降见证或独立的序数标定。
 
+### 两种平移和新的不动点下界
+
+[StackFrame.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StackFrame.lean) 直接计算两条指令。记 shift(v,t,d) 为依次拼接 v、v 各项加 t、……、v 各项加 d·t。
+
+```text
+T = [1,3,2,5,4,8,10]      T[d] = [1,3]     ++ shift([2,5,4,8],7,d)
+S = [1,3,2,5,4,8,9,7]     S[d] = [1,3,2,5] ++ shift([4,8,9],2,d)
+```
+
+T[1] = [1,3,2,5,4,8,9,12,11,15]，截到 12 并逐次降到 7，得到 S。对 S 的每一个分支，`repeat_run` 先把末项为 9 的指令归回重复的 8，`frame_family` 再处理末项 7 引入的平移。由此 S 及其以下的所有标准词都可及。这里仅使用 T 的一次展开来证明 S 属于标准域。
+
+设 M = ρ(S)，N = ρ([1,3,2,5,4,8,9])。相邻分支间有一个显式的标准单块词：
+
+```text
+S[d] < S[d] ++ [4,6] < S[d+1]。
+```
+
+将下一份副本的首项降到 5，复制从 4 开始的整段，截断后把新副本的 8 降到 6，即得中间词。由 `Zeta.advance`，每个中间词的排名都是 ε 函数的不动点。它们共终于 S，故由连续性得到 ε(M) = M，并且 h(S) = M > N。对每个标准的 [1,3,k]（k ≥ 3），`crossing_bound` 证明其任一可及的栈下降见证高度都严格大于 nfp epsilon (N+1)。这是下界，尚未证明 M 就是该最小不动点，也未证明 T 的所有分支可及。
+
 ## 1-Y 的逐位展开与序数增量
 
 以下短名相对于 `One.Spine`。对标准单块词 w，要求末项至少为 3。令 R(w,n) 为原生指标 n 的展开结果截取前 |w|−1+n 项，D(w,n) 为 R(w,n+1) 的末项。[Spine.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Spine.lean) 证明截取长度足够，任何足够长的展开都给出同一个前缀，每个原生展开结果本身也是某个 R。[SpineDigit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDigit.lean) 的 `extension_iff` 给出精确边界：当 n > 0 时，R(w,n) 追加 b 是标准词，当且仅当 1 ≤ b ≤ D(w,n)。
