@@ -526,6 +526,30 @@ C(2)[1] = [1,3,2,5,4,8]
 
 `Band.through` 无条件覆盖该端点及以下的全部标准词。它尚未覆盖以 [4,8] 结尾的 C(2)[1]。
 
+## 二次幂后缀的逐行求和与共终性
+
+记 R(k,n) = C(k)[n]。在 R(k,n+1) 中，最后两列的高度是 h = k+n 和 h+1，顶值均为 1。末列的每条父指针都指向它的左邻列。[CascadeShape.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CascadeShape.lean) 的 `profile` 和 `shape` 从输入词推导这些条件。[Cascade.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Cascade.lean) 的 `columns` 证明复制后的每个新列都高 h，各行都指向上一列。
+
+用 E(h,i) 表示从顶端向下 h 行、第 i 次复制后的值，i = 0 为原列。[CascadeRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CascadeRead.lean) 验证下列递推与 VM 回填相同，[CascadeStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CascadeStep.lean) 给出完整指令：
+
+```text
+E(0,i) = 1
+E(h,0) = 2^h
+E(h+1,i+1) = E(h,i+1) + E(h+1,i)
+R(k,n+1)[d] = R(k,n) ++ [E(k+n,1), …, E(k+n,d)]
+```
+
+当 k = 2、n = 0 时，E(2,i) = (i+2)(i+3)/2 + 1。因此 [1,3,2,5,4,8] 取指标 0 时得到 [1,3,2,5,4]，其余指标分别追加 7、11、16、22、… 的相应长度前缀。这个等式计算所有分支，尚未证明它们全部可及。
+
+[CascadeLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CascadeLimit.lean) 的 `first_iff` 证明 C(2) 可及当且仅当对所有 n、d，R(2,n+1)[d+1] 可及。对于整个 [1,3,3]，`cofinal` 允许任取函数 f : ℕ → ℕ，每个深度只保留一个分支：
+
+```text
+C(k) < R(k+1,0) ≤ R(k+1,f(k)) < C(k+1)
+Acc([1,3,3]) ↔ ∀ k, Acc(R(k+1,f(k)))
+```
+
+第一个严格不等式来自真前缀关系：R(k+1,0) 恰好是 C(k) 后接 2^(k+1)。因此取 f 恒为 0 也可覆盖每个直接前驱。在 [1,3,3] 可及的前提下，`envelope` 给出所选各项的排名上确界恰为该端点排名。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
@@ -539,7 +563,7 @@ C(2)[1] = [1,3,2,5,4,8]
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。这里的下界和固定点方程仍无法选出唯一的 L。
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。该下界仍要求全域终止，也不能唯一确定 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
