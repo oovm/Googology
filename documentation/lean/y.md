@@ -1379,6 +1379,33 @@ D长(J) − D短(J) ≥ y − c + 1 ≥ 1。
 
 特别地，上述有限构造最后一次选择 7 后立即执行 (1,5)，此时 a = 3，Δ = 1。由 `Cut.unit_backtrack`，任何临界回返延续都必须有 Rₗ ≤ Rₖ。因此这个末次访问不能是永久替换。有限构造没有回答一次读取能否同时使任意多次永久替换的重放失败；Δ ≥ 2 时上式仍允许后续余数都严格大于 Rₖ。
 
+## 相邻永久替换的位置差无界
+
+设存在一条无限临界回返链，最低标记为 a。访问时刻记为 tₖ，左前缀记为 pₖ，副本内改变位置为 Rₖ。若 Rₖ 严格小于以后所有余数，称 k 为永久替换。称 m、l 相邻，是指两者都是永久替换且中间没有其他永久替换；允许有任意多次临时改变。
+
+**任给 B，存在 m ≥ B 及其下一次永久替换 l，使 Rₗ > Rₘ+B。** 这个差由 m 后、下一次实际最低访问之前的某条原生指令见证。记该指令时刻为 h，长短两侧首次分歧的读数下标为 J，Δ(h) = length(x(h)) − length(x(tₘ+1))，则
+
+```text
+tₘ < h < tₘ₊₁，   B < J ≤ i(h)，   Rₘ + Δ(h) + J ≤ Rₗ。
+```
+
+1. [SpineConsecutive.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineConsecutive.lean) 证明 Rₗ 是 m 之后所有余数的最小值。第 l 次访问在 Rₗ 之前的前缀，从第 m+1 次访问起就已保留。把某次永久替换后的稳定数字加回一，得到该次真实选择 c，称所得前缀为加一前缀。
+2. 固定一次足够晚的永久替换 k。它自己的加一前缀在 pₖ ++ [a] 后面合法，且不超过原来可及的尾段。这个旧位置最终进入标准词间隙，因而拒绝所有足够晚的加一前缀：每一个都不超过对应的实际尾段，却严格大于下一尾段。[SpineLastChoice.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLastChoice.lean) 取最后被接受的永久替换 m 和下一次 l。
+3. [SpineChoiceStart.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineChoiceStart.lean) 从 tₘ+1 开始，把 pₘ₊₁ 缩短到 pₖ。第 m+1 次尾段中若有长度达到 Rₗ 的前缀可接回 pₖ，那么它在 Rₗ 的数字至少为第 l 次的选择，降低到该选择就会接受被拒绝的加一前缀。因此成功接回的长度严格小于 Rₗ。
+4. [SpineChoiceClock.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineChoiceClock.lean) 把首次失败定位在 tₘ 与 tₘ₊₁ 之间。分歧前的共同读段连同先前保留部分共 Rₘ−1+Δ(h)+J 项，全部进入稳定尾序列。[SpineRecordGap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRecordGap.lean) 证明根在首次访问的左前缀内，故 J 至少为 pₖ 长度减去根下标。让 k 足够晚就得到所需的 B。
+
+低末项回退定理还给出：该区间中凡遇到末项 a+2 的时刻 t，都有 Δ(t) > Rₗ−Rₘ。因此直到 h（含 h）末项都严格大于 a+2。这里证明的是间距无界，并没有证明所有间距趋于无穷。
+
+## 标记 3 排除移动超界
+
+[SpineRecordThree.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRecordThree.lean) 给出精确位置。对每个旧永久替换 k，按上节取 m、l、h。即使删除的是从 pₖ 到 pₘ₊₁ 的整段历史，仍有 J = length(pₖ)+Rₖ。选根 0、提取一次、在第 0 行结束。删去的第一个块保留第 k 次的旧值 y，短词同处已经固定为 cₖ−1，两侧读数差至少为 y−cₖ+1。
+
+此时输入首位以外的列都至少为 3。每个 3 的底层父列都是第 0 列，所以逐行求和时所有 3 都得到相同的增量。对于大于 3 的列，父链也会到 0，增量至少同样大。[SpineLiftReturn.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftReturn.lean) 证明，在第一副本内，源段 [3] ++ s ++ [3] 若内部各项都大于 3，就读成 [b] ++ t ++ [b]，其中 length(t) = length(s)，且内部各项都大于 b。无需假设整段统一平移。
+
+[SpineThreeExcursion.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineThreeExcursion.lean) 的 `Cut.three_excursion` 将任意旧尾段连同两端的 3 放入足够晚的 pₖ。其回填结果在 J 之前，因而在稳定尾序列中任意靠后都能找到上述等高回返。旧尾段长度无界，固定的非原样复制读数流却不允许这样的回返：只要内部长度达到一个副本宽度，就会经过一个严格小于以后所有读数的块首。原样复制已由非周期性排除。
+
+故标记 3 时每个旧前缀都有固定拒绝点。`Cut.nearest_barriers` 将此结论与已有的非初始近锚点结果合并，覆盖缺值 A ≥ 2 且反复固定 A+1 的情况。各前缀的拒绝点仍可不同；尚未排除这些固定拒绝点并存、最低标记离缺值更远或末项趋于无穷。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
