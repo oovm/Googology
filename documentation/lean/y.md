@@ -1496,7 +1496,44 @@ z ++ [6] ++ t ++ [c]，  length(t) = e+1，  t 中每项 ≥ 12，  c ≥ 9。
 
 [SpineInnerCopy.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInnerCopy.lean) 还在原临界轨迹上定位了任意靠后的实际状态。其形式为 q ++ [a] ++ p ++ [y] ++ s ++ [y+1]，其中 p ++ [y] ++ s ++ [y] 是稳定前缀，s 全部大于 y。搜索根恰在下标 length(q)+1+length(p)，即前一个 y，严格位于外层标记 a 之后。反复出现的低点确实对应原生重启，但这些重启不能越过外层标记。
 
-现在缺的是把相邻内层分块之间的真实指令接到同一条内层轨迹上。不同分块的见证可能属于不同的外层访问区间；严格下降的有限词列本身不能给出新的临界轨迹，也不能单独推出矛盾。
+## 哪些低点是原轨迹上的指令起点
+
+固定一个稳定前缀 u ++ [b]，位置 J = length(u)+1 从 1 起数。把第 J 项提高一，放在第 m 次访问的历史中，记作
+
+```text
+Hₘ(J) = pₘ ++ [a] ++ u ++ [b+1]。
+```
+
+取最后一次满足 Rₖ ≤ J 的访问 k。只要曾有一次这样的访问，余数趋于无穷就保证 k 存在。[SpineRaisedPosition.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRaisedPosition.lean) 的 `Cut.raised_position` 证明：
+
+| 历史 | Hₘ(J) 的性质 |
+| --- | --- |
+| m ≤ k | 若标准，则可及。 |
+| m = k+1 | 标准当且仅当它恰好等于某个 x(h)，其中 tₖ < h < tₖ₊₁；此时它是临界态。 |
+| m ≥ k+2 | 不标准。 |
+
+第一行来自第 k 次替换造成的严格下降。旧尾段与稳定尾段不可能共享到 J，所以把稳定前缀的最后一项加一，仍不超过旧尾段。第二行用到一条原生性质：一次读取的第一项是末项减一，第二项起每一项都是该前缀的最大合法延伸。若能加一，这一项就必是某次读取的第一项，加一恰好恢复它的源状态。第三行中，前 J 项已经进入上次访问的完整尾段；在下一份副本里，这 J 项都位于新标记之后，不能加一。一次指令生成多份副本时结论相同。见 [SpineRaised.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRaised.lean)。
+
+**相邻高段严格下降时，指定的低点必是指令起点。** 在稳定尾序列中看连续三个 y：
+
+```text
+… y Sⱼ y Sⱼ₊₁ y，   Sⱼ₊₁ < Sⱼ。
+```
+
+取第三个 y 的位置 J。足够靠后时，写入它的指令从稳定下界 y 生效之后开始。若它在指令内部，写入只能是原样复制，且第三个 y 前面紧邻的两个完整高段必相等。这与严格下降矛盾。因此原临界轨迹经过的就是 Hₖ₊₁(J)，不是同一副本中更早的某个低点。见 [SpineChangedMarker.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineChangedMarker.lean)。
+
+**从这个低点能走到哪里。** 设 l 是 k 之后下一次永久替换，故 Rₖ ≤ J < Rₗ。[SpineDropRoutes.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDropRoutes.lean) 的 `Cut.drop_routes` 对所有足够靠后的相邻严格下降给出
+
+```text
+Hₖ₊₁(J)  →⁺  Hₖ₊₁(Rₗ)       每步输出的末项都 > y，终点可及；
+             Hₗ₊₁(Rₗ)  =  x(tₗ+1) 为临界态，Hₗ₊₁(J) 不标准。
+```
+
+这里 Rₗ 处的稳定数字是实际选择 r(tₗ) 减一。[SpineBranchTo.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBranchTo.lean) 和 [SpineRecordRoute.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRecordRoute.lean) 先从 x(tₖ+1) 沿原轨迹走到某一步，只在最后一步改用较短读取或同长度下的较小选择，到达旧历史的可及终点。
+
+从指定的内层低点出发，[SpineFollow.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFollow.lean) 给出固定历史中的路径判据：从 P ++ [b+1] 到 P ++ [b] ++ s ++ [d]，若源为节点、y > 1、s 中各项至少为 y、d > y，则存在每步输出末项都大于 y 的非空原生路径，当且仅当目标标准。构造时遇到等于上限的项就继续读；遇到严格低于上限的项 e，就先选 e+1，下一步首项恰好写入 e。[SpineInnerRoute.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInnerRoute.lean) 将此判据用于上述两个位置。
+
+因此跨历史直接拼接有两个障碍：留在旧历史，终点已可及；把整个片段移到新历史，起点已不标准。改变左侧历史本身没有被证明是内层原生步。这里得到的是任意晚的有限路径及其限制，尚未排除假想的无限临界轨迹。
 
 ## 1-Y 全域的条件结论
 
