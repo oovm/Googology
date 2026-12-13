@@ -16,6 +16,7 @@ import GoogologyProofs.Y.One.SpineFloorTest
 import GoogologyProofs.Y.One.SpineTransferTest
 import GoogologyProofs.Y.One.SpineRiseTest
 import GoogologyProofs.Y.One.SpineCopyTest
+import GoogologyProofs.Y.One.SpineShieldTest
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore

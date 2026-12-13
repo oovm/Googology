@@ -1230,6 +1230,25 @@ length(w) + hW < length(P) + Rₖ  ⇒  T + h < r(tₖ)。
 
 [SpineCopyTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCopyTest.lean) 的 `copy_test`、`copy_four` 保留两种可能。稳定尾序列 S 的增长与原轨迹末项的增长是不同条件：前者仍允许原轨迹无穷多次回到同一最低末项。尚未排除所有旧位置固定超界、满足线性界的移动超界，以及原轨迹末项趋于无穷。
 
+## 稳定尾序列的最小值间隔
+
+记 a 为最低标记，访问时的末项为 a+1，S 为同一条临界回返链的稳定尾序列。考察在 S 前补上 a 后的序列。**若某一项 b 严格小于它右侧的所有项，那么右侧所有项至少为 b+2。** 特别地，S 中没有 a+1；在任意永久替换时刻 k 都有 r(tₖ) ≥ a+3。这两条结论也适用于固定超界。
+
+[SpineShield.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineShield.lean) 和 [SpineShieldTransfer.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineShieldTransfer.lean) 从有限前缀入手。设其中有一项 b，自此所有后项都大于 b，且已出现 b+1。当下一次从 d+1 重启读取且 d > b 时，若根在 b 处或更左，`Node.suffix_separation` 就禁止右侧出现 b+1。因此根无法跨过前缀前方的插入段，长短两边可以重放任意长的读取。连续降低导致的重启也保留这个条件。
+
+[SpineShieldChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineShieldChain.lean) 和 [SpineShieldLaw.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineShieldLaw.lean) 将重放沿整条链传递。固定上述前缀已经稳定的旧位置，取进入标准词间隙后的首次拒绝。拒绝之前的数字永久保留，拒绝处的实际数字也不小于该位最终的数字。若从 b 之后一直没有回落到 b 或更小的数，则连被拒绝的数字也可接回，矛盾。故在同一条 S 中，b 之后一旦出现 b+1 且中间都大于 b，以后一定还会出现某个不超过 b 的数字。
+
+对没有固定超界的每个旧前缀 P，[SpineShieldStream.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineShieldStream.lean) 证明相应的最小上界词 w 严格延伸 P，故从首个读数开始就能在 S 内对齐。沿用上节 T、W 和 D 的记号，[SpineShieldGrowth.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineShieldGrowth.lean) 在这个条件下把下界加强为：
+
+```text
+hW < i  ⇒  D(hW) + 1 < D(i)
+D(hW) ≥ T − 1 + 2h
+length(w) + hW ≤ length(P) + j  ⇒  T + 2h < S[j]
+length(w) + hW < length(P) + Rₖ  ⇒  T + 2h + 1 < r(tₖ)  （仅永久替换时刻）
+```
+
+每个副本首项都严格小于之后所有读数，因此可逐块使用间隔结论。对一般非原样复制节点仍只有上节的下界。[SpineShieldTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineShieldTest.lean) 将两种超界共同满足的限制和逐个旧前缀的判据用于全域与 [1,4]。这些条件本身仍允许有间隔的无限增长，未证明所有临界轨迹都不存在。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
