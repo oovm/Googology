@@ -5,6 +5,7 @@ import GoogologyProofs.Y.Native
 import GoogologyProofs.Y.NativeExact
 import GoogologyProofs.Y.Endpoint
 import GoogologyProofs.Y.One.RootSearch
+import GoogologyProofs.Y.One.RowRoot
 import GoogologyProofs.Y.One.SpineAlternatives
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta

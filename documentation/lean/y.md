@@ -99,6 +99,16 @@ word   = [R(0,0), …, R(n,0)]
 
 [RootSearch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RootSearch.lean) 的 `search` 只接收层和末列号，不接收复制次数。它保存终止层和等待回填的层。对每个 d，`run` 证明复用原回填操作执行这份记录与 `resolve` 的结果相同，包括失败分支。`active` 证明合法词末值 z > 1 时一定能找到根 j < n，继续提取的次数至多 z−2，输出长度为 n+d·(n−j)。这是一次指令内部的界，不能用它推出连续执行任意多条指令的良基性。
 
+### 从稀疏行重建坏根
+
+[RowScan.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RowScan.lean) 的 `First` 是建行所需的不变量：若 i 的父列为 p，那么 p+1 的父列也是 p，且 p+1 的读数不小于 i 的读数。它在初始行成立。差分时两边减去同一个父值；提取时用 `boundary` 证明，父链尽头的右邻恰好在上一行封顶。由此可在任意次差分与提取后继续使用该不变量。
+
+[RowProbe.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RowProbe.lean) 的 `probe` 沿下方父链移动，读取上方不小于目标地址的首个非空格，再检查它与下一格是否连续。若目标 p 在上方有值，则 p+1 也有值，连续性检查通过。若目标为空，首个非空格是 p+1，其值不小于阈值，且下方父链在 p 终止。两种情况都不会误选父列。`probe_eq` 的前提是查询阈值不高于当前差分值。
+
+[RowBuild.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RowBuild.lean) 从首行逆向查找开始逐行作差。每列用底值加一作为读取预算，耗尽返回 `none`。[RowTransfer.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RowTransfer.lean) 区分省略父地址和显式指定无父地址。`all_columns` 对合法词、任意次提取、任意行和列证明：整行读数与父地址等于层模型的结果，读列总是成功且给出同一列图和顶值。
+
+[RowRoot.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RowRoot.lean) 的 `root_eq` 将稀疏建行器找出的根与每个复制次数下的 `resolve` 对齐。对非空合法词，`no_root` 说明无根当且仅当末项为 1；空词读取末项的默认值也是 1，但空词没有 VM 出边。
+
 ## 1-Y 的路径序与初始段
 
 [Prefix.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Prefix.lean) 证明同一个词的展开随指标按前缀递增。直接复制时，后续复制保留旧块；递归提升时，复制根与指标无关，较短输出范围内的顶值和父列都一致。回填只读取本列和更早的列，所以结果也一致。取指标 0 恰好删掉末项。
