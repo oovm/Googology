@@ -1137,6 +1137,30 @@ c − q ≤ j ≤ i(k)
 
 `Cut.plan_bounds_drift` 证明：如果每组固定的 (q,d,r) 在充分晚的非原样复制步上都有读取上界，末项就必须趋于无穷。上界和生效时刻均可随这组三元组改变。统一上界是其特例，见 `Cut.bounded_reads_drift`。原样复制步的长度无需受限。`window_test` 和 `window_four` 将这一必要条件连同尾段条件分别用于全域和 [1,4]。同一搜索参数的无界读取以及末项趋于无穷仍未排除。
 
+## 连续最低访问的副本内位置
+
+设 tₖ 为第 k 次最低末项 b+1 的访问时刻，sₖ 为最后一个已固定的 b 之后、末项之前的尾段。按时间顺序列出连续访问，不跳过中间的 b+1。记 i(t) 为该步读取长度，r(t) 为所选数字，L(t) 为状态词长。此时复制块是 b :: sₖ。以下位置从 1 开始计数，余数 0 指向块首的 b。
+
+```text
+Rₖ = i(tₖ) mod (length(sₖ)+1)
+1 ≤ Rₖ ≤ length(sₖ)
+length(sₖ₊₁) + 1 = Rₖ + L(tₖ₊₁) − L(tₖ+1)
+```
+
+[SpineFloorOffset.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorOffset.lean) 的 `floor_offset` 从实际展开中分离完整副本。下一末项仍大于 b，故选择不能落在 b 上。[SpineFloorInterval.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorInterval.lean) 的 `TailChain.pivot` 证明，前 Rₖ−1 项恰是相邻尾段的最长公共前缀。若立即回返，下一尾段到此前缀为止；否则第 Rₖ 项变为 r(tₖ)−1，严格小于旧值，其余新列均由两次访问之间的执行给出。长度公式里的 tₖ+1 是本次访问后的一个机器时刻，区别于下次访问 tₖ₊₁。
+
+**余数本身趋于无穷。** 严格下降的尾段在每个固定长度上最终有共同前缀，故 [SpineFloorResidue.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorResidue.lean) 的 `TailChain.residues` 排除了靠增加完整副本数反复选中靠左位置的情形。[SpineFloorVisits.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorVisits.lean) 的 `TailChain.covers` 确认从第一次列出的访问起，没有遗漏任何最低访问。[SpineFloorTrace.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorTrace.lean) 中的 `Trace.deep_or_drift` 只用从 [1,n+3] 出发的 Spine 指令：任意无限轨迹要么末项趋于无穷，要么存在反复出现的最低末项，且其每次充分晚的访问都满足上述余数结论。于是，若末项反复落在某个有限范围内，又对每个固定末项分别有最终的副本内位置上界，就不可能无限执行。这里不限制非原样复制的读取长度，也不要求所有末项有统一上界。
+
+**与旧前缀超界的关系。** [SpineFloorRecord.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorRecord.lean) 的 `FinalChange` 表示 Rₖ 严格小于所有后续余数。这样的 k 任意晚都存在：取未来余数最小值最后一次出现的时刻。此时不可能立即回返，第 Rₖ 项永久固定为 r(tₖ)−1。对某个旧前缀 P，若越界位置右移，则在其标准词间隙固定后，[SpineFloorMinimum.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorMinimum.lean) 的 `TailChain.overflow_minimum` 给出
+
+```text
+把 sₖ 接到 P 后首次超界的尾段位置 = min { Rₗ | l ≥ k }。
+```
+
+此前的标准前缀会一直保留，所以以后不能选到更左侧；超界数字最终要变小，所以必有一次恰好选到这里。任意两个满足移动条件的旧前缀在共同生效时段具有相同的首次超界位置、实际数字和稳定数字。在 `FinalChange` 时刻，[SpineFloorOverflow.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorOverflow.lean) 的 `record_overflow` 还把旧上界词在该位置的最大允许数字精确标为 r(tₖ)−1。
+
+[SpineFloorTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorTest.lean) 的 `offset_test` 与 `offset_four` 把余数条件及上述两类旧前缀限制施加到同一条临界轨迹。它们没有排除固定超界、满足最小值等式的移动超界或末项趋于无穷，也没有给出全域排名。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

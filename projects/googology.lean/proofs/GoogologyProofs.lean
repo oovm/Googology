@@ -12,6 +12,7 @@ import GoogologyProofs.Y.One.SpinePinned
 import GoogologyProofs.Y.One.SpineDepthTest
 import GoogologyProofs.Y.One.SpineTailTest
 import GoogologyProofs.Y.One.SpineWindowTest
+import GoogologyProofs.Y.One.SpineFloorTest
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore
