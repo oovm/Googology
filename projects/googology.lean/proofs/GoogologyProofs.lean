@@ -5,7 +5,7 @@ import GoogologyProofs.Y.Native
 import GoogologyProofs.Y.NativeExact
 import GoogologyProofs.Y.One.SpineAlternatives
 import GoogologyProofs.Z2.OmegaMatch
-import GoogologyProofs.Z2.FragmentTower
+import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore
 import GoogologyProofs.Calibration
 import GoogologyProofs.CallBounds

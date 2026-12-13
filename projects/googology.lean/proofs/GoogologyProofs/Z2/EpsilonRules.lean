@@ -74,28 +74,31 @@ theorem rules_arith {n : ℕ} : arithmetic n (rules p q) := by
 theorem rules_shift : (rules p q).shift = rules p q :=
   Criterion.constant _ (rules_arith hp hq)
 
-theorem policy_at (l : From Γ (rules p q)) (a x : Term) :
-    From Γ (policy p q a x) := by
-  have h := ((From.left (From.right l)).specialize a).specialize x
+open Fragment
+variable {n : Nat}
+
+theorem policy_at (l : Ctx n Γ (rules p q)) (a x : Term) :
+    Ctx n Γ (policy p q a x) := by
+  have h := ((Ctx.left (Ctx.right l)).specialize a).specialize x
   simp only [inst,policy_sub hp hq,Term.sub,Term.up,push,v,Term.cancel] at h
   exact h
 
 omit hq in
-theorem prior_acc (k : From Γ (past p q a)) (b : From Γ (below q x a)) :
-    From Γ (accessibleF p x) := by
-  apply From.mp (From.discharge (p := past p q a) ?_) k
-  apply From.useN b.add
+theorem prior_acc (k : Ctx n Γ (past p q a)) (b : Ctx n Γ (below q x a)) :
+    Ctx n Γ (accessibleF p x) := by
+  apply Ctx.mp (Ctx.discharge (p := past p q a) ?_) k
+  apply Ctx.useN b.add
   let W := both (eq x.shift (sq (v 0))) (pair q (v 0) a.shift)
   let D := W :: (past p q a).shift :: Γ.map Formula.shift
-  have old : From D (past p q a).shift := .hyp (by simp [D])
-  have w : From D W := .hyp List.mem_cons_self
-  have u := From.mp (From.openAll old) (From.right w)
+  have old : Ctx n D (past p q a).shift := .hyp (by simp [D])
+  have w : Ctx n D W := .hyp List.mem_cons_self
+  have u := Ctx.mp (Ctx.openAll old) (Ctx.right w)
   rw [Formula.shift,acc_sub hp]
-  have e := From.left w
-  have reverse := From.mp (.known (.replace (eq (v 0) x.shift.shift) x.shift (sq (v 0)))) e
+  have e := Ctx.left w
+  have reverse := Ctx.mp (.known (.replace (eq (v 0) x.shift.shift) x.shift (sq (v 0)))) e
   simp only [inst,sub,Term.cancel] at reverse
-  have sym : From D (eq (sq (v 0)) x.shift) := .mp reverse (.known (.refl x.shift))
-  have transfer := From.mp (.known (.replace (accessibleF p (v 0)) (sq (v 0)) x.shift)) sym
+  have sym : Ctx n D (eq (sq (v 0)) x.shift) := .mp reverse (.known (.refl x.shift))
+  have transfer := Ctx.mp (.known (.replace (accessibleF p (v 0)) (sq (v 0)) x.shift)) sym
   simp only [inst,acc_sub hp] at transfer
   exact .mp transfer u
 

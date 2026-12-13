@@ -27,6 +27,8 @@ git diff --exit-code -- ../lake-manifest.json lake-manifest.json
 
 单独运行 `lake build GoogologyProofs.Z2.FragmentTower` 检查分层推导。核对 `Fragment.Proof` 的归纳和理解均检查主体，`Ctx.known` 只接收同层推导。`tower_zero` 的层号应恒为 0，幂塔高度任意。`row_lower` 允许表示随对角阵宽度变化，`strict_row_upper` 则要求同一个宽度界覆盖一份表示的全部地址。`assemble` 是条件结论。
 
+运行 `lake build GoogologyProofs.Z2.FragmentZeta` 检查正层。核对 `Fragment.complement` 使用两次同层理解，且第二次只读取成员关系。检查 `EpsilonOrder.least_at` 的输入和输出同为第 n+1 层；`Fragment.Zeta.certified` 的证明层号恒为 1。比对 `Zeta.instruction` 时要同时映射源、指令与目标。`Zeta.ranks` 枚举的是各阶段地址排名的并，不是单份表示的高度。
+
 在 `proofs` 中运行 `lake build GoogologyProofs.Z2.OmegaMatch` 可单独复验[二阶算术比较](z2.md)。检查 `Z2.Natural.least_nat` 的结论是 `Proves (least natural)`，检查 `Presentation` 没有以良基性为字段。`Extend.least_extend` 必须从原表示的有限推导得到新推导。检查 `match_zero` 覆盖双向模拟的全部零行状态和自然数状态。检查 `Product.least_product` 的输入是两份 `Proves` 推导；`Presentation.product_height` 的左因子是内序，右因子是外序。检查 `Radix.code_arith`、`guard_true`、`relation` 和 `least_power`：前者排除集合量化，中间两项保证比较保持原义，最后一项必须产出 `Proves`。`pto_fixed` 和 `epsilon_lower` 依赖这份推导。`match_tower` 逐段匹配，`covers_one` 允许段号随状态改变。完整一行要求 `Hereditary.match_one` 的两个方向使用同一份固定表示。核对 `SelfOrder.least_checked` 的有限推导、`laws_true` 的算术条件、`rank_lt_epsilon` 的逐点上界和 `next_lower` 的 ε₁ 下界。
 
 对带初始段的地址序，先核对 `Seeded.least_checked` 使用输入表示的推导，再检查 `Seeded.laws_true`、`Seeded.recursive` 与 `Seeded.least`。`Presentation.next_le` 中输入侧必须是严格小于，否则会丢失取下一个不动点的性质。`finite_epsilon` 要求序型等式，`omega_lower` 只给出上确界下界。检查 `match_finite` 的两个方向以及 `native_covered_iff` 的严格边界。

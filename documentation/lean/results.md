@@ -44,6 +44,8 @@
 | [OmegaMatch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/OmegaMatch.lean) | `OmegaMatch.both_ways` 对所有有限前段的并给出双向 VM 模拟；`marker` 对齐各边界词和平方地址。 |
 | [Fragment.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Fragment.lean)、[FragmentRules.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FragmentRules.lean) | `finite_iff` 证明全演算是各有限层的并。`along` 对无集合量词的归纳主体保留原层号。 |
 | [FragmentLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FragmentLimit.lean)、[FragmentTower.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FragmentTower.lean) | `cofinal` 给出各层上确界为 pto。`first_row` 与 `one_row_witness` 给出一行矩阵到第 0 层的下界和排名实现。`assemble` 仍以所有逐行等式为前提。 |
+| [Complement.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/Complement.lean)、[FragmentAccess.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FragmentAccess.lean) | `complement` 在原层构造补集，`point` 和 `along_budget` 分别给出逐点归纳和整序归纳。 |
+| [FragmentEpsilon.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FragmentEpsilon.lean)、[FragmentZeta.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FragmentZeta.lean) | `epsilon_fixed` 证明每个正层上界都是 ε 不动点。`Zeta.ranks` 用一列第 1 层表示精确覆盖 ζ₀ 以下的排名。`native_iff` 只判定已有原生词是否有同排名地址。 |
 
 ## 序数证明
 
