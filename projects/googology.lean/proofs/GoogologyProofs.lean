@@ -3,7 +3,7 @@ import GoogologyProofs.BM4
 import GoogologyProofs.Y.Lift
 import GoogologyProofs.Y.Native
 import GoogologyProofs.Y.One.FanReduction
-import GoogologyProofs.Z2.FiniteCuts
+import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Madore
 import GoogologyProofs.Calibration
 import GoogologyProofs.CallBounds

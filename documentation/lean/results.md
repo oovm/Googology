@@ -39,6 +39,9 @@
 | [OneRow](../../projects/googology.lean/proofs/GoogologyProofs/Z2/OneRow.lean) | `Hereditary.height` 验证一份序型恰为 ε₀ 的可证表示，`match_one` 覆盖完整一行的双向模拟，`next_lower` 给出 ε₁ ≤ pto。 |
 | [NextEpsilon.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/NextEpsilon.lean) | `Presentation.next_le` 刻画严格大于输入的最小 ε 数。`finite_epsilon` 为每个有限 n 给出 εₙ 的精确表示，`omega_lower` 得 ε_ω ≤ pto。 |
 | [FiniteCuts.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/FiniteCuts.lean) | `match_finite` 给出各 εₙ 前段的双向 VM 模拟，`native_covered_iff` 确定这些前段合起来恰好覆盖排名小于 ε_ω 的 0-Y 标准词。 |
+| [EpsilonHeight.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/EpsilonHeight.lean) | 对无最大元的可证序 Q，`EpsilonOrder.label_exact` 标定每个平方地址，`EpsilonOrder.height` 构造序型恰为 ε_(height(Q)) 的单份表示。 |
+| [EpsilonClosure.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/EpsilonClosure.lean) | `omega_exact` 给出单份 ε_ω 表示。`epsilon_fixed` 得 ε_(pto) = pto，`zeta_lower` 给出 φ₂(0) ≤ pto。 |
+| [OmegaMatch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Z2/OmegaMatch.lean) | `OmegaMatch.both_ways` 对所有有限前段的并给出双向 VM 模拟；`marker` 对齐各边界词和平方地址。 |
 
 ## 序数证明
 
