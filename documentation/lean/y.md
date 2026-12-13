@@ -1202,6 +1202,34 @@ S[j] < S[j+1], S[j] < S[j+2], …, S[j] < S[j+N]。
 
 [SpineRiseTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRiseTest.lean) 的 `rise_test`、`rise_four` 将这一限制用于全域和 [1,4]。非周期序列仍可能满足该条件，例如严格递增的自然数序列。尚未排除所有非周期的回返链，也没有处理末项趋于无穷的情形。
 
+## 非原样复制的每个块首都是严格最小值
+
+给定单块标准节点 w，末项 T > 2，原生选根位置 q，副本宽度 W = length(w) − 1 − q > 0。读数从零开始计数，记 D(i) = digit w i。若 w 不作原样复制，[SpineCopyGrowth.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCopyGrowth.lean) 证明对任意自然数 h：
+
+```text
+D(0) = T − 1
+hW < i  ⇒  D(hW) < D(i)
+hW ≤ i  ⇒  T − 1 + h ≤ D(i)
+```
+
+因此 D(i) 趋于无穷。块内读数不必单调。[SpineCopyEdge.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCopyEdge.lean) 证明在终层拼接与递归重建两条路径上，第 h 个块首之后的底层父列都不越过这个块首向左走。终层先平移一次完整的列区间，再对剩下的块归纳；重建时单独处理拼接头和内部列的平移量。[SpineCopyValue.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCopyValue.lean) 用底层父边回填：每次沿边增加一个正数，所以后续每列的值都严格大于块首。终层在第零行拼接且顶值为 1 的例外会产生原样复制，已由假设排除。
+
+对临界轨迹的连续最低访问链，若有一个旧前缀 P 没有固定超界，稳定尾序列 S 就跟随某个固定上界词 w 的读数流。由上节知 w 不能作原样复制。[SpineCopyStream.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCopyStream.lean) 从第一次读取恢复 w 的单块条件，并将下标对齐。对 S 中从零计数的位置 j：
+
+```text
+length(w) + hW ≤ length(P) + j  ⇒  T − 1 + h < S[j]。
+```
+
+若 k 是永久替换时刻，即 Rₖ 严格小于其后所有副本内位置，则 S[Rₖ−1] = r(tₖ)−1。由此得到
+
+```text
+length(w) + hW < length(P) + Rₖ  ⇒  T + h < r(tₖ)。
+```
+
+[SpineCopyLaw.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCopyLaw.lean) 的 `Cut.copy_law` 证明：要么每个旧位置都有固定超界，要么上述线性界成立，稳定尾数字与永久替换时的选值都趋于无穷。后一情形还给出统一结论：对任意 B，充分晚的 l 上，任一已进入自身标准词间隙的旧前缀若发生移动超界，稳定数字 d 和实际数字 y 都满足 B < d < y。这里不要求所有旧前缀同时进入间隙。
+
+[SpineCopyTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCopyTest.lean) 的 `copy_test`、`copy_four` 保留两种可能。稳定尾序列 S 的增长与原轨迹末项的增长是不同条件：前者仍允许原轨迹无穷多次回到同一最低末项。尚未排除所有旧位置固定超界、满足线性界的移动超界，以及原轨迹末项趋于无穷。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
