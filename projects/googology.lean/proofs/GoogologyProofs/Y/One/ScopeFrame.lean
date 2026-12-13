@@ -32,8 +32,8 @@ theorem frame (a : Spine n v) (ctx : Context k p)
       (m.col (j+w)).parent 1 = j ∧ m.roof (j+w) = 1 := by
     unfold Layer.col Layer.roof
     rw [Layer.climb,par];exact ⟨congrArg Nat.succ ht,rfl,back,cap⟩
-  refine ⟨q,l,base.1,base.2,col.1,col.2.1,col.2.2.1,col.2.2.2,?_,?_⟩
-  · change m.value (j+q)+1 = m.value j+(2*n+1)
+  refine ⟨q,l,by rw [base.1];decide,col.1,col.2.1,col.2.2.1,col.2.2.2,?_,?_⟩
+  · change m.value (j+q)+m.next.value j = m.value j+(2*n+1)
     omega
   have high (i) (l : j < i) (h : i < j+w) : k+4 ≤ m.value i := by
     have u : i < (p ++ block k v).length := by rw [List.length_append];exact h

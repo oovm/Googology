@@ -97,9 +97,9 @@ theorem frame (ctx : Context k p) (hw : Sequence.Legal (p ++ body k n ++ [k+6+2*
     exact ⟨congrArg Nat.succ top,show p.length+1+(n+1) = p.length+(n+2) by omega,par,roof⟩
   rw [size,show n+3 = 2+(n+1) by omega]
   rw [Nat.add_assoc] at col
-  refine ⟨by omega,ht,cap,col.1,col.2.1,col.2.2.1,col.2.2.2,?_,?_⟩
+  refine ⟨by omega,by rw [ht];decide,col.1,col.2.1,col.2.2.1,col.2.2.2,?_,?_⟩
   · have base : t.value p.length = k+2 := root_value (rooted k n) _ _
-    rw [show p.length+(n+2) = p.length+2+n by omega,even_val _ _ _ _ (by omega),base]
+    rw [show p.length+(n+2) = p.length+2+n by omega,even_val _ _ _ _ (by omega),base,a]
     omega
   · intro i l u
     rcases (show i = p.length+1 ∨ p.length+2 ≤ i by omega) with rfl | h

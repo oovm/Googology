@@ -57,7 +57,7 @@ theorem frame (a : Positive v) (ctx : Context k p)
   change Pitch.Frame m j _ q 3
   rw [len]
   rw [Nat.add_assoc j q 1] at col
-  refine ⟨by omega,base.1,base.2,col.1,col.2.1,col.2.2.1,col.2.2.2,by omega,?_⟩
+  refine ⟨by omega,by rw [base.1];decide,col.1,col.2.1,col.2.2.1,col.2.2.2,by rw [first];omega,?_⟩
   intro i l h
   obtain ⟨b,e,ge,_⟩ := Ribbon.search (m := m) (fun _ => rfl) val tall i _ l h.le (tall i l h)
   unfold Layer.col

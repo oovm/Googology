@@ -691,6 +691,39 @@ Dω < K，ε_K = K
 
 `Scope.through` 已覆盖 [1,3,2,5,4,7] 及以下全部标准词。更大的 [1,3,2,5,4,8] 的二次增长分支尚未由该归纳覆盖。
 
+## 差值增加一与重复的 7
+
+[Pitch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Pitch.lean) 允许根列 j 为任意正高度。拼接只替换底行父地址，根列在正行保留原来的父地址。这些地址都小于 j，所以重新积分时正行仍读到原值。若末列的底行父地址为 j+q、高行父地址为 j，则相邻副本底行的增量为
+
+```text
+δ = m.value(j+q) + m.next.value(j) − m.value(j)。
+```
+
+[Slope.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Slope.lean) 的 `step` 取 z ≥ 2、a > 0 和正词 w。记 U = [z] ++ up(z+a,w)。若 p ++ U ++ [z+a+1] 合法，且 z 所在列的第一阶差为 a，则末列的底行搜索会越过全部填充项回到 z。末列第一阶差为 a+1，高行也直接回到 z。因此 q = 0，δ = a，第 d 个展开为 p 后接 U 的 d+1 份副本，第 i 份从 0 起平移 i·a。
+
+[SlopeStable.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SlopeStable.lean) 定义 P(w) = [1] ++ up(3,w)。`Ready w` 要求 w 各项为正，且任意深度的合法前缀都可以追加 P(w)。在深度 n 的实际输入中，分隔列读数为 k+4+2n，由 `Scope.locate` 得到其第一阶差为 2。于是 P(w ++ [1]) 的各分支对应 P(w) 以 2 为步长的复制。由 P(w) = bind(up(1,w))，去掉第一份副本后可以把剩余副本放进更深一层的前缀。`all_copies` 对副本数归纳，同时保留任意深度，`extend` 因此可以反复追加 [1]。
+
+[SlopeLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SlopeLimit.lean) 证明 [1,3,2,5,4,7,8] 的第 d 个分支为 [1,3,2,5,4] 后接 d+1 个 7。令 γ(d) 为 P(含 d+1 个 1 的词) 的共同下标。原生分支排名为 H · F(γ(d))；d ≥ 1 时可消去左因子 H。[SlopeFixed.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SlopeFixed.lean) 在该分支后追加 [4,6]，证明所得标准词的排名为严格大于 H 和 γ(d) 的最小 ε 函数不动点，且小于下一分支的排名。取上确界得到：
+
+```text
+J = sup_d F(γ(d+1))
+ρ([1,3,2,5,4,7,8]) = π([1,3,2,5,4,7,8]) = J
+K < J，ε_J = J
+```
+
+`Slope.through` 无条件覆盖该端点及以下的所有标准词。上确界给出了 J 的精确表示；不动点等式本身不唯一确定 J。
+
+## 二次尾词的再展开
+
+[SlopeQuadratic.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SlopeQuadratic.lean) 记 Q(d) 为 [1,3,2,5,4,8] 的第 d 个分支，u(d) 为 Q(d) 的末项。由逐次求和的递推式，u(0) = 4，u(d+1) = u(d)+d+3。应用上面的差值定理得到：
+
+```text
+Q(d+2)[r] = Q(d) ++ [u(d+1) + i·(d+3) | 0 ≤ i ≤ r]
+Q(2)[3]   = [1,3,2,5,4,7,10,13,16]
+```
+
+右侧以 Q(d+1) 为前缀，又是 Q(d+2) 的直接展开。因此对任意函数 f : ℕ → ℕ，`cofinal_lines` 证明 [1,3,2,5,4,8] 可及当且仅当全部 Q(d+2)[f(d)] 可及。`envelope` 在此前提下给出相应的排名上确界。此处没有证明所有等差尾词可及。例如 Q(2) 的展开步长为 3，重复 7 的归纳并不能直接处理它。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
@@ -704,7 +737,7 @@ Dω < K，ε_K = K
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 ε_(ξ+H^ω+1) ≤ L。`Nest.lower_bound` 利用 C 本身为 ε 函数的不动点，进一步得到 ε_(C+1) ≤ L。`Zeta.lower_bound` 再把下界提高到 ε_(Dω+1) ≤ L。`Scope.lower_bound` 用偶数尾词的上确界给出 **ε_(K+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 ε_(ξ+H^ω+1) ≤ L。`Nest.lower_bound` 利用 C 本身为 ε 函数的不动点，进一步得到 ε_(C+1) ≤ L。`Zeta.lower_bound` 再把下界提高到 ε_(Dω+1) ≤ L。`Scope.lower_bound` 用偶数尾词的上确界给出 **ε_(K+1) ≤ L**。`Slope.lower_bound` 将下界提高到 **ε_(J+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
