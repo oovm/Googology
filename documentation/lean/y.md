@@ -1121,6 +1121,22 @@ read w j ≤ P ++ sₗ < w。
 
 [SpineTailDigit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailDigit.lean) 将两种情形都落实到具体指令：存在 j > 0 满足 read w j = P ++ u，且 digit w j < c = digit x(tₗ) (length(u)+1)。右端是在本次最低末项的原样复制中读出的下一位。[SpineTailTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailTest.lean) 的 `Cut.tail_law`、`tail_test` 和 `tail_four` 要求同一条尾段链对每个旧位置都满足这一限制。尚需排除上述两类超界；末项趋于无穷的分支没有反复最低读数，仍需单独处理。
 
+## 删段重放的首次分歧
+
+沿同一条临界轨迹，设从时刻 m 起所有末项都大于 b，且 b 反复写入固定前缀。在一次足够晚的最低末项访问 l，令 x(l) = p ++ (b :: s) ++ [b+1]，其中 s 的每一项都大于 b。下一步在若干完整的 (b :: s) 之后选中一列。[SpinePeriod.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpinePeriod.lean) 的 `Cut.copy_start` 证明，删去这批完整块得到的短词既标准又可及。
+
+从 l+1 起在每个状态的同一地址删去相同的块，按原轨迹的指标与所选数字重放。若一直成功，短词也有无限执行，与可及性矛盾。[SpineMismatchTrace.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineMismatchTrace.lean) 的 `Trace.fault` 找到第一次失败 k。此时短词仍为可及的标准节点。两边搜索都选中同一个旧根 q，提取深度 d 和终层行号 r 也一致。首个读数分歧 j 若在所选位置 i(k) 之前，只知两值不同；若恰在 i(k)，则短词允许的最大数字严格小于实际选择。
+
+记 c = p.length。根在删段左侧，即 q < c。在第一次复制中，前 c−q 列来自旧区间 [q,c)。两边的复制宽度相差删段长度。引用根左侧的父列时地址不变，引用副本内的父列时地址恰好平移。拼接头单独保留旧末列的引用。[SpineWindowLift.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWindowLift.lean) 的 `Insert.early_resolve` 还通过逐层提取和回填证明这段内的提升一致。用一次完整复制读取该前缀，[SpineWindowDigit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWindowDigit.lean) 的 `Fault.distance` 给出：
+
+```text
+c − q ≤ j ≤ i(k)
+```
+
+从 m 起新固定的列都至少为 b，但根值加 d+r+1 至多为 b，故 q 必在 x(m) 去末项后的有限前缀里。反复访问使 c 任意大。[SpineDistantFault.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDistantFault.lean) 的 `Cut.fixed_fault` 同时固定 q、d、r，仍能找到任意晚且首次分歧任意远的失败。[SpineWindowTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWindowTest.lean) 的 `Cut.long_returns` 证明这些参数满足同一个 `Budget`，并在末项大于 b+1 的非原样复制步骤上需要无界读取。
+
+`Cut.plan_bounds_drift` 证明：如果每组固定的 (q,d,r) 在充分晚的非原样复制步上都有读取上界，末项就必须趋于无穷。上界和生效时刻均可随这组三元组改变。统一上界是其特例，见 `Cut.bounded_reads_drift`。原样复制步的长度无需受限。`window_test` 和 `window_four` 将这一必要条件连同尾段条件分别用于全域和 [1,4]。同一搜索参数的无界读取以及末项趋于无穷仍未排除。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

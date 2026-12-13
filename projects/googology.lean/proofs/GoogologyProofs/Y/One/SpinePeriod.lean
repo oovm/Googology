@@ -101,10 +101,12 @@ theorem AboveFrom.band (h : AboveFrom x a m) (c : Cut x i r)
     refine ⟨s ++ t ++ [d],by rw [← e];simp,by simp,?_⟩
     exact List.forall_mem_append.mpr ⟨List.forall_mem_append.mpr ⟨hi,l⟩,by simpa using top.le⟩
 
-theorem Cut.copy_escape (c : Cut x i r) (pos : 0 < a) (hi : ∀ y ∈ s, a < y)
+theorem Cut.copy_start (c : Cut x i r) (pos : 0 < a) (hi : ∀ y ∈ s, a < y)
     (atStart : x m = p ++ (a :: s) ++ [a+1]) (floor : AboveFrom x a (m+1)) :
-    ∃ k ≥ m+1, ∃ j < p.length, RowScan.root (x k) = some j := by
-  obtain ⟨n,seed⟩ := c.seed
+    ∃ d : ℕ, ∃ v : Word, x (m+1) = p ++ copies (a :: s) d ++ a :: v ∧
+      (∀ y ∈ copies (a :: s) d, a ≤ y) ∧ Node (p ++ a :: v) ∧ Ready (p ++ a :: v) ∧
+      ∀ k ≥ m+1, ∃ w : Word, x k = p ++ copies (a :: s) d ++ a :: w ∧
+        w ≠ [] ∧ ∀ y ∈ w, a ≤ y := by
   have curr := c.critical m
   have run : machine.exec (x m) (i m,r m) (x (m+1)) := c.trace m
   rw [atStart] at curr run
@@ -127,7 +129,13 @@ theorem Cut.copy_escape (c : Cut x i r) (pos : 0 < a) (hi : ∀ y ∈ s, a < y)
     have base : ∀ y ∈ a :: s, a-1 < y := List.forall_mem_cons.mpr
       ⟨by omega,fun y hy => by have := hi y hy;omega⟩
     exact fun y hy => by have := many_above base k y hy;omega
-  exact c.trace.escape seed pos ins ⟨std,one,top⟩ ready eq
-    (floor.band c eq fun y hy => (ht y hy).le)
+  exact ⟨k,_,eq,ins,⟨std,one,top⟩,ready,floor.band c eq fun y hy => (ht y hy).le⟩
+
+theorem Cut.copy_escape (c : Cut x i r) (pos : 0 < a) (hi : ∀ y ∈ s, a < y)
+    (atStart : x m = p ++ (a :: s) ++ [a+1]) (floor : AboveFrom x a (m+1)) :
+    ∃ k ≥ m+1, ∃ j < p.length, RowScan.root (x k) = some j := by
+  obtain ⟨n,seed⟩ := c.seed
+  obtain ⟨_,_,eq,ins,old,ready,band⟩ := c.copy_start pos hi atStart floor
+  exact c.trace.escape seed pos ins old ready eq band
 
 end Googology.Y.One.Spine
