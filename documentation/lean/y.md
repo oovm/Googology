@@ -1359,6 +1359,26 @@ D长(J) − D短(J) ≥ y − c + 1 ≥ 1。
 4. [SpineLiftFault.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftFault.lean)、[SpineLiftBefore.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftBefore.lean) 和 [SpineLiftPass.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftPass.lean)：原词在对应位置保留 y，短词在降低末项后保留 c−1。若读过 J 就不能成功重放；恰停在 J 时还需比较实际选择与短侧的当前上限。这里没有把此前直接在第 1 行结束时的差值等式套用到提取分支。
 5. [SpineLiftChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftChain.lean) 的 `Cut.lift_chain` 给出所有连续访问的 J 严格递增、首次失败时刻不递减。`Cut.nearest_ordered` 统一处理缺值 a ≥ 2 且反复固定 a+1 的情形。[SpineLiftTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftTest.lean) 的 `lift_pass_test`、`lift_pass_four` 分别用于全域和 [1,4]。顺序条件仍允许同一步越过多个下标，尚未排除无限回返、移动超界或末项趋于无穷。
 
+## 同一步可以使任意有限多个重放首次失败
+
+[SpineBatchSeries.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBatchSeries.lean) 的 `Batch.unbounded` 从 [1,4] 出发。对任意 n，存在 n+1 次连续的最低访问，余数逐次加一，选值都至少为 7，各自删去一个完整块后的重放在同一步首次失败。这里的递增只涉及指定的有限段。
+
+写 B(z,y) = [3] ++ z ++ [y]。一次访问的词为 p ++ B(z,y) ++ [4]。取 R = length(z)+1，7 ≤ c ≤ y。先执行 (R,c)，保留完整的 B(z,y)，在其后接上 B(z,c)。若 c ≥ 9，再执行 (1,c−1)、(1,4)，新尾段为 z ++ [c−1,c−2]，所以新余数可取 R+1，新选择可取 c−2。用 [1,4] 的几何读数使初始 y ≥ 2n+7，依次选 2n+7, 2n+5, …, 7。每次选择后，前面的完整块都可以删掉一个，余下指令和逐步后缀不变。其依据是 [SpineBatch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBatch.lean) 的全读数下界 D(i) ≥ T−1 和 [SpineBatchRun.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBatchRun.lean) 的 `play`。
+
+最后选 7 后执行 (1,5)，得到同一长词 W。在最后一个 3 之后，各项至少为 5。由 [1,3,5] 插入前面的块和中间的高位，长短两侧都选根 0、提取一次、在第 0 行结束。[SpineBatchCross.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBatchCross.lean) 的 `crossing` 证明，执行 (length(W),4) 时，每种删除的首个分歧仍在 J = length(p)+R，差至少 y−c+1。下一轮的 J 比本轮大 R+2。因而单靠余数递增和选值下界，不能给一次读取越过的旧位置数设统一有限上限。
+
+## 低末项迫使改变位置回退
+
+[SpineBacktrack.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBacktrack.lean) 处理假设存在的无限临界轨迹。最低标记为 a，尾段位置从 1 开始计。若第 k 次尾段的第 j 位是 a+1，则某个 l ≥ k 满足 Rₗ < j。否则前 j−1 位永久不变，稳定尾序列的第 j 位至少是 a+2，与尾段严格字典序下降矛盾。这里必须严格早于 j，只改变第 j 位也不够。
+
+若 tₖ < h < tₖ₊₁ 且 h 时的末项是 a+2，令 Δ = length(x(h)) − length(x(tₖ+1))。从本次选择到 h 之间增加的 Δ 列会进入下一尾段，随后末项降低为 a+1，恰在第 Rₖ+Δ 位。因此 `Cut.low_backtrack` 给出
+
+```text
+存在 l > k，Rₗ < Rₖ + Δ。
+```
+
+特别地，上述有限构造最后一次选择 7 后立即执行 (1,5)，此时 a = 3，Δ = 1。由 `Cut.unit_backtrack`，任何临界回返延续都必须有 Rₗ ≤ Rₖ。因此这个末次访问不能是永久替换。有限构造没有回答一次读取能否同时使任意多次永久替换的重放失败；Δ ≥ 2 时上式仍允许后续余数都严格大于 Rₖ。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

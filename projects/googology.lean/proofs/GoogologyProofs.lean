@@ -24,6 +24,8 @@ import GoogologyProofs.Y.One.SpineTranslateTest
 import GoogologyProofs.Y.One.SpineSeamTest
 import GoogologyProofs.Y.One.SpineReplayTest
 import GoogologyProofs.Y.One.SpineLiftTest
+import GoogologyProofs.Y.One.SpineBatchSeries
+import GoogologyProofs.Y.One.SpineBacktrack
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore
