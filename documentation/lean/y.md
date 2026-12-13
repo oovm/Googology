@@ -985,6 +985,36 @@ Ready w ↔ Ready (read w 1) ∧ Acc gaps.Step w       gaps_divide
 
 这里的分类针对反例的存在性：若原生终止失败，就能选出一条经过筛选的无限轨迹。任意未筛选的轨迹未必有单调上界。两类反例均仍需排除，以上结论没有给出全域良基性或精确序型。
 
+## 临界轨迹与删段判据
+
+对逐位节点 w，令 R(w,j) = `read w j`。[SpineCritical.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCritical.lean) 的 `Critical w` 表示 R(w,1) 可及而 w 不可及。例如 w = p ++ [b+1] 时，R(w,1) = p ++ [b]。这只是反证中使用的性质，执行指令不测试可及性。
+
+若全域终止失败，取最小的不可及种子。对于每个临界 w，存在最小的 j 使 R(w,j+1) 不可及，否则全部原生输出都可及。此时 j > 0 且 R(w,j) 可及。取使 R(w,j) ++ [b] 不可及的最小正整数 b。追加 1 或 2 保持可及，所以 b ≥ 3。所得后继仍临界。[SpineCut.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCut.lean) 的 `Critical.unique` 和 `Cut.unique` 证明，两条从临界种子开始、每步都临界的轨迹，其种子、位置 j、数字 b 与每个状态都相同。任意无限轨迹不必唯一。
+
+[SpineBracket.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBracket.lean) 的 `Cut.bracket` 给出边界两侧的精确判据。假定已给出临界轨迹 x，对于标准词 v 和满足 |v| ≤ |x(k)| 的 k，有：
+
+```text
+Ready v ↔ v < x(k) ↔ v ≤ R(x(k),1)
+```
+
+介于两个末项相邻的端点之间的词必须更长。由于轨迹长度严格增加，k = |v| 已足够。上下两列分别在不可及部分向下共初、在可及部分向上共终。这不提供计算临界轨迹的算法。
+
+[SpineErase.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineErase.lean) 的 `Critical.no_erase` 排除如下一类临界词 w = p ++ u ++ [a] ++ s：
+
+- 前缀 p 支持 a，即 `Chain p a`；插入段 u 各项 ≥ a，尾段 s 各项 > a。
+- 删去 u 后得到的 v = p ++ [a] ++ s 是严格更小的标准词。
+
+若 w 临界，则 v 更短且可及，p ++ u 也可及。沿 v 的可及性归纳，用父链给出的单位差与插入同步定理把 u 插回，即得 w 可及，矛盾。因此若 u 的首项大于 a，删段所得词必不标准。特别地，临界词 [1,b,…,2,4,8,d] 若 b > 2、中间各项 ≥ 2 且 d > 2，则必须 d > 16；否则删段后得到 [1,2,4,8,d]，它是 [1,3] 的二次幂分支允许的标准词。`Critical.delayed_two` 对任意这样的幂次前缀成立。
+
+[SpinePrune.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpinePrune.lean) 的 `pruned` 在父链筛选后再去掉带删段证书的目标。证书只含有限词、比较、父链和标准生成证明。`strict_pruning` 验证旧机器允许 [1,4] → [1,3,3] → [1,3,2,4]，新机器排除第二步，因为 [1,2,4] 标准。若终止失败，唯一的临界轨迹必能通过所有筛选。由此得到：
+
+```text
+1-Y 全域终止 ↔ 对每个 n，Acc pruned.Step [1,n+4]      pruned_global
+原生 [1,4] 可及 ↔ Acc pruned.Step [1,4]               pruned_four
+```
+
+这些等价式保留原生终止问题。固定缺值与上界无界增长两类轨迹仍需排除。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
