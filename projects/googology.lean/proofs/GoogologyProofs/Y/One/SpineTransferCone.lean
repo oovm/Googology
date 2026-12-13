@@ -4,16 +4,10 @@ namespace Googology.Y.One.Spine
 
 variable {p u s v w : Word} {a n : ℕ}
 
-/-- The common prefix costs no part of the read window. Only the
-suffix strictly after the first decrease counts against the bound. -/
-theorem Runway.common {w : Word} (h : Runway p u a n) (left : Standard (p ++ a :: s))
-    (right : Standard (p ++ u ++ a :: s)) (small : v ≤ s)
-    (high : ∀ y ∈ v, a < y) (vs : w <+: v) (ss : w <+: s)
-    (lim : v.length ≤ w.length+1+n)
-    (long : Standard (p ++ u ++ a :: v)) : Standard (p ++ a :: v) := by
-  by_cases sub : v <+: s
-  · obtain ⟨t,rfl⟩ := sub
-    exact prefix_standard left ⟨t,by simp⟩
+theorem first_lower {w : Word} (small : v ≤ s) (vs : w <+: v) (ss : w <+: s)
+    (sub : ¬v <+: s) :
+    ∃ z : Word, ∃ b c : ℕ, ∃ t : Word, v = z ++ b :: t ∧ z ++ [c] <+: s ∧
+      b < c ∧ w.length ≤ z.length := by
   have diff {x y : Word} (le : x ≤ y) (no : ¬x <+: y) :
       ∃ z : Word, ∃ b c : ℕ, ∃ t : Word, x = z ++ b :: t ∧ z ++ [c] <+: y ∧ b < c := by
     induction x generalizing y with
@@ -37,6 +31,19 @@ theorem Runway.common {w : Word} (h : Runway p u a n) (left : Standard (p ++ a :
     have r := shorter_prefix (show z ++ [c] <+: s from ⟨_,eq⟩) ss (by simp;omega)
     have e := (shorter_prefix l r (by simp)).eq_of_length (by simp)
     exact lt.ne (List.singleton_inj.mp (List.append_cancel_left e))
+  exact ⟨z,b,c,t,rfl,⟨rest,eq⟩,lt,span⟩
+
+/-- The common prefix costs no part of the read window. Only the
+suffix strictly after the first decrease counts against the bound. -/
+theorem Runway.common {w : Word} (h : Runway p u a n) (left : Standard (p ++ a :: s))
+    (right : Standard (p ++ u ++ a :: s)) (small : v ≤ s)
+    (high : ∀ y ∈ v, a < y) (vs : w <+: v) (ss : w <+: s)
+    (lim : v.length ≤ w.length+1+n)
+    (long : Standard (p ++ u ++ a :: v)) : Standard (p ++ a :: v) := by
+  by_cases sub : v <+: s
+  · obtain ⟨t,rfl⟩ := sub
+    exact prefix_standard left ⟨t,by simp⟩
+  obtain ⟨z,b,c,t,rfl,⟨rest,eq⟩,lt,span⟩ := first_lower small vs ss sub
   rw [List.forall_mem_append,List.forall_mem_cons] at high
   have down {q : Word} (g : Standard (q ++ a :: s)) :
       Standard (q ++ (a :: z) ++ [b+1]) := by

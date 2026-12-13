@@ -1184,6 +1184,24 @@ Mₖ = min { Rₕ | h ≥ k }
 
 对任意给定长度都能找到足够晚的旧位置，使今后的这段前缀始终可接回。不能据此交换量词，断言存在一个旧位置允许所有长度。每个旧位置仍可能各有一个更远的固定超界，移动超界和末项趋于无穷也尚未排除。
 
+## 稳定尾序列不可能最终周期化
+
+固定一条临界轨迹和其中任意一条连续最低访问链。每个长度的尾段前缀最终不再变化，这些前缀确定一条无限数字序列 S。[SpineRiseStable.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRiseStable.lean) 的 `Cut.stable_rises` 证明：任给起点界 c 和长度 N，都能找到 j ≥ c，使得
+
+```text
+S[j] < S[j+1], S[j] < S[j+2], …, S[j] < S[j+N]。
+```
+
+下标从零开始。后 N 项之间没有单调性要求。所有这些数字在同一段前缀中永久固定，不能用每次访问中临时出现的长区段代替。
+
+1. [SpineRiseBlock.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRiseBlock.lean) 的 `Node.read_high` 证明，非原样复制的连续读取以末项减一开始，后面的读数都严格大于这个首项。如果长短两台机器在同一次读取的第 j 个位置后给出不同上限，根必须跨过插入位置。根值严格小于标记，而第一位已经大于标记，故这次读取不可能是原样复制。由上节的共同读取范围，发生分歧时首项之后至少已有 D 列严格大于它。
+2. [SpineRiseTransfer.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRiseTransfer.lean) 和 [SpineRiseCone.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRiseCone.lean) 把上述条件用于每次重启。取足够晚的旧位置 k，使前 c 列已稳定且 Dₖ ≥ N。如果待接回的前缀在末位之前没有上述区段，首个降低不会早于前 c 列，之后每次读取都能继续或重启。因此整个前缀可接回，不再要求它的总长度有界。
+3. 在旧位置的标准词间隙中取首次被拒绝的数字。它之前的所有列都永久保留。若其中没有上述区段，连被拒绝的数字也能接回，矛盾。证明同时覆盖固定超界和移动超界。
+
+[SpineRisePeriod.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRisePeriod.lean) 的 `StableRises.aperiodic` 允许任意有限的非周期开头和相位差。若此后以正整数 N 为周期，取 c 在周期段内，就同时有 S[j] = S[j+N] 和 S[j] < S[j+N]。原样复制指令的读数反复输出同一个有限块，所以在移动超界时，S 跟随的上界词 w 必须满足 `¬Plain w`。这里限制的是旧上界词，最低访问本身仍是原样复制。
+
+[SpineRiseTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRiseTest.lean) 的 `rise_test`、`rise_four` 将这一限制用于全域和 [1,4]。非周期序列仍可能满足该条件，例如严格递增的自然数序列。尚未排除所有非周期的回返链，也没有处理末项趋于无穷的情形。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
