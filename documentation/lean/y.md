@@ -1342,6 +1342,23 @@ J = length(p) − q + R
 4. [SpineReplayChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayChain.lean) 的 `Cut.passage_law` 将所有连续最低访问放在同一个时钟上。共同根 q 是最初近锚点的位置。下次访问的左前缀至少增加 length(s)+1，而 1 ≤ R ≤ length(s)，故各次 J 严格递增。较大的 J 一旦越界，较小的 J 已经越界，所以首次失败时刻不递减。若两次在同一步首次失败，较早那次的 J 必严格小于该步读取长度。
 5. [SpineReplayTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayTest.lean) 的 `Cut.nearest_passage` 把这个顺序、整块平移、无界回落和固定拒绝放到同一条链上。`replay_test` 与 `replay_four` 分别接入全域和 [1,4]。目前仍允许一次长读取跨过多个旧下标，也没有排除反复更长的读取；这些必要条件尚不推出终止。
 
+## 标记 3 的对角线回填与重放顺序
+
+设最低访问时刻为 l，x(l) = p ++ [3] ++ s ++ [4]，s 每项都大于 3，以后每步末项都大于 3。令 R = i(l) mod (length(s)+1)，y 为 s 的第 R 项（从 1 开始），c = r(l)。删去本步留下的完整块，重放至首次失败 k。此时根必为第 0 列，提取一次对角线，在第 0 行结束。令 D短、D长 分别为短词、原词的读数，则首个不同读数满足
+
+```text
+J = length(p) + R
+D长(J) − D短(J) ≥ y − c + 1 ≥ 1。
+```
+
+这里不要求先给出扫描缺值。缺值为 2 且反复固定 3 时，上述形状由连续最低访问链提供。
+
+1. [SpineLiftZero.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftZero.lean) 和 [SpineLiftCell.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftCell.lean)：记当前输入词末列下标为 n、末列高度为 H。原末列的列顶值是 2，提取后的上边界按原列顶值循环。所有底层父链都到达第 0 列，所以第一副本内部以及第二副本首列都增加 H 行。
+2. [SpineLiftRows.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftRows.lean) 和 [SpineLiftSum.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftSum.lean)：记 A(i,r) 为回填后第 n+i 列、第 r 行的值。A(i,H) 在 i < n 时等于原输入第 i 项，A(n,H) 等于原末项减一。对 0 < i ≤ n 和 r < H，若 P(i) 是原底层父列，则 A(i,r) = A(i,r+1) + A(P(i),r)。读数 D(i) 等于 A(i,0)。选父仍使用原末项，减一只作用于还原的读数。
+3. [SpineLiftHead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftHead.lean)、[SpineLiftOrder.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftOrder.lean) 和 [SpineLiftChange.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftChange.lean)：插入整块不改变 H 和各行的 A(0,r)。在同一前缀之后，较大数字选到的父列沿底层父链回溯必经过较小数字的父列。逐行累加不会缩小两侧差距。[SpineLiftCompare.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftCompare.lean) 因而把第一个不同位置和差值下界传递到实际读数，包含短侧恰好读到第二副本首列的情形。
+4. [SpineLiftFault.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftFault.lean)、[SpineLiftBefore.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftBefore.lean) 和 [SpineLiftPass.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftPass.lean)：原词在对应位置保留 y，短词在降低末项后保留 c−1。若读过 J 就不能成功重放；恰停在 J 时还需比较实际选择与短侧的当前上限。这里没有把此前直接在第 1 行结束时的差值等式套用到提取分支。
+5. [SpineLiftChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftChain.lean) 的 `Cut.lift_chain` 给出所有连续访问的 J 严格递增、首次失败时刻不递减。`Cut.nearest_ordered` 统一处理缺值 a ≥ 2 且反复固定 a+1 的情形。[SpineLiftTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiftTest.lean) 的 `lift_pass_test`、`lift_pass_four` 分别用于全域和 [1,4]。顺序条件仍允许同一步越过多个下标，尚未排除无限回返、移动超界或末项趋于无穷。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

@@ -23,6 +23,7 @@ import GoogologyProofs.Y.One.SpineProbeTest
 import GoogologyProofs.Y.One.SpineTranslateTest
 import GoogologyProofs.Y.One.SpineSeamTest
 import GoogologyProofs.Y.One.SpineReplayTest
+import GoogologyProofs.Y.One.SpineLiftTest
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore
