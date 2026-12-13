@@ -1,4 +1,5 @@
 import Googology.VM.Coverage
+import Googology.VM.Descent
 import Mathlib.SetTheory.Ordinal.Rank
 
 /-! The least ordinal ranking counts all possible immediate successors.
@@ -29,6 +30,20 @@ theorem rank_le (f : S → Ordinal.{0}) (drop : ∀ ⦃a b⦄, M.Step a b → f 
     rw [M.rank_eq wf]
     apply Ordinal.iSup_le
     exact fun t => Order.succ_le_iff.mpr ((ih _ t.property).trans_lt (drop t.property))
+
+/-- A relational witness bounds the least rank even if other states or
+labels are not accessible. Each instruction uses the current witness. -/
+theorem Descent.rank_le {M : VM S I} {L : Type} {lt : L → L → Prop}
+    (D : M.Descent lt) {a : L} (ha : Acc lt a) {s : S} (hs : D.holds s a) :
+    (D.accessible ha hs).rank ≤ ha.rank := by
+  induction ha generalizing s with
+  | intro a prev ih =>
+    have ha : Acc lt a := .intro a prev
+    rw [Acc.rank_eq (D.accessible ha hs)]
+    apply Ordinal.iSup_le
+    rintro ⟨t,e⟩
+    obtain ⟨b,lt,h⟩ := D.lower hs e
+    exact Order.succ_le_iff.mpr ((ih b lt h).trans_lt (ha.rank_lt_of_rel lt))
 
 variable (r : S → S → Prop) [IsWellOrder S r]
 
