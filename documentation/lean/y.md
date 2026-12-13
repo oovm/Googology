@@ -1323,6 +1323,25 @@ length(v) ≥ length(pₖ) − length(p₀) + 2 Mₖ。
 4. [SpineSeamBarrier.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamBarrier.lean) 对每个上述固定拒绝点，在 m ≥ k 的某对相邻访问中找到这次分歧。共同读出的尾段是 v 的前缀，长度为 length(z) + j。由 length(z) + 1 ≥ Mₘ、q < length(p₀)、Mₘ ≥ Mₖ 及左前缀长度单调，得到所列下界。分歧可以早于被拒绝的那一位。
 5. [SpineSeamTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamTest.lean) 的 `Cut.accepts_prefix` 证明，不超过该界的每段稳定前缀都能接回第 k 个旧位置。`seam_test` 与 `seam_four` 分别用于全域和 [1,4]。界随 k 改变，尚不能推出某个固定位置接受任意长的稳定前缀，也未排除无限轨迹。
 
+## 原轨迹上的首次越界时刻
+
+对有近锚点的临界轨迹，取一次最低访问 l，写 x(l) = p ++ (a :: s) ++ [a+1]，s 中每一项都大于 a。此后每步末项都大于 a。按该步的实际指标 i(l) 取 R = i(l) mod (length(s)+1)，原副本内第 R 项是 y（从 1 开始计），选择为 c = r(l)，所以 a < c ≤ y。删掉这一步留下的全部完整块，从 l+1 开始用相同指标和选择重放。设 q 为近锚点的列号，T(k) 为原机器在时刻 k 的末项。这里使用本次实际余数 R；上节的 Mₖ 用于与稳定尾段比较。
+
+**首次重放失败是第一个满足下列条件的 k > l**：
+
+```text
+J = length(p) − q + R
+选根为 q，且满足下列两项之一：
+    i(k) > J
+    i(k) = J 且 r(k) + a > c + T(k)
+```
+
+1. [SpineReplayOrigin.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayOrigin.lean) 和 [SpineReplayFault.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayFault.lean) 从原指令取出实际副本。原副本被选中的 y 与新副本相同位置的 c−1 是首个不同数字。把当前末项先降低一再比较，所得词随时间按前缀增长，故 k = l+1 和已经经历多次最低访问的情形都保留这对数字。
+2. [SpineProbeAnchor.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineProbeAnchor.lean) 的 `NearAnchor.controls` 允许后方再次写入 a。跨标记的根值为 a−2，第一差分为 1，直接在第 1 行结束。[SpineReplayDigit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayDigit.lean) 与 [SpineReplayExact.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayExact.lean) 得到首个不同读数下标 J（从 0 开始计），短侧上限加 a 等于 c + T(k)，长侧上限加 a 等于 y + 1 + T(k)。在 J 处两侧之差恰为 y−c+1。
+3. [SpineReplayLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayLimit.lean)、[SpineReplayPass.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayPass.lean) 和 [SpineReplayFirst.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayFirst.lean) 将单步比较用于整个成功重放区间。选回 q 时，读过 J 就必须把不同的数字写进前缀；恰停在 J 时，两侧仍可选择同一个较小数字。首次失败之前不可能满足越界条件，而失败步本身必满足它。判断时只需要原轨迹，不必执行第二台机器。
+4. [SpineReplayChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayChain.lean) 的 `Cut.passage_law` 将所有连续最低访问放在同一个时钟上。共同根 q 是最初近锚点的位置。下次访问的左前缀至少增加 length(s)+1，而 1 ≤ R ≤ length(s)，故各次 J 严格递增。较大的 J 一旦越界，较小的 J 已经越界，所以首次失败时刻不递减。若两次在同一步首次失败，较早那次的 J 必严格小于该步读取长度。
+5. [SpineReplayTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplayTest.lean) 的 `Cut.nearest_passage` 把这个顺序、整块平移、无界回落和固定拒绝放到同一条链上。`replay_test` 与 `replay_four` 分别接入全域和 [1,4]。目前仍允许一次长读取跨过多个旧下标，也没有排除反复更长的读取；这些必要条件尚不推出终止。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

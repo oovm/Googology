@@ -15,10 +15,10 @@ theorem NearAnchor.extend (anchor : NearAnchor p a) (high : ∀ y ∈ s, a ≤ y
   obtain ⟨f,t,h,rfl,rfl,ch,hi⟩ := anchor
   exact ⟨f,t ++ s,h,rfl,by simp,ch,List.forall_mem_append.mpr ⟨hi,high⟩⟩
 
-theorem NearAnchor.forces (anchor : NearAnchor p a)
-    (g : Node (p ++ (a :: z) ++ [b+1])) (high : ∀ y ∈ z, a < y) (big : a < b)
+theorem NearAnchor.controls (anchor : NearAnchor p a)
+    (g : Node (p ++ (a :: z) ++ [b+1])) (high : ∀ y ∈ z, a ≤ y) (big : a ≤ b)
     (plan : Profile (p ++ (a :: z) ++ [b+1]) q d row) (left : q < p.length) :
-    d = 0 ∧ row = 1 ∧ (initial p).next.value q = 1 := by
+    d = 0 ∧ row = 1 ∧ (initial p).next.value q = 1 ∧ (initial p).value q + 2 = a := by
   let w := p ++ (a :: z) ++ [b+1]
   obtain ⟨f,s,h,ha,form,ch,hi⟩ := anchor
   have pre : p <+: w := ⟨_,List.append_assoc _ _ _ |>.symm⟩
@@ -64,6 +64,13 @@ theorem NearAnchor.forces (anchor : NearAnchor p a)
     omega
   have cases := g.profile_two plan hard left mark (val.trans (by rw [vq,ha]))
   obtain ⟨hd,hr,_⟩ := cases.resolve_right fun c => c.2.2 unit
-  exact ⟨hd,hr,by rwa [← prefix_difference pre left]⟩
+  exact ⟨hd,hr,by rwa [← prefix_difference pre left],by rw [← prefix_value_eq pre left,vq,ha]⟩
+
+theorem NearAnchor.forces (anchor : NearAnchor p a)
+    (g : Node (p ++ (a :: z) ++ [b+1])) (high : ∀ y ∈ z, a < y) (big : a < b)
+    (plan : Profile (p ++ (a :: z) ++ [b+1]) q d row) (left : q < p.length) :
+    d = 0 ∧ row = 1 ∧ (initial p).next.value q = 1 := by
+  obtain ⟨hd,hr,one,_⟩ := anchor.controls g (fun y hy => (high y hy).le) big.le plan left
+  exact ⟨hd,hr,one⟩
 
 end Googology.Y.One.Spine
