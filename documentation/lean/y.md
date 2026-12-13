@@ -1070,6 +1070,32 @@ AboveFrom x b m  ↔  对所有 k ≥ m，dₖ > b
 
 [SpinePinned.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpinePinned.lean) 的 `tip_test` 和 `tip_four` 分别给出全域和 [1,4] 的终止判据。两者都只检验逐位指令、父链、删段和上述轨迹条件；没有把全域良基性用作假设。仍需排除末项趋于无穷与最低值反复出现的两类轨迹。
 
+## 反复选根的搜索深度和回返下降
+
+[SpineDepthCost.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepthCost.lean) 的 `Profile w j d r` 记录在 w 末列成功执行的原生寻根计划：根列 j，递归提取对角线 d 次，最后一层在第 r 行选父（从 0 计）。设 v 是根列读数。对**任意**右侧列 q 都有
+
+```text
+v + d + r + 1 ≤ w[q]                         Node.profile_bound
+非原样复制时 0 < d + r                        Profile.positive
+```
+
+[SpineDepth.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepth.lean) 先按每次提取和每条竖边消耗的读数证明相邻列上界。对任意 q，在根右侧取最小值 b；删去根与该最小值之间的区段，使它成为右邻。[SpineDepthMap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepthMap.lean) 证明这种删段保留计划的提取次数和终层行号，短词只需合法。故先得 v+d+r+1 ≤ b，再由 b ≤ w[q] 得到一般界。右侧列无须在寻根所经过的链上。
+
+[SpineDepthSplit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepthSplit.lean) 和 [SpineDepthTwo.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepthTwo.lean) 处理非原样复制且有右侧读数 v+2 的情形。此时 d+r = 1。若根的第一差分为 1，必为 (d,r) = (0,1)；否则必为 (1,0)。判定只依赖根及其左侧的前缀。
+
+[SpineDepthTrace.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepthTrace.lean) 把这两个结论用于轨迹。若固定根 j 反复出现，等到 j+1 列也固定后，它就给所有后续回返同一有限上界。两次有限抽屉原理得到**同一对** (d,r) 反复出现，即使末项趋于无穷也成立，前提是确有反复根。若有最低反复读数 b，待 b 在所有反复根右侧固定后，每次回返都满足 1 ≤ d+r ≤ b−v−1。这里所有反复根共用同一开始时刻。
+
+[SpineDepthAnchor.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepthAnchor.lean) 的 `Cut.locked` 进一步处理扫描上界固定为 a 且 b = a+1 的临界轨迹。唯一反复根的值为 a−1。充分晚的每次选回该根都满足：
+
+| 缺值 | 根列和第一差分 | (d,r) |
+| --- | --- | --- |
+| a = 2 | 第 0 列，第一差分 0 | (1,0) |
+| a > 2 | 最后一个 a−1 所在列，第一差分 1 | (0,1) |
+
+**回返之间的下降。** [SpineDepthDrop.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepthDrop.lean) 的 `Trace.drop_after_two` 不要求临界性。若第 m 步末项为 t，底层父列 p 的值为 t−2，且第 l > m 步选根不超过 p，则存在 m < k ≤ l 使得第 k 步末项严格小于 t。否则，p 右侧旧列都大于 t−2，各步新增读数至少为 t−1，旧末项的位置恰好固定为 t−1。在第 l 步，p 是严格后缀最小值，末项至少为 t，`Node.suffix_separation` 却要求 p 右侧全部读数至少为 t，矛盾。
+
+在上表 a > 2 一行，末项的第一差分必为 2，底层父列不在反复根左侧。[SpineDepthTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepthTest.lean) 的 `Cut.return_dips` 因此把上述下降用于每次足够晚的回返；`depth_test` 和 `depth_four` 分别接入全域和 [1,4] 的判据。下降可以发生在两次回返之间，之后末项仍能回升；不能据此断言各次回返的末项严格递减。a = 2 的提取分支、其他读数间隔及末项趋于无穷的分支也仍需处理。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

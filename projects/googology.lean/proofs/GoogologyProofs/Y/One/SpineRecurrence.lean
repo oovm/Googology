@@ -18,24 +18,29 @@ theorem Often.split {P Q : ℕ → Prop} (h : Often (fun k => P k ∨ Q k)) :
   obtain ⟨k,lo,e⟩ := h (max n m)
   exact ⟨k,by omega,e.resolve_left (no k (by omega))⟩
 
-theorem Often.bounded {f : ℕ → Option ℕ} (h : Often (fun k => ∃ j < a, f k = some j)) :
-    ∃ j < a, Often (fun k => f k = some j) := by
-  induction a with
+theorem Often.finite_choice {b : ℕ} {P : ℕ → ℕ → Prop}
+    (h : Often (fun k => ∃ j < b, P k j)) :
+    ∃ j < b, Often (fun k => P k j) := by
+  induction b with
   | zero =>
     obtain ⟨_,_,_,lt,_⟩ := h 0
     omega
-  | succ a ih =>
-    have e : Often (fun k => (∃ j < a, f k = some j) ∨ f k = some a) := by
-      intro n
-      obtain ⟨k,lo,j,lt,p⟩ := h n
-      refine ⟨k,lo,?_⟩
-      rcases (Nat.lt_succ_iff.mp lt).eq_or_lt with rfl|b
-      · exact .inr p
-      · exact .inl ⟨j,b,p⟩
-    rcases Often.split e with small|last
-    · obtain ⟨j,b,g⟩ := ih small
-      exact ⟨j,by omega,g⟩
-    · exact ⟨a,by omega,last⟩
+  | succ b ih =>
+    have p : Often (fun k => (∃ j < b, P k j) ∨ P k b) := by
+      intro m
+      obtain ⟨k,le,j,hj,w⟩ := h m
+      refine ⟨k,le,?_⟩
+      rcases (Nat.lt_succ_iff.mp hj).eq_or_lt with rfl|lt
+      · exact .inr w
+      · exact .inl ⟨j,lt,w⟩
+    rcases p.split with early|last
+    · obtain ⟨j,lt,pj⟩ := ih early
+      exact ⟨j,by omega,pj⟩
+    · exact ⟨b,by omega,last⟩
+
+theorem Often.bounded {f : ℕ → Option ℕ} (h : Often (fun k => ∃ j < a, f k = some j)) :
+    ∃ j < a, Often (fun k => f k = some j) :=
+  Often.finite_choice (P := fun k j => f k = some j) h
 
 theorem Cut.recurrent_root (c : Cut x i r) (pos : 0 < a) (f : AboveFrom x a m)
     (many : Often (fun k => tip (x k) = a+1)) :

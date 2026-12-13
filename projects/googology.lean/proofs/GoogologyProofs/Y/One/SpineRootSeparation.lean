@@ -4,9 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w : Word} {j k b n : ℕ}
 
-/-- A root one below a later column forces a unit first difference
-at that column, independently of the entries in between. -/
-theorem Node.unit_after_root (g : Node w) (hit : RowScan.root w = some j)
+theorem Node.unit_after_minimum (g : Node w)
+    (minimum : ∀ q, j < q → q < w.length → (initial w).value j < (initial w).value q)
     (lo : j < k) (hi : k < w.length)
     (eq : (initial w).value k = (initial w).value j + 1) :
     (initial w).next.value k = 1 := by
@@ -19,15 +18,25 @@ theorem Node.unit_after_root (g : Node w) (hit : RowScan.root w = some j)
   have l : j ≤ q := seek_floor lo pos (by omega : (initial w).value j < (initial w).value k) p
   obtain ⟨lt,_,small⟩ := Layer.hit p
   have id : j = q := l.eq_or_lt.resolve_right fun h => by
-    have := g.root_minimum hit h (lt.trans hi)
+    have := minimum _ h (lt.trans hi)
     omega
   simp only [Layer.next,p,← id,eq]
   omega
 
-/-- On a nonperiodic step the successor of the root value cannot
-occur anywhere to its right. Otherwise its last occurrence is a wall. -/
-theorem Node.root_separation (g : Node w) (hit : RowScan.root w = some j)
-    (hard : ¬Plain w) (lo : j < k) (hi : k < w.length) :
+/-- A root one below a later column forces a unit first difference
+at that column, independently of the entries in between. -/
+theorem Node.unit_after_root (g : Node w) (hit : RowScan.root w = some j)
+    (lo : j < k) (hi : k < w.length)
+    (eq : (initial w).value k = (initial w).value j + 1) :
+    (initial w).next.value k = 1 := by
+  exact g.unit_after_minimum (fun _ => g.root_minimum hit) lo hi eq
+
+/-- Every strict suffix minimum at or beyond the root, with at least
+two units to the tip, is separated from its whole suffix by two. -/
+theorem Node.suffix_separation {p : ℕ} (g : Node w) (hit : RowScan.root w = some p)
+    (left : p ≤ j)
+    (minimum : ∀ q, j < q → q < w.length → (initial w).value j < (initial w).value q)
+    (high : (initial w).value j + 1 < tip w) (lo : j < k) (hi : k < w.length) :
     (initial w).value j + 1 < (initial w).value k := by
   let m := initial w
   let n := w.length-1
@@ -37,11 +46,9 @@ theorem Node.root_separation (g : Node w) (hit : RowScan.root w = some j)
   obtain ⟨o,e,lt⟩ := resolve_ok 0 anc active
   have root := hit
   rw [RowScan.root_eq (legal g.std) 0,e,Option.map_some] at root
-  have id : o.root = j := Option.some.inj root
+  have id : o.root ≤ j := (Option.some.inj root).le.trans left
   have jn : j < n := by omega
-  have high : m.value j + 1 < m.value n := by
-    have h := g.root_minimum hit jn (by omega)
-    exact lt_of_le_of_ne h fun eq => hard (g.plain_of_root hit jn eq.symm)
+  change m.value j + 1 < m.value n at high
   suffices all : ∀ a, j < a → a ≤ n →
       ∀ q, a ≤ q → q ≤ n → m.value j + 1 < m.value q from
     all k lo (by omega) k le_rfl (by omega)
@@ -59,11 +66,11 @@ theorem Node.root_separation (g : Node w) (hit : RowScan.root w = some j)
     · exact tail q gt qn
     have same : q = a := by omega
     subst q
-    have lower := g.root_minimum hit l (by omega)
+    have lower := minimum _ l (by omega)
     apply lt_of_le_of_ne lower
     intro eq
     have wall : Boundary w a := by
-      refine ⟨by omega,g.unit_after_root hit l (by omega) eq.symm,?_⟩
+      refine ⟨by omega,g.unit_after_minimum minimum l (by omega) eq.symm,?_⟩
       intro q aq ql
       rw [← eq]
       exact tail q aq (by omega)
@@ -82,5 +89,16 @@ theorem Node.root_separation (g : Node w) (hit : RowScan.root w = some j)
     obtain rfl := Option.some.inj e
     simp [terminal,height,par] at id
     omega
+
+/-- On a nonperiodic step the successor of the root value cannot
+occur anywhere to its right. Otherwise its last occurrence is a wall. -/
+theorem Node.root_separation (g : Node w) (hit : RowScan.root w = some j)
+    (hard : ¬Plain w) (lo : j < k) (hi : k < w.length) :
+    (initial w).value j + 1 < (initial w).value k := by
+  have jn : j < w.length-1 := by omega
+  have high : (initial w).value j + 1 < tip w := by
+    have h := g.root_minimum hit jn (by omega)
+    exact lt_of_le_of_ne h fun eq => hard (g.plain_of_root hit jn eq.symm)
+  exact g.suffix_separation hit le_rfl (fun _ => g.root_minimum hit) high lo hi
 
 end Googology.Y.One.Spine
