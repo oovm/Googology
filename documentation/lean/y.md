@@ -848,6 +848,32 @@ C([1,2,4,…,2^(h+1)]) = β(h)          h ≥ 1        three_peak
 
 正向用非空路径保持可及性，逆向用 `Trace.land` 从无限轨迹不断截出下一次跳转。`jump_limit` 在右侧条件成立时沿用上节累计指数的上确界。跳转只保留终止判据，公式中仍按原来的逐位 VM 计算增量。对所有这些跳转构造统一下降证明仍是待证问题。
 
+## 排除只反复遇到末项 4 的轨迹
+
+以下短名相对于 `One.Spine`。令 `Deep w` 表示 w 不满足原样复制条件，且末项至少为 5。[SpineVisit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineVisit.lean) 的 `Trace.deep` 证明：在任意从 [1,n+3] 出发的无限逐位轨迹中，越过任意给定步数后都还有满足 `Deep` 的节点。证明不对复制次数、词长或其他节点的末项给出统一上界。
+
+证明分三步。先假定从某一步起再无这样的节点。由 `Trace.hard`，末项为 4 的非复制节点还会反复出现。它第一次在所选后缀中出现后，下一步会把 3 留在删尾前缀。若到第二次出现时仍无 2，则最后一个 3 就是复制根，与非复制条件矛盾。故某处起，删尾前缀里一直有 2。
+
+此后每个非复制节点都只能写成 p ++ [2] ++ t ++ [4]，其中 t 的各项至少为 4。若最后一个 2 之后还有 3，仍会触发原样复制。[SpineFloor.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloor.lean) 的 `pair_four` 证明末列的两层父地址均指向这个 2，顶值为 1。`floor_grow` 在任意有限次复制下保持底行父地址不越过这个 2；由回填求和，右侧读数严格大于 2。因此 `four_suffix` 对每个逐位后继 v 都给出：
+
+```text
+v = p ++ [2] ++ t ++ [3] ++ u，且 u 的各项至少为 3。
+```
+
+最后只跟踪最后一个 2 之后、首个 3 之前的词；没有 3 时一直读到词尾。[SpineWindow.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWindow.lean) 的 `feed` 遇到 2 清空记录，遇到 3 停止追加，直到下一个 2 才重新开始。在首次固定一个 2 后，选取严格大于当时记录中每个数的自然数 k，用上节的 `score k 0` 度量记录。k 只约束记录，未约束整个词。
+
+- [SpineBlock.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBlock.lean) 的 `Plain.pays` 证明原样复制保持记录的数值上界且不提高排名。复制根为 2 时，截断可落在任意副本中；复制根为 3 时，后续复制不会改变已停止追加的记录；更大的复制根可用分块排名直接比较。
+- `four_decreases` 证明上述非复制步骤把记录从 t ++ [4] 变为 t，排名严格下降。[SpineDeep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDeep.lean) 的 `below_deep` 将两种情况合并。于是排名不增且无穷多次严格下降，与序数良基性矛盾。
+
+`visits` 从当前词沿逐位 VM 走任意非空有限路径，只要求终点满足 `Deep`。与 `Hop` 不同，途中允许经过其他满足条件的节点。`seed_visit` 证明两台机器在每个种子上的可及性等价。
+
+```text
+[1,4] 在原生 VM 上可及  ↔  [1,4] 在 visits 上可及            visit_four
+1-Y 全域终止            ↔  每个 [1,n+4] 在 visits 上可及     visit_global
+```
+
+起点 [1,4] 本身不满足 `Deep`，但下一步就可能到达 [1,3,5]：取位置 1 时允许的最大末项是 9。故上述证明仍未排除从 [1,4] 出发的无限轨迹。`visit_limit` 以所有种子的访问可及性 `VisitAll` 为前提，极限公式中的增量仍由逐位 VM 计算。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
