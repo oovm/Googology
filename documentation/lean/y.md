@@ -863,6 +863,19 @@ h(w) = π(w)，    ρ(w) = ω^h(w)。
 
 若全域终止，记 L = |1-Y|。种子共终和单块公式给出 L = supₙ ω^h([1,n+2])。由 ω^L = L 和指数函数的连续性、严格单调性，`Stack.limit` 得到 **L = supₙ h([1,n+2])**。此式没有预先给出下降见证或独立的序数标定。
 
+### 一轮只选一次指标
+
+[Countdown.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Countdown.lean) 使用同一批标准单块词。记 E(w,d) 为官方展开。栈顶 a ≥ 3 时转到 E(w,d) ++ [a−1]；栈顶 2 时删去它并结束本轮；[1] 停机。新压入的 a−1 合法，因为官方展开再多写一格时，该格至少为 a−1（`Node.digit_floor`）。例如：
+
+```text
+[1,4]  →  [1,3,3]  →  [1,3,2,5,4,9,2]  →  [1,3,2,5,4,9]
+       1            2                    返回
+```
+
+从栈顶 a ≥ 2 出发，任意 a−2 个指标后再返回，恰走 a−1 步（`run`、`Round.length`）。第一步选 d 后，后面全选 0 就回到 E(w,d)。任意其他选法的返回词 v 都满足 E(w,d) 是 v 的前缀，且 v < E(w,d+1)（`between`，a ≥ 3）。因此在每个状态只要保留首指标无上界的一批完整轮次，并保留 2 的返回，就能用某个保留的返回词覆盖每个较小目标。由双向 VM 下降模拟，终止性和可及时的整轮排名都保持（`Policy.exact`、`Policy.rank`）。
+
+特别地，`uniform` 每轮任选一个正整数，直到返回前始终用它，下一轮重新选。整轮排名等于单块指数 π；上例展示的是允许中途换指标的机器。返回后可露出任意大的栈顶，所以固定轮长不能推出轮与轮之间良基。
+
 ### 两种平移和新的不动点下界
 
 [StackFrame.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StackFrame.lean) 直接计算两条指令。记 shift(v,t,d) 为依次拼接 v、v 各项加 t、……、v 各项加 d·t。
