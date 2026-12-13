@@ -8,6 +8,7 @@ import GoogologyProofs.Y.One.RootSearch
 import GoogologyProofs.Y.One.RowRoot
 import GoogologyProofs.Y.One.SpineRootTest
 import GoogologyProofs.Y.One.SpineDriftTest
+import GoogologyProofs.Y.One.SpinePinned
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore

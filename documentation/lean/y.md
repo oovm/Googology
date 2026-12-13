@@ -1048,6 +1048,28 @@ Ready v ↔ v < x(k) ↔ v ≤ R(x(k),1)
 
 **为什么所有反复根都受限。** [SpineRootMinimum.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRootMinimum.lean) 证明根值严格小于它右边的每个值：否则取右侧最小值，`root_gap` 会跳过根列本身。对任意反复根，先在它右边等到一次 b，再等一次该根被选中，便得到根值小于 b。[SpineRootBand.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRootBand.lean) 由此限制全部反复根的位置。[SpineDrift.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDrift.lean) 证明若没有任何固定根反复出现，则可逐次抬高下界，得到 Drift。
 
+## 新增区段的精确最小值和反复根间隔
+
+仍记 Pₖ 为去掉末项的词，Pₖ₊₁ = Pₖ ++ Uₖ，记 dₖ 为第 k 步待处理的末项。对从种子出发的每条逐位轨迹，有
+
+```text
+Uₖ = [dₖ−1] ++ t，min Uₖ = dₖ−1
+若该步不是原样复制，则 t 中每一项都 ≥ dₖ
+AboveFrom x b m  ↔  对所有 k ≥ m，dₖ > b
+若 dₖ > b，则 b ∈ Uₖ  ↔  dₖ = b+1
+```
+
+这里不要求临界性。[SpineHeadEdge.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineHeadEdge.lean) 和 [SpineHeadValue.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineHeadValue.lean) 从选根后的底层父边证明：高行拼接和递归回填时，新首列之后的每列都沿底层父边回到新首列，逐边累加正值。终层第零行拼接按原块周期读数，只有这种情形能重复最小值。[SpineHeadMinimum.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineHeadMinimum.lean) 将结论限制到实际读出的区段；[SpineTipFloor.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTipFloor.lean) 证明 Drift 等价于末项趋于无穷。若 b 是最低反复读数，末项 b+1 必然无限次出现，且充分晚的这些步骤都是原样复制。
+
+**非原样复制的间隔。** 若选根为 j，根值为 v，则右侧每项至少是 v+2。否则取最后一个 v+1；其第一差分必为 1。若末项为 v+2，直接选父将命中这个 v+1 并触发原样复制。若末项更大，单位差边界禁止选根跨过该列。两者都与原假设冲突。见 [SpineRootSeparation.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRootSeparation.lean)。
+
+对扫描上界最终固定为 a、最低反复读数为 b 的临界轨迹，[SpineReturnGap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReturnGap.lean) 进一步得到：
+
+- 每个反复根的值 v 都满足 a−1 ≤ v ≤ b−2。任意两个反复根按位置从左到右排列，值至少增加 2。
+- 当 b = a+1 或 b = a+2 时，反复根恰有一个，位置是扫描上界稳定后前缀的最后一个 a−1。因为该列之后所有值都大于 a，而反复根的值至多为 a。例如 a = 2 时，b = 3 和 b = 4 都只可能反复选回第 0 列。单次选根仍可落在别处。
+
+[SpinePinned.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpinePinned.lean) 的 `tip_test` 和 `tip_four` 分别给出全域和 [1,4] 的终止判据。两者都只检验逐位指令、父链、删段和上述轨迹条件；没有把全域良基性用作假设。仍需排除末项趋于无穷与最低值反复出现的两类轨迹。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
