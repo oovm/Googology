@@ -609,7 +609,33 @@ Carries v α  →  Carries (v ++ w) (α + β)
 
 指标 0 给出 [1,3,2,5,4]，已可及。指标 1 给出 [1,3,2,5,4,5,8,7]；降低末项一次得到上表第三个标准词，再降低一次得到第二个标准词。可及性只能从较大的词传到较小的词，不能反推这个指标 1 分支可及。
 
-[StrideLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StrideLimit.lean) 的 `limit` 在起点可及的前提下计算其排名为全部分支排名的上确界。`Stride.criterion` 将起点可及性等价归约为所有正指标分支可及，后者仍待证明。
+[StrideLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StrideLimit.lean) 的 `limit` 在起点可及的前提下计算其排名为全部分支排名的上确界。`Stride.criterion` 将起点可及性等价归约为所有正指标分支可及。该条件由下面的嵌套归纳满足。
+
+## 三列分支与 ε 函数的不动点
+
+记 F(α) = ε_(ξ+α)。设 v(0) = [1]，v(d+1) = [1] ++ B(0,v(d))。每次 B 把内部读数加 3，因此 [NestBranch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/NestBranch.lean) 的 `branch` 给出逐项相等的分支表示。设 a(0) = 1，a(d+1) = F(a(d))，则：
+
+```text
+Stride.branch d = [1,3] ++ B(0,v(d))
+ρ(Stride.child d) = a(d+1)
+```
+
+例如 d = 1 时，v(1) = [1,2,5,4]，分支是 [1,3,2,5,4,5,8,7]，排名为 ε_(ξ+ε_(ξ+1))。这里的 d 可以任意大，不能只为每个已知的 d 分别计算一个常数。
+
+[Nest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Nest.lean) 的 `Base` 记录一种块作用和三项性质：在带前缀的平移下逐指标交换展开后可取上确界，有限重复对应有限幂，[2,5] 的作用为 H。`native` 从原生 VM 的 `Factor` 构造第一层。[NestTower.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/NestTower.lean) 在任意这样的基础上证明根块替换和倍增对的幂层公式。
+
+[NestIndex.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/NestIndex.lean) 令 `Holds B v α` 表示每个幂层 k 的 B(k,v) 都作用为 F(α)。`Add` 量化所有前缀并把下标右加一个增量，`Times` 则把已有增量右乘一个因子。[NestDerive.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/NestDerive.lean) 的 `derived` 将这一乘法作用用作下一层的基础。`times_pair` 对全部有限行 β(h) 取上确界，重新证明 [2,5] 的因子为 H。
+
+`realize` 归纳时保留任意基础 B。后继步把归纳假设用在 `derived B`，得到内层块的乘法作用；再让它作用于 [1] 的单位增量，就得到 v(d+1) 在 B 上的下标。最后取 `native`，由 `ranks` 同时得到每个分支的可及性和精确排名，消去 `Stride.limit` 的可及性前提。
+
+[NestLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/NestLimit.lean) 令 C = sup_d a(d+1)。连续性给出 F(C) = C。由 ξ ≤ H < C 和 ω^C = C 可知 ξ + C = C，故 ε_C = C。反过来，对任意满足 H < D 且 ε_D = D 的 D，同样有 F(D) = D，归纳得每一项 a(d) ≤ D。因此：
+
+```text
+ρ([1,3,2,5,4,6]) = π([1,3,2,5,4,6]) = C
+C = min { D | H < D 且 ε_D = D } = nfp epsilon (H+1)
+```
+
+`Nest.through` 无条件覆盖以上端点及以下的全部标准词。这里是 ε 函数本身的不动点，条件强于 ω^C = C。
 
 ## 1-Y 全域的条件结论
 
@@ -624,7 +650,7 @@ Carries v α  →  Carries (v ++ w) (α + β)
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 **ε_(ξ+H^ω+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 ε_(ξ+H^ω+1) ≤ L。`Nest.lower_bound` 利用 C 本身为 ε 函数的不动点，进一步得到 **ε_(C+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
