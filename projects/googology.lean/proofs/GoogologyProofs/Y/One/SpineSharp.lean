@@ -4,17 +4,17 @@ import GoogologyProofs.Y.One.SpineBatchRun
 
 namespace Googology.Y.One.Spine.Batch
 
-theorem sharp_seed (e : ℕ) :
-    ∃ z : Word, ∃ y : ℕ, z.length = e ∧ (∀ x ∈ z, 5 ≤ x) ∧ 5 ≤ y ∧
+theorem power_seed (e : ℕ) :
+    ∃ z : Word, ∃ y : ℕ, z.length = e ∧ (∀ x ∈ z, 9 ≤ x) ∧ 9 ≤ y ∧
       machine.Step ([1] ++ visit z y) [1,4] := by
   let z := (List.range e).map fun i => 3^(2+i)
-  have high : ∀ x ∈ z, 5 ≤ x := by
+  have high : ∀ x ∈ z, 9 ≤ x := by
     intro x hx
     obtain ⟨i,_,rfl⟩ := List.mem_map.mp hx
-    exact le_trans (by decide : 5 ≤ (3:ℕ)^2)
+    exact le_trans (by decide : 9 ≤ (3:ℕ)^2)
       (Nat.pow_le_pow_right (by decide) (by omega))
-  have pow (j : ℕ) : 5 ≤ 3^(j+2) :=
-    le_trans (by decide : 5 ≤ (3:ℕ)^2) (Nat.pow_le_pow_right (by decide) (by omega))
+  have pow (j : ℕ) : 9 ≤ 3^(j+2) :=
+    le_trans (by decide : 9 ≤ (3:ℕ)^2) (Nat.pow_le_pow_right (by decide) (by omega))
   have eq : geometric 3 (e+2) = [1] ++ block z (3^(e+2)) := by
     unfold geometric
     rw [List.range_succ,List.map_append,Nat.add_comm e 2,List.range_add,List.map_append,
@@ -24,8 +24,14 @@ theorem sharp_seed (e : ℕ) :
   apply (seed_children 1 _).mpr
   refine ⟨e+2,4,by omega,by decide,?_,?_⟩
   · change 4 ≤ 3^(e+2+1)
-    exact (by decide : 4 ≤ 5).trans (by rw [show e+2+1 = e+1+2 by omega];exact pow _)
+    exact (by decide : 4 ≤ 9).trans (by rw [show e+2+1 = e+1+2 by omega];exact pow _)
   rw [eq,visit,List.append_assoc]
+
+theorem sharp_seed (e : ℕ) :
+    ∃ z : Word, ∃ y : ℕ, z.length = e ∧ (∀ x ∈ z, 5 ≤ x) ∧ 5 ≤ y ∧
+      machine.Step ([1] ++ visit z y) [1,4] := by
+  obtain ⟨z,y,len,hi,le,step⟩ := power_seed e
+  exact ⟨z,y,len,fun x hx => by have := hi x hx;omega,by omega,step⟩
 
 variable {z : Word} {y : ℕ}
 
@@ -53,23 +59,33 @@ theorem sharp_inputs (g : Node ([1] ++ visit z y)) (hi : ∀ a ∈ z, 5 ≤ a) (
   rw [r]
   simp
 
+theorem lift_gap {b : ℕ} (g : Node ([1] ++ block z (b+1)))
+    (l : Node ([1] ++ block z y ++ block z (b+1))) (hi : ∀ a ∈ z, 5 ≤ a) (le : b < y)
+    (big : 3 ≤ b) (short : Profile ([1] ++ block z (b+1)) 0 1 0)
+    (long : Profile ([1] ++ block z y ++ block z (b+1)) 0 1 0) :
+    let j := 1+(z.length+1)
+    Matched [1] (block z y) 3 (z ++ [b+1]) j ∧
+    digit ([1] ++ block z (b+1)) j + y ≤ digit ([1] ++ block z y ++ block z (b+1)) j + b := by
+  have ins : ∀ a ∈ block z y, 3 ≤ a := List.forall_mem_cons.mpr ⟨by decide,
+    List.forall_mem_append.mpr ⟨fun _ hx => by have := hi _ hx;omega,by simp;omega⟩⟩
+  have high : ∀ a ∈ z ++ [b+1], 3 ≤ a :=
+    List.forall_mem_append.mpr ⟨fun _ hx => by have := hi _ hx;omega,by simp;omega⟩
+  have prior : (3 :: z) ++ [y] <+: block z y := List.prefix_refl _
+  obtain ⟨common,gap⟩ := Node.lift_bounds (p := [1]) (v := z ++ [b+1]) (u := block z y)
+    (a := 3) g l short long (by decide) ins high (b := b) (s := z) rfl prior
+    (d := b) (List.prefix_refl _) le (by simp)
+  exact ⟨Matched.run g l (by simp) common,gap⟩
+
 theorem sharp_digits (g : Node ([1] ++ block z 5))
     (l : Node ([1] ++ block z y ++ block z 5)) (hi : ∀ a ∈ z, 5 ≤ a) (le : 5 ≤ y) :
     let j := 1+(z.length+1)
     Matched [1] (block z y) 3 (z ++ [5]) j ∧
     digit ([1] ++ block z 5) j + y ≤ digit ([1] ++ block z y ++ block z 5) j + 4 := by
-  let j := 1+(z.length+1)
   have ins : ∀ a ∈ block z y, 3 ≤ a := List.forall_mem_cons.mpr ⟨by decide,
     List.forall_mem_append.mpr ⟨fun _ hx => by have := hi _ hx;omega,by simp;omega⟩⟩
   have short := five (p := []) (s := z) g (by simp) hi
   have long := five (p := block z y) (s := z) l ins hi
-  have high : ∀ a ∈ z ++ [5], 3 ≤ a :=
-    List.forall_mem_append.mpr ⟨fun _ hx => by have := hi _ hx;omega,by simp⟩
-  have prior : (3 :: z) ++ [y] <+: block z y := List.prefix_refl _
-  obtain ⟨common,gap⟩ := Node.lift_bounds (p := [1]) (v := z ++ [5]) (u := block z y)
-    (a := 3) g l short long (by decide) ins high (b := 4) (s := z) rfl prior
-    (d := 4) (List.prefix_refl _) (by omega) (by simp)
-  exact ⟨Matched.run g l (by simp) common,gap⟩
+  exact lift_gap (b := 4) g l hi le (by decide) short long
 
 /-- The first extra digit can already separate the two standard
 languages, with any prescribed common prefix length, from [1,4]. -/

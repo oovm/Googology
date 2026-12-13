@@ -1455,6 +1455,30 @@ length(v) ≤ B + 2(e+1)  ⇒  Standard(pₖ ++ [a] ++ v) ↔ Standard(pₗ ++ [
 
 **有限界不能统一再加一。** [SpineSharp.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSharp.lean) 的 `Batch.sharp_window` 对任意 e 从 [1,4] 构造例子。取 z 为从 9 开始的连续 e 个 3 的幂，y 为下一个幂。旧块为 [3] ++ z ++ [y]，新读数的源词以 [3] ++ z ++ [5] 收尾。两边都保留 z，再读出 4；在长度 2(e+1)+1 处，已有长侧合法、短侧非法的候选。这里 B = 0，击中单次插入的界。候选含有 4，即 a+1，而无限临界链的稳定尾序列不能含 a+1。故这个例子不能证明稳定拒绝点的界也是紧的。
 
+## 避开低值的精确回返与重复重启
+
+禁用 a+1 并不能延长上节的有限保证。标记 a = 3 时，取真实选择 7，以下是 e = 0 的一组：
+
+```text
+[1,4]  →(2,4)  [1,3,9,4]  →(1,7)  [1,3,9,3,7]  →(3,4)  [1,3,9,3,6,12,27,4]
+短侧 [1,3,7]     的前三个新读数：6,12,24
+长侧 [1,3,9,3,7] 的前三个新读数：6,12,27
+```
+
+两次访问的末项都是 4，新尾段 [6,12,27] 中没有 4 或 5。删除 [3,9] 后，前两项仍可接回，第三项已经超过短侧上限。
+
+[SpineSeven.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeven.lean) 和 [SpineSevenReturn.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSevenReturn.lean) 的构造对任意共同长度 e 成立。旧块仍为 [3] ++ z ++ [y]，其中 z 从 9 起取连续 e 个 3 的幂，y 是下一项。第一次访问选 (e+1,7)，第二步选 (e+3,4)，回到同一标记。新尾段为
+
+```text
+z ++ [6] ++ t ++ [c]，  length(t) = e+1，  t 中每项 ≥ 12，  c ≥ 9。
+```
+
+两次访问之间只用一次非复制读取。去掉 c 可以接回，保留 c 就不能接回。新尾段长度恰为 2(e+1)+1。这里恢复的是完整的原生指令与标准性；没有假定这些有限选择能成为永久替换。
+
+**相同高度不能直接重复。** 设稳定尾序列中较早已有一个 b，稍后又有一个 b，把后者加一重启时，搜索根严格早于标记 a。则两个 b 之间必有一项 y 满足 a+1 < y < b。否则从较早的 b 起找最后一次 b，后面的各项都严格大于 b。末项 b+1 使该段只能原样复制；比较一次复制的输出长度，根恰在最后一次 b，矛盾。这个证明只需搜索输入合法，见 [SpineRestartDescent.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRestartDescent.lean)。
+
+[SpineRestartHeight.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRestartHeight.lean) 的 `Cut.restart_heights` 固定一个根、提取深度与终层行号。在这组参数下，要么能够同时把重启位置、后续高段长度、重启高度推到任意大，要么某个固定 b 在任意靠后的位置开始任意长的高段，并且某个固定 y 满足 a+1 < y < b，在稳定尾序列中反复出现。特别地，标记 3 时，若再次跨过标记把 7 降到 6，中间必须出现 5。尚不能断言这些 5 也能跨过标记重启，因此没有得到自然数上的无限严格下降。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
