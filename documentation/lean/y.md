@@ -1479,6 +1479,25 @@ z ++ [6] ++ t ++ [c]，  length(t) = e+1，  t 中每项 ≥ 12，  c ≥ 9。
 
 [SpineRestartHeight.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRestartHeight.lean) 的 `Cut.restart_heights` 固定一个根、提取深度与终层行号。在这组参数下，要么能够同时把重启位置、后续高段长度、重启高度推到任意大，要么某个固定 b 在任意靠后的位置开始任意长的高段，并且某个固定 y 满足 a+1 < y < b，在稳定尾序列中反复出现。特别地，标记 3 时，若再次跨过标记把 7 降到 6，中间必须出现 5。尚不能断言这些 5 也能跨过标记重启，因此没有得到自然数上的无限严格下降。
 
+## 稳定尾序列内部的下降与实际复制
+
+若稳定尾序列中有一个数字反复出现，取其中最小的 y。有限多个更小的数字都只出现有限次，因此从某个位置 c 起，所有项都至少为 y。略去一段有限前缀，按 y 的每一次出现分块：
+
+```text
+… y S₀ y S₁ y S₂ y S₃ …，   每个 Sⱼ 的所有项都严格大于 y。
+```
+
+**这些实际分块按字典序不增，而且有无限严格下降子列。** 若反复发生的跨标记重启高度为 b，则可取 a+1 < y < b。标记 3、重启高度 6 时，必有 y = 5。这里的下降是分块之间的比较，不要求分块本身是以 1 起首的标准词。
+
+1. 给定第二个 y 的位置 J，取最后一次满足 Rₖ ≤ J 的访问 k。余数趋于无穷保证足够靠后的 J 都能这样选。此时 Rₖ 严格小于以后所有余数；访问 k+1 的尾段已经和稳定尾序列共享前 J 项，后续稳定前缀按字典序不超过该次尾段。见 [SpineLastTouch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLastTouch.lean)。
+2. 从 tₖ+1 到 tₖ₊₁ 找到首次写入该 y 的指令。其写入段以末项减一开始，其余项不小于这个首项。由于当前段位于 c 以后，首项只能是 y。若选中的 y 位于该段内部，同值只能来自原样复制；若它是首项，前一个 y 和夹在中间的高段已经构成原样复制的条件。见 [SpineMarkerOrigin.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineMarkerOrigin.lean) 和 [SpineMarkerClock.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineMarkerClock.lean)。
+3. 一条指令可以复制多次。每个新 y 都在副本开头，其前一个完整高段正是被复制的段。把下一次访问的标准前缀放在这条指令的某个有限展开之下，再消去已读副本，得到 Sⱼ₊₁ ≤ Sⱼ。若新高段严格延长了旧高段，延长处首项会大于下一副本的 y，违反上界。见 [SpineMarkerOrder.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineMarkerOrder.lean)。
+4. 若此后各块都相同，稳定尾序列就最终周期，与任意靠后的任意长上升段矛盾。[SpineInnerDescent.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInnerDescent.lean) 的 `Cut.inner_descent` 因而能提取严格下降子列。
+
+[SpineInnerCopy.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInnerCopy.lean) 还在原临界轨迹上定位了任意靠后的实际状态。其形式为 q ++ [a] ++ p ++ [y] ++ s ++ [y+1]，其中 p ++ [y] ++ s ++ [y] 是稳定前缀，s 全部大于 y。搜索根恰在下标 length(q)+1+length(p)，即前一个 y，严格位于外层标记 a 之后。反复出现的低点确实对应原生重启，但这些重启不能越过外层标记。
+
+现在缺的是把相邻内层分块之间的真实指令接到同一条内层轨迹上。不同分块的见证可能属于不同的外层访问区间；严格下降的有限词列本身不能给出新的临界轨迹，也不能单独推出矛盾。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
