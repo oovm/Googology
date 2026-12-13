@@ -1249,6 +1249,20 @@ length(w) + hW < length(P) + Rₖ  ⇒  T + 2h + 1 < r(tₖ)  （仅永久替换
 
 每个副本首项都严格小于之后所有读数，因此可逐块使用间隔结论。对一般非原样复制节点仍只有上节的下界。[SpineShieldTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineShieldTest.lean) 将两种超界共同满足的限制和逐个旧前缀的判据用于全域与 [1,4]。这些条件本身仍允许有间隔的无限增长，未证明所有临界轨迹都不存在。
 
+## 上界词的底层父差
+
+在无固定超界的分支中，令 P = p ++ [a]。取任一严格延伸 P、非原样复制且其读数流与稳定尾序列对齐的单块标准节点 w。记末项为 T，末项在原始数列中的底层父列为 j，父值为 b。[SpineShieldParent.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineShieldParent.lean) 的 `ShieldLaw.parent_gap` 给出
+
+```text
+length(p) ≤ j，   b + 3 ≤ T。
+```
+
+第一次读取把 T 改成 T−1。这个数在稳定尾序列中，故 T−1 ≥ a+2。标记 a 本身就是候选父值，所以最近的较小列 j 不会落在标记左侧。父列与末项之间的原有数字都至少是 T。若 T = b+1，展开就是原样复制；若 T = b+2，第一次读取会留下 b+1，而其后的全部读数又都严格大于 b+1。于是 b 在补上标记的稳定尾序列中严格小于所有后项，却出现了 b+1，与上节的间隔定理矛盾。
+
+底层父列 j 与最终选根位置 q 可以不同。若 q 右侧有任意一列恰为根值加二，`Node.profile_two` 原本允许两种搜索方式。其中不提取对角线、在第 1 行结束且根的一阶差为 1 的情形，由 `Profile.row_one` 强制 T = b+2，已被排除。因此 `ShieldLaw.profile_gap` 只留下提取一次、在第 0 行结束且根的一阶差不等于 1 的情形。
+
+[SpineParentTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineParentTest.lean) 的 `parent_test`、`parent_four` 把这两条限制用于全域和 [1,4]。限制对每个满足条件的上界词成立，包括上节提供宽度和增长下界的同一个 w。它们尚未排除其余搜索方式、固定超界或原轨迹末项趋于无穷的情形。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
