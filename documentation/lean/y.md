@@ -1263,6 +1263,24 @@ length(p) ≤ j，   b + 3 ≤ T。
 
 [SpineParentTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineParentTest.lean) 的 `parent_test`、`parent_four` 把这两条限制用于全域和 [1,4]。限制对每个满足条件的上界词成立，包括上节提供宽度和增长下界的同一个 w。它们尚未排除其余搜索方式、固定超界或原轨迹末项趋于无穷的情形。
 
+## 所有旧位置共用的重启搜索
+
+设连续最低访问链的第 k 个标记前缀为 pₖ ++ [a]，S 为这条链的稳定尾序列。[SpineForkUniform.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineForkUniform.lean) 的 `Cut.uniform_restarts` 证明：存在一组固定的根位置 q、对角线提取次数 d 和终止行 r，满足
+
+```text
+q < length(p₀)，  0 < d+r，  p₀[q]+d+r+1 ≤ a。
+```
+
+任给 c，都存在 S 的一段前缀 z ++ [b] ++ t，其中 z、t 的长度都至少为 c，且 t 中每个数字都大于 b。对**每个** k，在 pₖ ++ [a] ++ z 后追加 b+1，原生搜索都得到同一组 (q,d,r)。先固定搜索参数，再选长度和稳定前缀，最后才选旧位置。这里的词满足合法输入条件，不要求它从种子可达。
+
+1. [SpineFork.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFork.lean) 和 [SpineForkChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineForkChain.lean) 从旧位置的一次首次拒绝出发，逆向经过有限多个相邻位置，找到一对接受情况不同的位置。在较长输入可以读出的范围内，若两边的下一位上限相等，取到上限便继续读，取较小数字就同时重启。因此必有一次重启后两边读出相同前缀、下一位上限不同。该共同前缀严格短于包含被拒绝数字的词，已经永久固定。两个上限的大小方向不作假定。
+2. [SpineForkPlan.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineForkPlan.lean) 和 [SpineForkStable.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineForkStable.lean) 证明选根必须越过插入段，否则两边的整次读取相同。把新增副本全部去掉，根仍在 p₀ 内，且两边搜索的深度与终止行相同。在原位置 pₘ 上，分歧下标至少为 length(pₘ)−q，故共同读取长度可以任意大。选择足够晚的旧位置还可让重启发生在 S 的前 c 位之后。重启末项为 b+1，第一位读出 b，此后的共同读取严格高于 b。
+3. [SpineForkLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineForkLimit.lean) 用根位置和搜索成本的有限界选出同一组反复出现的参数。再把每个旧位置新增的副本插回，根在插入点之前，搜索保持原结果。对固定旧位置，若从第 h 次访问起已进入标准词间隙，则 length(z) > length(sₕ) 时，加一后的词不可能是标准词：它低于间隙起始词，却高于充分晚的尾段，违反间隙条件。
+
+若某个旧位置的 S 跟随上界词 w，记 D(j) 为它的第 j 个读数。[SpineForkTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineForkTest.lean) 的 `UniformRestarts.probes` 将上述条件化成关于单个 w 的必要条件：对任意大的 j，可以找到这样的下标，使 `read w j ++ [D(j)+1]` 合法但非标准，且原生搜索得到 (q,d,r)。同一个三元组适用于所有这样的旧位置和上界词，下标可随 w 改变。这里的 q 是加一后搜索的根，不要求等于 w 自己的根。
+
+`fork_test` 和 `fork_four` 将这一限制用于全域与 [1,4]。固定超界同样满足统一重启结论，但未必有跟随 S 的上界词。仍须排除具备这些搜索性质的回返链，以及原轨迹末项趋于无穷的情形。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
