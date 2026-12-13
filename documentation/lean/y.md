@@ -752,6 +752,51 @@ M = sup_d ρ(Q(d+2)[f(d)])                    对任意 f : ℕ → ℕ
 
 `Track.through` 覆盖该端点及以下全部标准词。`Track.lines` 覆盖所有 d、r 对应的 Q(d+2)[r]。[TrackFixed.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TrackFixed.lean) 在 Q(d+1) 后追加 [4,6]，构造与分支排名共终的 ε 函数不动点，证明 **J < M，ε_M = M**。当前 M 由分支上确界确定，不动点等式未给出独立的唯一刻画。`Track.remaining` 将 C(2) 的可及性归约到所有 `Ray.node 2 (d+2)`，其中第一个是 [1,3,2,5,4,8,16]。
 
+## 逐行累加与重复的 8
+
+[Fan.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Fan.lean) 处理根列 j 之后有 n+1 个等值列的情况。令拼接高度为 h，根列高至少为 h，后续各列高为 h+1，顶值为 1，所有有效父地址均为 j。每份副本由一个根和 n 个内部列组成。新根在低于 h 的行指向上一根，行号不小于 h 的父地址保持不变；内部列在每一行都指回本份的根。
+
+[FanRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanRead.lean) 从拼接点向下编号。把初始根列在第 h−k 行的读数记为 v(k)，第 b 份的对应读数记为 A(k,b)。`upper` 证明拼接点的读数不随副本改变，`read` 和 `filled` 给出
+
+```text
+A(0,b)     = v(0)
+A(k+1,0)   = v(k+1)
+A(k+1,b+1) = A(k,b+1) + A(k+1,b)
+第 b 份    = [A(h,b)] ++ 重复 n 次的 A(h,b+1)+1
+```
+
+[FanStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanStep.lean) 的 `instruction_eq` 证明指标 d 恰好输出原前缀及第 0 到第 d 份。即使根列高于 h，递推也从 v(0) 开始，不强制把它当作 1。
+
+[FanEntry.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanEntry.lean) 的 `limit` 把 `Good i` 对局部展开的入口条件加强为列高 2、顶值 1、第一阶差 i+2。[FanShape.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanShape.lean) 证明在读数 z 的入口后连续追加 n+1 个 z+i+4 时，三行父地址都指回入口。此时 h = 2，v(0) = 1、v(1) = i+2、v(2) = z。第一份保留 z 和 n 个 z+i+4；下一份的根变为 z+i+3，第一阶差增加 1。例如：
+
+```text
+[1,3,2,5,4,8,8][2] = [1,3,2,5,4,8,7,12,11,17]
+```
+
+[FanBand.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanBand.lean) 的 `flat` 对等值列数和副本数归纳。去掉第一份以后，较短的输出可在第 i+1 层追加；用 W(i+3,w) 把它带回第 i 层。这给出任意 n、i 下由 n 个 2 组成的词满足 `Core (i+1)`。
+
+[FanLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanLimit.lean) 的端点是 [1,3,2,5,4,8,9]。第 d 个分支为 [1,3,2,5,4] 后接 d+1 个 8。记 ν(d) 为 [1] 后接 d+1 个 5 的共同下标。[FanFixed.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanFixed.lean) 在相邻分支之间插入以 [4,6] 结尾的标准词，证明以下等式，无需全域终止：
+
+```text
+N = sup_d F(ν(d+1))
+ρ([1,3,2,5,4,8,9]) = π([1,3,2,5,4,8,9]) = N
+M < N，ε_N = N
+```
+
+## 任意正高度的再展开
+
+[FanClimb.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanClimb.lean) 的 `prefix_row` 证明追加后缀不影响旧列在任何一行的读数。`climb` 证明逐次求和尾词中相邻列的每个有效父地址都指向前一列。
+
+记 h = k+n > 0、Q(d) = R(k,n+1)[d]，以 E(h,d) 表示 `Cascade.entry h d`。[FanCascade.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanCascade.lean) 的 `expand` 把 Q(d+2) 的再展开化为拼接高度 h−1、内部列数为零的逐行累加。此时取 v(j) = E(j+1,d+1)，沿用上面的 A：
+
+```text
+Q(d+2)[r] = Q(d) ++ [A(h−1,b) | 0 ≤ b ≤ r]
+```
+
+例如 k = 2、n = 1 时，起点为 [1,3,2,5,4,8,16]。Q(2) 的尾部为 [8,15,26]，Q(2)[3] 的尾部为 [8,15,25,38,54]。二阶差是 3，不能用步长 1 的情形代替。
+
+[FanReduction.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/FanReduction.lean) 利用 Q(d+1) 是 Q(d+2)[r] 的前缀，证明每个 d 任选一个 r 即可：`sampled` 给出可及性等价式，`envelope` 在起点可及的前提下给出排名上确界。`remaining` 把这个归约用于 C(2) 的全部剩余高度。归约尚未给出所有这些起点的可及性。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
@@ -765,7 +810,7 @@ M = sup_d ρ(Q(d+2)[f(d)])                    对任意 f : ℕ → ℕ
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 ε_(ξ+H^ω+1) ≤ L。`Nest.lower_bound` 利用 C 本身为 ε 函数的不动点，进一步得到 ε_(C+1) ≤ L。`Zeta.lower_bound` 再把下界提高到 ε_(Dω+1) ≤ L。`Scope.lower_bound` 用偶数尾词的上确界给出 **ε_(K+1) ≤ L**。`Slope.lower_bound` 将下界提高到 **ε_(J+1) ≤ L**。`Track.lower_bound` 由二次尾词的排名进一步得到 **ε_(M+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 ε_(ξ+H^ω+1) ≤ L。`Nest.lower_bound` 利用 C 本身为 ε 函数的不动点，进一步得到 ε_(C+1) ≤ L。`Zeta.lower_bound` 再把下界提高到 ε_(Dω+1) ≤ L。`Scope.lower_bound` 用偶数尾词的上确界给出 **ε_(K+1) ≤ L**。`Slope.lower_bound` 将下界提高到 **ε_(J+1) ≤ L**。`Track.lower_bound` 由二次尾词的排名进一步得到 **ε_(M+1) ≤ L**。`Fan.lower_bound` 利用任意多个 8 的分支将下界提高到 **ε_(N+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
