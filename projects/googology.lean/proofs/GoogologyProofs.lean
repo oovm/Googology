@@ -20,6 +20,7 @@ import GoogologyProofs.Y.One.SpineShieldTest
 import GoogologyProofs.Y.One.SpineParentTest
 import GoogologyProofs.Y.One.SpineForkTest
 import GoogologyProofs.Y.One.SpineProbeTest
+import GoogologyProofs.Y.One.SpineTranslateTest
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore

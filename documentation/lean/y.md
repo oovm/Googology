@@ -1294,6 +1294,21 @@ q < length(p₀)，  0 < d+r，  p₀[q]+d+r+1 ≤ a。
 
 本结论排除了上述条件下的移动超界。它仍允许每个旧前缀各有一个固定拒绝点，且这些位置随 k 增长。其他缺失层与最低回返值的间隔、原轨迹末项趋于无穷的分支也尚未排除。
 
+## 近锚点回返中的整块平移
+
+沿用上节的近锚点条件。记标记为 a，连续最低访问的尾段为 sₖ，稳定尾序列为 S。**对任意一次旧访问 k、任意位置界 c 和任意高度界 N，都有 δ > N，使下列完整块出现在 S 的位置 c 或更右处：**
+
+```text
+[a+δ] ++ map (· + δ) sₖ ++ [a+δ]。
+```
+
+平移量对整个块相同。它可以依赖 k、c 和 N；没有断言每个指定的平移量都出现。
+
+1. [SpineTranslateRow.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTranslateRow.lean)、[SpineTranslateDigit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTranslateDigit.lean) 和 [SpineTranslatePrefix.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTranslatePrefix.lean) 处理不提取对角线、在第 1 行结束且根的一阶差为 1 的单块标准节点 w。设末项为 T，根地址为 q，副本宽度为 W。对 0 ≤ i < W，读数满足 `D(i) + w[q] = w[q+i] + (T−1)`。根的高度为 1，拼接只改变底行父链接。副本内部列的底行和高行父链接全部指向副本内的对应位置。按列归纳，再从各列顶端向下回填，正行的值不变，底行统一增加 T−1−w[q]。这里只使用第一个副本。
+2. [SpineTranslateChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTranslateChain.lean) 取相邻访问间的读取分歧。短词在分歧之前至少读了 length(pₘ)−q 位，所以从根到标记前的整段已经平移进入 S。可以同时要求 m 任意大、平移段的起点任意靠右。[SpineTranslateBlock.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTranslateBlock.lean) 证明只要 m ≥ k+2，pₘ 就包含完整的 a :: sₖ 以及下一个 a。即使只生成一个完整副本，下一次访问也会补上右标记。
+3. [SpineTranslateRise.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTranslateRise.lean) 的 `BlockEcho.again` 将 S 中已经稳定的有限段放回某次实际访问的尾段，再对该次访问应用整块平移。每次至少增加一，迭代即得任意高度界。先在某个 sₗ 中取得大于 a+N 的数字，再平移整个带首尾标记的块。因此在任意远处都有一段从 b > N 出发、内部全部严格高于 b、峰值高于 b+N、最后回到 b 的稳定数字。这里的回落是峰值到末端的总落差，未要求一步完成。
+4. [SpineTranslateTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTranslateTest.lean) 的 `Cut.nearest_echo` 将平移、无界回落和每个旧位置的固定超界放在同一条连续访问链上。`translate_test` 与 `translate_four` 分别用于全域和 [1,4]。这些条件排除了稳定数字有界或最终回落幅度有界的近锚点反例，尚未排除所有固定超界。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

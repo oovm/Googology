@@ -25,7 +25,7 @@ theorem early_source (lo : j < c) (le : c ≤ n) (hi : i < n+(c-j)) (k : ℕ) :
     Nat.mod_eq_of_lt (show i-n < n-j by omega),
     Nat.mod_eq_of_lt (show i-n < k+n-j by omega),before k (show j+(i-n) < c by omega)]
 
-private theorem first_cell (m : Layer) (h : (m.col n).height = r+1)
+theorem first_cell (m : Layer) (h : (m.col n).height = r+1)
     (root : (m.col n).parent r = j) (hi : i < n+(n-j)) :
     cell (BM4.expand (m.diagram n) 1) i =
       if i < n then m.col i
