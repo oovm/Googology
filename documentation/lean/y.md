@@ -1562,7 +1562,31 @@ T₁ 的每项 ≥ a+2，   y ≥ a+2，   T₂ 的每项 ≥ y+2 ≥ a+4。
 
 理由是删除旧历史而回放失败时，在原轨迹上有任意靠后的真实指令，其搜索根越过外层标记 a。保留实际历史和该指令加一前缀的标准性，才能利用刚证明的共同前缀性质。这样的指令不能在 y 上开始，否则只能从上个 y 原样复制；也不能在紧接 y 的共同前缀 w 内开始，否则它要把复制内部的读数加一。它只能在 w 之后开始。此时若 w 中有 y+1，最近的 y 和这个 y+1 就阻止根向左越过外层标记，矛盾。见 [SpineLiveCross.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLiveCross.lean)、[SpineCrossLocation.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineCrossLocation.lean) 和 [SpineInnerGap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineInnerGap.lean) 的 `Cut.second_limit`。
 
-例如 a = 3、y = 5 时，第二层稳定尾序列的每一项都至少为 7。结论不要求每个有限高段处处避开 6，也没有把第二层稳定尾序列认作新的临界轨迹。尚需证明进一步分块时哪些指令性质会保留，并处理没有反复出现数字的情形。
+例如 a = 3、y = 5 时，第二层稳定尾序列的每一项都至少为 7。结论不要求每个有限高段处处避开 6，也没有把第二层稳定尾序列认作新的临界轨迹。
+
+## 任意有限层的原生写入与连续分层
+
+给定一次最低回返，令 T 表示它的各次尾段，用稳定前缀描述极限。如果某个数字反复出现，就按反复出现的最小值 b 切出高段 S₀、S₁、……。下文证明这一步可以重复：每层都有任意长的稳定前缀；只要这一层还有反复出现的数字，就能构造下一层。证明中使用的指令全部来自同一条原临界轨迹 x。
+
+**需要传下去的证据。** [SpineWriter.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWriter.lean) 的 `Writer` 对稳定前缀 v 的最后一项记录历史 f、原指令时刻 h 和上界时刻 l > h：
+
+- f ++ v 的最后一项在 h 之前尚未写入，执行 h 后已经写入。指令可以只写入 v 的末段。
+- 对本层的每个稳定前缀 w，都有 f ++ w ≤ x(l) 去掉末项后的词。
+- 用 A 记录本层的指令起点，位置从 1 起算。h 的起点在 A 中，它写入的稳定部分内部没有另一个起点。
+
+`WrittenLimit` 要求：对任意 c，所有足够长的稳定前缀都能这样定位，且对应的写入从前 c 项之后开始。在最外层，[SpineWriterBase.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWriterBase.lean) 取目标位置最后一次被改到的访问，从紧接着的真实区间选 h，以上次改写后的下一次最低访问作 l。
+
+**如何传到内层。** 固定内层一个足够长的稳定前缀 v，找它首次完整出现的高段 Sⱼ₊₁。由于各段不增，首次出现的位置唯一。前一段 Sⱼ 没有此前缀，但可以要求两段已共享任意指定长度的开头。
+
+1. 写入 v 末列的指令不能从分隔两段的 b 或更早处开始。否则它在写入 b 之后，只能沿 Sⱼ 原样复制；v 又不超过 Sⱼ，就只能是 Sⱼ 的前缀，矛盾。
+2. 它也不能从两段仍相同的部分开始，因为写入分隔标记的指令已经覆盖了那一段。这两条分别见 [SpineWriterStart.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWriterStart.lean) 和 [SpineWriterCopy.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWriterCopy.lean)。
+3. 把 Sⱼ₊₁ 之前的部分计入 f，保留原来的 h 和 l。所有内层稳定前缀都不超过 Sⱼ₊₁，所以上界仍成立。对于指令内部的后续位置，用首次出现的唯一性排除从别的高段引入起点。见 [SpineWriterShift.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWriterShift.lean) 与 [SpineWriterInherit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWriterInherit.lean)。
+
+**下一层为什么仍然无限。** 高段不增由原样复制上界给出。如果各段最终相等，每个足够靠后的位置都在前一段的复制范围内，连结束标记也包括在内。但任意长的稳定前缀和 `WrittenLimit` 一起要求存在任意靠后的新起点。因此各段有无限严格下降子列，子列的任意固定长度前缀最终稳定，不增性又把它传给中间各段。这里先用外层证据证明内层前缀存在，再传递写入证据，避免循环。见 [SpineWriterDrops.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineWriterDrops.lean) 和 [SpineSubLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSubLimit.lean)。
+
+**可排除的情形。** 在任何有限层，给定起始位置 c、高度 B、长度 L，都存在一个稳定前缀 p ++ v，使 length(p) ≥ c、length(v) = L，且 v 的每一项都大于 B。若数字趋于无穷，这直接成立；否则每深入一层，下界至少提高 1，取到足够高的整段，再逐层放回上一层的实际高段。于是每层都不可能最终有界，也不可能在每个固定长度的窗口里都保留一个小于等于 B 的数字。见 [SpineNativeLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineNativeLimit.lean) 的 `NativeLimit.high_run`。
+
+[SpineLimitTower.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLimitTower.lean) 的 `Cut.layer_alternatives` 给出剩余可能：原轨迹末项趋于无穷；或发生最低回返，此后某个有限层的稳定数字趋于无穷；若没有这样的有限层，就有一条连续的无限分层链，各层反复出现的最低值严格递增。这里只把一般层的增量证明到至少 1；前两层的额外间隔来自跨标记指令，不能直接推广。严格递增的自然数列本身不构成矛盾。
 
 ## 1-Y 全域的条件结论
 
