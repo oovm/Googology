@@ -27,6 +27,7 @@ import GoogologyProofs.Y.One.SpineLiftTest
 import GoogologyProofs.Y.One.SpineBatchSeries
 import GoogologyProofs.Y.One.SpineBacktrack
 import GoogologyProofs.Y.One.SpineThreeExcursion
+import GoogologyProofs.Y.One.SpineFixedBarrier
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore

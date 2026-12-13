@@ -1406,6 +1406,28 @@ tₘ < h < tₘ₊₁，   B < J ≤ i(h)，   Rₘ + Δ(h) + J ≤ Rₗ。
 
 故标记 3 时每个旧前缀都有固定拒绝点。`Cut.nearest_barriers` 将此结论与已有的非初始近锚点结果合并，覆盖缺值 A ≥ 2 且反复固定 A+1 的情况。各前缀的拒绝点仍可不同；尚未排除这些固定拒绝点并存、最低标记离缺值更远或末项趋于无穷。
 
+## 任意标记的等高回返与固定拒绝点
+
+把上节标记 3 的结论推广到任意最低标记 a。只要求搜索根 q 严格在旧块左端之前，且旧块连同右端都在输入末列之前。第一副本中有
+
+```text
+[a] ++ s ++ [a]  →  [b] ++ t ++ [b]，  length(t) = length(s)，  t 中每项 > b。
+```
+
+这里 s 中每项都大于 a。b 可以依赖整次读取，提取次数和终层行号都不受限制。
+
+1. 两个端点向左找更小项时，右端跳过整个内部和等高的左端，所以端点同值、同父地址。[SpineSiblings.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSiblings.lean) 证明这一关系逐行保持：有父时两列减去同一值，无父时下一行都为零。取对角线时，零高度列无父；正高度列从最高有效行走第一步即合流。因此再次提取仍能用同一论证。
+2. [SpineSiblingRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSiblingRead.lean) 证明第一副本中端点的整列、拉伸结果和上层返回值相同，逐层回填便得到相等的底层读数。内部各列则沿严格向左的父链回到左端。[SpineSiblingEdge.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSiblingEdge.lean) 证明这些父边在第一副本中保留且沿边严格升高。[SpineClosedRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineClosedRead.lean) 给出整段结论。
+3. 对任意旧尾段，取足够晚的永久替换，使其左前缀完整包含这段和两端标记。首次分歧的根在旧块之前，分歧在旧块之后，故上述回返完整进入稳定尾序列，且出现位置可以任意靠后。若稳定尾序列由同一个非原样复制的词不断读出，取内部长度至少一个副本宽度的回返。内部必遇到一个严格小于所有后续读数的块首，它既大于左端又小于同值的右端，矛盾。原样复制与非周期性矛盾。见 [SpineClosedExcursion.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineClosedExcursion.lean)。
+
+[SpineFixedBarrier.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFixedBarrier.lean) 的 `Cut.drift_or_barriers` 因而只留下两种可能：末项趋于无穷，或有最低回返链且每个旧位置都存在固定拒绝点。具体地，设稳定尾序列以 vₖ ++ [yₖ] 开头，pₖ ++ [a] ++ vₖ 仍标准，而此处可接的下一项都小于 yₖ。令 Mₖ 为从第 k 次访问起的最小余数，则
+
+```text
+length(vₖ) ≥ length(pₖ) − length(p₀) + Mₖ，   length(pₖ) − length(p₀) ≥ k。
+```
+
+固定的是同一旧位置对稳定尾序列的首次拒绝。换到新位置时，这个拒绝可以越来越晚；上式甚至要求它如此。排除移动超界还没有排除无限回返。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
