@@ -906,18 +906,26 @@ z 可及  ↔  p 可及且后缀 VM 从 s 可及
 
 ### 用单格入口度量整个 1-Y
 
-记 A(n) = [1,n+2]，C(n) = [n+5]，n 从 0 起。ρ 是官方 VM 的高度，h 是后缀 VM 的高度。[Cell.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Cell.lean) 与 [CellRow.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CellRow.lean) 证明：
+记 A(n) = [1,n+2]，C(n) = [n+5]，n 从 0 起。ρ 是官方 VM 的高度，h 是后缀 VM 的高度。[SumRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SumRank.lean) 的 `iff_seed` 和 `exact_rank` 把相邻种子的夹逼加强为逐层等式：
 
 ```text
-A(n+1) 可及  ⇒  C(n) 可及  ⇒  A(n) 可及
+C(n) 可及  ↔  A(n+1) 可及
+可及时：h(C(n)) = ρ(A(n+1)) = π(A(n+1)) = ω^ρ(A(n+1))
 1-Y 全域终止  ↔  所有 C(n) 可及
-全域终止时：ρ(A(n)) ≤ h(C(n)) ≤ ρ(A(n+1))，h(C(n)) 严格递增
-             |1-Y| = sup_n h(C(n))
+全域终止时：|1-Y| = sup_n h(C(n))
 ```
 
-原机到后缀机的编码是把 1 放到原词前面，作三角编码，再去掉固定的 [1,2]。每一步只要目标非空，就在后缀机上走一步。到空词的最后一步消失，故先得到原高度 ≤ 1 + 后缀高度；种子高度至少为 ω，可以吸收左加的 1。
+**正向模拟。** 去掉原词的首个 1，从 2 开始逐项累加。例如 [1,4] 对应 [6]；选择指标 3 后，[1,3,9,27] 对应 [5,14,41]。补回隐含的 [1,2] 后，差分第一行正是原词。原末项大于 1 时，[SumStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SumStep.lean) 的 `Tracks.active` 证明任意指标下输出仍满足同一累加关系。原末项为 1 时改用指标 0 弹栈。最后一步 [1] 到空词消失，故先得到 ρ ≤ 1 + h；种子高度至少为 ω，吸收左加的 1。
 
-反向只需检查 C(n) 的所有直接分支。选 d 后的完整输出是 b₁,…,b_d，其中 b₀ = 2，bⱼ = bⱼ₋₁ + (n+2)^j。例如 [6] 选 3 得 [5,14,41]。当 n ≥ 1 时，令 G = [1,n+2,…,(n+2)^d]。官方标准词 G ++ [3] 选 1 得 G ++ [2] ++ [b₁,…,b_d]，且它严格低于 A(n+1)。最后一个 2 分离出整个后缀分支。n = 0 使用已证的 h([5]) = ρ([1,3])。这里没有假设每层都取到上界。
+这条模拟覆盖任意合法原词。[SumCopy.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SumCopy.lean) 证明复制时新增底行总指向左邻，旧行上移一行、父地址右移一列。[SumLayer.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SumLayer.lean) 证明顶值和有效搜索地址对齐，顶值为 1 的列不再寻父。[SumResolve.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SumResolve.lean) 同步递归提取与回填。两个编码共用 [Cell.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Cell.lean) 的 `simulated`，只要求目标非空时原机的每一步有后缀机的一步与之对应。
+
+**反向界。** C(n) 选 d 输出 B = [b₁,…,b_d]，其中 b₀ = 2，bⱼ = bⱼ₋₁ + (n+2)^j。令 G(d) = [1,n+2,…,(n+2)^d]。当 n ≥ 1 时，[CellRow.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/CellRow.lean) 的 `rectangle` 证明 G(d) ++ [3] 选 1 得 G(d) ++ [2] ++ B。这个标准单块严格低于 G(d+1)。由最后一个 2 的分解，只要 G(d+1) 可及，就有
+
+```text
+ρ(G(d)) ≤ 1 + h(B)，    ω^h(B) < π(G(d+1))。
+```
+
+因此所有分支都在同一种子的单块排名之下，得到 h(C(n)) ≤ π(A(n+1)) ≤ ρ(A(n+1))。与正向界合并即得等式和指数不动点。n = 0 使用已证的 h([5]) = ρ([1,3])。以上等式只要求对应种子可及；没有据此推断 [1,4] 可及。
 
 ### 哪条指令还需要证明
 

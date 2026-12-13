@@ -39,6 +39,7 @@ import GoogologyProofs.Y.One.StackFrame
 import GoogologyProofs.Y.One.Countdown
 import GoogologyProofs.Y.One.GridSuffix
 import GoogologyProofs.Y.One.CellReturn
+import GoogologyProofs.Y.One.SumRank
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore

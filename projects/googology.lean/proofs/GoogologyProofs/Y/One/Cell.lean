@@ -87,7 +87,10 @@ theorem encode_seed (n : ℕ) : code (One.seed n) = [n+5] := by
   rfl
 
 /-- The only native step missing from the simulation is the last pop. -/
-theorem recover (b : Acc Suffix.machine.Step s) (eq : code x = s) :
+theorem simulated (R : Term → Word → Prop)
+    (next : ∀ {x y s}, R x s → program.Step y x → y.val ≠ [] →
+      ∃ t, Suffix.machine.Step t s ∧ R y t)
+    (b : Acc Suffix.machine.Step s) (eq : R x s) :
     ∃ a : Acc program.Step x, a.rank ≤ 1 + b.rank := by
   induction b generalizing x with
   | intro s prev ih =>
@@ -100,12 +103,18 @@ theorem recover (b : Acc Suffix.machine.Step s) (eq : code x = s) :
         refine ⟨a,lt_of_le_of_lt (b := 0) ?_ (lt_of_lt_of_le zero_lt_one (le_self_add))⟩
         rw [Acc.rank_eq]
         exact Ordinal.iSup_le fun z => (dead z.val z.property).elim
-      have h : Suffix.machine.Step (code y) s := eq ▸ step e ne
-      obtain ⟨a,t⟩ := ih _ h (x := y) rfl
+      obtain ⟨u,h,r⟩ := next eq e ne
+      obtain ⟨a,t⟩ := ih u h (x := y) r
       exact ⟨a,t.trans_lt (add_lt_add_right (b.rank_lt_of_rel h) _)⟩
     refine ⟨.intro x (fun y e => (lower y e).choose),?_⟩
     rw [Acc.rank_eq]
     exact Ordinal.iSup_le fun y => Order.succ_le_iff.mpr (lower y.val y.property).choose_spec
+
+theorem recover (b : Acc Suffix.machine.Step s) (eq : code x = s) :
+    ∃ a : Acc program.Step x, a.rank ≤ 1 + b.rank :=
+  simulated (fun z u => code z = u) (by
+    rintro z y _ rfl e ne
+    exact ⟨_,step e ne,rfl⟩) b eq
 
 theorem decode (n : ℕ) (b : Acc Suffix.machine.Step [n+5]) :
     ∃ a : Acc program.Step (One.seed n), a.rank ≤ 1 + b.rank :=
