@@ -1161,6 +1161,29 @@ length(sₖ₊₁) + 1 = Rₖ + L(tₖ₊₁) − L(tₖ+1)
 
 [SpineFloorTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineFloorTest.lean) 的 `offset_test` 与 `offset_four` 把余数条件及上述两类旧前缀限制施加到同一条临界轨迹。它们没有排除固定超界、满足最小值等式的移动超界或末项趋于无穷，也没有给出全域排名。
 
+## 把后来的尾段接回旧前缀
+
+仍用上节的连续访问。固定第 k 次访问，写 Pₖ = pₖ ++ [b]，定义两个自然数：
+
+```text
+Dₖ = length(pₖ) − length(p₀)
+Mₖ = min { Rₕ | h ≥ k }
+```
+
+**对每个 l ≥ k，取 sₗ 的任意前缀 v，只要 length(v) ≤ Mₖ + Dₖ，Pₖ ++ v 就是标准词。** 这里 k 从零开始，Dₖ ≥ k。该结论只用从种子出发的 Spine 轨迹和连续最低访问，不需要临界性。
+
+1. [SpineTransferRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTransferRead.lean) 和 [SpineTransferSuffix.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTransferSuffix.lean) 比较在标记 b 前插入若干列的两台机器。若插入段和标记前连续 D 列都不小于 b，跨标记的根必须落在这 D 列之前。两边前 D+1 次读取的对应部分相同。选最大允许数字就继续读取；选较小数字 c 时，两边都可从 c+1 重新开始，重新取得完整的读取范围。
+2. [SpineTransferCone.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTransferCone.lean) 和 [SpineTransferChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTransferChain.lean) 证明 pₖ₊₁ 恰由 pₖ 追加一个或多个完整的 b :: sₖ 得到。新旧位置都允许 sₖ。对较小的续段，公共开头不用计入读取长度；从首次降低的数字重启后，还可接回 Dₖ 列。下一位置已经多出至少 length(sₖ)+1 列，足够把这段从任意更晚的位置先接到下一位置。
+3. [SpineTransferBound.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTransferBound.lean) 的 `project_common` 因而允许共同开头长 d 时接回至多 d+1+Dₖ 列。前 Mₖ−1 列在所有后续访问中都保留。取 d = Mₖ−1 即得上式；更短的前缀直接由原词取得。
+
+[SpineTransferBarrier.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTransferBarrier.lean) 和 [SpineTransferTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTransferTest.lean) 给出三个后果：
+
+- 接回第 k 个位置后，固定超界和移动超界的首次拒绝位置都严格大于 Mₖ + Dₖ（从 1 开始计数）。因此不能在无穷多个旧位置上以同一个有界位置超界。
+- 一旦第 k 个位置进入上文的标准词间隙，对处于间隙内的每个 l ≥ k 都有 Rₗ > Mₖ + Dₖ。因为受保护的前缀是标准的，在间隙内不会再改变。
+- 若连 Pₖ ++ sₖ₊₁ 都不是标准词，则 L(tₖ₊₁) − L(tₖ+1) > Dₖ + 1。这里使用两次访问实际共有的 Rₖ−1 列。tₖ 当步复制的完整块不计入这段增长。
+
+对任意给定长度都能找到足够晚的旧位置，使今后的这段前缀始终可接回。不能据此交换量词，断言存在一个旧位置允许所有长度。每个旧位置仍可能各有一个更远的固定超界，移动超界和末项趋于无穷也尚未排除。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
