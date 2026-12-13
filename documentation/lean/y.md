@@ -1096,6 +1096,31 @@ v + d + r + 1 ≤ w[q]                         Node.profile_bound
 
 在上表 a > 2 一行，末项的第一差分必为 2，底层父列不在反复根左侧。[SpineDepthTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDepthTest.lean) 的 `Cut.return_dips` 因此把上述下降用于每次足够晚的回返；`depth_test` 和 `depth_four` 分别接入全域和 [1,4] 的判据。下降可以发生在两次回返之间，之后末项仍能回升；不能据此断言各次回返的末项严格递减。a = 2 的提取分支、其他读数间隔及末项趋于无穷的分支也仍需处理。
 
+## 最低读数回返时的尾段下降
+
+设 b 是最低反复读数。从某一步起，所有末项都大于 b，末项 b+1 反复出现且每次都原样复制。按先后顺序列出这些时刻 t₀、t₁、……，不跳过中间的访问。将当时的词唯一写成
+
+```text
+x(tₙ) = pₙ ++ [b] ++ sₙ ++ [b+1]，其中 sₙ 每一项都大于 b。
+```
+
+[SpineTailDrop.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailDrop.lean) 的 `Trace.next_floor` 和 [SpineTailChain.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailChain.lean) 的 `Trace.tail_chain` 证明 **sₙ₊₁ < sₙ**（严格字典序）。原样复制后，选中的新副本中直到新末项的那段至多等于 sₙ；去掉后续访问时的末项得到严格不等式。两次访问之间末项都大于 b+1，所以中间固定的新列都大于 b，最后一个 b 不动。期间允许任意换根、提取和回填。
+
+这个下降尚不足以证明终止。尾段脱离前缀后没有标准生成证明，任意有限词的字典序也不良基。为检验它们是否能接回同一位置，固定任一次旧访问 n，令 P = pₙ ++ [b]。P ++ sₙ 是可及的标准词。[SpineTailGap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailGap.lean) 和 [SpineTailCeiling.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailCeiling.lean) 在它以下取最小标准上界，得到一份可及且可展开的词 w。对充分晚的所有 l 和任意 j 都有
+
+```text
+read w j ≤ P ++ sₗ < w。
+```
+
+所有标准词 y < w 也都满足 y ≤ P ++ sₗ。因此 P ++ sₗ 本身不再是标准词。[SpineTailStream.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailStream.lean) 的 `Ceiling.prefix_iff` 给出逐前缀判准：P ++ sₗ 的前缀是标准词，当且仅当它是某个 read w j 的前缀。w 可以依赖旧访问 n，但不能随 l 改变。
+
+[SpineTailBarrier.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailBarrier.lean)、[SpineTailMaximum.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailMaximum.lean) 和 [SpineTailCross.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailCross.lean) 给出首次不合法位置的两种可能：
+
+1. **固定超界。** 存在固定的 u 和 c，使所有充分晚的 sₗ 都以 u ++ [c] 开头。P ++ u 是标准词，但这个位置允许的所有数字都小于 c。
+2. **位置右移。** 对每个长度界，充分晚的首次超界都在该界以外。P ++ sₗ 逐位趋向同一份 w 的原生读数流。在任一次充分晚的超界处，实际数字 c 严格大于此处最终稳定的数字 d，且 d 恰是 P ++ u 之后允许的最大数字。
+
+[SpineTailDigit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailDigit.lean) 将两种情形都落实到具体指令：存在 j > 0 满足 read w j = P ++ u，且 digit w j < c = digit x(tₗ) (length(u)+1)。右端是在本次最低末项的原样复制中读出的下一位。[SpineTailTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTailTest.lean) 的 `Cut.tail_law`、`tail_test` 和 `tail_four` 要求同一条尾段链对每个旧位置都满足这一限制。尚需排除上述两类超界；末项趋于无穷的分支没有反复最低读数，仍需单独处理。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
