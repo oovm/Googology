@@ -1309,6 +1309,20 @@ q < length(p₀)，  0 < d+r，  p₀[q]+d+r+1 ≤ a。
 3. [SpineTranslateRise.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTranslateRise.lean) 的 `BlockEcho.again` 将 S 中已经稳定的有限段放回某次实际访问的尾段，再对该次访问应用整块平移。每次至少增加一，迭代即得任意高度界。先在某个 sₗ 中取得大于 a+N 的数字，再平移整个带首尾标记的块。因此在任意远处都有一段从 b > N 出发、内部全部严格高于 b、峰值高于 b+N、最后回到 b 的稳定数字。这里的回落是峰值到末端的总落差，未要求一步完成。
 4. [SpineTranslateTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTranslateTest.lean) 的 `Cut.nearest_echo` 将平移、无界回落和每个旧位置的固定超界放在同一条连续访问链上。`translate_test` 与 `translate_four` 分别用于全域和 [1,4]。这些条件排除了稳定数字有界或最终回落幅度有界的近锚点反例，尚未排除所有固定超界。
 
+## 近锚点的首次分歧与固定拒绝位置
+
+仍取同一条连续最低访问链，标记为 a，首次访问的左前缀为 p₀，且有近锚点。记第 k 次访问的左前缀为 pₖ，尾段为 sₖ，Rₖ 为尾段中从 1 开始计的变化位置，Mₖ = min { Rₗ | l ≥ k }。设稳定尾序列 S 以 v ++ [b] 开头。在 pₖ ++ [a] 后可以接 v，但任何能继续接的数字都小于 b。这时有
+
+```text
+length(v) ≥ length(pₖ) − length(p₀) + 2 Mₖ。
+```
+
+1. [SpineSeamCell.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamCell.lean)、[SpineSeamHead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamHead.lean) 和 [SpineSeamRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamRead.lean) 把第一副本的平移公式延伸到宽度 W 本身。第二副本的首列沿用末列平移后的底层父列，故 D(W) + w[q] = (T−1) + (T−1)。相当于先把原词末项 T 改成 T−1，再把这一列与前面的列一起平移。若忽略端点，恰在两份副本之间发生的分歧就不在证明范围内。
+2. [SpineSeamPivot.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamPivot.lean) 的 `copy_cap` 证明，若重启后读出的稳定前缀 z ++ [B] 仍是旧尾段的前缀，则插入完整副本的一侧不能在 z 后接 B+1 重启。故该稳定前缀必与旧尾段不同。此前位置一直不变，首个不同位置迟早改变，因此该位置就是未来变化位置的最小值。
+3. [SpineSeamCompare.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamCompare.lean) 和 [SpineSeamVisit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamVisit.lean) 的 `TailChain.first_split` 用同根、同末项的两次读取比较这个位置。若第 m 个旧尾段在该位是 H，稳定值是 L，则 L < H。令 q 为共同根，j 为从 0 开始计的首个不同读数下标，则 j = length(pₘ) − q + Mₘ，且短侧读数加 H 等于长侧读数加 L。短侧严格较小。
+4. [SpineSeamBarrier.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamBarrier.lean) 对每个上述固定拒绝点，在 m ≥ k 的某对相邻访问中找到这次分歧。共同读出的尾段是 v 的前缀，长度为 length(z) + j。由 length(z) + 1 ≥ Mₘ、q < length(p₀)、Mₘ ≥ Mₖ 及左前缀长度单调，得到所列下界。分歧可以早于被拒绝的那一位。
+5. [SpineSeamTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineSeamTest.lean) 的 `Cut.accepts_prefix` 证明，不超过该界的每段稳定前缀都能接回第 k 个旧位置。`seam_test` 与 `seam_four` 分别用于全域和 [1,4]。界随 k 改变，尚不能推出某个固定位置接受任意长的稳定前缀，也未排除无限轨迹。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

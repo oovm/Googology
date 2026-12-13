@@ -21,6 +21,7 @@ import GoogologyProofs.Y.One.SpineParentTest
 import GoogologyProofs.Y.One.SpineForkTest
 import GoogologyProofs.Y.One.SpineProbeTest
 import GoogologyProofs.Y.One.SpineTranslateTest
+import GoogologyProofs.Y.One.SpineSeamTest
 import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore
