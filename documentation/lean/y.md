@@ -55,6 +55,8 @@ word   = [R(0,0), …, R(n,0)]
 |0-Y| = sup_h β(h) = type(BM4.vm.Steps) Native.orderType、BM4.full_eq_sup
 ```
 
+[NativeExact.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/NativeExact.lean) 的 `Native.zero_eq_bm4` 直接给出 `type Earlier = type BM4.vm.Steps`。`dynamicsIso` 把生成域两侧的非空路径对应起来。`schedule_iff` 进一步固定起点、终点和完整的有限指标列表：在 BM4 中依次执行这些指标到达给定终点，当且仅当在 0-Y 中使用相同指标到达对应的数列。空列表要求两端相同；若提前到达空词，剩余的非空指标列表不能执行。`seed_schedule` 将起点取为任意高度的种子。这些结论使用各自的生成域，不涵盖任意列表或任意矩阵。
+
 `Native.isLimit` 证明这个上确界是非零极限序数。这里的 β(h) 是 [BM4 有限行生成域](bms.md) 的序型。[二阶算术](z2.md)已经给出独立的有限推导关系和零行实例。将整个上确界标定为其证明论序数仍需完成两个方向的嵌入。
 
 ## 1-Y 的稀疏差分与提升
@@ -898,6 +900,31 @@ v = p ++ [2] ++ t ++ [3] ++ u，且 u 的各项至少为 3。
 - 若 m < l 且两端末项均为 a+2，时刻 l 不满足原样复制条件，则 `Trace.return_below` 证明严格中间某步的末项至多为 a+1。否则 m 留下的 a+1 和仍然有效的边界会迫使 l 原样复制。[SpineReturn.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReturn.lean) 的 `Trace.four_returns` 因而证明：若末项 4 的非复制节点反复出现，就一定反复出现末项 3 的原样复制节点。
 
 这些约束允许中间经过任意高的列，尚未给出所有访问节点的统一下降量。
+
+## 末项 3 的消去与前缀替换
+
+以下短名相对于 `One.Spine`。设 p、q 是标准单块词，s 的所有项都严格大于 2，记 B(s) = [2] ++ s。要求 p ++ B(s)、q ++ B(s) 都是标准词。只要 s 非空，对每个指标 d 就有同一个后缀 v，使得：
+
+```text
+(p ++ B(s))[d] = p ++ B(v)
+(q ++ B(s))[d] = q ++ B(v)
+```
+
+[SpinePair.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpinePair.lean) 的 `pair_extract` 用严格保序的地址映射同步祖先搜索。`pair_resolve` 还要验证根地址严格为正，才能把位移穿过伸长与回填。[SpineBase.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineBase.lean) 在辅助数列 [1] ++ B(s) 上证明这一点。辅助数列只需合法，无须证明它是标准词。[SpineTransplant.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineTransplant.lean) 的 `Tail.synchronize` 给出上面的两个等式；若末项大于 3，边界定理还保证 v 各项均大于 2。
+
+[SpinePortable.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpinePortable.lean) 的 `portable_of_acc` 对原词的可及性归纳，并允许在每个副本处重新选择目标前缀。若 p ++ B(s) 可及，q 也可及，则 q ++ B(s) 可及。末项大于 3 时利用上面的同步展开；末项为 3 时，原生指令复制整个前一块。先用删尾指令取得较短词的归纳假设，再逐份把已经证明可及的副本作为下一份的前缀。空后缀由追加 2 的定理处理。
+
+因此 [SpineUpper.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineUpper.lean) 的 `three_iff` 给出一个无须全域终止的等价式：若 w 是单块词，含有 2，且 w ++ [3] 标准，则 w ++ [3] 可及当且仅当 w 可及。
+
+[SpineReduced.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReduced.lean) 的 `reduced` 保留逐位 VM 的所有末项大于 3 的选择。选择 3 时，只有新词的删尾前缀还没有 2 才保留该边。被略去的情况用 `ready_three` 恢复。第一次保留的 3 在下一次展开时必留下永久的 2，所以任意筛选后的轨迹至多选一次 3。由此得到：
+
+```text
+[1,4] 在原生 VM 上可及  ↔  [1,4] 在 reduced 上可及          reduced_four
+1-Y 全域终止            ↔  所有种子在 reduced 上可及        reduced_global
+1-Y 全域终止            ↔  不存在最终总选 b ≥ 4 的无限逐位轨迹  upper_trace_criterion
+```
+
+最后一行是反例的存在性归约。若全域终止失败，就能选出一条从种子出发、最终只用 b ≥ 4 的无限轨迹。它不要求原始机器的每条无限轨迹都具有这种形式。还需要排除这些最终只用较高末项的轨迹，才能在极限公式中消去终止前提。
 
 ## 1-Y 全域的条件结论
 
