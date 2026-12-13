@@ -995,6 +995,24 @@ W(h(S(k))) < h(S(k+1))
 
 **逐步模拟的限制。** [TreeGap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeGap.lean) 比较同一正指标下“先编码再展开”和“先展开再编码”的首个新值。这里编码指补回 [1,2] 的完整词。对以 1 开头、其余项大于 1、末值 x > 2 的词，设末列父值为 a。当 x > a+1 时两个首值相等；当 x = a+1 时，新值降为 a，重新寻父就跳过旧父列，前者比后者恰好多 a。例如 [1,3,9,4] 在每个正指标下分别写 8 和 5。首值相同也不保证余下各列相同。
 
+### 同一组参数能返回多少次
+
+对后缀 s 补回 [1,2]，每列用自身的值减去最近严格更小的父值，去掉首列，所得参数表记作 D(s)。例如 D([5,4,5]) 和 D([5,4,3]) 都是 [1,3,2,1]，但最后的 1 分别来自 5−4 和 3−2。两者出现在同一条后缀 VM 路径上：
+
+```text
+[5,5] → [5,4,9] →* [5,4,5] → [5,4,4] → [5,4,3,6,5] → [5,4,3,6] → [5,4,3]
+```
+
+[ReturnAddress.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnAddress.lean) 的 `decrement` 说明中间怎样降到 5：选 1 把原末位减一，再选若干次 0 弹掉多写的列。把第一步的指标换成 d，输出末值为 2^(d+2)+1。去掉该末值得 P，补上隐含的 [1,2] 后，P 中依次出现父值 2、4、8、……、2^(d+1)。把末值依次降到这些父值加一（从大到小），就得到 d+1 个严格有先后次序的状态，参数表全是 D(P) ++ [1]。
+
+[ReturnTags.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnTags.lean) 的 `collision` 因此排除了只用参数表和固定有限个标签决定严格排名的方案。即使允许多份见证，[ReturnView.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnView.lean) 的 `distinguish` 也证明：任何覆盖 [5,5] 的下降证书都必须区分某对参数和标签相同的状态，否则可以反复沿同一路径降低见证。
+
+**固定参数表的回访次数有界。** 给出每列的父地址后，从左向右执行“参数加父值”就能唯一还原原栈（`reconstruct`）。长度 m 的参数表至多有 (m+1)^m 种地址表，实际路径严格按字典序下降，故不可能重复同一张表。[ReturnVisits.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ReturnVisits.lean) 的 `visits` 允许两次回访之间有任意非空路径。这个上界随 m 增长，尚不能排除不断出现新参数表。
+
+**什么时候只用参数就够。** [TreePitch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreePitch.lean) 和 [TreeDecode.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeDecode.lean) 证明，两行平移返回时，整块各列按实际父地址做差就还原出相同的参数，块首允许引用上一块内部。若块首参数严格小于块内其余参数，读回后恰好执行同指标的普通复制。[TreeUnit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeUnit.lean) 证明原末值比父值大一时，树编码自动满足条件。例如 [1,3,9,4] 编码后选 2，得到 [1,2,5,14,8,17,11,20]。三个块分别读回 [3,9]，其中 8−5 = 11−8 = 3。
+
+[TreeVM.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TreeVM.lean) 对弹栈和上述可见平移返回的任意交替给出统一下降证书。初始时固定参数上界，每次复制都严格降低参数表的分块排名。这个子机不含 [5,5] 的全部分支，不能据此推出 [5,5] 可及。
+
 ### 两种平移和新的不动点下界
 
 [StackFrame.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StackFrame.lean) 直接计算两条指令。记 shift(v,t,d) 为依次拼接 v、v 各项加 t、……、v 各项加 d·t。
