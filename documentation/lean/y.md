@@ -637,6 +637,38 @@ C = min { D | H < D 且 ε_D = D } = nfp epsilon (H+1)
 
 `Nest.through` 无条件覆盖以上端点及以下的全部标准词。这里是 ε 函数本身的不动点，条件强于 ω^C = C。
 
+## 偶数尾词的两次展开
+
+[Even.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Even.lean) 的 `instruction_eq` 证明 [1,3,2,5,4,7] 的第 d 个分支为 [1,3] ++ U(d)，其中 U(d) = [2,5,4,6,…,4+2d]。末列的两个父指针都指向地址 4。复制后的列在底行指向前一列，在高行仍指向地址 2，所以读数每次增加 2。d = 0 和 d = 1 已由前面的可及性定理覆盖。
+
+再对 [1,3] ++ U(n+1) 执行指标 d，得到 [1,3] 后接 d+1 个 U(n) 副本。第 b 个副本的每一项增加 b·(3+2n)，从 b = 0 开始。例如 n = 1、d = 1 时，结果为 [1,3,2,5,4,6,7,10,9,11]。复制宽度是 n+3，读数步长是 3+2n。
+
+[Pitch.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Pitch.lean) 与 [PitchStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PitchStep.lean) 分开处理这两个参数。高行父指针决定复制区间，底行父指针决定下一副本的首项。若底行父地址是根地址加 q，则读数增量等于该位置与根位置的原读数之差再加 1。[EvenShape.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/EvenShape.lean) 对任意 n 验证 q = n+2；[EvenStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/EvenStep.lean) 的 `expanded` 也允许平移及满足根条件的前缀。
+
+对任意函数 f : ℕ → ℕ，`Even.cofinal` 把 [1,3,2,5,4,7] 的可及性等价归约为所有 `piece (n+1) (f n)` 可及。每个选出的词介于相邻的两个直接分支之间。[EvenLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/EvenLimit.lean) 的 `envelope` 在起点可及时计算这些词的排名上确界；这一前提尚未消去。
+
+## 重复 [4,6] 与连续的 ε 函数不动点
+
+`Even.uniform` 先在任意作用基础、任意幂层重建 [2,5,4,6] 平移后的作用 C。设正词 v 在每个作用基础上都满足 `Holds B v α`。[ZetaFrame.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ZetaFrame.lean) 和 [ZetaStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ZetaStep.lean) 证明，追加 [1,3] 后，实际块 B(k,v) 的末尾多出 [k+4,k+6]。其第 d 个分支的作用为 F(t(d))，其中：
+
+```text
+t(0) = α + 1
+t(d+1) = α + F(t(d))
+F(t) = ε_(ξ+t)
+```
+
+[ZetaRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ZetaRank.lean) 的 `greater`、`above`、`fixed` 和 `least` 共同证明：这些分支作用的上确界是严格大于 H 和 α 的最小 ε 函数不动点。对 α ≥ H，`calibration` 将它写为 nfp epsilon (α+1)。
+
+[ZetaLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/ZetaLimit.lean) 的起点为 [1,3,2,5,4,6,5]。末项 5 使 VM 将 [4,6] 重复 d+1 次。记 C₀ = C，Cₙ₊₁ = min { D | Cₙ < D 且 ε_D = D }，Dω = supₙ Cₙ。由逐次追加的下标公式和 ε 的连续性得到：
+
+```text
+ρ([1,3,2,5] ++ (d+1) 份 [4,6]) = C_d
+ρ([1,3,2,5,4,6,5]) = π([1,3,2,5,4,6,5]) = Dω
+ε_(Dω) = Dω
+```
+
+`Zeta.through` 的结论是上面这个端点及以下的所有标准词无条件可及。它不包含 [1,3,2,5,4,6,8]。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
@@ -650,7 +682,7 @@ C = min { D | H < D 且 ε_D = D } = nfp epsilon (H+1)
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 ε_(ξ+H^ω+1) ≤ L。`Nest.lower_bound` 利用 C 本身为 ε 函数的不动点，进一步得到 **ε_(C+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 ε_(ξ+H^ω+1) ≤ L。`Nest.lower_bound` 利用 C 本身为 ε 函数的不动点，进一步得到 ε_(C+1) ≤ L。`Zeta.lower_bound` 再把下界提高到 **ε_(Dω+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
