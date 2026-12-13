@@ -597,12 +597,17 @@ Carries v α  →  Carries (v ++ w) (α + β)
 |---|---|---|
 | [1,3,2,5,4,5,8] | ε_(ξ+H) | `Span.through` 覆盖该词及以下的所有标准词 |
 | [1,3,2,5,4,5,8,5] | ε_(ξ+H·ω) | `Stride.through` 覆盖该词及以下的所有标准词 |
+| [1,3,2,5,4,5,8,6] | ε_(ξ+H^ω) | `StridePower.through` 覆盖该词及以下的所有标准词 |
+
+第三行用到 `Ribbon.mult_word`。若 `Adds w β` 成立，且每一层平移后的 w 都以 k+4 为唯一最小首项，那么把 x 的首项 1 换成 w，得到 `Adds (w ++ x.tail) (β · ρ(x))`。要求 x 是严格小于 [1,3] 的标准单块。取 w = [1]、β = 1 即得前面的 `add_word`。
+
+[RibbonMultiply.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RibbonMultiply.lean) 的 `mult_height` 对 x = P(d+1) 取上确界：追加 [2,5] 后，增量由 β 变为 β · H。以 [1] 起步，追加 d+1 对 [2,5] 得 H^(d+1)。在 B(k,[1,2,5,3]) 中，末项 k+6 只重复 [k+5,k+8]，保留前面的 k+4。对 d 取上确界得到 H^ω。[StridePower.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StridePower.lean) 用这一作用计算第三行的排名。
 
 ## [1,3,2,5,4,6] 的全部分支
 
 [Stride.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Stride.lean) 的 `instruction_eq` 对任意自然数 d 证明，第 d 个分支从 [1,3] 开始，按 b = 0,…,d 的顺序追加 [2+3b,5+3b,4+3b]。末列的上行指向地址 2，底行指向地址 4。`Ribbon.copied_offset` 分开跟踪这两个地址。新副本的首项是上一副本第三项加 1，后两项相对首项的差依次为 3、2。
 
-指标 0 给出 [1,3,2,5,4]，已可及。指标 1 给出 [1,3,2,5,4,5,8,7]；降低末项两次得到上表第二个标准词。可及性只能从较大的词传到较小的词，不能反推这个指标 1 分支可及。
+指标 0 给出 [1,3,2,5,4]，已可及。指标 1 给出 [1,3,2,5,4,5,8,7]；降低末项一次得到上表第三个标准词，再降低一次得到第二个标准词。可及性只能从较大的词传到较小的词，不能反推这个指标 1 分支可及。
 
 [StrideLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/StrideLimit.lean) 的 `limit` 在起点可及的前提下计算其排名为全部分支排名的上确界。`Stride.criterion` 将起点可及性等价归约为所有正指标分支可及，后者仍待证明。
 
@@ -619,7 +624,7 @@ Carries v α  →  Carries (v ++ w) (α + β)
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 **ε_(ξ+H·ω+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 **ε_(ξ+H^ω+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
