@@ -25,11 +25,14 @@ theorem Within.stretched (h : Within o c i) (j w r x : ℕ) :
 theorem Wall.within (g : Wall m o n) (l : o < i) (u : i ≤ n) : Within o (m.col i) i :=
   ⟨(g.edge _ l u).1,(g.edge _ l u).2,m.backward _ _ (g.edge _ l u).1⟩
 
-theorem Wall.lift (g : Wall m o n) (lo : o ≤ j) (lt : j < n) (pos : o < i) :
+def Bottom (m : Layer) (o n : ℕ) : Prop :=
+  ∀ ⦃i⦄, o < i → i ≤ n → Within o (m.col i) i
+
+theorem Bottom.lift (g : Bottom m o n) (lo : o ≤ j) (lt : j < n) (pos : o < i) :
     Within o (lifted m n j i) i := by
   by_cases b : i < n
   · rw [lifted,ite_eq_left b]
-    exact g.within pos b.le
+    exact g pos b.le
   let x := origin n j i
   let w := n-j
   let k := (i-n)/w
@@ -49,16 +52,21 @@ theorem Wall.lift (g : Wall m o n) (lo : o ≤ j) (lt : j < n) (pos : o < i) :
       change x = j at eq
       rw [eq,Nat.succ_mul] at span
       omega
-    have v := (g.within (lo.trans_lt lt) le_rfl).stretched j (k*w)
+    have v := (g (lo.trans_lt lt) le_rfl).stretched j (k*w)
       (m.col j).height (k*((m.col n).height-(m.col j).height))
     rw [id] at v
     exact v
   next ne =>
     change x ≠ j at ne
-    have v := (g.within (by omega : o < x) ux.le).stretched j ((k+1)*w) (m.col j).height
+    have v := (g (by omega : o < x) ux.le).stretched j ((k+1)*w) (m.col j).height
       (if ascends m (m.col j).height j x then (k+1)*((m.col n).height-(m.col j).height) else 0)
     rw [← span] at v
     exact v
+
+theorem Wall.bottom (g : Wall m o n) : Bottom m o n := fun _ l u => g.within l u
+
+theorem Wall.lift (g : Wall m o n) (lo : o ≤ j) (lt : j < n) (pos : o < i) :
+    Within o (lifted m n j i) i := g.bottom.lift lo lt pos
 
 theorem within_expand (len : s.length = n+1) (ht : (cell s n).height = r+1)
     (root : (cell s n).parent r = j) (lt : j < n) (lo : o ≤ j) (nz : 0 < r ∨ o < j)

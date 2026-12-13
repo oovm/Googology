@@ -1031,6 +1031,23 @@ Ready v ↔ v < x(k) ↔ v ≤ R(x(k),1)
 
 `root_test` 将全域终止等价归约为排除以下三类通过父链和删段筛选的无限轨迹：扫描上界趋于无穷；固定缺值且末项最终始终大于 a+2；固定缺值且发生上述两类反复回返。判据只使用逐位指令、生成证明与原生选根，不测试可及性。尚未证明这三类轨迹不存在。
 
+## 逐位轨迹的最低反复读数
+
+设 Pₖ = x(k).dropLast，Uₖ 是从 Pₖ 到 Pₖ₊₁ 新增的整段。Uₖ 的首项是旧末项减一，其余位置也可能出现较小读数。`Settles x b k` 表示 b 在 Uₖ 中出现，不限于首项。`AboveFrom x b m` 表示从 m 起，每个 Uₖ 的所有项都至少为 b，待处理末项严格大于 b。
+
+[SpineDriftTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDriftTest.lean) 给出两个等价判据：`drift_test` 针对全部种子，`drift_four` 单独针对 [1,4]。相应的终止性等价于不存在通过父链及删段筛选、并满足以下两类条件之一的无限逐位轨迹：
+
+1. **读数趋于无穷（Drift）**。对每个给定的 b，都存在起始时刻 m，使得 `AboveFrom x b m`。扫描上界趋于无穷蕴含此条件；逆向没有使用。扫描上界固定也要检查这一类。
+2. **存在最低反复读数（RecurrentFloor）**。扫描上界最终固定在 a，存在 b > a，使得从某一时刻 l 起满足 `AboveFrom x b l`，且无限多个 Uₖ 含有 b。至少一个固定根列反复出现，所有反复出现的根列都在同一有限前缀 Pₗ 中，读数严格小于 b。每个这样的根列都有无限多次由末项大于 b+1 的非原样复制步骤选中。对 a+2 的末项仍保留上一节的回返限制。
+
+两类互斥。不能预设 b = a+1，也不能把反复选中的根列限制推广到只出现一次的根列。这里的分类不证明存在任一种无限轨迹；要得到全域良基性，仍须排除两类。
+
+**局部下界。** [SpineLocalFloor.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineLocalFloor.lean) 将底层父边与单位差条件分开。若标记值为 b，右侧各项严格大于 b，末项大于 b+1，且选根不在标记左侧，则新确定的整段严格高于 b。终层第零行恰选标记的例外会迫使末项等于 b+1；递归回填只需底层父边不越界和上层读数为正。
+
+**为什么必须回返。** [SpineRenewal.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRenewal.lean) 对新增段中最后一次出现的 b 作标记。若高末项再次产生 b，局部下界迫使根越过标记，`root_gap` 进一步迫使根越过从 Pₗ 到标记之间的整个区段。若末项 b+1 无限次出现，则改用原样复制重放。两种情况都在 Pₗ 中得到反复出现的根列。
+
+**为什么所有反复根都受限。** [SpineRootMinimum.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRootMinimum.lean) 证明根值严格小于它右边的每个值：否则取右侧最小值，`root_gap` 会跳过根列本身。对任意反复根，先在它右边等到一次 b，再等一次该根被选中，便得到根值小于 b。[SpineRootBand.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRootBand.lean) 由此限制全部反复根的位置。[SpineDrift.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineDrift.lean) 证明若没有任何固定根反复出现，则可逐次抬高下界，得到 Drift。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

@@ -19,9 +19,9 @@ theorem Wall.top (g : Wall m j n) (lt : j < n) (ht : (m.col n).height = r+1)
     omega
   | succ r => exact ⟨g.high_edge lt.le le_rfl (by omega),.inl (Nat.succ_pos _)⟩
 
-theorem Wall.terminal (g : Wall m j n) (anc : Anchored m n) (lt : j < n)
+theorem Bottom.terminal (g : Bottom m j n) (anc : Anchored m n) (lt : j < n)
     (ht : (m.col n).height = r+1) (one : m.roof n = 1)
-    (big : m.value j + 1 < m.value n) (low : j < i)
+    (l : j ≤ (m.col n).parent r) (nz : 0 < r ∨ j < (m.col n).parent r) (low : j < i)
     (hi : i < n+d*(n-(One.terminal m n d).root)) :
     m.value j < (One.terminal m n d).value i := by
   let q := (m.col n).parent r
@@ -33,11 +33,10 @@ theorem Wall.terminal (g : Wall m j n) (anc : Anchored m n) (lt : j < n)
   have z : (cell s n).height = r+1 := by rw [c n le_rfl,ht]
   have p : (cell s n).parent r = q := by rw [c n le_rfl]
   have b : q < n := m.backward _ _ (by omega)
-  obtain ⟨l,nz⟩ := g.top lt ht one big
   have length := copy_length len z p b d
   have edge (a) (u : j < a) (h : a < (BM4.expand s d).length) :
       Within j (cell (BM4.expand s d) a) a :=
-    within_expand len z p b l nz (fun x hx ub => by rw [c x ub];exact g.within hx ub)
+    within_expand len z p b l nz (fun x hx ub => by rw [c x ub];exact g hx ub)
       d u (by rwa [length] at h)
   have pos : ∀ a, a < (BM4.expand s d).length → 0 < f a :=
     fun a _ => (m.climb_le _).2.2 (anc.pos _ (origin_lt b a).le)
@@ -47,12 +46,19 @@ theorem Wall.terminal (g : Wall m j n) (anc : Anchored m n) (lt : j < n)
   simp only [One.terminal,ht,Nat.add_sub_cancel]
   exact v
 
-theorem Wall.rebuild (g : Wall m j n) (anc : Anchored m n) (lt : j < n)
+theorem Wall.terminal (g : Wall m j n) (anc : Anchored m n) (lt : j < n)
+    (ht : (m.col n).height = r+1) (one : m.roof n = 1)
+    (big : m.value j + 1 < m.value n) (low : j < i)
+    (hi : i < n+d*(n-(One.terminal m n d).root)) :
+    m.value j < (One.terminal m n d).value i := by
+  obtain ⟨l,nz⟩ := g.top lt ht one big
+  exact g.bottom.terminal anc lt ht one l nz low hi
+
+theorem Bottom.rebuild (g : Bottom m j n) (anc : Anchored m n) (lt : j < n)
     (e : resolve m.extract n d = some o) (big : 1 < m.extract.value n)
-    (low : j < i) (hi : i < n+d*(n-o.root)) :
+    (l : j ≤ o.root) (low : j < i) (hi : i < n+d*(n-o.root)) :
     m.value j < (One.rebuild m n d o).value i := by
   have ok := correct anc.extract big e
-  have l := (g.extract anc).resolve lt.le e
   let s := tab (n+d*(n-o.root)) (lifted m n o.root)
   have len : s.length = n+d*(n-o.root) := tab_length _ _
   have edge (a) (u : j < a) (h : a < s.length) : Within j (cell s a) a := by
@@ -65,6 +71,12 @@ theorem Wall.rebuild (g : Wall m j n) (anc : Anchored m n) (lt : j < n)
   have old := (rebuild_correct ok).before j lt
   rw [← old]
   exact integrate_above pos edge low (by rwa [len])
+
+theorem Wall.rebuild (g : Wall m j n) (anc : Anchored m n) (lt : j < n)
+    (e : resolve m.extract n d = some o) (big : 1 < m.extract.value n)
+    (low : j < i) (hi : i < n+d*(n-o.root)) :
+    m.value j < (One.rebuild m n d o).value i :=
+  g.bottom.rebuild anc lt e big ((g.extract anc).resolve lt.le e) low hi
 
 theorem Wall.output (g : Wall m j n) (anc : Anchored m n) (lt : j < n)
     (big : m.value j + 1 < m.value n) (e : resolve m n d = some o)
