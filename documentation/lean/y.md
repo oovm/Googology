@@ -1015,6 +1015,22 @@ Ready v ↔ v < x(k) ↔ v ≤ R(x(k),1)
 
 这些等价式保留原生终止问题。固定缺值与上界无界增长两类轨迹仍需排除。
 
+## 固定缺值与根列回返
+
+设 x 是临界轨迹，从第 m 步起满足 `Missing x a m`。令 Pₖ = x(k).dropLast。每个新增的已确定读数至少是 a+1，待处理的末项至少是 a+2。若末项 a+2 无限次出现，[SpineRootTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRootTest.lean) 的 `Cut.backtrack` 证明：
+
+1. Pₘ 可写成 p ++ [a−1] ++ s，s 中每一项都大于 a。列号从零开始，|p| 是最后一个 a−1 的位置。
+2. 无限多次末项为 a+2 的步骤是原样复制。
+3. 无限多次末项严格大于 a+2 的步骤不是原样复制，且其 `RowScan.root` 恰好等于 |p|。这两类步骤不要求相邻。
+
+例如 a = 2 时，单块词只有首列为 1。若末项 4 无限次出现，必须有无限多次末项大于 4 的非复制步骤把根选回第 0 列。
+
+**重放。** [SpineReplay.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineReplay.lean) 与 [SpineEscape.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineEscape.lean) 比较 p ++ [b] ++ s 和 p ++ u ++ [b] ++ s。u 和 s 中的项均可等于 b，但不能更小。对应列的父地址、逐层提取和最终选根按插入长度平移，左侧的地址不变。若根不越过插入位置，两边在每个指标下读到相同的尾段。因此一条保持下界的无限续跑，若能从已可及的短词开始重放，最终必须选到插入点左边的根。
+
+**定位。** [SpinePeriod.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpinePeriod.lean) 从原样复制的后继中找出最后一个副本。将已选列及其降低后的末项放回原块，得到不大于原块的标准词，由临界性知其可及。[SpineRootGap.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRootGap.lean) 证明即使压缩所得词仅合法，根也不可能落入被跳过的区段。[SpineRecurrence.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineRecurrence.lean) 用两次最低末项和重放推出旧前缀中有一列无限次被选为根。[SpineAnchor.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/SpineAnchor.lean) 用父链给出下界，用跳段给出上界，确定该列正是 |p|。原样复制的根值总比末项少 1，故回到 |p| 的步骤不能是原样复制。
+
+`root_test` 将全域终止等价归约为排除以下三类通过父链和删段筛选的无限轨迹：扫描上界趋于无穷；固定缺值且末项最终始终大于 a+2；固定缺值且发生上述两类反复回返。判据只使用逐位指令、生成证明与原生选根，不测试可及性。尚未证明这三类轨迹不存在。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
