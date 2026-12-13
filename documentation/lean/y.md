@@ -463,7 +463,32 @@ pack(x) = [2,5] ++ map (· + 1) x.tail
 u[d] = [1,3] ++ [2,5, 3,6, …, d+2,d+5]     d ≥ 0
 ```
 
-[LadderLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/LadderLimit.lean) 的 `criterion` 去掉前两个已知可及的分支：u 可及等价于对所有 d，u[d+2] 可及。首个剩余分支是 [1,3,2,5,3,6,4,7]。给定 u 可及，`limit` 表明 ρ(u) 是全部分支排名的上确界，`lower_bound` 给出 ρ(u) > H^H。这里每对的两项都增加 1，与 [1,3,3] 展开时按二次幂增长的数对不同。
+[LadderLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/LadderLimit.lean) 的 `criterion` 去掉前两个已知可及的分支：u 可及等价于对所有 d，u[d+2] 可及。归约后的首个分支是 [1,3,2,5,3,6,4,7]。给定 u 可及，`limit` 表明 ρ(u) 是全部分支排名的上确界，`lower_bound` 给出 ρ(u) > H^H。这里每对的两项都增加 1，与 [1,3,3] 展开时按二次幂增长的数对不同。
+
+## 1-Y 的分层作用与下一个 ε 数
+
+[Tower.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Tower.lean) 的 `Acts k v α` 把块 v 对排名的作用按层数 k 递归定义。第 0 层是 `Batch.Factor`，把完整排名右乘 α。第 k+1 层要求：对任意在第 k 层具有因子 β > 1、首项 k+2 且其余各项更大的块 w，拼接 w ++ v 后，第 k 层因子为 β^α。因子是序数，层数是有限自然数。这里的层数描述 1-Y 内部的嵌套深度。
+
+`Acts.finite` 由序数乘法和指数的结合公式处理重复块。`Acts.limit` 将高层的上确界逐层下传，到第 0 层才用实际 VM 分支计算排名。每次传递都保留前缀的最小项条件，确保下一次查找能够回到正确的根列。
+
+[TowerRoot.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TowerRoot.lean) 与 [TowerFrame.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TowerFrame.lean) 允许根块 v 长度任意。把 x 的首项替换成 v，其余各项加 k+1。源地址 0 对应 v 的首列，正地址接在整个 v 后面。[TowerStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TowerStep.lean) 的 `commute` 验证末项大于 2 时这个替换与指令交换。末项为 2 时使用 `Acts.iterate`。因此对任意在 [1,3] 以下的标准单块词 x，[TowerRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TowerRank.lean) 的 `full` 把第 k 层的因子 β 变成 β^ρ(x)。取所有有限行的上确界，`pair` 得到：
+
+```text
+Acts k [k+2,k+5] H     对所有自然数 k
+```
+
+现在从最右边的数对开始，逐层合并 u[d] 的后缀。[TowerLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TowerLimit.lean) 的 `action` 和 `rank` 给出：
+
+```text
+T(0) = H                       T(d+1) = H^T(d)
+ρ(u[d]) = H · T(d)             L = sup_d T(d)
+H^L = L                        H · L = L
+ρ(u) = π(u) = L = ε_(ξ+1)      其中 H = ε_ξ
+```
+
+`accessible` 由所有分支的可及性消去 `Ladder.limit` 的前提。`epsilon_eq` 用两侧界标定 L：由 H < L 和 ω^L = L 得 ε_(ξ+1) ≤ L；由 ε_(ξ+1) 对界下序数乘方封闭，逐项归纳得 T(d) < ε_(ξ+1)，故 L ≤ ε_(ξ+1)。
+
+`calibrated` 与 `through` 均无全域终止前提。由此覆盖不大于 [1,3,2,5,4] 的所有标准词。更大的 [1,3,2,5,4,9] 是 [1,3,3] 的第 2 个分支，尚不在此范围内。
 
 ## 1-Y 全域的条件结论
 

@@ -92,6 +92,8 @@
 | [PanelRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PanelRank.lean) | `Panel.full` 证明对 [1,3] 以下单块 x，拼接 pack(x) 的完整排名因子为 H^ρ(x)，要求拼接结果为标准单块词。 |
 | [PanelBoundary.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/PanelBoundary.lean) | `Panel.exact_rank`、`Panel.exact_index` 给出 [1,3,2,5,3,6] 的完整排名 H^H 和单块排名 H · H。`Panel.through` 覆盖端点及以下所有标准词。 |
 | [LadderRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/LadderRead.lean)、[LadderLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/LadderLimit.lean) | `Ladder.instruction_eq` 给出 [1,3,2,5,4] 的全部成对阶梯分支，`criterion` 只需检查指标 2 起的分支，`limit` 以端点可及为前提。 |
+| [Tower.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Tower.lean)、[TowerRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TowerRank.lean) | `Acts.limit` 和 `Acts.iterate` 处理任意有限嵌套层数。`Tower.pair` 证明第 k 层的 [k+2,k+5] 作用因子为 H。 |
+| [TowerLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TowerLimit.lean) | 若 H = ε_ξ，`Tower.calibrated` 给出 [1,3,2,5,4] 的完整排名和单块排名均为 ε_(ξ+1)。`through` 无条件覆盖端点及以下所有标准词。 |
 | [EpsilonIndex](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/EpsilonIndex.lean) | `Y.One.Prime.epsilon_bound` 给出 ε_ω 下界，`epsilon_zero_type` 表示极限编号，`next_epsilon` 给出 1-Y 终止时的下一固定点下界。 |
 | [GoogologyProofs.Y.One.Limit](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) | `Y.One.seed_test` 将终止性归约到各个种子。全域排名及 `limit_eq` 仍以全域终止为前提。 |
 | [GoogologyProofs.Y.Lift](../../projects/googology.lean/proofs/GoogologyProofs/Y/Lift.lean) | `Y.Lift.segment_type` 计算所选子序的序型，`lower` 在指令与良序前提下给出 ε₀ + ω 的下界。 |

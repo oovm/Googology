@@ -2,7 +2,7 @@ import GoogologyProofs.Framework
 import GoogologyProofs.BM4
 import GoogologyProofs.Y.Lift
 import GoogologyProofs.Y.Native
-import GoogologyProofs.Y.One.LadderLimit
+import GoogologyProofs.Y.One.TowerLimit
 import GoogologyProofs.Z2.OneRow
 import GoogologyProofs.Madore
 import GoogologyProofs.Calibration
