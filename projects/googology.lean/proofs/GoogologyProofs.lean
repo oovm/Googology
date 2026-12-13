@@ -2,7 +2,7 @@ import GoogologyProofs.Framework
 import GoogologyProofs.BM4
 import GoogologyProofs.Y.Lift
 import GoogologyProofs.Y.Native
-import GoogologyProofs.Y.One.SlopeQuadratic
+import GoogologyProofs.Y.One.TrackFixed
 import GoogologyProofs.Z2.OneRow
 import GoogologyProofs.Madore
 import GoogologyProofs.Calibration

@@ -722,7 +722,35 @@ Q(d+2)[r] = Q(d) ++ [u(d+1) + i·(d+3) | 0 ≤ i ≤ r]
 Q(2)[3]   = [1,3,2,5,4,7,10,13,16]
 ```
 
-右侧以 Q(d+1) 为前缀，又是 Q(d+2) 的直接展开。因此对任意函数 f : ℕ → ℕ，`cofinal_lines` 证明 [1,3,2,5,4,8] 可及当且仅当全部 Q(d+2)[f(d)] 可及。`envelope` 在此前提下给出相应的排名上确界。此处没有证明所有等差尾词可及。例如 Q(2) 的展开步长为 3，重复 7 的归纳并不能直接处理它。
+右侧以 Q(d+1) 为前缀，又是 Q(d+2) 的直接展开。因此对任意函数 f : ℕ → ℕ，`cofinal_lines` 证明 [1,3,2,5,4,8] 可及当且仅当全部 Q(d+2)[f(d)] 可及。`envelope` 在此前提下给出相应的排名上确界。下面的混合差值归纳消去这一前提。
+
+## 混合差值与全部二次尾词
+
+[Track.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Track.lean) 将根列读数 z、从根到下一分隔列的累计增量 r、最后一步的差值 b 分开记录。设根列第一阶差为 t−1，t ≥ 2。每段内的填充项都至少等于下一分隔列，分隔列之间的差值都至少为 t。底行搜索会越过填充项，命中读数 z+r−b 的前一分隔列。若 b = t，第二行搜索会跳过第一阶差不小于 t 的所有中间列，回到根列。代入复制公式得到
+
+```text
+δ = (z+r−t) + (t−1) − z = r−1。
+```
+
+[TrackContext.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TrackContext.lean) 令 W(t,w) = [1] ++ up(t,w)。从恒等函数开始，允许将 f 换成 w ↦ f(p ++ W(c,w))，其中 p 是任意正词，c ≥ t。`Ctx t r b f` 记录所有 c 的和 r 与最后一个 c 的值 b，空上下文约定 b = t。在这样的 f 中追加后缀，该后缀会被平移 r。放入以 z 开头的外层块时，还要加上外层的首步 t，故实际路径的累计增量是 t+r。
+
+[TrackTest.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TrackTest.lean) 使用下面三种谓词。它们只检查拼接与排名，标准词的生成另由 VM 检查。
+
+- `Stable P v` 表示任意满足 P 的前缀都可以追加 v。`lift t P w` 表示 w 为正词且 W(t,w) 满足这一保持律。
+- `Tests t R P last` 要求 P 的词为正，并允许用满足 last 的所有上下文检查 P：若正词 w 通过每个把 P 送入 R 的上下文测试，即可推出 P(w)。`Model i` 使用 t = i+2，不限制最后一步；`Good i` 要求最后一步为 t，且允许追加 [1]。
+- `Core 0` 是 `Scope.Ranked`。`Core (i+1) w` 要求 w 为正，且对每个满足 `Good i` 的谓词 P，都有 `Stable P (W(i+3,w))`。层数递归只引用前一层。`lower` 和 `flatten` 将测试还原到原生排名，保留对最后一步的限制。
+
+[TrackLocal.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TrackLocal.lean) 用最后一步的差值确定局部展开的入口条件。[TrackGround.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TrackGround.lean) 处理步长 2，整块复制后用 `Scope.generalTest` 证明剩余副本仍能拼接。[TrackLevel.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TrackLevel.lean) 对层数和副本数归纳。关键等式是 W(t+1,w) = W(t,up(1,w))：去掉第一份副本后，可以将剩余副本放到步长少一的测试中。`all_steps` 证明任意 i 和任意满足 `Model i` 的 P 都可以在 `lift (i+2) P` 中追加 [1]。
+
+[TrackRow.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TrackRow.lean) 定义 R(i,0) = [1]，R(i,d+1) = W(i+3,R(i+1,d))。`rows` 证明全部 R(i,d) 都满足对应的 `Core i`。由于 Q(d) = [1,3] ++ B(0,R(0,d))，每个二次尾词现在都有统一的排名见证。记下标为 μ(d)。[TrackLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TrackLimit.lean) 将其代入原生 VM，得到以下无条件结论：
+
+```text
+M = sup_d F(μ(d+1))
+ρ([1,3,2,5,4,8]) = π([1,3,2,5,4,8]) = M
+M = sup_d ρ(Q(d+2)[f(d)])                    对任意 f : ℕ → ℕ
+```
+
+`Track.through` 覆盖该端点及以下全部标准词。`Track.lines` 覆盖所有 d、r 对应的 Q(d+2)[r]。[TrackFixed.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/TrackFixed.lean) 在 Q(d+1) 后追加 [4,6]，构造与分支排名共终的 ε 函数不动点，证明 **J < M，ε_M = M**。当前 M 由分支上确界确定，不动点等式未给出独立的唯一刻画。`Track.remaining` 将 C(2) 的可及性归约到所有 `Ray.node 2 (d+2)`，其中第一个是 [1,3,2,5,4,8,16]。
 
 ## 1-Y 全域的条件结论
 
@@ -737,7 +765,7 @@ Q(2)[3]   = [1,3,2,5,4,7,10,13,16]
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 ε_(ξ+H^ω+1) ≤ L。`Nest.lower_bound` 利用 C 本身为 ε 函数的不动点，进一步得到 ε_(C+1) ≤ L。`Zeta.lower_bound` 再把下界提高到 ε_(Dω+1) ≤ L。`Scope.lower_bound` 用偶数尾词的上确界给出 **ε_(K+1) ≤ L**。`Slope.lower_bound` 将下界提高到 **ε_(J+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。`Stride.lower_bound` 再由第二个端点得到 ε_(ξ+H·ω+1) ≤ L。`StridePower.lower_bound` 由第三个端点给出 ε_(ξ+H^ω+1) ≤ L。`Nest.lower_bound` 利用 C 本身为 ε 函数的不动点，进一步得到 ε_(C+1) ≤ L。`Zeta.lower_bound` 再把下界提高到 ε_(Dω+1) ≤ L。`Scope.lower_bound` 用偶数尾词的上确界给出 **ε_(K+1) ≤ L**。`Slope.lower_bound` 将下界提高到 **ε_(J+1) ≤ L**。`Track.lower_bound` 由二次尾词的排名进一步得到 **ε_(M+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
