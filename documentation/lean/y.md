@@ -490,6 +490,20 @@ H^L = L                        H · L = L
 
 `calibrated` 与 `through` 均无全域终止前提。由此覆盖不大于 [1,3,2,5,4] 的所有标准词。更大的 [1,3,2,5,4,9] 是 [1,3,3] 的第 2 个分支，尚不在此范围内。
 
+## 交错分支的第二次展开
+
+令 C(k) 为 [1,3,3] 的第 k 个分支，P(k) 为 C(k) 去掉最后一对后的前缀。[Ray.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Ray.lean) 的 `spine` 与 `tip` 证明最后一对的列高为 k、k+1，顶值分别为 1、2。最后一列的所有父指针都指向同一对的第一列。上层展开只复制一列；[RayFill.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RayFill.lean) 的 `values` 证明回填时每新增一列，其底行读数就翻倍。
+
+[RayStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RayStep.lean) 给出的等式对所有自然数 k、d 成立：
+
+```text
+C(k)[d] = P(k) ++ [2^k, 2^(k+1), …, 2^(k+d)]
+C(2)[0] = [1,3,2,5,4]
+C(2)[1] = [1,3,2,5,4,8]
+```
+
+[RayLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RayLimit.lean) 的 `first_iff` 用已经证明的 C(2)[0] 可及性，将 C(2) 可及归约为所有 C(2)[d+1] 可及。每个后继分支比前一项多一个末项，因而排名严格递增。`limit` 在 C(k) 可及的前提下给出其排名等于全部分支排名的上确界。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。

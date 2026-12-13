@@ -699,7 +699,28 @@ run_cmd do
     ``Googology.Y.One.Tower.above,
     ``Googology.Y.One.Tower.epsilon_eq,
     ``Googology.Y.One.Tower.calibrated,
-    ``Googology.Y.One.Tower.cross_bound
+    ``Googology.Y.One.Tower.cross_bound,
+    ``Googology.Y.One.Ray.column,
+    ``Googology.Y.One.Ray.climb,
+    ``Googology.Y.One.Ray.digits,
+    ``Googology.Y.One.Ray.spine,
+    ``Googology.Y.One.Ray.tip,
+    ``Googology.Y.One.Ray.shape,
+    ``Googology.Y.One.Ray.upper,
+    ``Googology.Y.One.Ray.values,
+    ``Googology.Y.One.Ray.split,
+    ``Googology.Y.One.Ray.len,
+    ``Googology.Y.One.Ray.big,
+    ``Googology.Y.One.Ray.instruction_eq,
+    ``Googology.Y.One.Ray.next,
+    ``Googology.Y.One.Ray.next_front,
+    ``Googology.Y.One.Ray.zero,
+    ``Googology.Y.One.Ray.first_pending,
+    ``Googology.Y.One.Ray.step,
+    ``Googology.Y.One.Ray.criterion,
+    ``Googology.Y.One.Ray.first_iff,
+    ``Googology.Y.One.Ray.rising,
+    ``Googology.Y.One.Ray.limit
   ]
   for decl in targets do
     let deps ← collectAxioms decl
