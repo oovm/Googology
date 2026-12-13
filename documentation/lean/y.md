@@ -550,6 +550,33 @@ Acc([1,3,3]) ↔ ∀ k, Acc(R(k+1,f(k)))
 
 第一个严格不等式来自真前缀关系：R(k+1,0) 恰好是 C(k) 后接 2^(k+1)。因此取 f 恒为 0 也可覆盖每个直接前驱。在 [1,3,3] 可及的前提下，`envelope` 给出所选各项的排名上确界恰为该端点排名。
 
+## 一行生成域与 ε 下标
+
+令 v 是任意一行矩阵的读数词，α 为该矩阵的排名。在第 k 层构造块：
+
+```text
+B(k,v) = [k+2,k+5] ++ map (· + (k+3)) v
+Acts k B(k,v) ε_(ξ+α)
+```
+
+[RibbonRank.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RibbonRank.lean) 的 `factor` 同时量化全部一行矩阵和自然数 k。空词给出因子 H。若 v 的末项大于 1，[RibbonFlat.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RibbonFlat.lean) 的 `commute` 证明平移后各分支仍然与一行展开对应，因子由 ε 函数的连续性确定。
+
+若 v = u ++ [1]，目标块的末项为 k+4。它跳过块内不小于 k+4 的项，回到首列 k+2。[Ribbon.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Ribbon.lean) 与 [RibbonRead.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RibbonRead.lean) 证明跨越任意内部父链的复制规律：落在块内的父地址随块平移，落在块前的地址保持不变。第 b 个副本的底行读数增加 b，正行不变。[RibbonStep.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RibbonStep.lean) 将逐列等式合成为：
+
+```text
+(p ++ B(k,u) ++ [k+4])[d] = p ++ B(k,u) ++ B(k+1,u) ++ … ++ B(k+d,u)
+```
+
+上式要求合法输入、相应层数的前缀条件和 u 的各项为正。对 d 取上确界，幂塔的极限将 ε 数的下标增加 1。这里得到的是块的作用因子；在第 0 层使用它时仍要验证拼接结果属于标准单块词。
+
+[RibbonStair.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RibbonStair.lean) 从 [1,3,2,5,4,6] 的指标 1 分支截出以 [4,5,8] 结尾的前缀，再降低末项得到 z = [1,3,2,5,4,5,7]。其第 d 个分支是 [1,3] ++ B(0,[1,2,…,d+2])。一行对角阵去掉首项后仍共终于 ε₀；各分支的因子严格大于 H，吸收了前缀排名 H。因此 [RibbonLimit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/RibbonLimit.lean) 给出：
+
+```text
+ρ(z) = π(z) = ε_(ξ+ε₀)
+```
+
+`Ribbon.through` 无条件证明所有不大于 z 的标准词可及。[1,3,2,5,4,6] 自身更大，生成路径只用于验证 z 的标准性。
+
 ## 1-Y 全域的条件结论
 
 [Limit.lean](../../projects/googology.lean/proofs/GoogologyProofs/Y/One/Limit.lean) 的 `seed_test` 证明全域终止等价于每个种子 `[1,n+2]` 对展开关系可及。`termination_iff` 证明全域终止等价于标准词字典序良基。两个等价式不提供所有种子的可及性证明。
@@ -563,7 +590,7 @@ Acc([1,3,3]) ↔ ∀ k, Acc(R(k+1,f(k)))
 |1-Y| = sup_n ρ([1,n+2])                         limit_eq
 ```
 
-若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。该下界仍要求全域终止，也不能唯一确定 L。
+若全域终止，令 L = |1-Y|，则 `Prime.fixed` 给出 **ω ^ L = L**。映射 x ↦ T(S(x)) 把严格前段保序嵌入单块词，因此 ρ(T(S(x))) ≥ ω ^ ρ(x)。对共终的种子排名取上确界得到 ω ^ L ≤ L，反向由指数函数的严格单调性得到。由 L > H 和固定点的严格编号，`Prime.next_epsilon` 得到 ε_{ξ+1} ≤ L。进一步，`Band.exact_rank` 已经给出一个排名恰为 ε_(ξ+ω) 的标准词，所以 L 严格大于它。`Cascade.lower_bound` 结合 ε 数编号的严格单调性得到 **ε_(ξ+ω+1) ≤ L**。`Ribbon.lower_bound` 用排名为 ε_(ξ+ε₀) 的端点进一步得到 **ε_(ξ+ε₀+1) ≤ L**。这些下界仍要求全域终止，也不能唯一确定 L。
 
 `seed_lower` 给出的 ε₀ + ω 是由所选子序得到的较弱下界。`isLimit` 在同一前提下排除零和后继序数。不能在缺少 `wf` 时用这些公式代替全域良基性证明。
 
