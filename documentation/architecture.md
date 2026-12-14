@@ -12,7 +12,7 @@
 | `googology.presentation` | 根据记号数据和已有观测记录生成 TeX 与图形。只有该 crate 依赖 Boost Plotter。 |
 | `googology.engine` | 按 `SystemId` 分派操作，选择已注册的桥，汇总能力与规则元数据，为绘图入口填入各体系注册的版本。 |
 | `googology` | Rust 公共门面，只声明命名空间并重新导出相应 crate。 |
-| `gog-napi` | 依赖 `googology` 门面，只映射值，接收 JSON 请求并返回 JSON 报告。 |
+| `gog-napi` | 依赖 `googology` 门面，只映射值；请求和报告都是 JS 对象，数学整数以 `bigint` 传输。 |
 | `gog-wasm` | 面向 `wasm32` 的浏览器值映射，依赖同一门面，输入输出均为 JSON。 |
 | `@sxo/googology` | SDK 和 CLI，提供分体系的项模块、参数整理、显示文本、退出码和惰性观测流。 |
 | `@sxo/googology-unknown-wasm32` | 工作区私有包，包装 `gog-wasm`，初始化浏览器模块并解析 JSON。不属于 SDK，不单独发布。 |
@@ -131,6 +131,16 @@ TypeScript 包提供两个互不铺平的公开入口。`@sxo/googology/notation
 - `reason`：判定为 `undetermined` 或 `not-applicable` 时提供。
 
 CLI 文本和 JSON 模式均使用这些结构化记录。
+
+## Node-API 传输
+
+绑定直接收发 JS 对象：请求按字段名读取，报告按同一结构写回。数学整数以 `bigint` 传输，不经过 `f64`：
+
+- 基本列与增长指标、增长值，以及增长状态中的指标、余量与待处理值；
+- 推导步骤的参数，包括 `index`、`value`、`copies`、`repetitions`、`remaining`；
+- 驱动事件中的指标与复制份数，以及 BMS 展开记录的 `copies`。
+
+Rust 报告先在内部把 `u64` 写作十进制字符串，绑定在已知路径上把它换成 `bigint`。十进制字符串只保留在明确需要 JSON 的边界：重放记录的导入导出和 WASM 的 JSON 封装。`H_0(n) = n` 用作独立判据：在 2⁵³−1、2⁵³、2⁵³+1 上，Rust、Node 和 WASM 的顶层值、嵌套推导与停止偏移都按精确整数核对。CLI 的 `--index` 按 `bigint` 解析，JSON 输出把精确整数写成十进制字符串。
 
 ## TeX 与采样记录
 
