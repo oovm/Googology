@@ -14,7 +14,7 @@ use googology::{
         Engine, Operand,
         diagram::{self, DiagramStep, DiagramStop},
     },
-    growth::{Basis, Hierarchy},
+    growth::{Basis, GrowthStateRecord, Hierarchy},
     presentation::tex::render as render_tex,
     types::{
         error::GogError,
@@ -201,10 +201,30 @@ pub fn growth(request_json: &str) -> Result<String, JsValue> {
     let basis = optional_basis(&request)?;
     let index = optional_u64(&request, "index", 0)?;
     let budget = optional_u64(&request, "budget", 8192)?;
+    let steps = optional_u64(&request, "steps", 0)?;
+    let max_frames = (steps > 0).then_some(usize::try_from(steps).map_err(|_| argument_error("`steps` is too large"))?);
     Engine
-        .growth_with(Operand::new(system, term), hierarchy, index, budget, basis)
+        .growth_bounded(Operand::new(system, term), hierarchy, index, budget, basis, max_frames)
         .map_err(fail)
         .and_then(|report| respond(&report))
+}
+
+/// Continues one growth evaluation from its recorded state.
+#[wasm_bindgen]
+pub fn growth_resume(request_json: &str) -> Result<String, JsValue> {
+    let request = request(request_json)?;
+    let state = request
+        .get("state")
+        .cloned()
+        .ok_or_else(|| argument_error("`state` is required"))
+        .and_then(|value| {
+            serde_json::from_value::<GrowthStateRecord>(value)
+                .map_err(|error| argument_error(format!("invalid `state`: {error}")))
+        })?;
+    let budget = optional_u64(&request, "budget", 8192)?;
+    let steps = optional_u64(&request, "steps", 0)?;
+    let max_frames = (steps > 0).then_some(usize::try_from(steps).map_err(|_| argument_error("`steps` is too large"))?);
+    Engine.growth_resume(state, budget, max_frames).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// Performs one deterministic derivation step.

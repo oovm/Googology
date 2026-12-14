@@ -20,6 +20,49 @@
 
 pub mod rules;
 
+use serde::{Deserialize, Serialize};
+
+mod wire_u64 {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S>(value: &u64, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        serializer.serialize_str(&value.to_string())
+    }
+
+    pub fn deserialize<'de, D>(deserializer: D) -> std::result::Result<u64, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let text = String::deserialize(deserializer)?;
+        text.parse().map_err(serde::de::Error::custom)
+    }
+}
+
+mod wire_option_u64 {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S>(value: &Option<u64>, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match value {
+            Some(number) => serializer.serialize_str(&number.to_string()),
+            None => serializer.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D>(deserializer: D) -> std::result::Result<Option<u64>, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = Option::<String>::deserialize(deserializer)?;
+        value.map(|text| text.parse().map_err(serde::de::Error::custom)).transpose()
+    }
+}
+
 use googology_ordinal::{
     bocf::{self, Bocf, FsOutcome as BocfOutcome},
     cnf::{self, Cnf, FsOutcome as CnfOutcome},
@@ -144,6 +187,30 @@ pub enum Ordinal {
 }
 
 impl Ordinal {
+    /// Parses a term of the named ordinal system.
+    pub fn parse(system: &str, text: &str) -> Result<Self> {
+        match system {
+            "cnf" => cnf::parse(text).map(Ordinal::Cnf).map_err(GogError::from),
+            "veblen" => veblen::parse(text).map(Ordinal::Veblen).map_err(GogError::from),
+            "bocf" => bocf::parse(text).map(Ordinal::Bocf).map_err(GogError::from),
+            "mocf" => mocf::parse(text).map(Ordinal::Mocf).map_err(GogError::from),
+            other => Err(GogError::new(
+                ErrorCode::InputOutOfDomain,
+                format!("`{other}` is not an ordinal representation accepted by the growth layer"),
+            )),
+        }
+    }
+
+    /// Canonical id of the representation.
+    pub const fn system(&self) -> &'static str {
+        match self {
+            Ordinal::Cnf(_) => "cnf",
+            Ordinal::Bocf(_) => "bocf",
+            Ordinal::Mocf(_) => "mocf",
+            Ordinal::Veblen(_) => "veblen",
+        }
+    }
+
     fn is_zero(&self) -> bool {
         match self {
             Ordinal::Cnf(term) => term.is_zero(),
@@ -279,6 +346,400 @@ impl From<GogError> for GrowthError {
     }
 }
 
+/// Hard limit on the explicit evaluation stack.
+pub const MAX_STACK: usize = 100_000;
+
+/// One resumable evaluation frame.
+#[derive(Debug, Clone)]
+enum Frame {
+    Eval {
+        term: Ordinal,
+        index: u64,
+        depth: u64,
+    },
+    AddOne,
+    Repeat {
+        term: Ordinal,
+        remaining: u64,
+        next_depth: u64,
+    },
+}
+
+/// One serialized frame of a resumable evaluation.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+pub enum FrameRecord {
+    /// Evaluate a term at an index.
+    Eval {
+        /// Ordinal representation.
+        system: String,
+        /// Canonical term text.
+        text: String,
+        /// Index of this evaluation.
+        #[serde(with = "wire_u64")]
+        index: u64,
+        /// Nesting depth of this evaluation.
+        depth: u64,
+    },
+    /// Add one to the pending value.
+    AddOne,
+    /// Repeat one evaluation a fixed number of times.
+    Repeat {
+        /// Ordinal representation.
+        system: String,
+        /// Canonical term text.
+        text: String,
+        /// Evaluations still to run.
+        #[serde(with = "wire_u64")]
+        remaining: u64,
+        /// Nesting depth of each evaluation.
+        next_depth: u64,
+    },
+}
+
+/// Serialized state of a growth evaluation that stopped before its value.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GrowthStateRecord {
+    /// Hierarchy id.
+    pub hierarchy: String,
+    /// Representation of the original input.
+    pub system: String,
+    /// Original input text.
+    pub input: String,
+    /// Original observation index.
+    #[serde(with = "wire_u64")]
+    pub index: u64,
+    /// Ordinal basis that ran.
+    pub basis: String,
+    /// Pending value, when a continuation waits for it.
+    #[serde(default, with = "wire_option_u64", skip_serializing_if = "Option::is_none")]
+    pub value: Option<u64>,
+    /// Frames in stack order, bottom first.
+    pub stack: Vec<FrameRecord>,
+}
+
+impl GrowthStateRecord {
+    /// Whether this record still names work to do.
+    pub fn is_empty(&self) -> bool {
+        self.stack.is_empty() && self.value.is_none()
+    }
+}
+
+/// Outcome of one bounded advance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SessionOutcome {
+    /// Work remains and the state can be advanced again.
+    Running,
+    /// The hierarchy value is final.
+    Done(u64),
+}
+
+/// A resumable hierarchy evaluation with an explicit stack.
+#[derive(Debug, Clone)]
+pub struct GrowthSession {
+    hierarchy: Hierarchy,
+    system: String,
+    input: String,
+    index: u64,
+    basis: String,
+    stack: Vec<Frame>,
+    value: Option<u64>,
+}
+
+impl GrowthSession {
+    /// Starts an evaluation and records its metadata for a later resume.
+    pub fn new(hierarchy: Hierarchy, term: &Ordinal, index: u64) -> Self {
+        Self {
+            hierarchy,
+            system: term.system().to_string(),
+            input: term.display(),
+            index,
+            basis: term.system().to_string(),
+            stack: vec![Frame::Eval { term: term.clone(), index, depth: 0 }],
+            value: None,
+        }
+    }
+
+    /// Restores a session from its serialized state.
+    pub fn from_record(record: &GrowthStateRecord) -> std::result::Result<Self, GrowthError> {
+        let hierarchy = Hierarchy::parse(&record.hierarchy).ok_or_else(|| {
+            GrowthError::Other(GogError::new(
+                ErrorCode::InputOutOfDomain,
+                format!("`{}` is not a registered hierarchy", record.hierarchy),
+            ))
+        })?;
+        let mut stack = Vec::with_capacity(record.stack.len());
+        for frame in &record.stack {
+            stack.push(match frame {
+                FrameRecord::Eval { system, text, index, depth } => Frame::Eval {
+                    term: Ordinal::parse(system, text)?,
+                    index: *index,
+                    depth: *depth,
+                },
+                FrameRecord::AddOne => Frame::AddOne,
+                FrameRecord::Repeat { system, text, remaining, next_depth } => Frame::Repeat {
+                    term: Ordinal::parse(system, text)?,
+                    remaining: *remaining,
+                    next_depth: *next_depth,
+                },
+            });
+        }
+        Ok(Self {
+            hierarchy,
+            system: record.system.clone(),
+            input: record.input.clone(),
+            index: record.index,
+            basis: record.basis.clone(),
+            stack,
+            value: record.value,
+        })
+    }
+
+    /// Serializes the current state for another request.
+    pub fn record(&self) -> GrowthStateRecord {
+        GrowthStateRecord {
+            hierarchy: self.hierarchy.as_str().to_string(),
+            system: self.system.clone(),
+            input: self.input.clone(),
+            index: self.index,
+            basis: self.basis.clone(),
+            value: self.value,
+            stack: self
+                .stack
+                .iter()
+                .map(|frame| match frame {
+                    Frame::Eval { term, index, depth } => FrameRecord::Eval {
+                        system: term.system().to_string(),
+                        text: term.display(),
+                        index: *index,
+                        depth: *depth,
+                    },
+                    Frame::AddOne => FrameRecord::AddOne,
+                    Frame::Repeat { term, remaining, next_depth } => FrameRecord::Repeat {
+                        system: term.system().to_string(),
+                        text: term.display(),
+                        remaining: *remaining,
+                        next_depth: *next_depth,
+                    },
+                })
+                .collect(),
+        }
+    }
+
+    /// Runs at most `max_frames` frames.
+    ///
+    /// A budget failure leaves the current frame in place so the same state can
+    /// be retried with another budget.
+    pub fn advance(
+        &mut self,
+        budget: &mut Budget,
+        trace: &mut Vec<ReasoningStep>,
+        max_frames: usize,
+    ) -> std::result::Result<SessionOutcome, GrowthError> {
+        let mut processed = 0usize;
+        while processed < max_frames {
+            if let Some(value) = self.value.take() {
+                match self.stack.pop() {
+                    None => {
+                        self.value = Some(value);
+                        return Ok(SessionOutcome::Done(value));
+                    }
+                    Some(Frame::AddOne) => {
+                        let next = value.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
+                            hierarchy: self.hierarchy.symbol().to_string(),
+                            rule: "successor".to_string(),
+                            term: None,
+                            index: 0,
+                        })?;
+                        self.value = Some(next);
+                    }
+                    Some(Frame::Repeat { term, remaining, next_depth }) => {
+                        if remaining == 0 {
+                            self.value = Some(value);
+                        } else {
+                            if self.stack.len() + 2 > MAX_STACK {
+                                return Err(GrowthError::TooDeep {
+                                    limit: MAX_STACK as u64,
+                                    depth: self.stack.len() as u64 + 2,
+                                });
+                            }
+                            self.stack.push(Frame::Repeat { term: term.clone(), remaining: remaining - 1, next_depth });
+                            self.stack.push(Frame::Eval { term, index: value, depth: next_depth });
+                        }
+                    }
+                    Some(Frame::Eval { .. }) => {
+                        return Err(GrowthError::Other(GogError::new(
+                            ErrorCode::Internal,
+                            "a pending value preceded an evaluation frame",
+                        )));
+                    }
+                }
+                processed += 1;
+                continue;
+            }
+
+            let Some(frame) = self.stack.pop() else {
+                return Err(GrowthError::Other(GogError::new(
+                    ErrorCode::Internal,
+                    "the growth stack emptied without a value",
+                )));
+            };
+            if let Err(error) = budget.spend(1) {
+                self.stack.push(frame);
+                return Err(error.into());
+            }
+            let restore = frame.clone();
+            if let Err(error) = self.step(frame, budget, trace) {
+                self.stack.push(restore);
+                return Err(error);
+            }
+            processed += 1;
+        }
+        Ok(SessionOutcome::Running)
+    }
+
+    fn step(
+        &mut self,
+        frame: Frame,
+        budget: &mut Budget,
+        trace: &mut Vec<ReasoningStep>,
+    ) -> std::result::Result<(), GrowthError> {
+        let Frame::Eval { term, index, depth } = frame else {
+            return Err(GrowthError::Other(GogError::new(
+                ErrorCode::Internal,
+                "a continuation frame was processed as an evaluation",
+            )));
+        };
+        if depth > MAX_DEPTH {
+            return Err(GrowthError::TooDeep { limit: MAX_DEPTH, depth });
+        }
+        if term.is_zero() {
+            let value = match self.hierarchy {
+                Hierarchy::Fast => index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
+                    hierarchy: self.hierarchy.symbol().to_string(),
+                    rule: "zero".to_string(),
+                    term: None,
+                    index,
+                })?,
+                Hierarchy::Hardy => index,
+                Hierarchy::Slow => 0,
+            };
+            trace.push(ReasoningStep::new(
+                self.hierarchy.rule_id(),
+                StepKind::Evaluate,
+                serde_json::json!({
+                    "hierarchy": self.hierarchy.symbol(),
+                    "rule": "zero",
+                    "index": index.to_string(),
+                    "value": value,
+                }),
+            ));
+            self.value = Some(value);
+            return Ok(());
+        }
+        if let Some(predecessor) = term.predecessor() {
+            match self.hierarchy {
+                Hierarchy::Fast => {
+                    let repetitions = index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
+                        hierarchy: self.hierarchy.symbol().to_string(),
+                        rule: "successor".to_string(),
+                        term: Some(term.display()),
+                        index,
+                    })?;
+                    trace.push(ReasoningStep::new(
+                        self.hierarchy.rule_id(),
+                        StepKind::Evaluate,
+                        serde_json::json!({
+                            "hierarchy": self.hierarchy.symbol(),
+                            "rule": "successor",
+                            "term": term.display(),
+                            "predecessor": predecessor.display(),
+                            "index": index.to_string(),
+                            "repetitions": repetitions,
+                        }),
+                    ));
+                    if self.stack.len() + 1 > MAX_STACK {
+                        return Err(GrowthError::TooDeep { limit: MAX_STACK as u64, depth: self.stack.len() as u64 + 1 });
+                    }
+                    self.stack.push(Frame::Repeat { term: predecessor, remaining: repetitions, next_depth: depth + 1 });
+                    self.value = Some(index);                }
+                Hierarchy::Hardy => {
+                    let next = index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
+                        hierarchy: self.hierarchy.symbol().to_string(),
+                        rule: "successor".to_string(),
+                        term: Some(term.display()),
+                        index,
+                    })?;
+                    trace.push(ReasoningStep::new(
+                        self.hierarchy.rule_id(),
+                        StepKind::Evaluate,
+                        serde_json::json!({
+                            "hierarchy": self.hierarchy.symbol(),
+                            "rule": "successor",
+                            "term": term.display(),
+                            "predecessor": predecessor.display(),
+                            "index": index.to_string(),
+                            "next": next,
+                        }),
+                    ));
+                    if self.stack.len() + 1 > MAX_STACK {
+                        return Err(GrowthError::TooDeep { limit: MAX_STACK as u64, depth: self.stack.len() as u64 + 1 });
+                    }
+                    self.stack.push(Frame::Eval { term: predecessor, index: next, depth: depth + 1 });
+                }
+                Hierarchy::Slow => {
+                    trace.push(ReasoningStep::new(
+                        self.hierarchy.rule_id(),
+                        StepKind::Evaluate,
+                        serde_json::json!({
+                            "hierarchy": self.hierarchy.symbol(),
+                            "rule": "successor",
+                            "term": term.display(),
+                            "predecessor": predecessor.display(),
+                            "index": index.to_string(),
+                        }),
+                    ));
+                    if self.stack.len() + 2 > MAX_STACK {
+                        return Err(GrowthError::TooDeep {
+                            limit: MAX_STACK as u64,
+                            depth: self.stack.len() as u64 + 2,
+                        });
+                    }
+                    self.stack.push(Frame::AddOne);
+                    self.stack.push(Frame::Eval { term: predecessor, index, depth: depth + 1 });
+                }
+            }
+            return Ok(());
+        }
+        let next = match term.expand(index, budget, trace)? {
+            ExpandOutcome::Expanded(next) => next,
+            ExpandOutcome::NotApplicable(detail) => {
+                return Err(GrowthError::NoFundamentalSequence {
+                    term: term.display(),
+                    index,
+                    reason: detail.to_string(),
+                });
+            }
+        };
+        trace.push(ReasoningStep::new(
+            self.hierarchy.rule_id(),
+            StepKind::Evaluate,
+            serde_json::json!({
+                "hierarchy": self.hierarchy.symbol(),
+                "rule": "limit",
+                "term": term.display(),
+                "index": index.to_string(),
+                "next": next.display(),
+            }),
+        ));
+        if self.stack.len() + 1 > MAX_STACK {
+            return Err(GrowthError::TooDeep { limit: MAX_STACK as u64, depth: self.stack.len() as u64 + 1 });
+        }
+        self.stack.push(Frame::Eval { term: next, index, depth: depth + 1 });
+        Ok(())
+    }
+}
+
 /// Evaluates `hierarchy` at a CNF `term` and `index`.
 pub fn evaluate(
     hierarchy: Hierarchy,
@@ -331,133 +792,14 @@ pub fn evaluate_ordinal(
     budget: &mut Budget,
     trace: &mut Vec<ReasoningStep>,
 ) -> std::result::Result<u64, GrowthError> {
-    evaluate_at(hierarchy, term, index, 0, budget, trace)
-}
-
-fn evaluate_at(
-    hierarchy: Hierarchy,
-    term: &Ordinal,
-    index: u64,
-    depth: u64,
-    budget: &mut Budget,
-    trace: &mut Vec<ReasoningStep>,
-) -> std::result::Result<u64, GrowthError> {
-    budget.spend(1)?;
-    if depth > MAX_DEPTH {
-        return Err(GrowthError::TooDeep { limit: MAX_DEPTH, depth });
+    let mut session = GrowthSession::new(hierarchy, term, index);
+    match session.advance(budget, trace, usize::MAX)? {
+        SessionOutcome::Done(value) => Ok(value),
+        SessionOutcome::Running => Err(GrowthError::Other(GogError::new(
+            ErrorCode::Internal,
+            "the growth evaluation stopped without a value",
+        ))),
     }
-    if term.is_zero() {
-        let value = match hierarchy {
-            Hierarchy::Fast => index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
-                hierarchy: hierarchy.symbol().to_string(),
-                rule: "zero".to_string(),
-                term: None,
-                index,
-            })?,
-            Hierarchy::Hardy => index,
-            Hierarchy::Slow => 0,
-        };
-        trace.push(ReasoningStep::new(
-            hierarchy.rule_id(),
-            StepKind::Evaluate,
-            serde_json::json!({
-                "hierarchy": hierarchy.symbol(),
-                "rule": "zero",
-                "index": index.to_string(),
-                "value": value,
-            }),
-        ));
-        return Ok(value);
-    }
-    if let Some(predecessor) = term.predecessor() {
-        match hierarchy {
-            Hierarchy::Fast => {
-                let repetitions = index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
-                    hierarchy: hierarchy.symbol().to_string(),
-                    rule: "successor".to_string(),
-                    term: Some(term.display()),
-                    index,
-                })?;
-                trace.push(ReasoningStep::new(
-                    hierarchy.rule_id(),
-                    StepKind::Evaluate,
-                    serde_json::json!({
-                        "hierarchy": hierarchy.symbol(),
-                        "rule": "successor",
-                        "term": term.display(),
-                        "predecessor": predecessor.display(),
-                        "index": index.to_string(),
-                        "repetitions": repetitions,
-                    }),
-                ));
-                let mut value = index;
-                for _ in 0..repetitions {
-                    value = evaluate_at(hierarchy, &predecessor, value, depth + 1, budget, trace)?;
-                }
-                return Ok(value);
-            }
-            Hierarchy::Hardy => {
-                let next = index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
-                    hierarchy: hierarchy.symbol().to_string(),
-                    rule: "successor".to_string(),
-                    term: Some(term.display()),
-                    index,
-                })?;
-                trace.push(ReasoningStep::new(
-                    hierarchy.rule_id(),
-                    StepKind::Evaluate,
-                    serde_json::json!({
-                        "hierarchy": hierarchy.symbol(),
-                        "rule": "successor",
-                        "term": term.display(),
-                        "predecessor": predecessor.display(),
-                        "index": index.to_string(),
-                        "next": next,
-                    }),
-                ));
-                return evaluate_at(hierarchy, &predecessor, next, depth + 1, budget, trace);
-            }
-            Hierarchy::Slow => {
-                trace.push(ReasoningStep::new(
-                    hierarchy.rule_id(),
-                    StepKind::Evaluate,
-                    serde_json::json!({
-                        "hierarchy": hierarchy.symbol(),
-                        "rule": "successor",
-                        "term": term.display(),
-                        "predecessor": predecessor.display(),
-                        "index": index.to_string(),
-                    }),
-                ));
-                let inner = evaluate_at(hierarchy, &predecessor, index, depth + 1, budget, trace)?;
-                return inner.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
-                    hierarchy: hierarchy.symbol().to_string(),
-                    rule: "successor".to_string(),
-                    term: Some(term.display()),
-                    index,
-                });
-            }
-        }
-    }
-
-    let next = match term.expand(index, budget, trace)? {
-        ExpandOutcome::Expanded(next) => next,
-        ExpandOutcome::NotApplicable(detail) => {
-            return Err(GrowthError::NoFundamentalSequence { term: term.display(), index, reason: detail.to_string() });
-        }
-    };
-    trace.push(ReasoningStep::new(
-        hierarchy.rule_id(),
-        StepKind::Evaluate,
-        serde_json::json!({
-            "hierarchy": hierarchy.symbol(),
-            "rule": "limit",
-            "term": term.display(),
-            "index": index,
-            "next": next.display(),
-        }),
-    ));
-    evaluate_at(hierarchy, &next, index, depth + 1, budget, trace)
 }
 
 #[cfg(test)]
@@ -467,8 +809,46 @@ mod tests {
     use super::*;
 
     #[test]
-    fn evaluation_failures_own_their_codes_and_parameters() {
-        let term = bocf::parse("ψ_1(0)").unwrap();
+    fn a_session_resumes_from_its_record() {
+        let cases = [
+            (Hierarchy::Fast, "cnf", "2", 2),
+            (Hierarchy::Fast, "cnf", "ω", 0),
+            (Hierarchy::Hardy, "cnf", "ω^2 + 1", 2),
+            (Hierarchy::Slow, "cnf", "ω·2", 2),
+            (Hierarchy::Hardy, "bocf", "ψ_0(1)", 2),
+        ];
+        for (hierarchy, system, text, index) in cases {
+            let term = Ordinal::parse(system, text).unwrap();
+            let mut full_budget = Budget::new(1_000_000);
+            let mut full_trace = Vec::new();
+            let expected = evaluate_ordinal(hierarchy, &term, index, &mut full_budget, &mut full_trace).unwrap();
+
+            let mut session = GrowthSession::new(hierarchy, &term, index);
+            let mut budget = Budget::new(1_000_000);
+            let mut trace = Vec::new();
+            let mut frames = 0usize;
+            let actual = loop {
+                let record = session.record();
+                let mut restored = GrowthSession::from_record(&record).unwrap();
+                match restored.advance(&mut budget, &mut trace, 1).unwrap() {
+                    SessionOutcome::Done(value) => break value,
+                    SessionOutcome::Running => session = restored,
+                }
+                frames += 1;
+                assert!(frames < 1_000_000, "{hierarchy:?} {text} did not finish");
+            };
+            assert_eq!(actual, expected, "{hierarchy:?} {text}");
+            assert_eq!(trace.len(), full_trace.len(), "{hierarchy:?} {text} trace length");
+            assert_eq!(
+                serde_json::to_value(&trace).unwrap(),
+                serde_json::to_value(&full_trace).unwrap(),
+                "{hierarchy:?} {text} trace"
+            );
+        }
+    }
+
+    #[test]
+    fn evaluation_failures_own_their_codes_and_parameters() {        let term = bocf::parse("ψ_1(0)").unwrap();
         let error = evaluate_bocf(Hierarchy::Fast, &term, 5, &mut Budget::new(1_000), &mut Vec::new()).unwrap_err();
         assert_eq!(Diagnostic::code(&error), "growth/no-fundamental-sequence");
         assert_eq!(Diagnostic::params(&error)["term"], "ψ_1(0)");

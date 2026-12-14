@@ -801,6 +801,38 @@ fn the_driver_chops_the_written_tree() {
 }
 
 #[test]
+fn a_growth_evaluation_resumes_from_its_state() {
+    let direct = engine().growth_with(operand("bocf", "ψ_0(1)"), Hierarchy::Hardy, 2, 10_000, None).unwrap();
+    assert_eq!(direct.status, "evaluated");
+    assert_eq!(direct.value.as_deref(), Some("5"));
+
+    let first = engine()
+        .growth_bounded(operand("bocf", "ψ_0(1)"), Hierarchy::Hardy, 2, 10_000, None, Some(1))
+        .unwrap();
+    assert_eq!(first.status, "running");
+    let mut state = first.state.expect("a running evaluation carries its state");
+    let mut attempts = 0;
+    let finished = loop {
+        let report = engine().growth_resume(state, 10_000, Some(1)).unwrap();
+        if report.status == "running" {
+            state = report.state.expect("a running evaluation carries its state");
+            attempts += 1;
+            assert!(attempts < 10_000, "the resumable evaluation did not finish");
+            continue;
+        }
+        break report;
+    };
+    assert_eq!(finished.status, "evaluated");
+    assert_eq!(finished.value.as_deref(), Some("5"));
+
+    let stopped = engine()
+        .growth_bounded(operand("bocf", "ψ_0(1)"), Hierarchy::Hardy, 2, 0, None, Some(1))
+        .unwrap();
+    assert_eq!(stopped.status, "budget-exhausted");
+    assert!(stopped.state.is_some());
+}
+
+#[test]
 fn native_execution_never_requires_a_bridge() {
     for (system, term) in [("cnf", "ω^2"), ("bms", "(0)(1)(2)"), ("hydra", "((()))")] {
         let report = engine().run(SystemId::parse(system).unwrap(), term, &[0, 1], 100).unwrap();

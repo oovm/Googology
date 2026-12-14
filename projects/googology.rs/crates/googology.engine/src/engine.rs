@@ -337,6 +337,9 @@ pub struct GrowthReport {
     pub rules: Vec<RuleReference>,
     /// Ordered derivation.
     pub reasoning: Vec<ReasoningStep>,
+    /// Resumable control state when the evaluation stopped before its value.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<growth::GrowthStateRecord>,
     /// Present when no value was produced.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
@@ -1640,6 +1643,23 @@ impl Engine {
         budget_limit: u64,
         basis: Option<growth::Basis>,
     ) -> Result<GrowthReport> {
+        self.growth_bounded(operand, hierarchy, index, budget_limit, basis, None)
+    }
+
+    /// Evaluates a hierarchy with an optional frame limit.
+    ///
+    /// When the limit is reached the report status is `running` and carries the
+    /// resumable control state. A budget stop also carries the state, so another
+    /// request can continue instead of evaluating from the beginning.
+    pub fn growth_bounded(
+        &self,
+        operand: Operand,
+        hierarchy: growth::Hierarchy,
+        index: u64,
+        budget_limit: u64,
+        basis: Option<growth::Basis>,
+        max_frames: Option<usize>,
+    ) -> Result<GrowthReport> {
         let parsed = parse_operand(&operand)?;
         let mut rules = Vec::new();
         push_rule(&mut rules, parsed.rule_id());
@@ -1664,6 +1684,7 @@ impl Engine {
                     budget: Budget::new(budget_limit).report(),
                     rules,
                     reasoning,
+                    state: None,
                     reason: Some(reason),
                 });
             }
@@ -1671,22 +1692,9 @@ impl Engine {
 
         push_rule(&mut rules, hierarchy.rule_id());
         let mut budget = Budget::new(budget_limit);
-        let (status, evaluated, reason) =
-            match growth::evaluate_ordinal(hierarchy, &value, index, &mut budget, &mut reasoning).map_err(GogError::from) {
-                Ok(number) => ("evaluated", Some(number.to_string()), None),
-                Err(error) if error.code == ErrorCode::BudgetExhausted => {
-                    ("budget-exhausted", None, Some(Reason::from_error(&error)))
-                }
-                Err(error)
-                    if matches!(
-                        error.code,
-                        ErrorCode::GrowthValueOverflow | ErrorCode::GrowthTooDeep | ErrorCode::GrowthNotApplicable
-                    ) =>
-                {
-                    ("undecided", None, Some(Reason::from_error(&error)))
-                }
-                Err(error) => return Err(error),
-            };
+        let mut session = growth::GrowthSession::new(hierarchy, &value, index);
+        let (status, evaluated, state, reason) =
+            drive_growth_session(&mut session, &mut budget, &mut reasoning, max_frames)?;
         let ordinal = match value.as_bocf() {
             Some(term) => match bridge::bocf_to_cnf(term) {
                 Ok(cnf) => cnf.display(),
@@ -1711,8 +1719,75 @@ impl Engine {
             budget: budget.report(),
             rules,
             reasoning,
+            state,
             reason,
         })
+    }
+
+    /// Continues a growth evaluation from its recorded control state.
+    pub fn growth_resume(
+        &self,
+        state: growth::GrowthStateRecord,
+        budget_limit: u64,
+        max_frames: Option<usize>,
+    ) -> Result<GrowthReport> {
+        let hierarchy = growth::Hierarchy::parse(&state.hierarchy).ok_or_else(|| {
+            GogError::new(
+                ErrorCode::InputOutOfDomain,
+                format!("`{}` is not a registered hierarchy", state.hierarchy),
+            )
+        })?;
+        let mut session = growth::GrowthSession::from_record(&state).map_err(GogError::from)?;
+        let mut budget = Budget::new(budget_limit);
+        let mut reasoning = Vec::new();
+        let (status, evaluated, next_state, reason) =
+            drive_growth_session(&mut session, &mut budget, &mut reasoning, max_frames)?;
+        let mut rules = Vec::new();
+        push_rule(&mut rules, hierarchy.rule_id());
+        Ok(GrowthReport {
+            status,
+            hierarchy: hierarchy.as_str().to_string(),
+            system: state.system.clone(),
+            input: state.input.clone(),
+            normalized: state.input.clone(),
+            ordinal: None,
+            basis: state.basis.clone(),
+            index: state.index,
+            value: evaluated,
+            bridge: None,
+            bridges: Vec::new(),
+            steps: Vec::new(),
+            budget: budget.report(),
+            rules,
+            reasoning,
+            state: next_state,
+            reason,
+        })
+    }
+}
+
+/// Advances a growth session and classifies its stop condition.
+fn drive_growth_session(
+    session: &mut growth::GrowthSession,
+    budget: &mut Budget,
+    reasoning: &mut Vec<ReasoningStep>,
+    max_frames: Option<usize>,
+) -> Result<(&'static str, Option<String>, Option<growth::GrowthStateRecord>, Option<Reason>)> {
+    match session.advance(budget, reasoning, max_frames.unwrap_or(usize::MAX)).map_err(GogError::from) {
+        Ok(growth::SessionOutcome::Done(number)) => Ok(("evaluated", Some(number.to_string()), None, None)),
+        Ok(growth::SessionOutcome::Running) => Ok(("running", None, Some(session.record()), None)),
+        Err(error) if error.code == ErrorCode::BudgetExhausted => {
+            Ok(("budget-exhausted", None, Some(session.record()), Some(Reason::from_error(&error))))
+        }
+        Err(error)
+            if matches!(
+                error.code,
+                ErrorCode::GrowthValueOverflow | ErrorCode::GrowthTooDeep | ErrorCode::GrowthNotApplicable
+            ) =>
+        {
+            Ok(("undecided", None, None, Some(Reason::from_error(&error))))
+        }
+        Err(error) => Err(error),
     }
 }
 
