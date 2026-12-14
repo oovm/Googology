@@ -39,6 +39,8 @@ jobs:
         run: pnpm --filter @sxo/googology-unknown-wasm32 run test
       - name: Pack the WASM package and require the glue and payload
         run: pnpm --filter @sxo/googology-unknown-wasm32 run pack:check
+      - name: Load the WASM package over HTTP in headless Chrome
+        run: pnpm --filter @sxo/googology-unknown-wasm32 run test:browser
       - name: Build the homepage with its workspace WASM package
         run: pnpm --filter @sxo/googology-homepage run build
 
@@ -87,7 +89,7 @@ jobs:
           target: wasm32-unknown-unknown
       - uses: jetli/wasm-pack-action@v0.4.0
         with:
-          version: latest
+          version: v0.15.0
       - name: Build the addon, the SDK and the WASM package
         run: |
           pnpm run build:napi
