@@ -397,8 +397,8 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "wae"
-version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=5b03ac65ecb3a059eb1179c27f51183a1c307736#5b03ac65ecb3a059eb1179c27f51183a1c307736"
+version = "0.0.8"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=4a8dc48e4846f165a4750e775a5a446077e8c8e5#4a8dc48e4846f165a4750e775a5a446077e8c8e5"
 dependencies = [
  "wae-macros",
  "wae-napi",
@@ -406,8 +406,8 @@ dependencies = [
 
 [[package]]
 name = "wae-macros"
-version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=5b03ac65ecb3a059eb1179c27f51183a1c307736#5b03ac65ecb3a059eb1179c27f51183a1c307736"
+version = "0.0.8"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=4a8dc48e4846f165a4750e775a5a446077e8c8e5#4a8dc48e4846f165a4750e775a5a446077e8c8e5"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -416,8 +416,8 @@ dependencies = [
 
 [[package]]
 name = "wae-napi"
-version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=5b03ac65ecb3a059eb1179c27f51183a1c307736#5b03ac65ecb3a059eb1179c27f51183a1c307736"
+version = "0.0.8"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=4a8dc48e4846f165a4750e775a5a446077e8c8e5#4a8dc48e4846f165a4750e775a5a446077e8c8e5"
 dependencies = [
  "libloading",
  "serde",
@@ -426,8 +426,8 @@ dependencies = [
 
 [[package]]
 name = "wae-wasm"
-version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=5b03ac65ecb3a059eb1179c27f51183a1c307736#5b03ac65ecb3a059eb1179c27f51183a1c307736"
+version = "0.0.8"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=4a8dc48e4846f165a4750e775a5a446077e8c8e5#4a8dc48e4846f165a4750e775a5a446077e8c8e5"
 dependencies = [
  "js-sys",
  "serde_json",
