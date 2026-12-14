@@ -31,3 +31,30 @@ jobs:
         run: cargo install wasm-pack --locked --version 0.15.0
       - name: Build the homepage with its workspace WASM package
         run: pnpm --filter @sxo/googology-homepage run build
+
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - name: Build the native addon
+        run: pnpm run build:napi
+      - name: Require the staged addon to load
+        run: >-
+          pnpm --filter @sxo/googology exec node --input-type=module -e
+          'import { createRequire } from "node:module";
+          const require = createRequire(import.meta.url);
+          const addon = require(`@sxo/googology-${process.platform}-${process.arch}`);
+          if (typeof addon.version !== "function") throw new Error("the native addon did not export version");
+          console.log("native addon", addon.version());'
+      - name: Test the SDK against the real addon
+        run: pnpm --filter @sxo/googology run test
