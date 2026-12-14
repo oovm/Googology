@@ -98,6 +98,26 @@ fn optional_hierarchy(request: &Value) -> Result<Hierarchy> {
     }
 }
 
+fn index_list(request: &Value, name: &str) -> Result<Vec<u64>> {
+    match request.get(name) {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|value| {
+                if let Some(number) = value.as_u64() {
+                    return Ok(number);
+                }
+                value
+                    .as_str()
+                    .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
+                    .and_then(|text| text.parse().ok())
+                    .ok_or_else(|| argument_error(format!("`{name}` must contain only non-negative integers")))
+            })
+            .collect(),
+        Some(_) => Err(argument_error(format!("`{name}` must be an array"))),
+    }
+}
+
 /// Version of the native binding as a JSON string.
 #[function]
 fn version(ctx: CallContext) -> Result<JsValue> {
@@ -128,6 +148,14 @@ fn parse(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
     let operand = operand_field(&request, "operand")?;
     Engine.parse(operand).map_err(fail).and_then(|report| respond(&ctx, &report))
+}
+
+/// Parses a notation that keeps its literal written form.
+#[function]
+fn parse_tree(ctx: CallContext) -> Result<JsValue> {
+    let request = request(&ctx)?;
+    let operand = operand_field(&request, "operand")?;
+    Engine.parse_tree(operand).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// Compares two operands.
@@ -237,6 +265,37 @@ fn step(ctx: CallContext) -> Result<JsValue> {
     Engine.step(system, &term, copies).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
+/// Drives one request through the unified executor.
+#[function]
+fn drive(ctx: CallContext) -> Result<JsValue> {
+    let request = request(&ctx)?;
+    let system = system_field(&request, "system")?;
+    let term = term_field(&request)?;
+    let budget = optional_u64(&request, "budget", 8192)?;
+    let op = request.get("op").and_then(Value::as_str).ok_or_else(|| argument_error("`op` must be `fs`, `step` or `chop`"))?;
+    let report = match op {
+        "fs" => {
+            let indices = index_list(&request, "indices")?;
+            match request.get("mode").and_then(Value::as_str).unwrap_or("sample") {
+                "sample" => Engine.sample(system, &term, &indices, budget),
+                "run" => Engine.run(system, &term, &indices, budget),
+                other => return Err(argument_error(format!("unknown drive mode `{other}`; use sample or run"))),
+            }
+        }
+        "step" => {
+            let count = usize::try_from(optional_u64(&request, "count", 1)?)
+                .map_err(|_| argument_error("`count` does not fit this platform"))?;
+            Engine.run_steps(system, &term, count, budget)
+        }
+        "chop" => {
+            let copies = index_list(&request, "copies")?;
+            Engine.chop(system, &term, &copies, budget)
+        }
+        other => return Err(argument_error(format!("unknown drive op `{other}`; use fs, step or chop"))),
+    };
+    report.map_err(fail).and_then(|report| respond(&ctx, &report))
+}
+
 /// Converts one operand to a target system.
 #[function]
 fn convert(ctx: CallContext) -> Result<JsValue> {
@@ -253,11 +312,13 @@ register_module![
     rules,
     bridges,
     parse,
+    parse_tree,
     compare,
     rank,
     fs,
     growth,
     step,
+    drive,
     convert,
     tex,
     diagram_mountain,

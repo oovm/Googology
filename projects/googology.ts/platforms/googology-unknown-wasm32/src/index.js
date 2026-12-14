@@ -54,6 +54,12 @@ export async function parse(request) {
     return decode(api.parse(JSON.stringify(request)));
 }
 
+/** Parses a notation that keeps its literal written form. */
+export async function parseTree(request) {
+    const api = await loadGoogologyWasm();
+    return decode(api.parse_tree(JSON.stringify(request)));
+}
+
 /** Compares two operands. */
 export async function compare(request) {
     const api = await loadGoogologyWasm();
@@ -72,16 +78,34 @@ export async function fs(request) {
     return decode(api.fs(JSON.stringify(request)));
 }
 
+/** Evaluates one derivation hierarchy. */
+export async function growth(request) {
+    const api = await loadGoogologyWasm();
+    return decode(api.growth(JSON.stringify(request)));
+}
+
+/** Performs one deterministic derivation step. */
+export async function step(request) {
+    const api = await loadGoogologyWasm();
+    return decode(api.step(JSON.stringify(request)));
+}
+
+/** Drives one sample, run or chop request through the unified executor. */
+export async function drive(request) {
+    const api = await loadGoogologyWasm();
+    return decode(api.drive(JSON.stringify(request)));
+}
+
 /** Converts one operand to another system. */
 export async function convert(request) {
     const api = await loadGoogologyWasm();
     return decode(api.convert(JSON.stringify(request)));
 }
 
-/** Renders a TeX fragment. */
+/** Renders a TeX fragment. The native export already returns the raw string. */
 export async function tex(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.tex(JSON.stringify(request)));
+    return api.tex(JSON.stringify(request));
 }
 
 /** Renders a mountain figure. */

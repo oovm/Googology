@@ -90,6 +90,26 @@ fn optional_hierarchy(request: &Value) -> Result<Hierarchy, JsValue> {
     }
 }
 
+fn index_list(request: &Value, name: &str) -> Result<Vec<u64>, JsValue> {
+    match request.get(name) {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|value| {
+                if let Some(number) = value.as_u64() {
+                    return Ok(number);
+                }
+                value
+                    .as_str()
+                    .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
+                    .and_then(|text| text.parse().ok())
+                    .ok_or_else(|| argument_error(format!("`{name}` must contain only non-negative integers")))
+            })
+            .collect(),
+        Some(_) => Err(argument_error(format!("`{name}` must be an array"))),
+    }
+}
+
 /// Version of the browser binding as a JSON string.
 #[wasm_bindgen]
 pub fn version() -> String {
@@ -120,6 +140,14 @@ pub fn parse(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
     let operand = operand_field(&request, "operand")?;
     Engine.parse(operand).map_err(fail).and_then(|report| respond(&report))
+}
+
+/// Parses a notation that keeps its literal written form.
+#[wasm_bindgen]
+pub fn parse_tree(request_json: &str) -> Result<String, JsValue> {
+    let request = request(request_json)?;
+    let operand = operand_field(&request, "operand")?;
+    Engine.parse_tree(operand).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// Compares two operands.
@@ -183,6 +211,37 @@ pub fn convert(request_json: &str) -> Result<String, JsValue> {
     let target = request.get("to").and_then(Value::as_str).ok_or_else(|| argument_error("`to` must be a system id"))?;
     let to = SystemId::parse(target).ok_or_else(|| argument_error(format!("unknown system `{target}`")))?;
     Engine.convert(operand, to).map_err(fail).and_then(|report| respond(&report))
+}
+
+/// Drives one request through the unified executor.
+#[wasm_bindgen]
+pub fn drive(request_json: &str) -> Result<String, JsValue> {
+    let request = request(request_json)?;
+    let system = system_field(&request, "system")?;
+    let term = term_field(&request)?;
+    let budget = optional_u64(&request, "budget", 8192)?;
+    let op = request.get("op").and_then(Value::as_str).ok_or_else(|| argument_error("`op` must be `fs`, `step` or `chop`"))?;
+    let report = match op {
+        "fs" => {
+            let indices = index_list(&request, "indices")?;
+            match request.get("mode").and_then(Value::as_str).unwrap_or("sample") {
+                "sample" => Engine.sample(system, &term, &indices, budget),
+                "run" => Engine.run(system, &term, &indices, budget),
+                other => return Err(argument_error(format!("unknown drive mode `{other}`; use sample or run"))),
+            }
+        }
+        "step" => {
+            let count = usize::try_from(optional_u64(&request, "count", 1)?)
+                .map_err(|_| argument_error("`count` does not fit this platform"))?;
+            Engine.run_steps(system, &term, count, budget)
+        }
+        "chop" => {
+            let copies = index_list(&request, "copies")?;
+            Engine.chop(system, &term, &copies, budget)
+        }
+        other => return Err(argument_error(format!("unknown drive op `{other}`; use fs, step or chop"))),
+    };
+    report.map_err(fail).and_then(|report| respond(&report))
 }
 
 /// Renders one parsed term as a TeX fragment.
