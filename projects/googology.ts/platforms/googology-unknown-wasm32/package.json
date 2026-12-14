@@ -20,6 +20,7 @@
     "scripts": {
         "build": "wasm-pack build ../../../googology.rs/exports/googology.wasm --target web --out-dir ../../../googology.ts/platforms/googology-unknown-wasm32/pkg --out-name gog_wasm --release",
         "prepack": "node scripts/prepack.mjs",
+        "pack:check": "node scripts/check-tarball.mjs",
         "test": "node tests/smoke.mjs && node tests/parity.mjs"
     },
     "repository": "https://github.com/oovm/Googology"

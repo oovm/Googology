@@ -37,6 +37,8 @@ jobs:
         run: node scripts/generate-wire-declarations.mjs --check
       - name: Test the WASM object protocol and the cross-binding parity
         run: pnpm --filter @sxo/googology-unknown-wasm32 run test
+      - name: Pack the WASM package and require the glue and payload
+        run: pnpm --filter @sxo/googology-unknown-wasm32 run pack:check
       - name: Build the homepage with its workspace WASM package
         run: pnpm --filter @sxo/googology-homepage run build
 

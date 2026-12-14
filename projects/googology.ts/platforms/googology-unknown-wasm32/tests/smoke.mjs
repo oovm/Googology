@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { fs, growth, loadGoogologyWasm, parse, tex } from '../src/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const bytes = await readFile(path.join(here, '..', 'pkg', 'gog_wasm_bg.wasm'));
+// `wae wasm smoke` hands the staged package over in WAE_WASM_PACKAGE; a direct
+// run reads the package that ships next to the tests.
+const packageDir = process.env.WAE_WASM_PACKAGE ?? path.join(here, '..', 'pkg');
+const bytes = await readFile(path.join(packageDir, 'gog_wasm_bg.wasm'));
 await loadGoogologyWasm({ module_or_path: bytes });
 
 const exact = 9_007_199_254_740_993n;
