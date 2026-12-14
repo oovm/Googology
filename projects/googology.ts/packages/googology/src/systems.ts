@@ -20,6 +20,7 @@ import {
     VeblenTerm,
     isTerm,
     makeTerm,
+    compareTerms,
 } from './terms.js';
 import type { AnyTerm, DerivationOptions, DerivationTrace } from './terms.js';
 import type {
@@ -158,16 +159,13 @@ function assertInstalled(term: AnyTerm): void {
 }
 
 function compareSame(system: SystemId, left: AnyTerm, right: AnyTerm): Order {
-    assertInstalled(left);
-    assertInstalled(right);
-    const report = service.compare({ system, term: left.text }, { system, term: right.text });
-    const order = mapOrder(report.relation);
-    if (report.status !== 'decided' || order === undefined) {
+    const report = compareTerms(left, right);
+    if (report.status !== 'decided' || report.order === undefined) {
         throw new GoogologyError('rule/unavailable', report.reason?.message ?? 'no rule decided this pair', {
             params: { system, reason: report.reason?.code },
         });
     }
-    return order;
+    return report.order;
 }
 
 function nativeKind(system: SystemId): ComparisonKind {
@@ -423,46 +421,7 @@ export const pss = {
  * the result is `undetermined`; no bridge or growth rule is guessed.
  */
 export function compare(left: AnyTerm, right: AnyTerm, options: CompareOptions = {}): CompareResult {
-    if (!isTerm(left) || !isTerm(right)) {
-        throw new GoogologyError('input/out-of-domain', 'expected terms produced by a system `parse`');
-    }
-    assertInstalled(left);
-    assertInstalled(right);
-    if (options.budget !== undefined) {
-        if (!Number.isSafeInteger(options.budget) || options.budget < 0) {
-            throw new GoogologyError('input/out-of-domain', '`budget` must be a non-negative safe integer', {
-                params: { budget: options.budget },
-            });
-        }
-        if (options.budget === 0) {
-            return {
-                status: 'budget_exhausted',
-                kind: options.kind ?? (left.system === right.system ? nativeKind(left.system) : 'ordinal-order'),
-                rules: [],
-                reason: {
-                    code: 'budget/exhausted',
-                    message: 'a zero budget permits no comparison work; raise `budget` to run the bounded comparison',
-                },
-            };
-        }
-    }
-
-    const report = service.compare(
-        { system: left.system, term: left.text },
-        { system: right.system, term: right.text },
-        options.kind,
-    );
-    return {
-        status: report.status === 'decided' ? 'decided' : 'undetermined',
-        kind: report.kind,
-        order: mapOrder(report.relation),
-        comparedIn: report.compared_in === undefined ? undefined : (report.compared_in as SystemId),
-        bridge: report.bridge,
-        bridges: report.bridges,
-        rules: report.rules,
-        reasoning: options.details === true ? report.reasoning : undefined,
-        reason: report.reason,
-    };
+    return compareTerms(left, right, options);
 }
 
 /**

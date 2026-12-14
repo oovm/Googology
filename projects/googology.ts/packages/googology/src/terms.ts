@@ -9,9 +9,18 @@
 import { GoogologyError, throwIfAborted, type GoogologyErrorCode } from './errors.js';
 import * as service from './service.js';
 import type {
+    BridgeReference,
+    BudgetReport,
+    CompareOptions,
+    CompareResult,
+    ComparisonKind,
     FundamentalAtOptions,
     FundamentalSequenceOptions,
+    Order,
+    Reason,
+    ReasoningStep,
     ReductionOptions,
+    RuleReference,
     SequenceTakeOptions,
     SystemId,
     WireBmsExpansion,
@@ -206,6 +215,24 @@ abstract class TermBase<S extends SystemId> {
 
     toJSON(): TermRecord {
         return { system: this.system, ruleset: this.ruleset, text: this.text };
+    }
+
+    /** Compares this term with another through the native rules. */
+    compare(other: AnyTerm, options: CompareOptions = {}): CompareResult {
+        return compareTerms(this as unknown as AnyTerm, other, options);
+    }
+
+    /** Reads the ordinal rank of this term. */
+    rank(options: { readonly kind?: ComparisonKind; readonly details?: boolean } = {}): RankResult {
+        return rankTerm(this as unknown as AnyTerm, options);
+    }
+
+    /** Converts this term to another system and returns the target term. */
+    convert(
+        target: SystemId,
+        options: { readonly require?: 'ordinal' | 'image'; readonly details?: boolean } = {},
+    ): ConversionResult {
+        return convertTerm(this as unknown as AnyTerm, target, options);
     }
 }
 
@@ -480,9 +507,309 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
     }
 }
 
+/** One exact or unavailable rank reading. */
+export interface RankReading {
+    readonly status: 'exact';
+    readonly kind: ComparisonKind;
+    readonly scale: Scale;
+    readonly term: AnyTerm;
+    readonly value: string;
+    readonly rules: readonly RuleReference[];
+    readonly reasoning?: readonly ReasoningStep[];
+}
+
+/** A rank request that produced no exact reading. */
+export interface RankUnavailable {
+    readonly status: 'undetermined';
+    readonly kind: ComparisonKind;
+    readonly rules: readonly RuleReference[];
+    readonly reasoning?: readonly ReasoningStep[];
+    readonly reason: Reason;
+}
+
+/** Result of one rank request. */
+export type RankResult = RankReading | RankUnavailable;
+
+/** One executed bridge edge behind a conversion. */
+export interface ConversionStep {
+    readonly id: string;
+    readonly from: string;
+    readonly to: string;
+    readonly input: string;
+    readonly output: string;
+}
+
+/** Result of one conversion request. */
+export type ConversionResult =
+    | {
+          readonly status: 'converted';
+          readonly term: AnyTerm;
+          readonly relation: 'ordinal' | 'image';
+          readonly steps: readonly ConversionStep[];
+          readonly rules: readonly RuleReference[];
+          readonly bridges: readonly BridgeReference[];
+          readonly reasoning?: readonly ReasoningStep[];
+      }
+    | {
+          readonly status: 'undetermined';
+          readonly rules: readonly RuleReference[];
+          readonly steps: readonly ConversionStep[];
+          readonly bridge?: BridgeReference;
+          readonly bridges: readonly BridgeReference[];
+          readonly reasoning?: readonly ReasoningStep[];
+          readonly reason: Reason;
+      };
+
+/** One committed step of a driven plan. */
+export interface RunStep {
+    readonly offset: number;
+    readonly input: string;
+    readonly from: string;
+    readonly to: string;
+    readonly rule: string;
+    readonly bms?: BmsExpansion;
+}
+
+/** A plan that can be driven continuously. */
+export type RunPlan =
+    | { readonly op: 'fs'; readonly indices: readonly bigint[] }
+    | { readonly op: 'step'; readonly count: number }
+    | { readonly op: 'chop'; readonly copies: readonly bigint[] };
+
+/** Status of a driven plan. */
+export type RunStatus = 'completed' | 'halted' | 'not-applicable' | 'budget-exhausted' | 'cancelled' | 'resource-limit';
+
+/** Result of one driven plan. */
+export interface RunResult {
+    readonly status: RunStatus;
+    readonly op: RunPlan['op'];
+    readonly source: AnyTerm;
+    readonly current: AnyTerm;
+    readonly advanced: number;
+    readonly offset?: number;
+    readonly steps: readonly RunStep[];
+    readonly rules: readonly RuleReference[];
+    readonly budget: BudgetReport;
+    readonly reason?: Reason;
+}
+
+/** Ordinal scale used by exact rank readings. */
+export type Scale = 'cnf' | 'veblen' | 'bocf' | 'mocf';
+
+function assertInstalled(term: AnyTerm): void {
+    const expected = `${term.system}@${installedVersion(term.system)}`;
+    if (term.ruleset !== expected) {
+        throw new GoogologyError(
+            'rule/unavailable',
+            `the term was parsed under \`${term.ruleset}\`, but this build provides \`${expected}\`; re-parse the text`,
+            { params: { expected, actual: term.ruleset } },
+        );
+    }
+}
+
+function requireTerm(value: unknown): AnyTerm {
+    if (!isTerm(value)) {
+        throw new GoogologyError('input/out-of-domain', 'expected a term produced by a system `parse`');
+    }
+    return value;
+}
+
+/** Parses a term in a named system and returns the executable object. */
+export function makeParsedTerm(system: SystemId, text: string): AnyTerm {
+    const report = service.parse(system, text);
+    return makeTerm(system, `${system}@${report.version}`, report.normalized);
+}
+
+function scaleOf(system: SystemId): Scale {    switch (system) {
+        case 'veblen':
+            return 'veblen';
+        case 'bocf':
+            return 'bocf';
+        case 'mocf':
+            return 'mocf';
+        case 'nat':
+        case 'cnf':
+        case 'bms':
+        case 'hydra':
+        case 'goodstein':
+        case 'pss':
+            return 'cnf';
+    }
+}
+
+function nativeKind(system: SystemId): ComparisonKind {
+    if (system === 'nat') return 'finite-size';
+    if (system === 'pss') return 'notation-order';
+    return 'ordinal-order';
+}
+
+function mapOrder(relation: 'lt' | 'eq' | 'gt' | undefined): Order | undefined {
+    if (relation === 'lt') return 'less';
+    if (relation === 'eq') return 'equal';
+    if (relation === 'gt') return 'greater';
+    return undefined;
+}
+
+/** Compares two executable terms through the native rules. */
+export function compareTerms(left: AnyTerm, right: AnyTerm, options: CompareOptions = {}): CompareResult {
+    requireTerm(left);
+    requireTerm(right);
+    assertInstalled(left);
+    assertInstalled(right);
+    if (options.budget !== undefined) {
+        if (!Number.isSafeInteger(options.budget) || options.budget < 0) {
+            throw new GoogologyError('input/out-of-domain', '`budget` must be a non-negative safe integer', {
+                params: { budget: options.budget },
+            });
+        }
+        if (options.budget === 0) {
+            return {
+                status: 'budget_exhausted',
+                kind: options.kind ?? (left.system === right.system ? nativeKind(left.system) : 'ordinal-order'),
+                rules: [],
+                reason: {
+                    code: 'budget/exhausted',
+                    message: 'a zero budget permits no comparison work; raise `budget` to run the bounded comparison',
+                },
+            };
+        }
+    }
+    const report = service.compare(
+        { system: left.system, term: left.text },
+        { system: right.system, term: right.text },
+        options.kind,
+    );
+    return {
+        status: report.status === 'decided' ? 'decided' : 'undetermined',
+        kind: report.kind,
+        order: mapOrder(report.relation),
+        comparedIn: report.compared_in === undefined ? undefined : (report.compared_in as SystemId),
+        bridge: report.bridge,
+        bridges: report.bridges,
+        rules: report.rules,
+        reasoning: options.details === true ? report.reasoning : undefined,
+        reason: report.reason,
+    };
+}
+
+/** Reads the ordinal rank of one executable term. */
+export function rankTerm(
+    term: AnyTerm,
+    options: { readonly kind?: ComparisonKind; readonly details?: boolean } = {},
+): RankResult {
+    requireTerm(term);
+    assertInstalled(term);
+    const report = service.rank(term.system, term.text, options.kind);
+    if (report.status === 'exact' && report.value !== undefined) {
+        const scale = scaleOf(term.system);
+        return {
+            status: 'exact',
+            kind: report.kind,
+            scale,
+            term: makeParsedTerm(scale, report.value),
+            value: report.value,
+            rules: report.rules,
+            reasoning: options.details === true ? report.reasoning : undefined,
+        };
+    }
+    return {
+        status: 'undetermined',
+        kind: report.kind,
+        rules: report.rules,
+        reasoning: options.details === true ? report.reasoning : undefined,
+        reason:
+            report.reason ??
+            ({ code: 'rule/unavailable', message: 'no registered rule produced an exact rank' } as Reason),
+    };
+}
+
+/** Converts one executable term and returns the target term. */
+export function convertTerm(
+    term: AnyTerm,
+    target: SystemId,
+    options: { readonly require?: 'ordinal' | 'image'; readonly details?: boolean } = {},
+): ConversionResult {
+    requireTerm(term);
+    assertInstalled(term);
+    const report = service.convert({ system: term.system, term: term.text }, target, options.require ?? 'ordinal');
+    const steps: ConversionStep[] = (report.steps ?? []).map((step) => ({
+        id: step.bridge.id,
+        from: step.from,
+        to: step.to,
+        input: step.input,
+        output: step.output,
+    }));
+    if (report.status === 'converted' && report.result !== undefined) {
+        return {
+            status: 'converted',
+            term: makeParsedTerm(target, report.result.normalized),
+            relation: report.relation ?? 'ordinal',
+            steps,
+            rules: report.rules,
+            bridges: report.bridges ?? [],
+            reasoning: options.details === true ? report.reasoning : undefined,
+        };
+    }
+    return {
+        status: 'undetermined',
+        rules: report.rules,
+        steps,
+        bridge: report.bridge,
+        bridges: report.bridges ?? [],
+        reasoning: options.details === true ? report.reasoning : undefined,
+        reason:
+            report.reason ??
+            ({ code: 'bridge/unregistered', message: 'no registered bridge accepted this term' } as Reason),
+    };
+}
+
+/** Drives a sampling, continuous or repeated plan through one batch request. */
+export function runPlan(
+    source: AnyTerm,
+    plan: RunPlan,
+    options: { readonly budget?: number; readonly signal?: AbortSignal } = {},
+): RunResult {
+    requireTerm(source);
+    assertInstalled(source);
+    throwIfAborted(options.signal);
+    const budget = checkBudget(options.budget ?? DEFAULT_BUDGET, 'budget');
+    if (plan.op === 'fs') {
+        for (const index of plan.indices) {
+            checkIndex(index);
+        }
+    }
+    const report = service.drive(source.system, source.text, {
+        op: plan.op,
+        mode: plan.op === 'fs' ? 'run' : undefined,
+        indices: plan.op === 'fs' ? plan.indices : undefined,
+        copies: plan.op === 'chop' ? plan.copies : undefined,
+        count: plan.op === 'step' ? plan.count : undefined,
+        budget,
+    });
+    const steps: RunStep[] = report.steps.map((step) => ({
+        offset: step.offset,
+        input: step.input,
+        from: step.from,
+        to: step.to,
+        rule: step.rule,
+        bms: mapBms(step.event?.bms as WireBmsExpansion | undefined),
+    }));
+    return {
+        status: report.status as RunStatus,
+        op: plan.op,
+        source,
+        current: makeTerm(source.system, source.ruleset, report.current),
+        advanced: report.advanced,
+        offset: report.offset,
+        steps,
+        rules: report.rules,
+        budget: report.budget,
+        reason: report.reason,
+    };
+}
+
 /** Default number of steps in a bounded derivation run. */
 const DEFAULT_DERIVATION_STEPS = 100;
-
 /** Hard cap on the number of steps in a bounded derivation run. */
 const MAX_DERIVATION_STEPS = 10_000;
 

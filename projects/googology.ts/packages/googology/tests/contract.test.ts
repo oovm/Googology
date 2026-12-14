@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import * as notation from '../src/notation.js';
+import * as operations from '../src/operations.js';
+import { nativeBinding } from '../src/native.js';
+
+const needsNative = { skip: nativeBinding() === undefined };
+
+test('notation alone yields executable terms with methods', needsNative, () => {
+    const a = notation.cnf.parse('ω');
+    const b = notation.bocf.parse('ψ_0(1)');
+
+    const order = a.compare(b);
+    assert.equal(order.status, 'decided');
+    assert.equal(order.order, 'equal');
+    assert.equal(order.kind, 'ordinal-order');
+
+    const rank = a.rank();
+    assert.equal(rank.status, 'exact');
+    if (rank.status === 'exact') {
+        assert.equal(rank.scale, 'cnf');
+        assert.equal(rank.term.toString(), 'ω');
+    }
+
+    const converted = a.convert('bocf');
+    assert.equal(converted.status, 'converted');
+    if (converted.status === 'converted') {
+        assert.equal(converted.term.system, 'bocf');
+        assert.equal(converted.relation, 'ordinal');
+        assert.equal(converted.term.compare(b).order, 'equal');
+    }
+
+    const sequence = notation.cnf.parse('ω^2').fundamentalSequence();
+    assert.deepEqual(
+        sequence.take(3).map((term) => term.text),
+        ['ω', 'ω·2', 'ω·3'],
+    );
+});
+
+test('operations decide only where a rule applies', needsNative, () => {
+    const a = notation.cnf.parse('ω');
+    const b = notation.bocf.parse('ψ_0(1)');
+
+    assert.equal(operations.compare(a, b).status, 'decided');
+    const rank = operations.rank(a);
+    assert.equal(rank.status, 'exact');
+    if (rank.status === 'exact') {
+        assert.equal(rank.value, 'ω');
+    }
+
+    const run = operations.run(notation.cnf.parse('ω^2'), { op: 'fs', indices: [0n, 1n, 2n] });
+    assert.equal(run.status, 'not-applicable');
+    assert.equal(run.advanced, 2);
+    assert.equal(run.offset, 2);
+    assert.equal(run.current.toString(), '2');
+
+    const rest = operations.run(run.current as notation.CnfTerm, { op: 'fs', indices: [] });
+    assert.equal(rest.status, 'completed');
+
+    assert.throws(
+        () => operations.compare(a, 'ω' as unknown as notation.AnyTerm),
+        (error: unknown) => error instanceof notation.GoogologyError && error.code === 'input/out-of-domain',
+    );
+});
+
+test('the two public entries stay separate', () => {
+    // @ts-expect-error operations does not export a notation reader
+    operations.cnf;
+    // @ts-expect-error notation does not export a driving entry
+    notation.run;
+    // @ts-expect-error notation does not export the rule registry
+    notation.rules;
+});
