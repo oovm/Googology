@@ -1,9 +1,9 @@
 import Googology.Ordinal.Path
 
-/-! Strict comparisons of binary Veblen terms. Sums are right-associated,
-with a principal head and nonzero tail. A strict head win requires that
-the rest also fits below the larger term; no sorting of addends is used.
-Comparison derivations are distinct from the path order used to bound them. -/
+/-! 二元 Veblen 项的严格比较。和是右结合的，
+带有一个主首项和非零的尾。首项严格胜出要求
+其余部分也落在较大项之下；不使用加数的排序。
+比较推导与用来界住它们的路径序是不同的。 -/
 namespace Googology.Veblen
 
 inductive Term where
@@ -23,8 +23,8 @@ inductive Less : Term → Term → Prop where
   | lowerIndex {i j x y} : Less i j → Less x (phi j y) → Less (phi i x) (phi j y)
   | higherIndex {i j x y} : Less j i → Less (phi i x) y → Less (phi i x) (phi j y)
 
-/-- Normal sums have at least two principals in non-increasing order.
-Writing φᵢ(x) requires x < φᵢ(x), excluding fixed-point aliases. -/
+/-- 规范的和至少含有两个按非增顺序排列的主项。
+写出 φᵢ(x) 需要 x < φᵢ(x)，从而排除不动点别名。 -/
 def leading : Term → Term
   | sum h _ => h
   | t => t

@@ -1,15 +1,15 @@
 import Googology.VM
 
 /-!
-The BM4 fragment (0)(1) repeated m times, followed by n zero columns.
-Zero-row columns are displayed here with a zero entry (padding). The empty
-word denotes zero. The intended reading is ω · m + n, but the order below
-is defined on columns, independently of that interpretation.
+BM4 片段 (0)(1) 重复 m 次，其后跟随 n 个零列。
+零行的列在此以一个零项（填充）展示。空
+词表示零。预期的读法是 ω · m + n，但下文的序
+定义在列上，与这一解释无关。
 
-The final (1) has the immediately preceding (0) as parent. The bad part
-therefore consists of one column; observation i yields i + 1 zero columns.
-Removing a trailing zero is a separate predecessor instruction, not a
-fundamental-sequence observation. No claim about taller matrices is needed.
+最后的 (1) 以紧邻其前的 (0) 为父。因此坏部
+分由一列构成；取样 i 得到 i + 1 个零列。
+删除末尾的零是一条单独的前驱指令，而不是
+基本列取样。无需对更高的矩阵作任何断言。
 -/
 
 namespace Googology.BM4.OmegaSquared
@@ -39,8 +39,8 @@ private theorem columns_append (m n : Nat) :
   | zero => simp [columns]
   | succ m ih => simp [columns, ih]
 
-/-- The parent is the last zero before the boundary; the copied part
-excludes the boundary itself. Both equalities use the same good prefix. -/
+/-- 父是边界之前的最后一个零；被复制的部分
+不包含边界本身。两个等式都使用同一个良前缀。 -/
 theorem expand_columns (m i : Nat) :
     columns (m + 1) 0 = columns m 0 ++ [0, 1] ∧
     columns m (i + 1) = columns m 0 ++ List.replicate (i + 1) 0 := by
@@ -60,8 +60,8 @@ private theorem decreases {s t : State} {i : Instruction} (h : machine.exec s i 
 theorem terminates : machine.Terminates :=
   machine.terminates_of_rank (Prod.lex Nat.lt_wfRel Nat.lt_wfRel).wf id decreases
 
-/-- Even the fixed word (0)(1) has no uniform finite step bound:
-choose the observation index after seeing its proposed natural rank. -/
+/-- 即便是固定的词 (0)(1) 也没有一致的有限步数上界：
+在看到所提议的自然数秩之后再选取取样下标。 -/
 theorem no_nat_rank :
     ¬ ∃ f : State → Nat, ∀ {s t}, machine.Step t s → f t < f s := by
   rintro ⟨f, drops⟩
@@ -85,7 +85,7 @@ private theorem zeros_lt (n k : Nat) :
     | succ k =>
       simpa [columns, List.replicate_succ, List.cons_lex_cons_iff] using ih k
 
-/-- The rank reflects the actual lexicographic ordering of the padded words. -/
+/-- 秩反映填充后各词实际的字典序。 -/
 private theorem smaller_iff_rank (a b : State) : Smaller a b ↔ RankLT a b := by
   obtain ⟨m, n⟩ := a
   obtain ⟨j, k⟩ := b
@@ -106,7 +106,7 @@ private theorem smaller_iff_rank (a b : State) : Smaller a b ↔ RankLT a b := b
     | succ j =>
       simpa [columns, List.cons_lex_cons_iff] using ih j
 
-/-- Pick a first instruction which lands on or above the requested target. -/
+/-- 选取一条落在所请求目标处或其上方的首条指令。 -/
 private theorem cover {a b : State} (h : RankLT a b) :
     ∃ c, machine.Step c b ∧ (a = c ∨ RankLT a c) := by
   obtain ⟨x, y⟩ := a
@@ -125,7 +125,7 @@ private theorem cover {a b : State} (h : RankLT a b) :
       simp only [RankLT, Prod.lex_def]
       omega
 
-/-- Every strict comparison is realized by a nonempty run and conversely. -/
+/-- 每个严格比较都由一段非空的运行实现，反之亦然。 -/
 theorem smaller_iff_steps (a b : State) : Smaller a b ↔ machine.Steps a b := by
   rw [smaller_iff_rank]
   constructor

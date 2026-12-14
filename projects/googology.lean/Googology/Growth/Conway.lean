@@ -1,8 +1,8 @@
 import Googology.VM.Calls
 
 /-!
-A state lists a chain from right to left. Entries and results are positive
-integers stored minus one. In particular a stored 0 triggers a shortening.
+一个状态从右到左列出链。项与结果都是存储时减一的
+正整数。特别地，存储的 0 触发一次缩短。
 -/
 namespace Googology.Growth.Conway
 
@@ -43,7 +43,7 @@ def body : machine.Body Nat
 
 noncomputable def value := machine.evaluate terminates body
 
-/-- The inner chain's value is substituted, not copied as a subexpression. -/
+/-- 内层链的值被代入，而不是作为子表达式复制。 -/
 theorem nest (q p a : Nat) (xs : State) :
     value ((q + 1) :: (p + 1) :: a :: xs) =
       value (q :: value ((q + 1) :: p :: a :: xs) :: a :: xs) := by

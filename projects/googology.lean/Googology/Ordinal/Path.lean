@@ -1,8 +1,8 @@
 import Googology.VM.Descent
 
-/-! Binary lexicographic path order for proof labels. These are not the
-syntax of the machines that use them. A smaller root may have larger
-children than before, provided both are below the whole old tree. -/
+/-! 用于证明标签的二元字典序路径序。这些并不是使用它们的
+机器的语法。更小的根可以拥有比之前更大的
+子节点，只要两者都位于整棵旧树之下。 -/
 namespace Googology.Path
 
 inductive Tree where

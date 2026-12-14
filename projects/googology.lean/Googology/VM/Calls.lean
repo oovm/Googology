@@ -1,7 +1,7 @@
 import Googology.VM.Descent
 
-/-! A recursive body can only call children reached by an instruction.
-The relation may overapproximate return values, never recursive call sites. -/
+/-! 递归体只能调用由某条指令到达的子状态。
+该关系可以过度近似返回值，但绝不能过度近似递归调用点。 -/
 namespace Googology.VM
 
 universe u v w

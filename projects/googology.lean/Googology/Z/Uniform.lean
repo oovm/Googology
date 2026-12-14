@@ -1,7 +1,7 @@
 import Googology.VM
 
-/-! Finite support: a row is either blank or a comparison number
-    together with a position. Nothing is stored about preceding steps. -/
+/-! 有限支撑：一行要么是空的，要么是一个比较数
+    连同它的位置。不存储任何关于先前步骤的信息。 -/
 namespace Googology.Z.Uniform
 
 abbrev Cell := Nat × Nat
@@ -22,8 +22,8 @@ def allLower (test : Check) (n : Nat) : Matrix → Matrix → Bool
 
 def live (m : Matrix) : Bool := m.any Option.isSome
 
-/-- The instruction provides a candidate and bounds each comparison.
-    False rejects this instruction; it does not declare a minimum. -/
+/-- 该指令提供一个候选并为每个比较给出界。
+    false 拒绝这条指令；它并不宣告一个最小值。 -/
 def accepts (test : Check) (n : Nat) (x y : Matrix) : Bool :=
   live y && allLower test n x y
 
@@ -113,8 +113,8 @@ theorem pad_reflect {test : Check} {n k : Nat} {x z : Matrix}
   rw [← pad_iff test n k x _ size.symm,← eq]
   exact e
 
-/-- A blank row contributes 0. An occupied row contributes a positive
-    comparison number followed by its position. -/
+/-- 空行贡献 0。被占据的行贡献一个正的
+    比较数，随后是它的位置。 -/
 def write : Matrix → Word
   | [] => []
   | none :: m => 0 :: write m
@@ -152,8 +152,8 @@ theorem commute (test : Check) (n : Nat) (x y : Matrix) :
     checkWord test n (write x) (write y) = some (accepts test n x y) := by
   simp [checkWord]
 
-/-- The bound is an initial segment of row numbers, either finite
-    or all natural numbers. Each individual object has finite support. -/
+/-- 界是行号的一个初始段，要么有限，
+    要么是全部自然数。每个单独的对象都具有有限支撑。 -/
 inductive Bound where
   | finite (rows : Nat)
   | omega
@@ -163,7 +163,7 @@ def Bound.fits : Bound → Nat → Prop
   | .finite k, n => n ≤ k
   | .omega, _ => True
 
-/-- Row indices start at zero. The highest possible index in k+1 rows is k. -/
+/-- 行下标从零开始。k+1 行中可能的最大下标是 k。 -/
 def Valid (allow : Nat → Nat → Prop) (m : Matrix) : Prop :=
   ∀ i p x, m[i]? = some (some (p,x)) → allow i p
 
@@ -199,8 +199,8 @@ theorem next_valid {test : Check} {allow : Nat → Nat → Prop} {n : Nat} {x y 
   obtain ⟨a,g,_⟩ := lower_at ((Bool.and_eq_true _ _).mp e).2 u
   exact h i p a g
 
-/-- A seed reaches precisely the states in its domain; subsequent
-    instructions neither extend the matrix nor reactivate a blank row. -/
+/-- 种子恰好到达其域中的那些状态；后续
+    指令既不扩展矩阵，也不重新激活空行。 -/
 theorem below_seed_iff (test : Check) (allow : Nat → Nat → Prop) (b : Bound)
     (s : Bound ⊕ Matrix) :
     (vm test allow).Steps s (.inl b) ↔ ∃ m, s = .inr m ∧ Domain allow b m := by
@@ -255,7 +255,7 @@ theorem pad_exec {test : Check} {allow : Nat → Nat → Prop} (k n : Nat) (x z 
   · rintro ⟨y,rfl,v,e⟩
     exact ⟨v,by rw [pad_iff test n k x y (lower_length ((Bool.and_eq_true _ _).mp e).2)]; exact e⟩
 
-/-- Single active row i+1, all lower rows blank. -/
+/-- 只有第 i+1 行是活动的，所有更低的行都是空的。 -/
 def single (i p x : Nat) : Matrix := List.replicate i none ++ [some (p,x)]
 
 @[simp] theorem single_length (i p x : Nat) : (single i p x).length = i+1 := by

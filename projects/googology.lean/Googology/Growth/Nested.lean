@@ -1,7 +1,7 @@
 import Googology.VM.Calls
 
-/-! Two-register nested recursion. The outer call may receive *any* result
-from the inner call. Neither proof nor evaluation has a cutoff. -/
+/-! 双寄存器嵌套递归。外层调用可以接收内层调用返回的*任意*结果。
+证明与求值都没有截断。 -/
 namespace Googology.Growth.Nested
 
 inductive Call : Nat × Nat → Unit → Nat × Nat → Prop where
@@ -41,7 +41,7 @@ theorem ack_succ_succ (m n : Nat) : ack (m + 1) (n + 1) = ack m (ack (m + 1) n) 
   rw [VM.evaluate_eq]
   rfl
 
-/-- Zero arrows mean multiplication; one arrow means exponentiation. -/
+/-- 零个箭头表示乘法；一个箭头表示幂运算。 -/
 def arrowBody (a : Nat) : machine.Body Nat
   | (0, n), _ => a * n
   | (_ + 1, 0), _ => 1

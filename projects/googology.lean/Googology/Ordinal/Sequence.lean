@@ -1,7 +1,7 @@
 import Googology.VM.Expansion
 
-/-! A domain obstruction for sequence machines. Even a leading one and
-positive entries cannot justify using lexicographic order as a global rank. -/
+/-! 序列机器的一个域障碍。即使存在前导一和
+正项，也不足以证明可以把字典序用作全局秩。 -/
 namespace Googology.Sequence
 
 def Legal (xs : List Nat) := (∀ n ∈ xs, 0 < n) ∧ (xs = [] ∨ xs.head? = some 1)

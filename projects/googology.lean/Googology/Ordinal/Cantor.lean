@@ -1,8 +1,8 @@
 import Googology.Ordinal.Veblen
 
-/-! A nonempty CNF has a leading exponent and a possibly empty tail.
-Coefficients are repeated adjacent powers. The strictly smaller head case
-carries the remaining tail comparison, as required for ordinal sums. -/
+/-! 非空的 CNF 有一个首指数和一个可能为空的尾。
+系数是相邻幂的重复。首项严格更小的情形
+承担余下尾部的比较，这正是序数和所要求的。 -/
 namespace Googology.Cantor
 
 inductive Term where

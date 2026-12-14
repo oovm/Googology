@@ -1,7 +1,7 @@
 import Googology.VM
 
-/-! A relation can be sound for every instruction without describing
-all reachable comparisons. Coverage is a local test for the converse. -/
+/-! 一个关系可以对每条指令都可靠，却并不描述
+全部可达的比较。覆盖性是对反向蕴含的局部检验。 -/
 namespace Googology.VM
 universe u v
 variable {S : Type u} {I : Type v} (M : VM S I) (r : S → S → Prop)
