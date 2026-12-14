@@ -102,6 +102,52 @@ pub struct BridgeReference {
     pub domain: String,
     /// Preserved relation or value.
     pub preserves: String,
+    /// Machine-readable preservation claim.
+    pub relation: String,
+}
+
+/// Machine-readable preservation claim of one bridge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Preservation {
+    /// The bridge preserves the ordinal value and its order on its domain.
+    Ordinal,
+    /// The bridge produces a construction image without an order claim.
+    Image,
+}
+
+impl Preservation {
+    /// Parses the documented wire spelling.
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "ordinal" => Some(Preservation::Ordinal),
+            "image" => Some(Preservation::Image),
+            _ => None,
+        }
+    }
+
+    /// Canonical wire spelling.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Preservation::Ordinal => "ordinal",
+            Preservation::Image => "image",
+        }
+    }
+}
+
+/// Declared preservation of one registered bridge.
+///
+/// A bridge without a declaration grants no ordinal claim. Every entry below
+/// is an explicit decision, not a default.
+pub fn preservation(id: &str) -> Option<Preservation> {
+    match id {
+        "nat-to-cnf" | "cnf-to-nat" | "cnf-to-veblen" | "veblen-to-cnf" | "cnf-to-bocf" | "bocf-to-cnf"
+        | "cnf-to-mocf" | "mocf-to-cnf" | "hydra-to-cnf" | "cnf-to-hydra" | "goodstein-to-cnf"
+        | "cnf-to-goodstein" | "veblen-to-mocf" | "mocf-to-veblen" | "veblen-to-bocf" | "bocf-to-veblen"
+        | "nat-to-bms" | "bms-to-nat" | "bms-to-cnf" | "cnf-to-bms" => Some(Preservation::Ordinal),
+        "pss-to-bocf" => Some(Preservation::Image),
+        _ => None,
+    }
 }
 
 /// Static bridge metadata.
@@ -133,6 +179,7 @@ impl BridgeMeta {
             to: self.to.to_string(),
             domain: self.domain.to_string(),
             preserves: self.preserves.to_string(),
+            relation: preservation(self.id).map_or("none", Preservation::as_str).to_string(),
         }
     }
 }
@@ -338,7 +385,7 @@ pub const BRIDGES: &[BridgeMeta] = &[
 /// reflected by the image order. The bridge is therefore available to `convert`
 /// but not to `compare` or the CNF-valued derivation layer.
 pub fn preserves_order(bridge: &BridgeMeta) -> bool {
-    bridge.id != "pss-to-bocf"
+    preservation(bridge.id) == Some(Preservation::Ordinal)
 }
 
 /// Finds a directed bridge.

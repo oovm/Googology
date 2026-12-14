@@ -276,6 +276,9 @@ pub struct ConvertReport {
     /// Converted operand when the status is `converted`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<OperandReport>,
+    /// Weakest preservation claim of the executed path.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub relation: Option<&'static str>,
     /// Execution record of every bridge edge, input and output included.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<ConvertEdge>,
@@ -310,6 +313,8 @@ pub struct GrowthReport {
     /// Ordinal used by the hierarchy, as Cantor normal form.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ordinal: Option<String>,
+    /// Ordinal representation whose rules actually ran.
+    pub basis: String,
     /// Observation index, written as a decimal string so a full `u64`
     /// survives JSON without floating-point rounding.
     #[serde(serialize_with = "serialize_u64")]
@@ -1097,9 +1102,8 @@ impl Engine {
             Value::Bms(value) => {
                 let fs_rule = "bms/fundamental-sequence@1";
                 push_rule(&mut rules, fs_rule);
-                match bms::expand(value, index, &mut budget, &mut reasoning) {
-                    Ok(bms::FsOutcome::Expanded(result)) => {
-                        let record = bms::expansion_record(value, index, &result);
+                match bms::expand_recorded(value, index, &mut budget, &mut reasoning) {
+                    Ok((bms::FsOutcome::Expanded(result), record)) => {
                         Ok(FsReport {
                             status: "expanded",
                             system: system.as_str().to_string(),
@@ -1114,7 +1118,7 @@ impl Engine {
                             bms: record,
                         })
                     }
-                    Ok(bms::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                    Ok((bms::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1384,8 +1388,17 @@ impl Engine {
         }
     }
 
-    /// Executes a registered conversion, including same-system normalization.
+    /// Executes a registered conversion with the default ordinal requirement.
     pub fn convert(&self, operand: Operand, to: SystemId) -> Result<ConvertReport> {
+        self.convert_with(operand, to, bridge::Preservation::Ordinal)
+    }
+
+    /// Executes a registered conversion under an explicit preservation claim.
+    ///
+    /// An ordinal request only follows edges that declare an ordinal
+    /// preservation claim. An image request also accepts construction images
+    /// and reports the weakest relation of the path.
+    pub fn convert_with(&self, operand: Operand, to: SystemId, require: bridge::Preservation) -> Result<ConvertReport> {
         let parsed = parse_operand(&operand)?;
         let from = operand_report(&parsed);
         let mut rules = Vec::new();
@@ -1409,6 +1422,7 @@ impl Engine {
                 from: from.clone(),
                 to_system: to.as_str().to_string(),
                 result: Some(from),
+                relation: Some("ordinal"),
                 steps: Vec::new(),
                 bridge: None,
                 bridges: Vec::new(),
@@ -1418,13 +1432,14 @@ impl Engine {
             });
         }
 
-        let paths = bridge::paths(parsed.system, to);
-        if paths.is_empty() {
+        let all_paths = bridge::paths(parsed.system, to);
+        if all_paths.is_empty() {
             return Ok(ConvertReport {
                 status: "undecided",
                 from,
                 to_system: to.as_str().to_string(),
                 result: None,
+                relation: None,
                 steps: Vec::new(),
                 bridge: None,
                 bridges: Vec::new(),
@@ -1440,11 +1455,39 @@ impl Engine {
                 )),
             });
         }
+        let paths: Vec<_> = all_paths
+            .into_iter()
+            .filter(|path| require == bridge::Preservation::Image || path.iter().all(|edge| bridge::preserves_order(edge)))
+            .collect();
+        if paths.is_empty() {
+            return Ok(ConvertReport {
+                status: "undecided",
+                from,
+                to_system: to.as_str().to_string(),
+                result: None,
+                relation: None,
+                steps: Vec::new(),
+                bridge: None,
+                bridges: Vec::new(),
+                rules,
+                reasoning,
+                reason: Some(Reason::new(
+                    "bridge/image-only",
+                    format!(
+                        "every registered path from `{}` to `{}` is a construction image without an order-preservation claim",
+                        parsed.system.as_str(),
+                        to.as_str()
+                    ),
+                )),
+            });
+        }
 
         let mut last_error = None;
         for path in paths {
             match convert_path_edges(&parsed.value, parsed.system, &path) {
                 Ok((converted, executed)) => {
+                    let relation =
+                        if executed.iter().all(|(edge, _, _)| bridge::preserves_order(edge)) { "ordinal" } else { "image" };
                     let result = OperandReport {
                         system: to.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1480,6 +1523,7 @@ impl Engine {
                         from,
                         to_system: to.as_str().to_string(),
                         result: Some(result),
+                        relation: Some(relation),
                         steps,
                         bridge: (path.len() == 1).then(|| path[0].reference()),
                         bridges,
@@ -1508,12 +1552,28 @@ impl Engine {
         index: u64,
         budget_limit: u64,
     ) -> Result<GrowthReport> {
+        self.growth_with(operand, hierarchy, index, budget_limit, None)
+    }
+
+    /// Evaluates a hierarchy under an explicit ordinal basis or the default order.
+    ///
+    /// `None` keeps the established preference for Cantor normal form. A named
+    /// basis either keeps the input representation (`native`) or converts to the
+    /// requested system first, and the report names the basis that actually ran.
+    pub fn growth_with(
+        &self,
+        operand: Operand,
+        hierarchy: growth::Hierarchy,
+        index: u64,
+        budget_limit: u64,
+        basis: Option<growth::Basis>,
+    ) -> Result<GrowthReport> {
         let parsed = parse_operand(&operand)?;
         let mut rules = Vec::new();
         push_rule(&mut rules, parsed.rule_id());
         let mut reasoning = vec![parsed_step(&parsed)];
 
-        let (value, steps) = match growth_ordinal(&parsed.value, parsed.system, &mut rules, &mut reasoning) {
+        let (value, steps, evaluated_in) = match growth_ordinal_with(&parsed.value, parsed.system, basis, &mut rules, &mut reasoning) {
             Ok(result) => result,
             Err(reason) => {
                 return Ok(GrowthReport {
@@ -1523,6 +1583,7 @@ impl Engine {
                     input: parsed.input.clone(),
                     normalized: parsed.normalized(),
                     ordinal: None,
+                    basis: basis.map_or("cnf", growth::Basis::as_str).to_string(),
                     index,
                     value: None,
                     bridge: None,
@@ -1569,6 +1630,7 @@ impl Engine {
             input: parsed.input.clone(),
             normalized: parsed.normalized(),
             ordinal: Some(ordinal),
+            basis: evaluated_in.to_string(),
             index,
             value: evaluated,
             bridge: (bridges.len() == 1).then(|| bridges[0].clone()),
@@ -1587,14 +1649,50 @@ impl Engine {
 /// CNF is preferred whenever the term has a CNF image, so the established
 /// observation-index convention below epsilon-zero stays stable. Terms beyond
 /// that fragment fall back to their Buchholz, Madore or Veblen representation.
-fn growth_ordinal(
+fn growth_ordinal_with(
     value: &Value,
     system: SystemId,
+    requested: Option<growth::Basis>,
     rules: &mut Vec<RuleReference>,
     reasoning: &mut Vec<ReasoningStep>,
-) -> std::result::Result<(growth::Ordinal, Vec<ConvertEdge>), Reason> {
+) -> std::result::Result<(growth::Ordinal, Vec<ConvertEdge>, &'static str), Reason> {
+    if let Some(basis) = requested {
+        if basis == growth::Basis::Native {
+            return match value {
+                Value::Cnf(term) => Ok((growth::Ordinal::Cnf(term.clone()), Vec::new(), "cnf")),
+                Value::Veblen(term) => Ok((growth::Ordinal::Veblen(term.clone()), Vec::new(), "veblen")),
+                Value::Bocf(term) => Ok((growth::Ordinal::Bocf(term.clone()), Vec::new(), "bocf")),
+                Value::Mocf(term) => Ok((growth::Ordinal::Mocf(term.clone()), Vec::new(), "mocf")),
+                _ => Err(Reason::new(
+                    "growth/no-native-basis",
+                    format!(
+                        "`{}` has no native growth evaluator; choose `cnf`, `bocf`, `mocf` or `veblen` explicitly",
+                        system.as_str()
+                    ),
+                )),
+            };
+        }
+        let target = match basis {
+            growth::Basis::Cnf => SystemId::Cnf,
+            growth::Basis::Veblen => SystemId::Veblen,
+            growth::Basis::Bocf => SystemId::Bocf,
+            growth::Basis::Mocf => SystemId::Mocf,
+            growth::Basis::Native => unreachable!("native is handled before the conversion"),
+        };
+        let (converted, steps) = convert_for_growth(value, system, target, rules, reasoning)?;
+        return match converted {
+            Value::Cnf(term) => Ok((growth::Ordinal::Cnf(term), steps, "cnf")),
+            Value::Veblen(term) => Ok((growth::Ordinal::Veblen(term), steps, "veblen")),
+            Value::Bocf(term) => Ok((growth::Ordinal::Bocf(term), steps, "bocf")),
+            Value::Mocf(term) => Ok((growth::Ordinal::Mocf(term), steps, "mocf")),
+            other => Err(Reason::new(
+                "internal",
+                format!("a growth conversion to `{}` returned `{}`", basis.as_str(), value_display(&other)),
+            )),
+        };
+    }
     if let Ok((Value::Cnf(term), steps)) = convert_for_growth(value, system, SystemId::Cnf, rules, reasoning) {
-        return Ok((growth::Ordinal::Cnf(term), steps));
+        return Ok((growth::Ordinal::Cnf(term), steps, "cnf"));
     }
     // A native Madore term keeps rule versions 4/5/10/11 even when a new
     // ordinal bridge to another collapsing notation exists.
@@ -1602,10 +1700,10 @@ fn growth_ordinal(
         let Value::Mocf(term) = value else {
             return Err(Reason::new("internal", "the parsed Madore system carried another value"));
         };
-        return Ok((growth::Ordinal::Mocf(term.clone()), Vec::new()));
+        return Ok((growth::Ordinal::Mocf(term.clone()), Vec::new(), "mocf"));
     }
     match convert_for_growth(value, system, SystemId::Bocf, rules, reasoning) {
-        Ok((Value::Bocf(term), steps)) => return Ok((growth::Ordinal::Bocf(term), steps)),
+        Ok((Value::Bocf(term), steps)) => return Ok((growth::Ordinal::Bocf(term), steps, "bocf")),
         Ok((other, _)) => {
             return Err(Reason::new("internal", format!("a growth conversion to `bocf` returned `{}`", value_display(&other))));
         }
@@ -1613,7 +1711,7 @@ fn growth_ordinal(
     }
     if system != SystemId::Mocf {
         match convert_for_growth(value, system, SystemId::Mocf, rules, reasoning) {
-            Ok((Value::Mocf(term), steps)) => return Ok((growth::Ordinal::Mocf(term), steps)),
+            Ok((Value::Mocf(term), steps)) => return Ok((growth::Ordinal::Mocf(term), steps, "mocf")),
             Ok((other, _)) => {
                 return Err(Reason::new(
                     "internal",
@@ -1624,7 +1722,7 @@ fn growth_ordinal(
         }
     }
     match convert_for_growth(value, system, SystemId::Veblen, rules, reasoning) {
-        Ok((Value::Veblen(term), steps)) => Ok((growth::Ordinal::Veblen(term), steps)),
+        Ok((Value::Veblen(term), steps)) => Ok((growth::Ordinal::Veblen(term), steps, "veblen")),
         Ok((other, _)) => {
             Err(Reason::new("internal", format!("a growth conversion to `veblen` returned `{}`", value_display(&other))))
         }
@@ -1759,21 +1857,20 @@ impl Program for FsProgram {
                 }),
                 cnf::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
             },
-            Value::Bms(value) => match bms::expand(value, index, budget, trace)? {
-                bms::FsOutcome::Expanded(next) => {
-                    let record = bms::expansion_record(value, index, &next);
-                    Ok(Outcome::Advanced {
-                        event: serde_json::json!({
-                            "rule": "bms/fundamental-sequence@1",
-                            "index": index.to_string(),
-                            "from": value.display(),
-                            "to": next.display(),
-                            "bms": record,
-                        }),
-                        next: Value::Bms(next),
-                    })
+            Value::Bms(value) => match bms::expand_recorded(value, index, budget, trace)? {
+                (bms::FsOutcome::Expanded(next), record) => {
+                    let mut event = serde_json::json!({
+                        "rule": "bms/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    });
+                    if let Some(record) = record {
+                        event["bms"] = serde_json::to_value(record).unwrap_or(serde_json::Value::Null);
+                    }
+                    Ok(Outcome::Advanced { event, next: Value::Bms(next) })
                 }
-                bms::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+                (bms::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
             },
             Value::Veblen(value) => match veblen::expand(value, index, budget, trace)? {
                 veblen::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {

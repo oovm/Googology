@@ -534,6 +534,36 @@ test('a stale ruleset is rejected before an executable term exists', needsNative
     assert.equal(api.termFromRecord(record).toString(), 'ω');
 });
 
+test('conversions declare the weakest preservation relation', needsNative, () => {
+    const ordinal = convert({ system: 'bms', term: '(0)(1)(2)' }, 'veblen');
+    assert.equal(ordinal.status, 'converted');
+    assert.equal(ordinal.relation, 'ordinal');
+    assert.equal(ordinal.steps?.length, 2);
+    assert.equal(ordinal.steps?.[0]?.output, 'ω^ω');
+
+    const image = convert({ system: 'pss', term: '(0,0)(1,0)' }, 'bocf');
+    assert.equal(image.status, 'undecided');
+    assert.equal(image.reason?.code, 'bridge/image-only');
+
+    const accepted = convert({ system: 'pss', term: '(0,0)(1,0)' }, 'bocf', 'image');
+    assert.equal(accepted.status, 'converted');
+    assert.equal(accepted.relation, 'image');
+    assert.equal(accepted.result?.normalized, 'ψ_0(1)');
+});
+
+test('growth names the basis that actually ran', needsNative, () => {
+    const omega = api.bocf.parse('ψ_0(1)');
+    const defaulted = api.hardy(omega, 2n);
+    assert.equal(defaulted.value, 5n);
+    assert.equal(defaulted.basis, 'cnf');
+    const native = api.hardy(omega, 2n, { basis: 'native' });
+    assert.equal(native.value, 4n);
+    assert.equal(native.basis, 'bocf');
+    const explicit = api.hardy(omega, 2n, { basis: 'cnf' });
+    assert.equal(explicit.value, 5n);
+    assert.equal(explicit.basis, 'cnf');
+});
+
 test('generic compare decides only where a rule applies', needsNative, () => {
     const five = nat.parse('5');
     const omega = cnf.parse('ω');

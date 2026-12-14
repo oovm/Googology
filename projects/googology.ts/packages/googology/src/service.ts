@@ -151,8 +151,9 @@ export function growth(
     hierarchy: Hierarchy,
     index: bigint,
     budget: number,
+    basis?: string,
 ): WireGrowthReport {
-    const request = { system, term, hierarchy, index: index.toString(), budget };
+    const request = { system, term, hierarchy, index: index.toString(), budget, basis: basis ?? null };
     return decode<WireGrowthReport>(() => binding('growth').growth(JSON.stringify(request)));
 }
 
@@ -219,7 +220,7 @@ export function diagramReduction(
 }
 
 /** Converts one operand to a target system. */
-export function convert(from: RequestOperand, to: SystemId): WireConvertReport {
-    const request = { from, to };
+export function convert(from: RequestOperand, to: SystemId, require: 'ordinal' | 'image' = 'ordinal'): WireConvertReport {
+    const request = { from, to, require };
     return decode<WireConvertReport>(() => binding('convert').convert(JSON.stringify(request)));
 }

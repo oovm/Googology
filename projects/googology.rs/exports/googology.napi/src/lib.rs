@@ -16,9 +16,8 @@ use googology::{
         Engine, Operand,
         diagram::{self, DiagramStep, DiagramStop},
     },
-    growth::Hierarchy,
-    presentation::tex::render as render_tex,
-    types::{
+    growth::{Basis, Hierarchy},
+    presentation::tex::render as render_tex,    types::{
         error::GogError,
         system::{ComparisonKind, SystemId},
     },
@@ -95,6 +94,16 @@ fn optional_hierarchy(request: &Value) -> Result<Hierarchy> {
         Some(raw) => {
             Hierarchy::parse(raw).ok_or_else(|| argument_error(format!("unknown hierarchy `{raw}`; use fgh or hardy")))
         }
+    }
+}
+
+fn optional_basis(request: &Value) -> Result<Option<Basis>> {
+    match request.get("basis") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(raw)) => Basis::parse(raw)
+            .map(Some)
+            .ok_or_else(|| argument_error(format!("unknown basis `{raw}`; use native, cnf, veblen, bocf or mocf"))),
+        Some(_) => Err(argument_error("`basis` must be a string or null")),
     }
 }
 
@@ -196,9 +205,13 @@ fn growth(ctx: CallContext) -> Result<JsValue> {
     let system = system_field(&request, "system")?;
     let term = term_field(&request)?;
     let hierarchy = optional_hierarchy(&request)?;
+    let basis = optional_basis(&request)?;
     let index = optional_u64(&request, "index", 0)?;
     let budget = optional_u64(&request, "budget", 8192)?;
-    Engine.growth(Operand::new(system, term), hierarchy, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine
+        .growth_with(Operand::new(system, term), hierarchy, index, budget, basis)
+        .map_err(fail)
+        .and_then(|report| respond(&ctx, &report))
 }
 
 /// Renders a mountain figure from a BM4 term.
@@ -303,7 +316,12 @@ fn convert(ctx: CallContext) -> Result<JsValue> {
     let operand = operand_field(&request, "from")?;
     let target = request.get("to").and_then(Value::as_str).ok_or_else(|| argument_error("`to` must be a system id"))?;
     let to = SystemId::parse(target).ok_or_else(|| argument_error(format!("unknown system `{target}`")))?;
-    Engine.convert(operand, to).map_err(fail).and_then(|report| respond(&ctx, &report))
+    let require = match request.get("require").and_then(Value::as_str) {
+        None => googology::bridge::Preservation::Ordinal,
+        Some(raw) => googology::bridge::Preservation::parse(raw)
+            .ok_or_else(|| argument_error(format!("unknown relation `{raw}`; use ordinal or image")))?,
+    };
+    Engine.convert_with(operand, to, require).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 register_module![

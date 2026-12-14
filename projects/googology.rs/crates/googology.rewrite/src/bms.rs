@@ -338,41 +338,44 @@ pub fn find_parent(matrix: &Matrix) -> Option<usize> {
     (0..last_index).rev().find(|&candidate| column_value(&matrix.columns[candidate]) < last[0])
 }
 
-/// Describes the good part, bad part, copies and added columns of one expansion.
-pub fn expansion_record(matrix: &Matrix, index: u64, result: &Matrix) -> Option<ExpansionRecord> {
-    let last_index = matrix.columns.len().checked_sub(1)?;
-    let parent = find_parent(matrix)?;
-    let good = matrix.columns[..parent].iter().map(|column| column_text(column)).collect::<Vec<_>>();
-    let bad = matrix.columns[parent..last_index].iter().map(|column| column_text(column)).collect::<Vec<_>>();
-    let copies = index.checked_add(1)?;
-    let mut added = Vec::new();
-    for _ in 0..copies {
-        added.extend(bad.iter().cloned());
-    }
-    Some(ExpansionRecord { parent, good, bad, copies, added, result: result.display() })
-}
-
 /// Expands a BM4 height-one matrix at observation index `index`.
-pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+///
+/// The association is produced by the expansion itself, so the parent, good
+/// part, bad part and appended columns cannot drift from the committed result.
+pub fn expand_recorded(
+    matrix: &Matrix,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<(FsOutcome, Option<ExpansionRecord>)> {
     budget.spend(1)?;
     let Some(last_index) = matrix.columns.len().checked_sub(1) else {
-        return Ok(FsOutcome::NotApplicable(Reason::new(
-            "rule/not-applicable",
-            "the zero matrix has no fundamental sequence at observation index",
-        )));
+        return Ok((
+            FsOutcome::NotApplicable(Reason::new(
+                "rule/not-applicable",
+                "the zero matrix has no fundamental sequence at observation index",
+            )),
+            None,
+        ));
     };
     let last = &matrix.columns[last_index];
     if last.is_empty() {
-        return Ok(FsOutcome::NotApplicable(Reason::new(
-            "rule/not-applicable",
-            "a finite ordinal matrix has no fundamental sequence at observation index",
-        )));
+        return Ok((
+            FsOutcome::NotApplicable(Reason::new(
+                "rule/not-applicable",
+                "a finite ordinal matrix has no fundamental sequence at observation index",
+            )),
+            None,
+        ));
     }
     let Some(parent) = find_parent(matrix) else {
-        return Ok(FsOutcome::NotApplicable(Reason::new(
-            "rule/not-applicable",
-            "the last column has no 0-parent, so this matrix is a successor or a non-limit term",
-        )));
+        return Ok((
+            FsOutcome::NotApplicable(Reason::new(
+                "rule/not-applicable",
+                "the last column has no 0-parent, so this matrix is a successor or a non-limit term",
+            )),
+            None,
+        ));
     };
 
     let good = matrix.columns[..parent].to_vec();
@@ -403,7 +406,26 @@ pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<
             "to": result.display(),
         }),
     ));
-    Ok(FsOutcome::Expanded(result))
+    let good_text = matrix.columns[..parent].iter().map(|column| column_text(column)).collect::<Vec<_>>();
+    let bad_text = bad.iter().map(|column| column_text(column)).collect::<Vec<_>>();
+    let mut added = Vec::new();
+    for _ in 0..copies {
+        added.extend(bad_text.iter().cloned());
+    }
+    let record = ExpansionRecord {
+        parent,
+        good: good_text,
+        bad: bad_text,
+        copies,
+        added,
+        result: result.display(),
+    };
+    Ok((FsOutcome::Expanded(result), Some(record)))
+}
+
+/// Expands a BM4 height-one matrix at observation index `index`.
+pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    expand_recorded(matrix, index, budget, trace).map(|(outcome, _)| outcome)
 }
 
 /// Result of one BM4 expansion.
@@ -671,10 +693,11 @@ mod tests {
         let matrix = parse("(0)(1)(2)").unwrap();
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&matrix, 1, &mut budget, &mut trace).unwrap() else {
+        let (outcome, record) = expand_recorded(&matrix, 1, &mut budget, &mut trace).unwrap();
+        let FsOutcome::Expanded(_) = outcome else {
             panic!("expected an expansion");
         };
-        let record = expansion_record(&matrix, 1, &result).unwrap();
+        let record = record.unwrap();
         assert_eq!(record.parent, 1);
         assert_eq!(record.good, vec!["(0)"]);
         assert_eq!(record.bad, vec!["(1)"]);

@@ -37,6 +37,8 @@ export interface BridgeInfo {
     readonly to: string;
     readonly domain: string;
     readonly preserves: string;
+    /** Machine-readable preservation claim: `ordinal`, `image` or `none`. */
+    readonly relation?: string;
     readonly description: string;
 }
 
@@ -48,6 +50,8 @@ export interface BridgeReference {
     readonly to: string;
     readonly domain: string;
     readonly preserves: string;
+    /** Machine-readable preservation claim: `ordinal`, `image` or `none`. */
+    readonly relation?: string;
 }
 
 /** One reasoning step. */
@@ -92,6 +96,9 @@ export interface CompareResult {
 /** Hierarchy evaluated by the growth layer. */
 export type Hierarchy = 'fgh' | 'hardy' | 'sgh';
 
+/** Ordinal representation whose fundamental sequences feed one evaluation. */
+export type Basis = 'native' | 'cnf' | 'veblen' | 'bocf' | 'mocf';
+
 /**
  * Result of one fast-growing or Hardy hierarchy evaluation.
  *
@@ -104,6 +111,8 @@ export interface GrowthResult {
     readonly system: SystemId;
     /** Cantor normal form ordinal that the hierarchy consumed. */
     readonly ordinal?: string;
+    /** Representation whose rules actually ran. */
+    readonly basis?: Basis;
     readonly index: bigint;
     /** u64 value; present only when `status` is `evaluated`. */
     readonly value?: bigint;
@@ -118,6 +127,8 @@ export interface GrowthResult {
 export interface GrowthOptions {
     /** Work budget. Defaults to 8192. */
     readonly budget?: number;
+    /** Ordinal basis. Defaults to the established CNF-first order. */
+    readonly basis?: Basis;
     /** Include the ordered derivation. Defaults to `false`. */
     readonly details?: boolean;
     readonly signal?: AbortSignal;
@@ -345,6 +356,7 @@ export interface WireGrowthReport {
     readonly input: string;
     readonly normalized: string;
     readonly ordinal?: string;
+    readonly basis: string;
     /** Decimal string so a full u64 survives JSON. */
     readonly index: string;
     readonly value?: string;
@@ -386,6 +398,7 @@ export interface WireConvertReport {
     readonly from: WireOperandReport;
     readonly to_system: string;
     readonly result?: WireOperandReport;
+    readonly relation?: 'ordinal' | 'image';
     readonly steps?: readonly WireConvertEdge[];
     readonly bridge?: BridgeReference;
     readonly bridges?: readonly BridgeReference[];

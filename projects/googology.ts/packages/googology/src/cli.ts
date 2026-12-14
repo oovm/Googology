@@ -466,8 +466,8 @@ function renderGrowth(report: GrowthResult, ctx: CommandContext, json: boolean):
     return 1;
 }
 
-function mapConvert(term: Term, to: SystemId): ConvertView {
-    const report = service.convert({ system: term.system, term: term.text }, to);
+function mapConvert(term: Term, to: SystemId, require: 'ordinal' | 'image'): ConvertView {
+    const report = service.convert({ system: term.system, term: term.text }, to, require);
     return {
         status: report.status === 'converted' ? 'converted' : 'undetermined',
         term:
@@ -594,15 +594,22 @@ cli.command('sgh', 'cli.cmd.sgh')
 cli.command('conv', 'cli.cmd.conv')
     .option('--system <system>', 'cli.opt.system')
     .option('--to <system>', 'cli.opt.to')
+    .option('--require <relation>', 'cli.opt.require')
     .actionCtx((options, _args, ctx) =>
         guard(ctx, () => {
-            const term = positional(options, 0, ctx, 'gog conv <term> --to <system> [--system <id>]');
+            const term = positional(options, 0, ctx, 'gog conv <term> --to <system> [--system <id>] [--require <relation>]');
             const to = requiredOption(options, ctx, 'to');
             if (!isSystemId(to)) {
                 throw new GoogologyError('system/unknown', `unknown target system \`${to}\`; use a registered system id`);
             }
+            const require = options.require ?? 'ordinal';
+            if (require !== 'ordinal' && require !== 'image') {
+                throw new GoogologyError('input/out-of-domain', '`--require` must be `ordinal` or `image`', {
+                    params: { require },
+                });
+            }
             const parsed = parseInput(term, systemOption(options));
-            return renderConvert(mapConvert(parsed, to), parsed, ctx, flag(options, 'json'));
+            return renderConvert(mapConvert(parsed, to, require), parsed, ctx, flag(options, 'json'));
         }),
     );
 

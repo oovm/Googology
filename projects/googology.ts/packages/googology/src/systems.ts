@@ -490,7 +490,7 @@ function growthWith(hierarchy: Hierarchy, term: AnyTerm, index: bigint, options:
     }
     throwIfAborted(options.signal);
 
-    const report = service.growth(term.system, term.text, hierarchy, index, budget);
+    const report = service.growth(term.system, term.text, hierarchy, index, budget, options.basis);
     return {
         status:
             report.status === 'evaluated'
@@ -501,6 +501,7 @@ function growthWith(hierarchy: Hierarchy, term: AnyTerm, index: bigint, options:
         hierarchy: report.hierarchy as Hierarchy,
         system: report.system as SystemId,
         ordinal: report.ordinal,
+        basis: report.basis as import('./types.js').Basis | undefined,
         index,
         value: report.value === undefined ? undefined : BigInt(report.value),
         bridge: report.bridge,

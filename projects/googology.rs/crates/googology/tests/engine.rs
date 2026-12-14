@@ -346,11 +346,18 @@ fn goodstein_terms_parse_rank_step_and_convert() {
 
 #[test]
 fn pss_translates_to_buchholz_on_the_supported_fragment() {
-    let report = engine().convert(operand("pss", "(0,0)(1,0)"), SystemId::Bocf).unwrap();
+    let default = engine().convert(operand("pss", "(0,0)(1,0)"), SystemId::Bocf).unwrap();
+    assert_eq!(default.status, "undecided");
+    assert_eq!(default.reason.unwrap().code, "bridge/image-only");
+
+    let report =
+        engine().convert_with(operand("pss", "(0,0)(1,0)"), SystemId::Bocf, googology::bridge::Preservation::Image).unwrap();
     assert_eq!(report.status, "converted");
+    assert_eq!(report.relation, Some("image"));
     assert_eq!(report.result.unwrap().normalized, "ψ_0(1)");
 
-    let report = engine().convert(operand("pss", "(0,0)(1,1)"), SystemId::Bocf).unwrap();
+    let report =
+        engine().convert_with(operand("pss", "(0,0)(1,1)"), SystemId::Bocf, googology::bridge::Preservation::Image).unwrap();
     assert_eq!(report.status, "converted");
     assert_eq!(report.result.unwrap().normalized, "ψ_0(ψ_1(0))");
 
@@ -358,7 +365,9 @@ fn pss_translates_to_buchholz_on_the_supported_fragment() {
     assert_eq!(report.status, "undecided");
     assert_eq!(report.reason.unwrap().code, "bridge/out-of-domain");
 
-    let error = engine().convert(operand("pss", "(0,0)(1,0)(2,1)"), SystemId::Bocf).unwrap_err();
+    let error = engine()
+        .convert_with(operand("pss", "(0,0)(1,0)(2,1)"), SystemId::Bocf, googology::bridge::Preservation::Image)
+        .unwrap_err();
     assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
 }
 
@@ -705,6 +714,7 @@ fn rank_defaults_to_the_ordinal_reading() {
 fn conversion_records_every_edge_input_and_output() {
     let report = engine().convert(operand("bms", "(0)(1)(2)"), SystemId::Veblen).unwrap();
     assert_eq!(report.status, "converted");
+    assert_eq!(report.relation, Some("ordinal"));
     assert_eq!(report.steps.len(), 2);
     assert_eq!(report.steps[0].bridge.id, "bms-to-cnf");
     assert_eq!(report.steps[0].input, "(0)(1)(2)");
@@ -722,6 +732,11 @@ fn capabilities_match_the_implemented_conversions() {
         let info = systems.iter().find(|info| info.id == id).unwrap();
         assert!(info.operations.contains(&"conv"), "`{id}` must declare its registered conversions");
     }
+    let image = engine().bridges().iter().find(|bridge| bridge.id == "pss-to-bocf").unwrap();
+    assert_eq!(googology::bridge::preservation(image.id), Some(googology::bridge::Preservation::Image));
+    assert_eq!(image.reference().relation, "image");
+    let ordinal = engine().bridges().iter().find(|bridge| bridge.id == "bms-to-cnf").unwrap();
+    assert_eq!(ordinal.reference().relation, "ordinal");
 }
 
 #[test]

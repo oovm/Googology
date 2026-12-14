@@ -40,6 +40,46 @@ use googology_types::{
 /// `growth/too-deep`; it is not a claim about the hierarchy.
 pub const MAX_DEPTH: u64 = 512;
 
+/// Ordinal representation whose fundamental sequences feed one evaluation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Basis {
+    /// Keep the input term's own representation.
+    Native,
+    /// Standard Cantor normal form.
+    Cnf,
+    /// Binary Veblen normal form.
+    Veblen,
+    /// Buchholz ψ normal form.
+    Bocf,
+    /// Madore ψ normal form.
+    Mocf,
+}
+
+impl Basis {
+    /// Stable identifier used in reports and requests.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Basis::Native => "native",
+            Basis::Cnf => "cnf",
+            Basis::Veblen => "veblen",
+            Basis::Bocf => "bocf",
+            Basis::Mocf => "mocf",
+        }
+    }
+
+    /// Parses the stable identifier.
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "native" => Some(Basis::Native),
+            "cnf" => Some(Basis::Cnf),
+            "veblen" => Some(Basis::Veblen),
+            "bocf" => Some(Basis::Bocf),
+            "mocf" => Some(Basis::Mocf),
+            _ => None,
+        }
+    }
+}
+
 /// Hierarchy evaluated by the growth layer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hierarchy {
