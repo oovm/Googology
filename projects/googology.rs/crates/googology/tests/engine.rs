@@ -736,3 +736,60 @@ fn observation_indices_cross_the_wire_as_decimal_strings() {
         .filter(|step| step["params"].get("index").is_some())
         .all(|step| step["params"]["index"].is_string()));
 }
+
+#[test]
+fn the_driver_samples_and_runs_the_omega_squared_example() {
+    let sample = engine().sample(SystemId::Cnf, "ω^2", &[0, 1, 2], 1000).unwrap();
+    assert_eq!(sample.status, "completed");
+    assert_eq!(sample.advanced, 3);
+    assert_eq!(sample.current, "ω^2");
+    assert_eq!(sample.steps[0].to, "ω");
+    assert_eq!(sample.steps[1].to, "ω·2");
+    assert_eq!(sample.steps[2].to, "ω·3");
+
+    let run = engine().run(SystemId::Cnf, "ω^2", &[0, 1, 2], 1000).unwrap();
+    assert_eq!(run.status, "not-applicable");
+    assert_eq!(run.advanced, 2);
+    assert_eq!(run.current, "2");
+    assert_eq!(run.offset, Some(2));
+    assert_eq!(run.steps.len(), 2);
+
+    let empty = engine().run(SystemId::Cnf, "ω^2", &[], 1000).unwrap();
+    assert_eq!(empty.status, "completed");
+    assert_eq!(empty.advanced, 0);
+    assert_eq!(empty.current, "ω^2");
+}
+
+#[test]
+fn the_driver_keeps_goodstein_bases_across_batches() {
+    let first = engine().run_steps(SystemId::Goodstein, "g[2](ω)", 1, 1000).unwrap();
+    assert_eq!(first.status, "completed");
+    assert_eq!(first.current, "g[3](2)");
+
+    let second = engine().run_steps(SystemId::Goodstein, "g[3](ω)", 1, 1000).unwrap();
+    assert_eq!(second.current, "g[4](3)");
+
+    let rest = engine().run_steps(SystemId::Goodstein, &first.current, 8, 1000).unwrap();
+    assert_eq!(rest.status, "halted");
+    assert_eq!(rest.advanced, 2);
+    assert_eq!(rest.offset, Some(2));
+    assert_eq!(rest.current, "g[5](0)");
+}
+
+#[test]
+fn the_driver_chops_the_written_tree() {
+    let report = engine().chop(SystemId::Hydra, "(()(()))", &[2], 1000).unwrap();
+    assert_eq!(report.status, "completed");
+    assert_eq!(report.advanced, 1);
+    assert_eq!(report.current, "(()()()())");
+    assert_eq!(report.steps[0].event.as_ref().unwrap()["copies"], serde_json::json!("2"));
+}
+
+#[test]
+fn the_driver_shares_one_budget() {
+    let report = engine().run(SystemId::Cnf, "ω^2", &[0, 1, 2], 0).unwrap();
+    assert_eq!(report.status, "budget-exhausted");
+    assert_eq!(report.advanced, 0);
+    assert_eq!(report.offset, Some(0));
+    assert_eq!(report.current, "ω^2");
+}

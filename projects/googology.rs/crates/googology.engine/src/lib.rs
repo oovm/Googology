@@ -10,8 +10,9 @@ pub mod diagram;
 mod engine;
 mod rules;
 mod systems;
+pub mod vm;
 
 pub use engine::{
-    Bound, CompareReport, ConvertReport, Engine, FsReport, GrowthReport, Operand, OperandReport, ParseReport, RankReport,
-    StepReport,
+    Bound, CompareReport, ConvertEdge, ConvertReport, DriveReport, DriveOp, Engine, FsReport, GrowthReport, Operand,
+    OperandReport, ParseReport, RankReport, StepReport,
 };

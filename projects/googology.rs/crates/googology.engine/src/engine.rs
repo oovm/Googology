@@ -7,7 +7,7 @@ use std::cmp::Ordering;
 
 use serde::Serialize;
 
-use crate::{rules, systems};
+use crate::{rules, systems, vm::{self, Context, Mode, Outcome, Program}};
 use googology_bridge::{self as bridge, BridgeMeta, BridgeReference};
 use googology_growth as growth;
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
@@ -337,9 +337,75 @@ pub struct GrowthReport {
     pub reason: Option<Reason>,
 }
 
+/// Action of one unified driven request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DriveOp {
+    /// Fundamental-sequence observation.
+    Fs,
+    /// Deterministic derivation step such as the Goodstein bump.
+    Step,
+    /// Hydra chop with an explicit copy count.
+    Chop,
+}
+
+impl DriveOp {
+    /// Parses the documented wire spelling.
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "fs" => Some(DriveOp::Fs),
+            "step" => Some(DriveOp::Step),
+            "chop" => Some(DriveOp::Chop),
+            _ => None,
+        }
+    }
+
+    /// Canonical wire spelling.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            DriveOp::Fs => "fs",
+            DriveOp::Step => "step",
+            DriveOp::Chop => "chop",
+        }
+    }
+}
+
+/// Result of one unified driven request.
+#[derive(Debug, Clone, Serialize)]
+pub struct DriveReport {
+    /// `completed`, `halted`, `not-applicable`, `budget-exhausted` or `cancelled`.
+    pub status: &'static str,
+    /// Action that was driven.
+    pub op: &'static str,
+    /// Notation system.
+    pub system: String,
+    /// Rule version.
+    pub version: String,
+    /// Source term text.
+    pub source: String,
+    /// Term after the last committed step.
+    pub current: String,
+    /// Number of committed steps.
+    pub advanced: usize,
+    /// Position of the first attempt that did not commit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<usize>,
+    /// Committed steps with their actual instructions.
+    pub steps: Vec<vm::Edge>,
+    /// Rules used by this request.
+    pub rules: Vec<RuleReference>,
+    /// Shared budget snapshot.
+    pub budget: BudgetReport,
+    /// Present when the request stopped before consuming every instruction.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<Reason>,
+}
+
 /// Stateless dispatcher.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Engine;
+
+/// Hard limit on the number of committed steps of one driven request.
+const MAX_DRIVE_STEPS: usize = 10_000;
 
 impl Engine {
     /// Capability matrix.
@@ -367,6 +433,29 @@ impl Engine {
             version: systems::version(parsed.system).to_string(),
             input: parsed.input.clone(),
             normalized: parsed.normalized(),
+            rules,
+        })
+    }
+
+    /// Parses a notation that keeps a literal written form.
+    ///
+    /// A hydra chop acts on the written tree, while comparison, ranking and
+    /// fundamental sequences read the canonical tree of the same ordinal.
+    pub fn parse_tree(&self, operand: Operand) -> Result<ParseReport> {
+        if operand.system != SystemId::Hydra {
+            return Err(GogError::new(
+                ErrorCode::RuleNotApplicable,
+                format!("the `{}` system has no separate literal tree form", operand.system.as_str()),
+            ));
+        }
+        let value = hydra::parse_raw(&operand.term)?;
+        let mut rules = Vec::new();
+        push_rule(&mut rules, "hydra/syntax@1");
+        Ok(ParseReport {
+            system: "hydra".to_string(),
+            version: systems::version(SystemId::Hydra).to_string(),
+            input: operand.term,
+            normalized: value.display(),
             rules,
         })
     }
@@ -1220,6 +1309,81 @@ impl Engine {
         }
     }
 
+    /// Samples fundamental-sequence observations from one fixed state.
+    pub fn sample(&self, system: SystemId, term: &str, indices: &[u64], budget_limit: u64) -> Result<DriveReport> {
+        self.drive_fs(system, term, indices, Mode::Sample, budget_limit)
+    }
+
+    /// Runs one continuous fundamental-sequence path.
+    pub fn run(&self, system: SystemId, term: &str, indices: &[u64], budget_limit: u64) -> Result<DriveReport> {
+        self.drive_fs(system, term, indices, Mode::Run, budget_limit)
+    }
+
+    /// Repeats one fundamental-sequence instruction `count` times.
+    pub fn reduction(&self, system: SystemId, term: &str, index: u64, count: usize, budget_limit: u64) -> Result<DriveReport> {
+        let inputs = vec![index; count];
+        self.drive_fs(system, term, &inputs, Mode::Run, budget_limit)
+    }
+
+    /// Runs deterministic derivation steps such as the Goodstein bump.
+    pub fn run_steps(&self, system: SystemId, term: &str, count: usize, budget_limit: u64) -> Result<DriveReport> {
+        if system != SystemId::Goodstein {
+            return Err(GogError::new(
+                ErrorCode::RuleNotApplicable,
+                format!("the `{}` system has no parameterless step action", system.as_str()),
+            ));
+        }
+        let parsed = parse_operand(&Operand::new(system, term))?;
+        let Value::Goodstein(value) = &parsed.value else {
+            return Err(GogError::new(ErrorCode::Internal, "the parsed Goodstein term carried another value"));
+        };
+        let inputs = vec![(); count];
+        let driven = vm::drive(&GoodsteinProgram, value, &inputs, Mode::Run, budget_limit, MAX_DRIVE_STEPS)?;
+        Ok(self.finish_drive(system, &parsed, "step", driven))
+    }
+
+    /// Runs hydra chop steps with explicit copy counts.
+    pub fn chop(&self, system: SystemId, term: &str, copies: &[u64], budget_limit: u64) -> Result<DriveReport> {
+        if system != SystemId::Hydra {
+            return Err(GogError::new(
+                ErrorCode::RuleNotApplicable,
+                format!("the `{}` system has no chop action", system.as_str()),
+            ));
+        }
+        let value = hydra::parse_raw(term)?;
+        let driven = vm::drive(&HydraChopProgram, &value, copies, Mode::Run, budget_limit, MAX_DRIVE_STEPS)?;
+        let parsed = Parsed { system, input: term.to_string(), value: Value::Hydra(value) };
+        Ok(self.finish_drive(system, &parsed, "chop", driven))
+    }
+
+    fn drive_fs(&self, system: SystemId, term: &str, indices: &[u64], mode: Mode, budget_limit: u64) -> Result<DriveReport> {
+        let parsed = parse_operand(&Operand::new(system, term))?;
+        let driven = vm::drive(&FsProgram, &parsed.value, indices, mode, budget_limit, MAX_DRIVE_STEPS)?;
+        Ok(self.finish_drive(system, &parsed, "fs", driven))
+    }
+
+    fn finish_drive(&self, system: SystemId, parsed: &Parsed, op: &'static str, driven: vm::Report) -> DriveReport {
+        let mut output_rules = Vec::new();
+        push_rule(&mut output_rules, parsed.rule_id());
+        for id in &driven.rules {
+            push_rule(&mut output_rules, id);
+        }
+        DriveReport {
+            status: driven.status,
+            op,
+            system: system.as_str().to_string(),
+            version: systems::version(system).to_string(),
+            source: driven.source,
+            current: driven.current,
+            advanced: driven.advanced,
+            offset: driven.offset,
+            steps: driven.steps,
+            rules: output_rules,
+            budget: driven.budget,
+            reason: driven.reason,
+        }
+    }
+
     /// Executes a registered conversion, including same-system normalization.
     pub fn convert(&self, operand: Operand, to: SystemId) -> Result<ConvertReport> {
         let parsed = parse_operand(&operand)?;
@@ -1535,6 +1699,213 @@ fn convert_for_growth(
     }
     let error = last_error.unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no bridge accepted this input"));
     Err(Reason::from_error(&error))
+}
+
+impl vm::State for Value {
+    fn render(&self) -> String {
+        value_display(self)
+    }
+}
+
+impl vm::State for goodstein::Goodstein {
+    fn render(&self) -> String {
+        self.display()
+    }
+}
+
+impl vm::State for hydra::Hydra {
+    fn render(&self) -> String {
+        self.display()
+    }
+}
+
+fn fs_rule_id(state: &Value) -> &'static str {
+    match state {
+        Value::Cnf(_) => "cnf/fundamental-sequence@1",
+        Value::Bms(_) => "bms/fundamental-sequence@1",
+        Value::Veblen(_) => "veblen/fundamental-sequence@1",
+        Value::Bocf(_) => "bocf/fundamental-sequence@2",
+        Value::Mocf(_) => "mocf/fundamental-sequence@1",
+        Value::Hydra(_) => "hydra/fundamental-sequence@1",
+        Value::Pss(_) => "pss/fundamental-sequence@1",
+        Value::Nat(_) | Value::Goodstein(_) => "rule/not-applicable",
+    }
+}
+
+struct FsProgram;
+
+impl Program for FsProgram {
+    type State = Value;
+    type Input = u64;
+    type Event = serde_json::Value;
+
+    fn rule(&self, state: &Value) -> &'static str {
+        fs_rule_id(state)
+    }
+
+    fn exec(&self, state: &Value, index: &u64, cx: &mut Context<'_>) -> Result<Outcome<Value, serde_json::Value>> {
+        let index = *index;
+        let (budget, trace) = cx.work();
+        match state {
+            Value::Cnf(value) => match cnf::expand(value, index, budget, trace)? {
+                cnf::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
+                    event: serde_json::json!({
+                        "rule": "cnf/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    }),
+                    next: Value::Cnf(next),
+                }),
+                cnf::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
+            Value::Bms(value) => match bms::expand(value, index, budget, trace)? {
+                bms::FsOutcome::Expanded(next) => {
+                    let record = bms::expansion_record(value, index, &next);
+                    Ok(Outcome::Advanced {
+                        event: serde_json::json!({
+                            "rule": "bms/fundamental-sequence@1",
+                            "index": index.to_string(),
+                            "from": value.display(),
+                            "to": next.display(),
+                            "bms": record,
+                        }),
+                        next: Value::Bms(next),
+                    })
+                }
+                bms::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
+            Value::Veblen(value) => match veblen::expand(value, index, budget, trace)? {
+                veblen::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
+                    event: serde_json::json!({
+                        "rule": "veblen/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    }),
+                    next: Value::Veblen(next),
+                }),
+                veblen::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
+            Value::Bocf(value) => match bocf::expand(value, index, budget, trace)? {
+                bocf::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
+                    event: serde_json::json!({
+                        "rule": "bocf/fundamental-sequence@2",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    }),
+                    next: Value::Bocf(next),
+                }),
+                bocf::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
+            Value::Mocf(value) => match mocf::expand(value, index, budget, trace)? {
+                mocf::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
+                    event: serde_json::json!({
+                        "rule": "mocf/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    }),
+                    next: Value::Mocf(next),
+                }),
+                mocf::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
+            Value::Hydra(value) => match hydra::expand(value, index, budget, trace)? {
+                hydra::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
+                    event: serde_json::json!({
+                        "rule": "hydra/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    }),
+                    next: Value::Hydra(next),
+                }),
+                hydra::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
+            Value::Pss(value) => match pss::expand(value, index, budget, trace)? {
+                pss::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
+                    event: serde_json::json!({
+                        "rule": "pss/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    }),
+                    next: Value::Pss(next),
+                }),
+                pss::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
+            Value::Nat(_) => Ok(Outcome::NotApplicable(Reason::new(
+                "rule/not-applicable",
+                "the `nat` system has no fundamental-sequence rule",
+            ))),
+            Value::Goodstein(_) => Ok(Outcome::NotApplicable(Reason::new(
+                "rule/not-applicable",
+                "the `goodstein` system has no fundamental-sequence rule, use the Goodstein step",
+            ))),
+        }
+    }
+}
+
+struct GoodsteinProgram;
+
+impl Program for GoodsteinProgram {
+    type State = goodstein::Goodstein;
+    type Input = ();
+    type Event = serde_json::Value;
+
+    fn rule(&self, _state: &Self::State) -> &'static str {
+        "goodstein/step@1"
+    }
+
+    fn exec(&self, state: &Self::State, _input: &(), cx: &mut Context<'_>) -> Result<Outcome<Self::State, Self::Event>> {
+        cx.charge(1)?;
+        let before = state.to_cnf().display();
+        match state.step()? {
+            goodstein::StepOutcome::Stepped(next) => Ok(Outcome::Advanced {
+                event: serde_json::json!({
+                    "rule": "bump-base-and-decrement",
+                    "from": state.display(),
+                    "to": next.display(),
+                    "ordinal_before": before,
+                    "ordinal_after": next.to_cnf().display(),
+                }),
+                next,
+            }),
+            goodstein::StepOutcome::Finished => Ok(Outcome::Halted),
+        }
+    }
+}
+
+struct HydraChopProgram;
+
+impl Program for HydraChopProgram {
+    type State = hydra::Hydra;
+    type Input = u64;
+    type Event = serde_json::Value;
+
+    fn rule(&self, _state: &Self::State) -> &'static str {
+        "hydra/step@1"
+    }
+
+    fn exec(&self, state: &Self::State, copies: &u64, cx: &mut Context<'_>) -> Result<Outcome<Self::State, Self::Event>> {
+        cx.charge(1)?;
+        let before = state.to_cnf().display();
+        match state.chop(*copies)? {
+            hydra::ChopOutcome::Chopped(next) => Ok(Outcome::Advanced {
+                event: serde_json::json!({
+                    "rule": "chop-rightmost-head",
+                    "from": state.display(),
+                    "to": next.display(),
+                    "copies": copies.to_string(),
+                    "ordinal_before": before,
+                    "ordinal_after": next.to_cnf().display(),
+                }),
+                next,
+            }),
+            hydra::ChopOutcome::Finished => Ok(Outcome::Halted),
+        }
+    }
 }
 
 fn serialize_u64<S>(value: &u64, serializer: S) -> std::result::Result<S::Ok, S::Error>
