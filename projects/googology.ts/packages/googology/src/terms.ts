@@ -636,6 +636,228 @@ export interface RunResult {
     readonly reason?: Reason;
 }
 
+/** JSON-safe form of one committed run step. */
+export interface RunStepRecord {
+    readonly offset: number;
+    readonly input: string;
+    readonly from: string;
+    readonly to: string;
+    readonly rule: string;
+    readonly bms?: {
+        readonly parent: number;
+        readonly good: readonly string[];
+        readonly bad: readonly string[];
+        /** Decimal string so the record survives JSON. */
+        readonly copies: string;
+        readonly added: readonly string[];
+        readonly result: string;
+    };
+}
+
+/** JSON-safe plan kept in a run record; wide integers are decimal strings. */
+export type RunPlanRecord =
+    | { readonly op: 'fs'; readonly indices: readonly string[] }
+    | { readonly op: 'step'; readonly count: number }
+    | { readonly op: 'chop'; readonly copies: readonly string[] };
+
+/**
+ * A persistable record of one driven run.
+ *
+ * The record is data, not an executable term: it pins the source term, the
+ * actual plan, the rule version, the initial budget and the first uncommitted
+ * offset. `replayRunRecord` restores a fresh result and checks every step.
+ */
+export interface RunRecord {
+    readonly schema: 1;
+    readonly source: TermRecord;
+    readonly ruleset: string;
+    readonly plan: RunPlanRecord;
+    readonly status: RunStatus;
+    readonly advanced: number;
+    readonly offset?: number;
+    readonly steps: readonly RunStepRecord[];
+    readonly rules: readonly RuleReference[];
+    readonly budget: BudgetReport;
+    readonly reason?: Reason;
+}
+
+/** Result of replaying one persisted record. */
+export interface RunReplay {
+    readonly result: RunResult;
+    readonly matches: boolean;
+    readonly mismatches: readonly string[];
+}
+
+function recordBms(bms: BmsExpansion | undefined): RunStepRecord['bms'] {
+    if (bms === undefined) {
+        return undefined;
+    }
+    return {
+        parent: bms.parent,
+        good: [...bms.good],
+        bad: [...bms.bad],
+        copies: bms.copies.toString(),
+        added: [...bms.added],
+        result: bms.result,
+    };
+}
+
+/** Converts one run result into a JSON-safe record. */
+export function toRunRecord(result: RunResult): RunRecord {
+    const plan: RunPlanRecord =
+        result.plan.op === 'fs'
+            ? { op: 'fs', indices: result.plan.indices.map((index) => index.toString()) }
+            : result.plan.op === 'chop'
+              ? { op: 'chop', copies: result.plan.copies.map((copies) => copies.toString()) }
+              : { op: 'step', count: result.plan.count };
+    return {
+        schema: 1,
+        source: result.source.toJSON(),
+        ruleset: result.ruleset,
+        plan,
+        status: result.status,
+        advanced: result.advanced,
+        ...(result.offset === undefined ? {} : { offset: result.offset }),
+        steps: result.steps.map((step) => ({
+            offset: step.offset,
+            input: step.input,
+            from: step.from,
+            to: step.to,
+            rule: step.rule,
+            ...(step.bms === undefined ? {} : { bms: recordBms(step.bms)! }),
+        })),
+        rules: result.rules.map((rule) => ({ ...rule })),
+        budget: { limit: result.budget.limit, used: result.budget.used, remaining: result.budget.remaining },
+        ...(result.reason === undefined
+            ? {}
+            : {
+                  reason: {
+                      ...result.reason,
+                      ...(result.reason.params === undefined ? {} : { params: { ...result.reason.params } }),
+                  },
+              }),
+    };
+}
+
+function decimalFromRecord(text: string, where: string): bigint {
+    if (typeof text !== 'string' || !/^\d+$/.test(text)) {
+        throw new GoogologyError('input/out-of-domain', `${where} must be a decimal integer string`, {
+            params: { value: String(text) },
+        });
+    }
+    return BigInt(text);
+}
+
+function planFromRecord(plan: RunPlanRecord): RunPlan {
+    if (typeof plan !== 'object' || plan === null) {
+        throw new GoogologyError('input/out-of-domain', 'the run record has no plan');
+    }
+    switch (plan.op) {
+        case 'fs':
+            if (!Array.isArray(plan.indices)) {
+                throw new GoogologyError('input/out-of-domain', 'the run record plan has no indices');
+            }
+            return { op: 'fs', indices: plan.indices.map((text, index) => decimalFromRecord(text, `plan.indices[${index}]`)) };
+        case 'chop':
+            if (!Array.isArray(plan.copies)) {
+                throw new GoogologyError('input/out-of-domain', 'the run record plan has no copies');
+            }
+            return { op: 'chop', copies: plan.copies.map((text, index) => decimalFromRecord(text, `plan.copies[${index}]`)) };
+        case 'step':
+            if (!Number.isSafeInteger(plan.count) || plan.count < 0) {
+                throw new GoogologyError('input/out-of-domain', 'the run record plan has no valid count');
+            }
+            return { op: 'step', count: plan.count };
+        default:
+            throw new GoogologyError('input/out-of-domain', 'the run record plan has an unknown op', {
+                params: { op: String((plan as { op?: unknown }).op) },
+            });
+    }
+}
+
+function bmsMismatch(expected: RunStepRecord['bms'], actual: BmsExpansion | undefined, where: string): string | undefined {
+    if (expected === undefined || actual === undefined) {
+        return expected === actual ? undefined : `${where}.bms: presence differs`;
+    }
+    if (expected.copies !== actual.copies.toString()) {
+        return `${where}.bms.copies: expected ${expected.copies}, got ${actual.copies.toString()}`;
+    }
+    if (expected.result !== actual.result) {
+        return `${where}.bms.result: expected ${expected.result}, got ${actual.result}`;
+    }
+    if (expected.good.join('|') !== actual.good.join('|') || expected.bad.join('|') !== actual.bad.join('|')) {
+        return `${where}.bms: columns differ`;
+    }
+    return undefined;
+}
+
+function runMismatches(record: RunRecord, result: RunResult): string[] {
+    const mismatches: string[] = [];
+    if (record.ruleset !== result.ruleset) {
+        mismatches.push(`ruleset: expected ${record.ruleset}, got ${result.ruleset}`);
+    }
+    if (record.status !== result.status) {
+        mismatches.push(`status: expected ${record.status}, got ${result.status}`);
+    }
+    if (record.advanced !== result.advanced) {
+        mismatches.push(`advanced: expected ${record.advanced}, got ${result.advanced}`);
+    }
+    if ((record.offset ?? null) !== (result.offset ?? null)) {
+        mismatches.push(`offset: expected ${String(record.offset)}, got ${String(result.offset)}`);
+    }
+    for (const field of ['limit', 'used', 'remaining'] as const) {
+        if (record.budget[field] !== result.budget[field]) {
+            mismatches.push(`budget.${field}: expected ${record.budget[field]}, got ${result.budget[field]}`);
+        }
+    }
+    const expectedRules = record.rules.map((rule) => rule.id).join('|');
+    const actualRules = result.rules.map((rule) => rule.id).join('|');
+    if (expectedRules !== actualRules) {
+        mismatches.push(`rules: expected ${expectedRules}, got ${actualRules}`);
+    }
+    if (record.steps.length !== result.steps.length) {
+        mismatches.push(`steps: expected ${record.steps.length}, got ${result.steps.length}`);
+    }
+    const shared = Math.min(record.steps.length, result.steps.length);
+    for (let index = 0; index < shared; index++) {
+        const expected = record.steps[index]!;
+        const actual = result.steps[index]!;
+        const where = `steps[${index}]`;
+        if (expected.offset !== actual.offset) mismatches.push(`${where}.offset: expected ${expected.offset}, got ${actual.offset}`);
+        if (expected.input !== actual.input) mismatches.push(`${where}.input: expected ${expected.input}, got ${actual.input}`);
+        if (expected.from !== actual.from) mismatches.push(`${where}.from: expected ${expected.from}, got ${actual.from}`);
+        if (expected.to !== actual.to) mismatches.push(`${where}.to: expected ${expected.to}, got ${actual.to}`);
+        if (expected.rule !== actual.rule) mismatches.push(`${where}.rule: expected ${expected.rule}, got ${actual.rule}`);
+        const bms = bmsMismatch(expected.bms, actual.bms, where);
+        if (bms !== undefined) mismatches.push(bms);
+    }
+    if ((record.reason?.code ?? null) !== (result.reason?.code ?? null)) {
+        mismatches.push(`reason: expected ${record.reason?.code ?? 'none'}, got ${result.reason?.code ?? 'none'}`);
+    }
+    return mismatches;
+}
+
+/**
+ * Replays a persisted record in a fresh execution and checks every step.
+ *
+ * A stale `ruleset` is rejected by `termFromRecord` before any work runs.
+ * Step-level differences are reported in `mismatches` instead of throwing, so
+ * a caller can decide whether to fail, warn or keep the replay for inspection.
+ */
+export function replayRunRecord(record: RunRecord): RunReplay {
+    if (typeof record !== 'object' || record === null || record.schema !== 1) {
+        throw new GoogologyError('input/out-of-domain', 'expected a run record with schema 1');
+    }
+    if (!Array.isArray(record.steps)) {
+        throw new GoogologyError('input/out-of-domain', 'the run record has no steps array');
+    }
+    const source = termFromRecord(record.source);
+    const plan = planFromRecord(record.plan);
+    const result = runPlan(source, plan, { budget: record.budget.limit });
+    const mismatches = runMismatches(record, result);
+    return { result, matches: mismatches.length === 0, mismatches };
+}
+
 /** Ordinal scale used by exact rank readings. */
 export type Scale = 'cnf' | 'veblen' | 'bocf' | 'mocf';
 

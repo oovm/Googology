@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 
 import * as notation from '../src/notation.js';
@@ -642,6 +643,70 @@ test('the executed plan is copied into an immutable report', needsNative, () => 
     assert.ok(Object.isFrozen(result.plan));
     assert.deepEqual(result.plan, { op: 'fs', indices: [0n, 1n] });
     assert.equal(result.steps[0]?.input, '0');
+});
+
+test('a run record replays exactly in a fresh process', needsNative, () => {
+    const result = api.run(cnf.parse('ω^2'), { op: 'fs', indices: [0n, 1n] });
+    const record = api.toRunRecord(result);
+    assert.equal(record.schema, 1);
+    assert.deepEqual(record.plan, { op: 'fs', indices: ['0', '1'] });
+    const persisted = JSON.parse(JSON.stringify(record)) as typeof record;
+    (result.budget as { limit: number }).limit = 1;
+    assert.equal(record.budget.limit, persisted.budget.limit);
+
+    const replay = api.replayRunRecord(persisted);
+    assert.equal(replay.matches, true, replay.mismatches.join('\n'));
+    assert.equal(replay.result.advanced, result.advanced);
+    assert.deepEqual(replay.result.plan, result.plan);
+
+    const moduleUrl = new URL('../src/operations.js', import.meta.url).href;
+    const script = `import { replayRunRecord } from ${JSON.stringify(moduleUrl)};
+let text = '';
+for await (const chunk of process.stdin) text += chunk;
+const replay = replayRunRecord(JSON.parse(text));
+process.stdout.write(JSON.stringify({ matches: replay.matches, mismatches: replay.mismatches }));`;
+    const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+        input: JSON.stringify(persisted),
+        encoding: 'utf8',
+    });
+    assert.deepEqual(JSON.parse(output), { matches: true, mismatches: [] });
+});
+
+test('a run record rejects stale rulesets and malformed plans', needsNative, () => {
+    const record = api.toRunRecord(api.run(cnf.parse('ω'), { op: 'fs', indices: [0n] }));
+    const stale = { ...record, source: { ...record.source, ruleset: 'cnf@0' } };
+    assert.throws(
+        () => api.replayRunRecord(stale),
+        (error: unknown) => error instanceof api.GoogologyError && error.code === 'rule/unavailable',
+    );
+    assert.throws(() => api.replayRunRecord({ ...record, schema: 2 as 1 }), /schema 1/);
+    assert.throws(
+        () => api.replayRunRecord({ ...record, plan: { op: 'fs', indices: ['01x'] } as typeof record.plan }),
+        /decimal integer string/,
+    );
+});
+
+test('a run record keeps a stopped run and its reason', needsNative, () => {
+    const result = api.run(cnf.parse('0'), { op: 'fs', indices: [0n] });
+    const record = api.toRunRecord(result);
+    assert.equal(record.reason?.code, result.reason?.code);
+    const replay = api.replayRunRecord(JSON.parse(JSON.stringify(record)) as typeof record);
+    assert.equal(replay.matches, true, replay.mismatches.join('\n'));
+    assert.equal(replay.result.reason?.code, result.reason?.code);
+});
+
+test('Goodstein batches and hydra chops replay step by step', needsNative, () => {
+    const batch = api.run(api.goodstein.parse('g[2](ω + 1)'), { op: 'step', count: 2 });
+    const batchRecord = api.toRunRecord(batch);
+    const batchReplay = api.replayRunRecord(JSON.parse(JSON.stringify(batchRecord)) as typeof batchRecord);
+    assert.equal(batchReplay.matches, true, batchReplay.mismatches.join('\n'));
+    assert.equal(batchReplay.result.status, batch.status);
+
+    const chop = api.run(api.hydra.parse('((()))'), { op: 'chop', copies: [2n] });
+    const chopRecord = api.toRunRecord(chop);
+    assert.deepEqual(chopRecord.plan, { op: 'chop', copies: ['2'] });
+    const chopReplay = api.replayRunRecord(JSON.parse(JSON.stringify(chopRecord)) as typeof chopRecord);
+    assert.equal(chopReplay.matches, true, chopReplay.mismatches.join('\n'));
 });
 
 test('generic compare decides only where a rule applies', needsNative, () => {
