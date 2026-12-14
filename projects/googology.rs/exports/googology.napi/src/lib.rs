@@ -72,6 +72,94 @@ fn fail(error: GogError) -> Error {
     }
 }
 
+fn default_budget() -> u64 {
+    8192
+}
+
+/// `fs` 请求：字段类型就是校验规则。
+#[derive(serde::Deserialize)]
+struct FsRequest {
+    system: String,
+    term: String,
+    #[serde(default)]
+    index: Option<u64>,
+    #[serde(default)]
+    budget: Option<u64>,
+}
+
+/// `growth` 请求。
+#[derive(serde::Deserialize)]
+struct GrowthRequest {
+    system: String,
+    term: String,
+    #[serde(default)]
+    hierarchy: Option<String>,
+    #[serde(default)]
+    basis: Option<String>,
+    #[serde(default)]
+    index: Option<u64>,
+    #[serde(default)]
+    budget: Option<u64>,
+    #[serde(default)]
+    steps: Option<u64>,
+}
+
+/// `growth_resume` 请求；`state` 是显式 JSON 边界的重放记录。
+#[derive(serde::Deserialize)]
+struct GrowthResumeRequest {
+    state: Value,
+    #[serde(default)]
+    budget: Option<u64>,
+    #[serde(default)]
+    steps: Option<u64>,
+}
+
+/// `step` 请求。
+#[derive(serde::Deserialize)]
+struct StepRequest {
+    system: String,
+    term: String,
+    #[serde(default)]
+    copies: Option<u64>,
+}
+
+/// `drive` 请求。
+#[derive(serde::Deserialize)]
+struct DriveRequest {
+    system: String,
+    term: String,
+    #[serde(default)]
+    budget: Option<u64>,
+    op: String,
+    #[serde(default)]
+    mode: Option<String>,
+    #[serde(default)]
+    indices: Option<Vec<u64>>,
+    #[serde(default)]
+    copies: Option<Vec<u64>>,
+    #[serde(default)]
+    count: Option<u64>,
+    #[serde(default)]
+    index: Option<u64>,
+}
+
+fn typed_request<T: serde::de::DeserializeOwned>(ctx: &CallContext, name: &str) -> Result<T> {
+    let value = ctx.args().first().copied().ok_or_else(|| argument_error("a required request object is missing"))?;
+    let json = transport::request(value)?;
+    serde_json::from_value(json).map_err(|error| argument_error(format!("{name} request: {error}")))
+}
+
+fn request_system(raw: &str) -> Result<SystemId> {
+    SystemId::parse(raw).ok_or_else(|| argument_error(format!("unknown system `{raw}`")))
+}
+
+fn frame_limit(steps: u64) -> Result<Option<usize>> {
+    match steps {
+        0 => Ok(None),
+        value => usize::try_from(value).map(Some).map_err(|_| argument_error("`steps` is too large")),
+    }
+}
+
 fn system_field(value: &Value, name: &str) -> Result<SystemId> {
     let raw = value.get(name).and_then(Value::as_str).ok_or_else(|| argument_error(format!("`{name}` must be a system id")))?;
     SystemId::parse(raw).ok_or_else(|| argument_error(format!("unknown system `{raw}`")))
@@ -93,59 +181,6 @@ fn optional_kind(request: &Value) -> Result<Option<ComparisonKind>> {
             ComparisonKind::parse(raw).map(Some).ok_or_else(|| argument_error(format!("unknown comparison kind `{raw}`")))
         }
         Some(_) => Err(argument_error("`kind` must be a string or null")),
-    }
-}
-
-fn optional_u64(request: &Value, name: &str, fallback: u64) -> Result<u64> {
-    match request.get(name) {
-        None | Some(Value::Null) => Ok(fallback),
-        Some(value) => match value.as_u64() {
-            Some(number) => Ok(number),
-            None => value
-                .as_str()
-                .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
-                .and_then(|text| text.parse().ok())
-                .ok_or_else(|| argument_error(format!("`{name}` must be a non-negative integer or decimal string"))),
-        },
-    }
-}
-
-fn optional_hierarchy(request: &Value) -> Result<Hierarchy> {
-    match request.get("hierarchy").and_then(Value::as_str) {
-        None => Ok(Hierarchy::Fast),
-        Some(raw) => {
-            Hierarchy::parse(raw).ok_or_else(|| argument_error(format!("unknown hierarchy `{raw}`; use fgh or hardy")))
-        }
-    }
-}
-
-fn optional_basis(request: &Value) -> Result<Option<Basis>> {
-    match request.get("basis") {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(raw)) => Basis::parse(raw)
-            .map(Some)
-            .ok_or_else(|| argument_error(format!("unknown basis `{raw}`; use native, cnf, veblen, bocf or mocf"))),
-        Some(_) => Err(argument_error("`basis` must be a string or null")),
-    }
-}
-
-fn index_list(request: &Value, name: &str) -> Result<Vec<u64>> {
-    match request.get(name) {
-        None | Some(Value::Null) => Ok(Vec::new()),
-        Some(Value::Array(items)) => items
-            .iter()
-            .map(|value| {
-                if let Some(number) = value.as_u64() {
-                    return Ok(number);
-                }
-                value
-                    .as_str()
-                    .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
-                    .and_then(|text| text.parse().ok())
-                    .ok_or_else(|| argument_error(format!("`{name}` must contain only non-negative integers")))
-            })
-            .collect(),
-        Some(_) => Err(argument_error(format!("`{name}` must be an array"))),
     }
 }
 
@@ -212,28 +247,40 @@ fn rank(ctx: CallContext) -> Result<JsValue> {
 /// 观察一个基本列步。
 #[function]
 fn fs(ctx: CallContext) -> Result<JsValue> {
-    let request = request(&ctx)?;
-    let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    let index = optional_u64(&request, "index", 0)?;
-    let budget = optional_u64(&request, "budget", 8192)?;
-    Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report, fs_math))
+    let request: FsRequest = typed_request(&ctx, "fs")?;
+    let system = request_system(&request.system)?;
+    let index = request.index.unwrap_or(0);
+    let budget = request.budget.unwrap_or_else(default_budget);
+    Engine.fs(system, &request.term, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report, fs_math))
 }
 
 /// 在一个操作数上求值一个推导层级。
 #[function]
 fn growth(ctx: CallContext) -> Result<JsValue> {
-    let request = request(&ctx)?;
-    let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    let hierarchy = optional_hierarchy(&request)?;
-    let basis = optional_basis(&request)?;
-    let index = optional_u64(&request, "index", 0)?;
-    let budget = optional_u64(&request, "budget", 8192)?;
-    let steps = optional_u64(&request, "steps", 0)?;
-    let max_frames = (steps > 0).then_some(usize::try_from(steps).map_err(|_| argument_error("`steps` is too large"))?);
+    let request: GrowthRequest = typed_request(&ctx, "growth")?;
+    let system = request_system(&request.system)?;
+    let hierarchy = match request.hierarchy.as_deref() {
+        None => Hierarchy::Fast,
+        Some(raw) => {
+            Hierarchy::parse(raw).ok_or_else(|| argument_error(format!("unknown hierarchy `{raw}`; use fgh or hardy")))?
+        }
+    };
+    let basis = match request.basis.as_deref() {
+        None => None,
+        Some(raw) => Some(
+            Basis::parse(raw)
+                .ok_or_else(|| argument_error(format!("unknown basis `{raw}`; use native, cnf, veblen, bocf or mocf")))?,
+        ),
+    };
     Engine
-        .growth_bounded(Operand::new(system, term), hierarchy, index, budget, basis, max_frames)
+        .growth_bounded(
+            Operand::new(system, request.term),
+            hierarchy,
+            request.index.unwrap_or(0),
+            request.budget.unwrap_or_else(default_budget),
+            basis,
+            frame_limit(request.steps.unwrap_or(0))?,
+        )
         .map_err(fail)
         .and_then(|report| respond(&ctx, &report, growth_math))
 }
@@ -241,19 +288,17 @@ fn growth(ctx: CallContext) -> Result<JsValue> {
 /// 从其记录的状态续跑一次增长求值。
 #[function]
 fn growth_resume(ctx: CallContext) -> Result<JsValue> {
-    let request = request(&ctx)?;
-    let state = request
-        .get("state")
-        .cloned()
-        .ok_or_else(|| argument_error("`state` is required"))
-        .and_then(|value| {
-            serde_json::from_value::<GrowthStateRecord>(value)
-                .map_err(|error| argument_error(format!("invalid `state`: {error}")))
-        })?;
-    let budget = optional_u64(&request, "budget", 8192)?;
-    let steps = optional_u64(&request, "steps", 0)?;
-    let max_frames = (steps > 0).then_some(usize::try_from(steps).map_err(|_| argument_error("`steps` is too large"))?);
-    Engine.growth_resume(state, budget, max_frames).map_err(fail).and_then(|report| respond(&ctx, &report, growth_math))
+    let request: GrowthResumeRequest = typed_request(&ctx, "growth_resume")?;
+    let state = serde_json::from_value::<GrowthStateRecord>(request.state)
+        .map_err(|error| argument_error(format!("invalid `state`: {error}")))?;
+    Engine
+        .growth_resume(
+            state,
+            request.budget.unwrap_or_else(default_budget),
+            frame_limit(request.steps.unwrap_or(0))?,
+        )
+        .map_err(fail)
+        .and_then(|report| respond(&ctx, &report, growth_math))
 }
 
 /// 由一个 BM4 项渲染山形图。
@@ -313,46 +358,41 @@ fn diagram_reduction(ctx: CallContext) -> Result<JsValue> {
 /// 执行一个确定性的推导步。
 #[function]
 fn step(ctx: CallContext) -> Result<JsValue> {
-    let request = request(&ctx)?;
-    let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    let copies = optional_u64(&request, "copies", 1)?;
-    Engine.step(system, &term, copies).map_err(fail).and_then(|report| respond(&ctx, &report, reasoning_math as MathFields))
+    let request: StepRequest = typed_request(&ctx, "step")?;
+    let system = request_system(&request.system)?;
+    Engine
+        .step(system, &request.term, request.copies.unwrap_or(1))
+        .map_err(fail)
+        .and_then(|report| respond(&ctx, &report, reasoning_math as MathFields))
 }
 
 /// 通过统一执行器驱动一个请求。
 #[function]
 fn drive(ctx: CallContext) -> Result<JsValue> {
-    let request = request(&ctx)?;
-    let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    let budget = optional_u64(&request, "budget", 8192)?;
-    let op = request.get("op").and_then(Value::as_str).ok_or_else(|| argument_error("`op` must be `fs`, `step` or `chop`"))?;
-    let report = match op {
-        "fs" => {
-            if request.get("count").is_some_and(|value| !value.is_null()) {
-                let count = usize::try_from(optional_u64(&request, "count", 1)?)
-                    .map_err(|_| argument_error("`count` does not fit this platform"))?;
-                let index = optional_u64(&request, "index", 0)?;
-                Engine.reduction(system, &term, index, count, budget)
-            } else {
-                let indices = index_list(&request, "indices")?;
-                match request.get("mode").and_then(Value::as_str).unwrap_or("sample") {
-                    "sample" => Engine.sample(system, &term, &indices, budget),
-                    "run" => Engine.run(system, &term, &indices, budget),
-                    other => return Err(argument_error(format!("unknown drive mode `{other}`; use sample or run"))),
-                }
+    let request: DriveRequest = typed_request(&ctx, "drive")?;
+    let system = request_system(&request.system)?;
+    let term = request.term;
+    let budget = request.budget.unwrap_or_else(default_budget);
+    let indices = request.indices.unwrap_or_default();
+    let copies = request.copies.unwrap_or_default();
+    let report = match request.op.as_str() {
+        "fs" => match request.count {
+            Some(count) => {
+                let count = usize::try_from(count).map_err(|_| argument_error("`count` does not fit this platform"))?;
+                Engine.reduction(system, &term, request.index.unwrap_or(0), count, budget)
             }
-        }
+            None => match request.mode.as_deref().unwrap_or("sample") {
+                "sample" => Engine.sample(system, &term, &indices, budget),
+                "run" => Engine.run(system, &term, &indices, budget),
+                other => return Err(argument_error(format!("unknown drive mode `{other}`; use sample or run"))),
+            },
+        },
         "step" => {
-            let count = usize::try_from(optional_u64(&request, "count", 1)?)
+            let count = usize::try_from(request.count.unwrap_or(1))
                 .map_err(|_| argument_error("`count` does not fit this platform"))?;
             Engine.run_steps(system, &term, count, budget)
         }
-        "chop" => {
-            let copies = index_list(&request, "copies")?;
-            Engine.chop(system, &term, &copies, budget)
-        }
+        "chop" => Engine.chop(system, &term, &copies, budget),
         other => return Err(argument_error(format!("unknown drive op `{other}`; use fs, step or chop"))),
     };
     report.map_err(fail).and_then(|report| respond(&ctx, &report, drive_math))
@@ -393,3 +433,49 @@ register_module![
     diagram_expansion,
     diagram_reduction
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn requests_default_the_optional_numbers() {
+        let fs: FsRequest = serde_json::from_value(serde_json::json!({ "system": "cnf", "term": "ω" })).unwrap();
+        assert_eq!(fs.index, None);
+        assert_eq!(fs.budget, None);
+
+        let step: StepRequest = serde_json::from_value(serde_json::json!({ "system": "hydra", "term": "((()))" })).unwrap();
+        assert_eq!(step.copies, None);
+
+        let drive: DriveRequest =
+            serde_json::from_value(serde_json::json!({ "system": "cnf", "term": "ω", "op": "fs" })).unwrap();
+        assert!(drive.indices.is_none());
+        assert!(drive.copies.is_none());
+        assert!(drive.count.is_none());
+    }
+
+    #[test]
+    fn wide_integers_must_arrive_as_numbers() {
+        let exact = u64::MAX;
+        let request: FsRequest =
+            serde_json::from_value(serde_json::json!({ "system": "cnf", "term": "ω", "index": exact })).unwrap();
+        assert_eq!(request.index, Some(exact));
+
+        let text = serde_json::json!({ "system": "cnf", "term": "ω", "index": exact.to_string() });
+        assert!(serde_json::from_value::<FsRequest>(text).is_err());
+    }
+
+    #[test]
+    fn drive_selects_the_reduction_by_count_presence() {
+        let request: DriveRequest = serde_json::from_value(serde_json::json!({
+            "system": "cnf",
+            "term": "ω",
+            "op": "fs",
+            "count": 3,
+            "index": 5
+        }))
+        .unwrap();
+        assert_eq!(request.count, Some(3));
+        assert_eq!(request.index, Some(5));
+    }
+}
