@@ -18,7 +18,8 @@
         "pkg"
     ],
     "scripts": {
-        "build": "wasm-pack build ../../../googology.rs/exports/googology.wasm --target web --out-dir ../../../googology.ts/platforms/googology-unknown-wasm32/pkg --out-name gog_wasm --release"
+        "build": "wasm-pack build ../../../googology.rs/exports/googology.wasm --target web --out-dir ../../../googology.ts/platforms/googology-unknown-wasm32/pkg --out-name gog_wasm --release",
+        "test": "node tests/smoke.mjs"
     },
     "repository": "https://github.com/oovm/Googology"
 }

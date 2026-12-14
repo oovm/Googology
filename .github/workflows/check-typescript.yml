@@ -29,6 +29,10 @@ jobs:
           target: wasm32-unknown-unknown
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked --version 0.15.0
+      - name: Build the WASM package
+        run: pnpm --filter @sxo/googology-unknown-wasm32 run build
+      - name: Test the WASM object protocol
+        run: pnpm --filter @sxo/googology-unknown-wasm32 run test
       - name: Build the homepage with its workspace WASM package
         run: pnpm --filter @sxo/googology-homepage run build
 
