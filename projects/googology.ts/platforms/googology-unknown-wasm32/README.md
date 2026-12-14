@@ -8,10 +8,12 @@ npm in this stage.
 pnpm --filter @sxo/googology-unknown-wasm32 build
 ```
 
-The build writes the wasm-bindgen output to `pkg/` (ignored by git). The
-hand-written facade in `src/index.js` initializes the module once and passes
-typed JS objects straight to the Rust exports. Mathematical integers cross the
-boundary as `bigint`.
+`wae.config.ts` owns the delivery: `wae wasm build` runs wasm-pack into
+`target/googology-wasm`, and `wae wasm stage` replaces `pkg/` with a clean copy
+of that output. `wae wasm smoke` verifies the four wasm-pack files and runs
+`tests/smoke.mjs` against them. The hand-written facade in `src/index.js`
+initializes the module once and passes typed JS objects straight to the Rust
+exports. Mathematical integers cross the boundary as `bigint`.
 
 `pkg/.gitignore` is wasm-pack's generated marker; npm and pnpm would honour it
 while packing and drop the wasm payload, so `prepack` removes it and refuses to

@@ -31,6 +31,8 @@ jobs:
         run: cargo install wasm-pack --locked --version 0.15.0
       - name: Build the WASM package
         run: pnpm --filter @sxo/googology-unknown-wasm32 run build
+      - name: Verify the WAE WASM delivery and run its smoke
+        run: pnpm exec wae wasm smoke
       - name: Build the native addon for the parity check
         run: pnpm run build:napi
       - name: Regenerate the wire declarations and fail on drift
@@ -151,3 +153,6 @@ jobs:
         run: |
           ORDER=notation-first node check.mjs
           ORDER=operations-first node check.mjs
+      - name: Load the installed WASM package over HTTP in headless Chrome
+        working-directory: ${{ runner.temp }}/consumer
+        run: node node_modules/@sxo/googology-unknown-wasm32/tests/browser/check.mjs

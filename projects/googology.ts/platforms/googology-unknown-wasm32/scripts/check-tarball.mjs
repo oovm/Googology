@@ -17,6 +17,10 @@ const required = [
     'package/pkg/gog_wasm.js',
     'package/pkg/gog_wasm.d.ts',
     'package/pkg/gog_wasm_bg.wasm',
+    // The browser contract ships with the package so an installed copy can be
+    // loaded over HTTP without rebuilding the workspace.
+    'package/tests/browser/check.mjs',
+    'package/tests/browser/index.html',
 ];
 
 try {

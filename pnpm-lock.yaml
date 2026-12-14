@@ -12,8 +12,8 @@ importers:
         specifier: 22.20.5
         version: 22.20.5
       '@wae/wae':
-        specifier: 0.0.7
-        version: 0.0.7
+        specifier: 0.0.8
+        version: 0.0.8
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -145,30 +145,30 @@ packages:
     resolution: {integrity: sha512-jRTwhX6iHPPQuchs4+BIfbrEjulGNV8w837jhwr+uxPTXOe+iWXw77OXz285jyEaLKZEGEq8FArJBW/YJWzFGA==}
     engines: {node: '>=20'}
 
-  '@wae/commander@0.0.7':
-    resolution: {integrity: sha512-9YvQuL64SDEJb7MzG6h0ZysEHHRhRkV+aMIIUuCyoKRkhw9prLAfYrWhXKwZfFVCPMWyAF1KS9ulozNCzq1zow==}
+  '@wae/commander@0.0.8':
+    resolution: {integrity: sha512-Oydi8s1XztMuJo8tTs94GEBOLcFjeojchDF0xvdf6RmdSsnp8VnasOkT+SNxUbRxYiXsknx7CBwM1M3NRv9x5g==}
     engines: {node: '>=20'}
 
-  '@wae/wae-darwin-arm64@0.0.7':
-    resolution: {integrity: sha512-vVQ0EtK5NrFrep+mXbRdKWS/eH3pDtebBtpvTlA5kDqUnewm/Xa6omDt4bJ6nrEut3Xyaopac8VsOe3Lsbvoqw==}
+  '@wae/wae-darwin-arm64@0.0.8':
+    resolution: {integrity: sha512-dVY35gwqU01mLoYJDD4fGDRY8WPaM098MPe1+Tpkt0iV1SDyLGU6aHW20kMnZ0imbbcN5femdgmlICpyAkIqSg==}
     engines: {node: '>=20'}
     cpu: [arm64]
     os: [darwin]
 
-  '@wae/wae-linux-x64@0.0.7':
-    resolution: {integrity: sha512-Vmkx/g9ymsOi6co5aOhqWDR4Qk8YcIdIBX5jfvp4opHegYVK1bRKOUB0qm+Vd3XyEsWq5xC343QL6/FK7kmHcw==}
+  '@wae/wae-linux-x64@0.0.8':
+    resolution: {integrity: sha512-OQCoovX2MPRZJJVanDxnmXwbI96yAdM2HYDGC8k+aTpUqbqwoY6twEoBgegBeLgwpzhKMowt02jbsxyxIxpFeA==}
     engines: {node: '>=20'}
     cpu: [x64]
     os: [linux]
 
-  '@wae/wae-win32-x64@0.0.7':
-    resolution: {integrity: sha512-lzUqaXkJropgzxskOJH8ZKKckqGyX+GGU9jsnk15N12JFMPoUrX8Kb/ow6MjcrO3iu4jgr+P4IW/SNp4SxIGoQ==}
+  '@wae/wae-win32-x64@0.0.8':
+    resolution: {integrity: sha512-ouT4NC1r19i+DltrJyx3YuvA0ctEYFV5Hqh206T+y78tLwsJzgSB/nt0JYaSEbzY4IlCz9nif2riA2h7iok5BA==}
     engines: {node: '>=20'}
     cpu: [x64]
     os: [win32]
 
-  '@wae/wae@0.0.7':
-    resolution: {integrity: sha512-p2MNo/kO2ccj0AwaDnXBcuxIAoy6sS8xJdKH21zlxROIq2+o7vx6sWOKXYGKlvmYpWk6jMA1E2JT5b+nmYPP3Q==}
+  '@wae/wae@0.0.8':
+    resolution: {integrity: sha512-7Y/B77Igv4QzLzZ1rklux8jzZWVBwhNjtWJNFg5k+ICcHI4U+9JK9kctPY+pnQCmWI5QcI48cMQ+yXupveBFIg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -326,24 +326,24 @@ snapshots:
 
   '@wae/commander@0.0.6': {}
 
-  '@wae/commander@0.0.7': {}
+  '@wae/commander@0.0.8': {}
 
-  '@wae/wae-darwin-arm64@0.0.7':
+  '@wae/wae-darwin-arm64@0.0.8':
     optional: true
 
-  '@wae/wae-linux-x64@0.0.7':
+  '@wae/wae-linux-x64@0.0.8':
     optional: true
 
-  '@wae/wae-win32-x64@0.0.7':
+  '@wae/wae-win32-x64@0.0.8':
     optional: true
 
-  '@wae/wae@0.0.7':
+  '@wae/wae@0.0.8':
     dependencies:
-      '@wae/commander': 0.0.7
+      '@wae/commander': 0.0.8
     optionalDependencies:
-      '@wae/wae-darwin-arm64': 0.0.7
-      '@wae/wae-linux-x64': 0.0.7
-      '@wae/wae-win32-x64': 0.0.7
+      '@wae/wae-darwin-arm64': 0.0.8
+      '@wae/wae-linux-x64': 0.0.8
+      '@wae/wae-win32-x64': 0.0.8
 
   boolbase@2.0.0: {}
 

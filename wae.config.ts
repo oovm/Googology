@@ -93,6 +93,14 @@ export default defineConfig({
             main: 'gog.linux-arm64.node',
         },
     ],
+    wasm: {
+        dir: 'projects/googology.rs/exports/googology.wasm',
+        outName: 'gog_wasm',
+        outDir: 'target/googology-wasm',
+        target: 'web',
+        stage: 'projects/googology.ts/platforms/googology-unknown-wasm32/pkg',
+        smoke: 'projects/googology.ts/platforms/googology-unknown-wasm32/tests/smoke.mjs',
+    },
     build: {
         ts: { packages: ['@sxo/googology'] },
         outputs: ['projects/googology.ts/packages/googology/dist/cli.js', 'projects/googology.ts/packages/googology/dist/index.js'],

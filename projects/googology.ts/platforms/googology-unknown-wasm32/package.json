@@ -15,10 +15,11 @@
     },
     "files": [
         "src",
-        "pkg"
+        "pkg",
+        "tests/browser"
     ],
     "scripts": {
-        "build": "wasm-pack build ../../../googology.rs/exports/googology.wasm --target web --out-dir ../../../googology.ts/platforms/googology-unknown-wasm32/pkg --out-name gog_wasm --release",
+        "build": "wae wasm build && wae wasm stage",
         "prepack": "node scripts/prepack.mjs",
         "pack:check": "node scripts/check-tarball.mjs",
         "test": "node tests/smoke.mjs && node tests/parity.mjs",
