@@ -430,7 +430,7 @@ pub fn expand(term: &Veblen, index: u64, budget: &mut Budget, trace: &mut Vec<Re
         StepKind::Expand,
         serde_json::json!({
             "from": term.display(),
-            "index": index,
+            "index": index.to_string(),
             "to": result.display(),
         }),
     ));
@@ -448,7 +448,7 @@ fn expand_principal(principal: &Principal, index: u64, budget: &mut Budget, trac
             serde_json::json!({
                 "rule": "limit-argument",
                 "argument": arg.display(),
-                "index": index,
+                "index": index.to_string(),
             }),
         ));
         return match expand(arg, index, budget, trace)? {

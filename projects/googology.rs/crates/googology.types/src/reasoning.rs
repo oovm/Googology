@@ -129,13 +129,13 @@ mod tests {
 
     #[test]
     fn steps_serialize_a_kind_and_structured_params() {
-        let step = ReasoningStep::new("bms/fundamental-sequence@1", StepKind::Expand, serde_json::json!({ "index": 2 }));
+        let step = ReasoningStep::new("bms/fundamental-sequence@1", StepKind::Expand, serde_json::json!({ "index": "2" }));
         assert_eq!(
             serde_json::to_value(&step).unwrap(),
             serde_json::json!({
                 "rule": "bms/fundamental-sequence@1",
                 "kind": "expand",
-                "params": { "index": 2 },
+                "params": { "index": "2" },
             })
         );
     }

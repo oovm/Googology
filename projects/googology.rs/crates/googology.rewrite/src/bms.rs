@@ -397,9 +397,9 @@ pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<
         serde_json::json!({
             "parent": parent,
             "bad": bad.len(),
-            "copies": copies,
+            "copies": copies.to_string(),
             "from": matrix.display(),
-            "index": index,
+            "index": index.to_string(),
             "to": result.display(),
         }),
     ));

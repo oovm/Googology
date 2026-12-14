@@ -32,8 +32,16 @@ impl Budget {
     }
 
     /// Consumes `units`, or reports exhaustion without partially consuming.
+    ///
+    /// The running total must stay within the limit, so a request that would
+    /// overflow `u64` is rejected instead of saturating back to the limit.
     pub fn spend(&mut self, units: u64) -> Result<()> {
-        let requested = self.used.saturating_add(units);
+        let requested = self.used.checked_add(units).ok_or_else(|| {
+            GogError::new(
+                ErrorCode::BudgetExhausted,
+                format!("requested {units} units after {} used, which overflows the counter", self.used),
+            )
+        })?;
         if requested > self.limit {
             return Err(GogError::new(
                 ErrorCode::BudgetExhausted,
@@ -79,5 +87,14 @@ mod tests {
         let mut budget = Budget::new(2);
         assert!(budget.spend(3).is_err());
         assert_eq!(budget.used(), 0);
+    }
+
+    #[test]
+    fn a_full_counter_rejects_further_work() {
+        let mut budget = Budget::new(u64::MAX);
+        budget.spend(u64::MAX).unwrap();
+        assert_eq!(budget.remaining(), 0);
+        assert_eq!(budget.spend(1).unwrap_err().code, ErrorCode::BudgetExhausted);
+        assert_eq!(budget.used(), u64::MAX);
     }
 }

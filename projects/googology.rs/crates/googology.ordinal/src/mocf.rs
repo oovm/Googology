@@ -926,7 +926,7 @@ fn finish_expansion(term: &Mocf, index: &str, result: Mocf, trace: &mut Vec<Reas
         StepKind::Expand,
         serde_json::json!({
             "from": term.display(),
-            "index": index,
+            "index": index.to_string(),
             "to": result.display(),
         }),
     ));

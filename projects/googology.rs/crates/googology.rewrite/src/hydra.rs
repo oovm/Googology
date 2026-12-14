@@ -375,7 +375,7 @@ pub fn expand(value: &Hydra, index: u64, budget: &mut Budget, trace: &mut Vec<Re
                 StepKind::Expand,
                 serde_json::json!({
                     "from": value.display(),
-                    "index": index,
+                    "index": index.to_string(),
                     "to": result.display(),
                 }),
             ));

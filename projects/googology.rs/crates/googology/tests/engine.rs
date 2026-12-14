@@ -684,3 +684,55 @@ fn conversions_are_registered_or_rejected() {
     assert_eq!(report.status, "converted");
     assert_eq!(report.result.unwrap().normalized, "ω + 1");
 }
+
+#[test]
+fn rank_defaults_to_the_ordinal_reading() {
+    let report = engine().rank(operand("pss", "(0,0)(1,1)"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.kind, "ordinal-order");
+    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+
+    let report = engine().rank(operand("nat", "7"), None).unwrap();
+    assert_eq!(report.status, "exact");
+    assert_eq!(report.kind, "ordinal-order");
+    assert_eq!(report.value.as_deref(), Some("7"));
+
+    let report = engine().rank(operand("pss", "(0,0)(1,1)"), Some(ComparisonKind::NotationOrder)).unwrap_err();
+    assert_eq!(report.code, ErrorCode::CompareKindNotSupported);
+}
+
+#[test]
+fn conversion_records_every_edge_input_and_output() {
+    let report = engine().convert(operand("bms", "(0)(1)(2)"), SystemId::Veblen).unwrap();
+    assert_eq!(report.status, "converted");
+    assert_eq!(report.steps.len(), 2);
+    assert_eq!(report.steps[0].bridge.id, "bms-to-cnf");
+    assert_eq!(report.steps[0].input, "(0)(1)(2)");
+    assert_eq!(report.steps[0].output, "ω^ω");
+    assert_eq!(report.steps[1].bridge.id, "cnf-to-veblen");
+    assert_eq!(report.steps[1].input, "ω^ω");
+    assert_eq!(report.steps[1].output, report.result.as_ref().unwrap().normalized);
+    assert_ne!(report.steps[0].output, report.steps[1].output);
+}
+
+#[test]
+fn capabilities_match_the_implemented_conversions() {
+    let systems = engine().systems();
+    for id in ["bocf", "mocf"] {
+        let info = systems.iter().find(|info| info.id == id).unwrap();
+        assert!(info.operations.contains(&"conv"), "`{id}` must declare its registered conversions");
+    }
+}
+
+#[test]
+fn observation_indices_cross_the_wire_as_decimal_strings() {
+    let report = engine().fs(SystemId::Cnf, "ω", 9_007_199_254_740_993, 100).unwrap();
+    let wire = serde_json::to_value(&report).unwrap();
+    assert_eq!(wire["index"], serde_json::json!("9007199254740993"));
+    assert!(wire["reasoning"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|step| step["params"].get("index").is_some())
+        .all(|step| step["params"]["index"].is_string()));
+}

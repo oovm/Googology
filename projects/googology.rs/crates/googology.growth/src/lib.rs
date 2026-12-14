@@ -323,7 +323,7 @@ fn evaluate_at(
             serde_json::json!({
                 "hierarchy": hierarchy.symbol(),
                 "rule": "zero",
-                "index": index,
+                "index": index.to_string(),
                 "value": value,
             }),
         ));
@@ -346,7 +346,7 @@ fn evaluate_at(
                         "rule": "successor",
                         "term": term.display(),
                         "predecessor": predecessor.display(),
-                        "index": index,
+                        "index": index.to_string(),
                         "repetitions": repetitions,
                     }),
                 ));
@@ -371,7 +371,7 @@ fn evaluate_at(
                         "rule": "successor",
                         "term": term.display(),
                         "predecessor": predecessor.display(),
-                        "index": index,
+                        "index": index.to_string(),
                         "next": next,
                     }),
                 ));
@@ -386,7 +386,7 @@ fn evaluate_at(
                         "rule": "successor",
                         "term": term.display(),
                         "predecessor": predecessor.display(),
-                        "index": index,
+                        "index": index.to_string(),
                     }),
                 ));
                 let inner = evaluate_at(hierarchy, &predecessor, index, depth + 1, budget, trace)?;

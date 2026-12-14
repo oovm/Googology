@@ -424,7 +424,7 @@ pub fn expand(term: &Bocf, index: u64, budget: &mut Budget, trace: &mut Vec<Reas
                         StepKind::Expand,
                         serde_json::json!({
                             "from": term.display(),
-                            "index": index,
+                            "index": index.to_string(),
                             "to": result.display(),
                         }),
                     ));

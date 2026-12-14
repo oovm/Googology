@@ -447,7 +447,7 @@ pub fn expand(term: &Cnf, index: u64, budget: &mut Budget, trace: &mut Vec<Reaso
             serde_json::json!({
                 "rule": "successor-exponent",
                 "from": term.display(),
-                "index": index,
+                "index": index.to_string(),
                 "to": result.display(),
             }),
         ));
@@ -460,7 +460,7 @@ pub fn expand(term: &Cnf, index: u64, budget: &mut Budget, trace: &mut Vec<Reaso
         serde_json::json!({
             "rule": "limit-exponent",
             "exponent": last.exp.display(),
-            "index": index,
+            "index": index.to_string(),
         }),
     ));
     match expand(&last.exp, index, budget, trace)? {
@@ -474,7 +474,7 @@ pub fn expand(term: &Cnf, index: u64, budget: &mut Budget, trace: &mut Vec<Reaso
                 serde_json::json!({
                     "rule": "rebuilt-principal",
                     "from": term.display(),
-                    "index": index,
+                    "index": index.to_string(),
                     "to": result.display(),
                 }),
             ));

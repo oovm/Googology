@@ -420,9 +420,9 @@ pub fn expand(term: &Pss, index: u64, budget: &mut Budget, trace: &mut Vec<Reaso
             "row": row,
             "parent": parent,
             "bad": last_index - parent,
-            "copies": copies,
+            "copies": copies.to_string(),
             "from": term.display(),
-            "index": index,
+            "index": index.to_string(),
             "to": result.display(),
         }),
     ));

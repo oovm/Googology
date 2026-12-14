@@ -199,7 +199,9 @@ pub struct FsReport {
     pub input: String,
     /// Canonical text.
     pub normalized: String,
-    /// Requested observation index.
+    /// Requested observation index, written as a decimal string so a full
+    /// `u64` survives JSON without floating-point rounding.
+    #[serde(serialize_with = "serialize_u64")]
     pub index: u64,
     /// Expanded term when the status is `expanded`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -247,6 +249,21 @@ pub struct StepReport {
     pub reason: Option<Reason>,
 }
 
+/// One executed bridge edge with the intermediate terms it actually saw.
+#[derive(Debug, Clone, Serialize)]
+pub struct ConvertEdge {
+    /// Bridge that was applied.
+    pub bridge: BridgeReference,
+    /// Source system of the edge.
+    pub from: String,
+    /// Target system of the edge.
+    pub to: String,
+    /// Term supplied to this edge.
+    pub input: String,
+    /// Term produced by this edge.
+    pub output: String,
+}
+
 /// Conversion report.
 #[derive(Debug, Clone, Serialize)]
 pub struct ConvertReport {
@@ -259,6 +276,9 @@ pub struct ConvertReport {
     /// Converted operand when the status is `converted`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<OperandReport>,
+    /// Execution record of every bridge edge, input and output included.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<ConvertEdge>,
     /// Bridge that licensed the conversion when exactly one edge was used.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bridge: Option<BridgeReference>,
@@ -290,7 +310,9 @@ pub struct GrowthReport {
     /// Ordinal used by the hierarchy, as Cantor normal form.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ordinal: Option<String>,
-    /// Observation index.
+    /// Observation index, written as a decimal string so a full `u64`
+    /// survives JSON without floating-point rounding.
+    #[serde(serialize_with = "serialize_u64")]
     pub index: u64,
     /// Evaluated value when the status is `evaluated`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -301,6 +323,9 @@ pub struct GrowthReport {
     /// Full chain of bridges used to reach the CNF ordinal.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub bridges: Vec<BridgeReference>,
+    /// Execution record of every bridge edge used to reach the ordinal.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<ConvertEdge>,
     /// Budget snapshot.
     pub budget: BudgetReport,
     /// Rules used by this evaluation.
@@ -584,9 +609,13 @@ impl Engine {
     }
 
     /// Derives an exact rank or reports that no rule can decide it.
+    ///
+    /// A rank request without an explicit kind asks for the ordinal reading.
+    /// The native kind only decides same-system `compare`; a notation order
+    /// such as the PSS lexicographic order is not an ordinal rank.
     pub fn rank(&self, operand: Operand, kind: Option<ComparisonKind>) -> Result<RankReport> {
         let parsed = parse_operand(&operand)?;
-        let effective = kind.unwrap_or_else(|| systems::native_kind(parsed.system));
+        let effective = kind.unwrap_or(ComparisonKind::OrdinalOrder);
         let mut rules = Vec::new();
         push_rule(&mut rules, parsed.rule_id());
         let mut reasoning = vec![parsed_step(&parsed)];
@@ -1167,7 +1196,7 @@ impl Engine {
                         "rule": "chop-rightmost-head",
                         "from": value.display(),
                         "to": next.display(),
-                        "copies": copies,
+                        "copies": copies.to_string(),
                     }),
                 )],
                 reason: None,
@@ -1198,6 +1227,7 @@ impl Engine {
         let mut rules = Vec::new();
         push_rule(&mut rules, parsed.rule_id());
         let mut reasoning = vec![parsed_step(&parsed)];
+        let mut steps = Vec::new();
 
         if parsed.system == to {
             let rule = normalize_rule(parsed.system);
@@ -1215,6 +1245,7 @@ impl Engine {
                 from: from.clone(),
                 to_system: to.as_str().to_string(),
                 result: Some(from),
+                steps: Vec::new(),
                 bridge: None,
                 bridges: Vec::new(),
                 rules,
@@ -1230,6 +1261,7 @@ impl Engine {
                 from,
                 to_system: to.as_str().to_string(),
                 result: None,
+                steps: Vec::new(),
                 bridge: None,
                 bridges: Vec::new(),
                 rules,
@@ -1247,15 +1279,15 @@ impl Engine {
 
         let mut last_error = None;
         for path in paths {
-            match convert_path(&parsed.value, parsed.system, &path) {
-                Ok(converted) => {
+            match convert_path_edges(&parsed.value, parsed.system, &path) {
+                Ok((converted, executed)) => {
                     let result = OperandReport {
                         system: to.as_str().to_string(),
                         input: parsed.input.clone(),
                         normalized: value_display(&converted),
                     };
                     let mut bridges = Vec::new();
-                    for edge in &path {
+                    for (edge, input, output) in executed {
                         let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
                         push_rule(&mut rules, &bridge_id);
                         reasoning.push(ReasoningStep::new(
@@ -1266,16 +1298,25 @@ impl Engine {
                                 "to": edge.to,
                                 "preserves": edge.preserves,
                                 "domain": edge.domain,
-                                "result": result.normalized,
+                                "input": input.clone(),
+                                "output": output.clone(),
                             }),
                         ));
                         bridges.push(edge.reference());
+                        steps.push(ConvertEdge {
+                            bridge: edge.reference(),
+                            from: edge.from.to_string(),
+                            to: edge.to.to_string(),
+                            input,
+                            output,
+                        });
                     }
                     return Ok(ConvertReport {
                         status: "converted",
                         from,
                         to_system: to.as_str().to_string(),
                         result: Some(result),
+                        steps,
                         bridge: (path.len() == 1).then(|| path[0].reference()),
                         bridges,
                         rules,
@@ -1308,7 +1349,7 @@ impl Engine {
         push_rule(&mut rules, parsed.rule_id());
         let mut reasoning = vec![parsed_step(&parsed)];
 
-        let (value, bridges) = match growth_ordinal(&parsed.value, parsed.system, &mut rules, &mut reasoning) {
+        let (value, steps) = match growth_ordinal(&parsed.value, parsed.system, &mut rules, &mut reasoning) {
             Ok(result) => result,
             Err(reason) => {
                 return Ok(GrowthReport {
@@ -1322,6 +1363,7 @@ impl Engine {
                     value: None,
                     bridge: None,
                     bridges: Vec::new(),
+                    steps: Vec::new(),
                     budget: Budget::new(budget_limit).report(),
                     rules,
                     reasoning,
@@ -1355,6 +1397,7 @@ impl Engine {
             },
             None => value.display(),
         };
+        let bridges: Vec<BridgeReference> = steps.iter().map(|step| step.bridge.clone()).collect();
         Ok(GrowthReport {
             status,
             hierarchy: hierarchy.as_str().to_string(),
@@ -1366,6 +1409,7 @@ impl Engine {
             value: evaluated,
             bridge: (bridges.len() == 1).then(|| bridges[0].clone()),
             bridges,
+            steps,
             budget: budget.report(),
             rules,
             reasoning,
@@ -1384,9 +1428,9 @@ fn growth_ordinal(
     system: SystemId,
     rules: &mut Vec<RuleReference>,
     reasoning: &mut Vec<ReasoningStep>,
-) -> std::result::Result<(growth::Ordinal, Vec<BridgeReference>), Reason> {
-    if let Ok((Value::Cnf(term), bridges)) = convert_for_growth(value, system, SystemId::Cnf, rules, reasoning) {
-        return Ok((growth::Ordinal::Cnf(term), bridges));
+) -> std::result::Result<(growth::Ordinal, Vec<ConvertEdge>), Reason> {
+    if let Ok((Value::Cnf(term), steps)) = convert_for_growth(value, system, SystemId::Cnf, rules, reasoning) {
+        return Ok((growth::Ordinal::Cnf(term), steps));
     }
     // A native Madore term keeps rule versions 4/5/10/11 even when a new
     // ordinal bridge to another collapsing notation exists.
@@ -1397,7 +1441,7 @@ fn growth_ordinal(
         return Ok((growth::Ordinal::Mocf(term.clone()), Vec::new()));
     }
     match convert_for_growth(value, system, SystemId::Bocf, rules, reasoning) {
-        Ok((Value::Bocf(term), bridges)) => return Ok((growth::Ordinal::Bocf(term), bridges)),
+        Ok((Value::Bocf(term), steps)) => return Ok((growth::Ordinal::Bocf(term), steps)),
         Ok((other, _)) => {
             return Err(Reason::new("internal", format!("a growth conversion to `bocf` returned `{}`", value_display(&other))));
         }
@@ -1405,7 +1449,7 @@ fn growth_ordinal(
     }
     if system != SystemId::Mocf {
         match convert_for_growth(value, system, SystemId::Mocf, rules, reasoning) {
-            Ok((Value::Mocf(term), bridges)) => return Ok((growth::Ordinal::Mocf(term), bridges)),
+            Ok((Value::Mocf(term), steps)) => return Ok((growth::Ordinal::Mocf(term), steps)),
             Ok((other, _)) => {
                 return Err(Reason::new(
                     "internal",
@@ -1416,7 +1460,7 @@ fn growth_ordinal(
         }
     }
     match convert_for_growth(value, system, SystemId::Veblen, rules, reasoning) {
-        Ok((Value::Veblen(term), bridges)) => Ok((growth::Ordinal::Veblen(term), bridges)),
+        Ok((Value::Veblen(term), steps)) => Ok((growth::Ordinal::Veblen(term), steps)),
         Ok((other, _)) => {
             Err(Reason::new("internal", format!("a growth conversion to `veblen` returned `{}`", value_display(&other))))
         }
@@ -1430,7 +1474,7 @@ fn convert_for_growth(
     target: SystemId,
     rules: &mut Vec<RuleReference>,
     reasoning: &mut Vec<ReasoningStep>,
-) -> std::result::Result<(Value, Vec<BridgeReference>), Reason> {
+) -> std::result::Result<(Value, Vec<ConvertEdge>), Reason> {
     if system == target {
         return Ok((value.clone(), Vec::new()));
     }
@@ -1458,10 +1502,10 @@ fn convert_for_growth(
     }
     let mut last_error = None;
     for path in paths {
-        match convert_path(value, system, &path) {
-            Ok(converted) => {
-                let mut bridges = Vec::new();
-                for edge in &path {
+        match convert_path_edges(value, system, &path) {
+            Ok((converted, executed)) => {
+                let mut steps = Vec::new();
+                for (edge, input, output) in executed {
                     let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
                     push_rule(rules, &bridge_id);
                     reasoning.push(ReasoningStep::new(
@@ -1472,18 +1516,32 @@ fn convert_for_growth(
                             "to": edge.to,
                             "preserves": edge.preserves,
                             "domain": edge.domain,
-                            "result": value_display(&converted),
+                            "input": input.clone(),
+                            "output": output.clone(),
                         }),
                     ));
-                    bridges.push(edge.reference());
+                    steps.push(ConvertEdge {
+                        bridge: edge.reference(),
+                        from: edge.from.to_string(),
+                        to: edge.to.to_string(),
+                        input,
+                        output,
+                    });
                 }
-                return Ok((converted, bridges));
+                return Ok((converted, steps));
             }
             Err(error) => last_error = Some(error),
         }
     }
     let error = last_error.unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no bridge accepted this input"));
     Err(Reason::from_error(&error))
+}
+
+fn serialize_u64<S>(value: &u64, serializer: S) -> std::result::Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    serializer.serialize_str(&value.to_string())
 }
 
 fn parse_operand(operand: &Operand) -> Result<Parsed> {
@@ -1532,16 +1590,30 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
     }
 }
 
-fn convert_path(value: &Value, from: SystemId, path: &[&BridgeMeta]) -> Result<Value> {
+fn convert_path(value: &Value, from: SystemId, path: &[&'static BridgeMeta]) -> Result<Value> {
+    convert_path_edges(value, from, path).map(|(converted, _)| converted)
+}
+
+/// Applies every edge and records the term that entered and left it.
+fn convert_path_edges(
+    value: &Value,
+    from: SystemId,
+    path: &[&'static BridgeMeta],
+) -> Result<(Value, Vec<(&'static BridgeMeta, String, String)>)> {
     let mut current = value.clone();
     let mut system = from;
+    let mut steps = Vec::new();
     for edge in path {
         let target = SystemId::parse(edge.to)
             .ok_or_else(|| GogError::new(ErrorCode::Internal, format!("bridge `{}` names an unknown target", edge.id)))?;
-        current = convert_value(&current, system, target)?;
+        let input = value_display(&current);
+        let next = convert_value(&current, system, target)?;
+        let output = value_display(&next);
+        steps.push((*edge, input, output));
+        current = next;
         system = target;
     }
-    Ok(current)
+    Ok((current, steps))
 }
 
 fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
