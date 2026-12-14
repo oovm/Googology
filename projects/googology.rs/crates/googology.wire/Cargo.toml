@@ -3,9 +3,21 @@ name = "googology-wire"
 version.workspace = true
 edition = "2021"
 publish = false
-description = "Node-API 与 WebAssembly 共享的请求结构与字段路径谓词"
+description = "Node-API 与 WebAssembly 共享的请求结构与报告类型"
 license = "MPL-2.0"
 
+[features]
+default = []
+# `native` 打开 `wae::object`（FromJs / ToJs / TsType），`wasm` 打开
+# `wae_wasm::wasm_object`（FromWasm / ToWasm）。同一份结构同时驱动两端。
+native = ["dep:wae"]
+wasm = ["dep:wae-wasm"]
+
 [dependencies]
+googology-engine = { path = "../googology.engine" }
+googology-rewrite = { path = "../googology.rewrite" }
+googology-types = { path = "../googology.types" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+wae = { workspace = true, optional = true }
+wae-wasm = { workspace = true, optional = true }

@@ -454,13 +454,27 @@ function parseInput(raw: string, system?: SystemId): Term {
 function mapFs(term: Term, index: bigint, budget: number): FsView {
     const report = service.fs(term.system, term.text, index, budget);
     return {
-        status: report.status,
+        status: fsStatus(report.status),
         index,
         result: report.result,
-        budget: report.budget,
+        // The wire snapshot is typed as u64, so it crosses as bigint; the CLI
+        // display layer keeps the number range its options already enforce.
+        budget: {
+            limit: Number(report.budget.limit),
+            used: Number(report.budget.used),
+            remaining: Number(report.budget.remaining),
+        },
         rules: report.rules,
         reason: report.reason,
     };
+}
+
+/** Narrow the typed wire status to the public union; unknown values are a host bug. */
+function fsStatus(status: string): FsView['status'] {
+    if (status === 'expanded' || status === 'not-applicable' || status === 'budget-exhausted') {
+        return status;
+    }
+    throw new GoogologyError('native/error', `unknown fundamental-sequence status: ${status}`);
 }
 
 function mapRank(term: Term, kind: ComparisonKind): RankView {

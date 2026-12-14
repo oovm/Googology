@@ -226,8 +226,13 @@ dependencies = [
 name = "googology-wire"
 version = "0.0.0"
 dependencies = [
+ "googology-engine",
+ "googology-rewrite",
+ "googology-types",
  "serde",
  "serde_json",
+ "wae",
+ "wae-wasm",
 ]
 
 [[package]]
@@ -403,7 +408,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 [[package]]
 name = "wae"
 version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=74e86d94f67fdf7ea99879907c8d1ea10733c201#74e86d94f67fdf7ea99879907c8d1ea10733c201"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b#3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b"
 dependencies = [
  "wae-macros",
  "wae-napi",
@@ -412,7 +417,7 @@ dependencies = [
 [[package]]
 name = "wae-macros"
 version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=74e86d94f67fdf7ea99879907c8d1ea10733c201#74e86d94f67fdf7ea99879907c8d1ea10733c201"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b#3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -422,7 +427,7 @@ dependencies = [
 [[package]]
 name = "wae-napi"
 version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=74e86d94f67fdf7ea99879907c8d1ea10733c201#74e86d94f67fdf7ea99879907c8d1ea10733c201"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b#3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b"
 dependencies = [
  "libloading",
  "serde",
@@ -432,10 +437,11 @@ dependencies = [
 [[package]]
 name = "wae-wasm"
 version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=74e86d94f67fdf7ea99879907c8d1ea10733c201#74e86d94f67fdf7ea99879907c8d1ea10733c201"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b#3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b"
 dependencies = [
  "js-sys",
  "serde_json",
+ "wae-macros",
  "wasm-bindgen",
 ]
 

@@ -24,9 +24,9 @@ use googology::{
     },
 };
 use googology_wire::{
-    CompareRequest, ConvertRequest, DriveRequest, ExpansionRequest, FsRequest, GrowthRequest, GrowthResumeRequest, MountainRequest,
-    OperandRequest, ParseRequest, RankRequest, ReductionRequest, StepRequest, TexRequest, drive_math, fs_math, growth_math,
-    reasoning_math, request_math,
+    CompareRequest, ConvertRequest, DriveRequest, ExpansionRequest, GrowthRequest, GrowthResumeRequest, MountainRequest,
+    OperandRequest, ParseRequest, RankRequest, ReductionRequest, StepRequest, TexRequest, WireFsReport, WireFsRequest,
+    drive_math, growth_math, reasoning_math, request_math,
 };
 
 mod transport;
@@ -50,6 +50,11 @@ fn fail(error: GogError) -> Error {
     }
 }
 
+/// 报告无法映射到共享类型时说明是内部问题，而不是把损坏的值传给宿主。
+fn internal_error(message: String) -> Error {
+    Error::new(format!("native/internal: {message}"))
+}
+
 fn typed_request<T: serde::de::DeserializeOwned>(ctx: &CallContext, name: &str) -> Result<T> {
     let value = ctx.args().first().copied().ok_or_else(|| argument_error("a required request object is missing"))?;
     let json = transport::request(value, request_math(name)).map_err(|error| argument_error(error.message()))?;
@@ -67,9 +72,9 @@ fn request_operand(value: OperandRequest) -> Result<Operand> {
 fn request_kind(raw: Option<&str>) -> Result<Option<ComparisonKind>> {
     match raw {
         None => Ok(None),
-        Some(text) => ComparisonKind::parse(text)
-            .map(Some)
-            .ok_or_else(|| argument_error(format!("unknown comparison kind `{text}`"))),
+        Some(text) => {
+            ComparisonKind::parse(text).map(Some).ok_or_else(|| argument_error(format!("unknown comparison kind `{text}`")))
+        }
     }
 }
 
@@ -108,10 +113,7 @@ fn bridges(ctx: CallContext) -> Result<JsValue> {
 #[function]
 fn parse(ctx: CallContext) -> Result<JsValue> {
     let request: ParseRequest = typed_request(&ctx, "parse")?;
-    Engine
-        .parse(request_operand(request.operand)?)
-        .map_err(fail)
-        .and_then(|report| respond(&ctx, &report, transport::no_math))
+    Engine.parse(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
 /// 解析一种保留其字面书写形式的记法。
@@ -144,14 +146,16 @@ fn rank(ctx: CallContext) -> Result<JsValue> {
 }
 
 /// 观察一个基本列步。
+///
+/// 请求与报告都由 `googology_wire` 的类型化结构定义：`index` / `budget`
+/// 只接受 `bigint`，报告里的 `index`、预算与 `bms.copies` 以 `bigint` 返回。
 #[function]
-fn fs(ctx: CallContext) -> Result<JsValue> {
-    let request: FsRequest = typed_request(&ctx, "fs")?;
+fn fs(request: WireFsRequest) -> Result<WireFsReport> {
     let system = request_system(&request.system)?;
     Engine
         .fs(system, &request.term, request.index_or_zero(), request.budget_or_default())
         .map_err(fail)
-        .and_then(|report| respond(&ctx, &report, fs_math))
+        .and_then(|report| WireFsReport::try_from(&report).map_err(internal_error))
 }
 
 /// 在一个操作数上求值一个推导层级。
@@ -272,8 +276,8 @@ fn drive(ctx: CallContext) -> Result<JsValue> {
             },
         },
         "step" => {
-            let count = usize::try_from(count.unwrap_or(1))
-                .map_err(|_| argument_error("`count` does not fit this platform"))?;
+            let count =
+                usize::try_from(count.unwrap_or(1)).map_err(|_| argument_error("`count` does not fit this platform"))?;
             Engine.run_steps(system, &term, count, budget)
         }
         "chop" => Engine.chop(system, &term, &copies, budget),

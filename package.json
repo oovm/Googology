@@ -21,6 +21,7 @@
         "stage:native": "wae native stage",
         "gog": "node projects/googology.ts/packages/googology/dist/cli.js",
         "typecheck": "pnpm -r --filter \"./projects/googology.ts/packages/*\" run typecheck",
+        "types:wire": "node scripts/generate-wire-declarations.mjs",
         "p": "git push && git push --tags --prune",
         "reset": "git reset Head~ --soft"
     },

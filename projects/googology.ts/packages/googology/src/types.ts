@@ -351,30 +351,18 @@ export interface WireRankReport {
     readonly reason?: Reason;
 }
 
-/** Wire BM4 split of one expansion. */
-export interface WireBmsExpansion {
-    readonly parent: number;
-    readonly good: readonly string[];
-    readonly bad: readonly string[];
-    readonly copies: bigint;
-    readonly added: readonly string[];
-    readonly result: string;
-}
-
-/** Wire fundamental-sequence report. */
-export interface WireFsReport {
-    readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
-    readonly system: string;
-    readonly input: string;
-    readonly normalized: string;
-    readonly index: bigint;
-    readonly result?: string;
-    readonly budget: BudgetReport;
-    readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
-    readonly reason?: Reason;
-    readonly bms?: WireBmsExpansion;
-}
+// The `fs` wire types are generated from the Rust `#[object]` / `#[wasm_object]`
+// definitions, so the Node addon, the WASM package and TypeScript share one
+// source. `pnpm types:wire` rewrites them; `--check` fails on drift.
+export type {
+    WireBmsExpansion,
+    WireBudgetReport,
+    WireFsReport,
+    WireFsRequest,
+    WireReason,
+    WireReasoningStep,
+    WireRuleReference,
+} from './wire.generated.js';
 
 /** Wire frame of a resumable growth evaluation. */
 export interface WireGrowthFrame {

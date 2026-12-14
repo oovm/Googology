@@ -1,3 +1,5 @@
+import type { WireFsReport, WireFsRequest } from './wire.generated.js';
+
 export interface WasmBinding {
     version(): string;
     systems(): unknown;
@@ -7,7 +9,7 @@ export interface WasmBinding {
     parse_tree(request: unknown): unknown;
     compare(request: unknown): unknown;
     rank(request: unknown): unknown;
-    fs(request: unknown): unknown;
+    fs(request: WireFsRequest): WireFsReport;
     growth(request: unknown): unknown;
     growth_resume(request: unknown): unknown;
     step(request: unknown): unknown;
@@ -28,7 +30,7 @@ export function parse(request: unknown): Promise<unknown>;
 export function parseTree(request: unknown): Promise<unknown>;
 export function compare(request: unknown): Promise<unknown>;
 export function rank(request: unknown): Promise<unknown>;
-export function fs(request: unknown): Promise<unknown>;
+export function fs(request: WireFsRequest): Promise<WireFsReport>;
 export function growth(request: unknown): Promise<unknown>;
 export function growthResume(request: unknown): Promise<unknown>;
 export function step(request: unknown): Promise<unknown>;

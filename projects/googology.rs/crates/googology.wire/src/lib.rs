@@ -1,10 +1,15 @@
-//! Node-API 与 WebAssembly 两个绑定共享的请求结构与字段路径谓词。
+//! Node-API 与 WebAssembly 两个绑定共享的请求结构与报告类型。
 //!
-//! 请求字段的类型就是边界校验规则：`u64` 字段在 JS 侧必须由
-//! `bigint` 提供，缺省值由本模块统一给出。字段路径谓词决定
-//! 哪些输出整数在 JS 侧表现为 `bigint`，两端必须使用同一份。
+//! 请求字段的类型就是边界校验规则：`u64` 字段在两种宿主上都必须由
+//! `bigint` 提供，缺省值由本模块统一给出。`fs` 链路的报告已经是类型化
+//! 结构，字段类型直接决定 JS 表示；其余操作仍在迁移期，暂时保留字段路径
+//! 谓词，两端共用同一份。
 
 #![deny(missing_docs)]
+
+pub mod report;
+
+pub use report::{WireBmsExpansion, WireBudgetReport, WireFsReport, WireReason, WireReasoningStep, WireRuleReference};
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -13,8 +18,10 @@ use serde_json::Value;
 pub const DEFAULT_BUDGET: u64 = 8192;
 
 /// `fs` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
-pub struct FsRequest {
+pub struct WireFsRequest {
     /// 记法系统 id。
     pub system: String,
     /// 输入项文本。
@@ -27,7 +34,7 @@ pub struct FsRequest {
     pub budget: Option<u64>,
 }
 
-impl FsRequest {
+impl WireFsRequest {
     /// 观察指标，缺省为零。
     pub fn index_or_zero(&self) -> u64 {
         self.index.unwrap_or(0)
@@ -273,28 +280,16 @@ pub fn reasoning_math(path: &str) -> bool {
         .is_some_and(|name| matches!(name, "index" | "value" | "copies" | "repetitions" | "remaining"))
 }
 
-/// 基本列报告的整数路径。
-pub fn fs_math(path: &str) -> bool {
-    matches!(path, "index" | "bms.copies") || reasoning_math(path)
-}
-
 /// 增长报告的整数路径。
 pub fn growth_math(path: &str) -> bool {
     matches!(path, "index" | "value" | "state.index" | "state.value")
-        || path
-            .strip_prefix("state.stack[].")
-            .is_some_and(|name| matches!(name, "index" | "remaining"))
+        || path.strip_prefix("state.stack[].").is_some_and(|name| matches!(name, "index" | "remaining"))
         || reasoning_math(path)
 }
 
 /// 驱动报告的整数路径。
 pub fn drive_math(path: &str) -> bool {
     matches!(path, "steps[].event.index" | "steps[].event.copies" | "steps[].event.bms.copies") || reasoning_math(path)
-}
-
-/// `fs` 请求里的宽整数路径。
-pub fn fs_request_math(path: &str) -> bool {
-    matches!(path, "index" | "budget")
 }
 
 /// `growth` 请求里的宽整数路径。
@@ -320,7 +315,6 @@ pub fn drive_request_math(path: &str) -> bool {
 /// 按请求名选择宽整数路径谓词；没有宽整数字段的请求返回 [`no_math`]。
 pub fn request_math(name: &str) -> MathFields {
     match name {
-        "fs" => fs_request_math,
         "growth" => growth_request_math,
         "growth_resume" => growth_resume_request_math,
         "step" => step_request_math,
@@ -335,7 +329,7 @@ mod tests {
 
     #[test]
     fn requests_default_the_optional_numbers() {
-        let fs: FsRequest = serde_json::from_value(serde_json::json!({ "system": "cnf", "term": "ω" })).unwrap();
+        let fs: WireFsRequest = serde_json::from_value(serde_json::json!({ "system": "cnf", "term": "ω" })).unwrap();
         assert_eq!(fs.index_or_zero(), 0);
         assert_eq!(fs.budget_or_default(), DEFAULT_BUDGET);
 
@@ -352,12 +346,12 @@ mod tests {
     #[test]
     fn wide_integers_must_arrive_as_numbers() {
         let exact = u64::MAX;
-        let request: FsRequest =
+        let request: WireFsRequest =
             serde_json::from_value(serde_json::json!({ "system": "cnf", "term": "ω", "index": exact })).unwrap();
         assert_eq!(request.index, Some(exact));
 
         let text = serde_json::json!({ "system": "cnf", "term": "ω", "index": exact.to_string() });
-        assert!(serde_json::from_value::<FsRequest>(text).is_err());
+        assert!(serde_json::from_value::<WireFsRequest>(text).is_err());
     }
 
     #[test]
@@ -376,21 +370,15 @@ mod tests {
 
     #[test]
     fn math_paths_cover_nested_reasoning_and_state() {
-        assert!(fs_math("index"));
-        assert!(fs_math("bms.copies"));
         assert!(growth_math("state.stack[].remaining"));
         assert!(drive_math("steps[].event.bms.copies"));
         assert!(reasoning_math("reasoning[].params.repetitions"));
         assert!(!no_math("index"));
-        assert!(!fs_math("budget.limit"));
+        assert!(!growth_math("budget.limit"));
     }
 
     #[test]
     fn request_paths_name_only_the_configured_fields() {
-        assert!(fs_request_math("index"));
-        assert!(fs_request_math("budget"));
-        assert!(!fs_request_math("system"));
-
         assert!(growth_request_math("steps"));
         assert!(growth_resume_request_math("budget"));
         // 恢复状态原样返回，因此不是请求字段。
@@ -401,9 +389,10 @@ mod tests {
         assert!(drive_request_math("copies[]"));
         assert!(!drive_request_math("op"));
 
+        // `fs` 已由类型化结构接管：请求与报告都不再登记字段路径。
         assert!(!request_math("parse")("index"));
-        assert!(request_math("fs")("budget"));
-        assert!(!request_math("fs")("state.index"));
+        assert!(!request_math("fs")("index"));
+        assert!(!request_math("fs")("budget"));
     }
 
     #[test]

@@ -1,0 +1,287 @@
+//! `fs` 报告在宿主边界上的类型化形状。
+//!
+//! 结构由能力 crate 的报告映射而来，字段类型就是转换规则：`u64` 在两种宿主上
+//! 都表现为 `bigint`，窄整数与字符串保持原样，`Option` 为空时省略该键。
+//! 新增字段只需要改这里的类型与用例，不需要再登记字段路径。
+
+use std::collections::HashMap;
+
+use googology_engine::FsReport as EngineFsReport;
+use googology_rewrite::bms::ExpansionRecord;
+use googology_types::{
+    budget::BudgetReport as EngineBudget,
+    reasoning::{Reason as EngineReason, ReasoningStep as EngineStep, RuleReference as EngineRule, StepKind},
+};
+use serde_json::Value;
+
+/// 预算快照。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WireBudgetReport {
+    /// 总允许额度。
+    pub limit: u64,
+    /// 已消耗的单位数。
+    pub used: u64,
+    /// 仍可用的单位数。
+    pub remaining: u64,
+}
+
+impl From<&EngineBudget> for WireBudgetReport {
+    fn from(budget: &EngineBudget) -> Self {
+        Self { limit: budget.limit, used: budget.used, remaining: budget.remaining }
+    }
+}
+
+/// 报告引用的一条规则。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireRuleReference {
+    /// 稳定的规则 id，含版本后缀。
+    pub id: String,
+    /// 规则版本。
+    pub version: String,
+    /// 适用域。
+    pub domain: String,
+    /// 规则保持的关系或值。
+    pub preserves: String,
+}
+
+impl From<&EngineRule> for WireRuleReference {
+    fn from(rule: &EngineRule) -> Self {
+        Self {
+            id: rule.id.clone(),
+            version: rule.version.clone(),
+            domain: rule.domain.clone(),
+            preserves: rule.preserves.clone(),
+        }
+    }
+}
+
+/// 推导中的一步。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq)]
+pub struct WireReasoningStep {
+    /// 本步使用的规则 id。
+    pub rule: String,
+    /// 步骤类别，取 kebab-case 稳定值。
+    pub kind: String,
+    /// 规则拥有的结构化参数；数值以字符串保存，便于跨语言精确回读。
+    pub params: HashMap<String, Value>,
+}
+
+impl From<&EngineStep> for WireReasoningStep {
+    fn from(step: &EngineStep) -> Self {
+        Self { rule: step.rule.clone(), kind: step_kind(step.kind).to_string(), params: params_map(&step.params) }
+    }
+}
+
+/// 未定或不可适用的原因。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq)]
+pub struct WireReason {
+    /// 稳定的原因代码。
+    pub code: String,
+    /// 技术性说明。
+    pub message: String,
+    /// 结构化诊断参数。
+    pub params: Option<HashMap<String, Value>>,
+}
+
+impl From<&EngineReason> for WireReason {
+    fn from(reason: &EngineReason) -> Self {
+        Self { code: reason.code.clone(), message: reason.message.clone(), params: reason.params.as_ref().map(params_map) }
+    }
+}
+
+/// BM4 切分的结构化记录。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireBmsExpansion {
+    /// 最后一列的父列。
+    pub parent: u32,
+    /// 父列之前、保持不变的列。
+    pub good: Vec<String>,
+    /// 被规则复制的列。
+    pub bad: Vec<String>,
+    /// 追加的坏部副本数量。
+    pub copies: u64,
+    /// 按顺序追加的列。
+    pub added: Vec<String>,
+    /// 规范结果。
+    pub result: String,
+}
+
+impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
+    type Error = String;
+
+    fn try_from(record: &ExpansionRecord) -> Result<Self, Self::Error> {
+        let parent = u32::try_from(record.parent).map_err(|_| format!("bms.parent does not fit u32: {}", record.parent))?;
+        let copies = record.copies.parse::<u64>().map_err(|_| format!("bms.copies is not a decimal u64: {}", record.copies))?;
+        Ok(Self {
+            parent,
+            good: record.good.clone(),
+            bad: record.bad.clone(),
+            copies,
+            added: record.added.clone(),
+            result: record.result.clone(),
+        })
+    }
+}
+
+/// 一次基本列观察的报告。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq)]
+pub struct WireFsReport {
+    /// `expanded`、`not-applicable` 或 `budget-exhausted`。
+    pub status: String,
+    /// 记法系统。
+    pub system: String,
+    /// 按提供原样保存的表层文本。
+    pub input: String,
+    /// 规范文本。
+    pub normalized: String,
+    /// 请求的观察指标。
+    pub index: u64,
+    /// 当状态为 `expanded` 时的展开项。
+    pub result: Option<String>,
+    /// 预算快照。
+    pub budget: WireBudgetReport,
+    /// 该次观察所使用的规则。
+    pub rules: Vec<WireRuleReference>,
+    /// 有序推导。
+    pub reasoning: Vec<WireReasoningStep>,
+    /// 当没有发生展开时存在。
+    pub reason: Option<WireReason>,
+    /// 当系统为 `bms` 时的结构化 BM4 切分。
+    pub bms: Option<WireBmsExpansion>,
+}
+
+impl TryFrom<&EngineFsReport> for WireFsReport {
+    type Error = String;
+
+    fn try_from(report: &EngineFsReport) -> Result<Self, Self::Error> {
+        Ok(Self {
+            status: report.status.to_string(),
+            system: report.system.clone(),
+            input: report.input.clone(),
+            normalized: report.normalized.clone(),
+            index: report.index,
+            result: report.result.clone(),
+            budget: WireBudgetReport::from(&report.budget),
+            rules: report.rules.iter().map(WireRuleReference::from).collect(),
+            reasoning: report.reasoning.iter().map(WireReasoningStep::from).collect(),
+            reason: report.reason.as_ref().map(WireReason::from),
+            bms: report.bms.as_ref().map(WireBmsExpansion::try_from).transpose()?,
+        })
+    }
+}
+
+/// 推导步骤类别的稳定 kebab-case 文本。
+fn step_kind(kind: StepKind) -> &'static str {
+    match kind {
+        StepKind::Parse => "parse",
+        StepKind::Normalize => "normalize",
+        StepKind::Compare => "compare",
+        StepKind::Bridge => "bridge",
+        StepKind::Convert => "convert",
+        StepKind::Expand => "expand",
+        StepKind::Evaluate => "evaluate",
+        StepKind::Step => "step",
+        StepKind::Value => "value",
+    }
+}
+
+/// 把 JSON 对象参数读成键值映射；非对象按空映射处理。
+fn params_map(value: &Value) -> HashMap<String, Value> {
+    value.as_object().map(|map| map.iter().map(|(key, item)| (key.clone(), item.clone())).collect()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use googology_types::reasoning::{Reason as EngineReason, ReasoningStep as EngineStep, RuleReference as EngineRule};
+
+    fn engine_report(copies: &str, parent: usize) -> EngineFsReport {
+        EngineFsReport {
+            status: "expanded",
+            system: "bms".to_string(),
+            input: "((()))".to_string(),
+            normalized: "((()))".to_string(),
+            index: u64::MAX,
+            result: Some("(())".to_string()),
+            budget: EngineBudget { limit: u64::MAX, used: 1, remaining: u64::MAX - 1 },
+            rules: vec![EngineRule {
+                id: "bms/fundamental-sequence@1".to_string(),
+                version: "1".to_string(),
+                domain: "bms".to_string(),
+                preserves: "ordinal".to_string(),
+            }],
+            reasoning: vec![EngineStep::new(
+                "bms/fundamental-sequence@1",
+                StepKind::Expand,
+                serde_json::json!({ "index": "9007199254740993" }),
+            )],
+            reason: Some(EngineReason { code: "rule/not-applicable".to_string(), message: "no".to_string(), params: None }),
+            bms: Some(ExpansionRecord {
+                parent,
+                good: vec!["(1)".to_string()],
+                bad: vec!["(2)".to_string()],
+                copies: copies.to_string(),
+                added: vec!["(2)".to_string()],
+                result: "(())".to_string(),
+            }),
+        }
+    }
+
+    #[test]
+    fn wide_integers_keep_their_exact_values() {
+        let report = WireFsReport::try_from(&engine_report("18446744073709551615", 7)).unwrap();
+        assert_eq!(report.index, u64::MAX);
+        assert_eq!(report.budget.limit, u64::MAX);
+        assert_eq!(report.budget.remaining, u64::MAX - 1);
+        assert_eq!(report.bms.as_ref().unwrap().copies, u64::MAX);
+        assert_eq!(report.bms.as_ref().unwrap().parent, 7);
+        assert_eq!(report.reasoning[0].kind, "expand");
+        assert_eq!(report.reasoning[0].params["index"], Value::String("9007199254740993".to_string()));
+    }
+
+    #[test]
+    fn a_corrupt_bms_record_is_an_internal_error() {
+        assert!(WireFsReport::try_from(&engine_report("not-a-number", 0)).is_err());
+    }
+
+    /// 类型化之后，新增一个嵌套 `u64` 字段只需要改结构定义与用例。
+    #[cfg(feature = "native")]
+    #[test]
+    fn declarations_follow_the_rust_field_types() {
+        use wae::{TsType, TypeDecl};
+
+        let mut declarations = Vec::<TypeDecl>::new();
+        WireFsReport::declarations(&mut declarations);
+        let budget = declarations.iter().find(|decl| decl.name == "WireBudgetReport").unwrap();
+        assert!(budget.text.contains("limit: bigint"), "{}", budget.text);
+        assert!(budget.text.contains("used: bigint"), "{}", budget.text);
+        let bms = declarations.iter().find(|decl| decl.name == "WireBmsExpansion").unwrap();
+        assert!(bms.text.contains("parent: number"), "{}", bms.text);
+        assert!(bms.text.contains("copies: bigint"), "{}", bms.text);
+        let report = declarations.iter().find(|decl| decl.name == "WireFsReport").unwrap();
+        assert!(report.text.contains("index: bigint"), "{}", report.text);
+        assert!(report.text.contains("bms?: WireBmsExpansion"), "{}", report.text);
+
+        #[cfg_attr(feature = "native", wae::object)]
+        #[derive(Debug)]
+        struct NestedProbe {
+            value: u64,
+        }
+
+        let mut probe = Vec::<TypeDecl>::new();
+        NestedProbe::declarations(&mut probe);
+        assert!(probe[0].text.contains("value: bigint"), "{}", probe[0].text);
+    }
+}

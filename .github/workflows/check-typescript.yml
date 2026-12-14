@@ -33,6 +33,8 @@ jobs:
         run: pnpm --filter @sxo/googology-unknown-wasm32 run build
       - name: Build the native addon for the parity check
         run: pnpm run build:napi
+      - name: Regenerate the wire declarations and fail on drift
+        run: node scripts/generate-wire-declarations.mjs --check
       - name: Test the WASM object protocol and the cross-binding parity
         run: pnpm --filter @sxo/googology-unknown-wasm32 run test
       - name: Build the homepage with its workspace WASM package

@@ -53,6 +53,15 @@ assert.equal(evaluated.params.value, exact);
 const sampled = await same('fs', { system: 'cnf', term: 'ω', index: exact, budget: 1000n });
 assert.equal(sampled.index, exact);
 assert.equal(sampled.result, `${exact + 1n}`);
+// The same typed chain carries the u64 upper edge and the budget snapshot.
+const nearMax = await same('fs', { system: 'cnf', term: 'ω', index: 2n ** 64n - 2n, budget: 10n });
+assert.equal(nearMax.index, 2n ** 64n - 2n);
+assert.equal(nearMax.result, `${2n ** 64n - 1n}`);
+assert.equal(typeof nearMax.budget.limit, 'bigint');
+assert.equal(nearMax.budget.limit, 10n);
+const exhausted = await same('fs', { system: 'cnf', term: 'ω', index: 0n, budget: 0n });
+assert.equal(exhausted.status, 'budget-exhausted');
+assert.equal(exhausted.budget.remaining, 0n);
 await same('drive', { system: 'cnf', term: 'ω^2', op: 'fs', mode: 'sample', indices: [0n, 1n, exact], budget: 1000n });
 const chopped = await same('drive', { system: 'hydra', term: '((()))', op: 'chop', copies: [1n, 2n], budget: 1000n });
 assert.equal(typeof chopped.steps[1].event.copies, 'bigint');
@@ -72,12 +81,27 @@ const crossResumed = await wasm.growthResume({ state: native.growth({
 }).state, budget: 1000n, steps: 100n });
 assert.deepEqual(crossResumed, resumed);
 
-// Wide-integer fields only accept bigint on both ends: a string or a number is
-// rejected before the domain runs, with the field path in the message.
-for (const index of [`${exact}`, 5]) {
+// Every wide-integer field is typed, so both ends reject the same shapes before
+// the domain runs: number, decimal string, negative, u64 overflow and explicit
+// null are not bigint. Missing optional fields stay valid.
+for (const [label, index] of [
+    ['string', `${exact}`],
+    ['number', 5],
+    ['negative', -1n],
+    ['overflow', 2n ** 64n],
+    ['null', null],
+]) {
     const invalid = { system: 'cnf', term: 'ω', index };
-    assert.throws(() => native.fs(invalid), /argument-invalid: expected bigint at `index`/);
-    await assert.rejects(() => wasm.fs(invalid), /argument-invalid: expected bigint at `index`/);
+    assert.throws(() => native.fs(invalid), /field `index`:/, label);
+    await assert.rejects(() => wasm.fs(invalid), /field `index`:/, label);
 }
+assert.equal(native.fs({ system: 'cnf', term: 'ω' }).index, 0n);
+assert.equal((await wasm.fs({ system: 'cnf', term: 'ω' })).index, 0n);
+
+// The boundary accepts u64::MAX; the domain still owns the math error and both
+// ends surface the same stable code.
+const atMax = { system: 'cnf', term: 'ω', index: 2n ** 64n - 1n, budget: 10n };
+assert.throws(() => native.fs(atMax), /cnf\/coefficient-overflow/);
+await assert.rejects(() => wasm.fs(atMax), /cnf\/coefficient-overflow/);
 
 console.log('binding parity ok');

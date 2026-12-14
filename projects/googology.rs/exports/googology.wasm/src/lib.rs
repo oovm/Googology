@@ -24,10 +24,11 @@ use googology::{
     },
 };
 use googology_wire::{
-    CompareRequest, ConvertRequest, DriveRequest, ExpansionRequest, FsRequest, GrowthRequest, GrowthResumeRequest, MathFields,
-    MountainRequest, OperandRequest, ParseRequest, RankRequest, ReductionRequest, StepRequest, TexRequest, drive_math, fs_math,
-    growth_math, no_math, reasoning_math, request_math,
+    CompareRequest, ConvertRequest, DriveRequest, ExpansionRequest, GrowthRequest, GrowthResumeRequest, MathFields,
+    MountainRequest, OperandRequest, ParseRequest, RankRequest, ReductionRequest, StepRequest, TexRequest, WireFsReport,
+    WireFsRequest, drive_math, growth_math, no_math, reasoning_math, request_math,
 };
+use wae_wasm::{FromWasm, ToWasm};
 
 fn argument_error(message: impl Into<String>) -> JsValue {
     JsValue::from_str(&format!("wasm/argument-invalid: {}", message.into()))
@@ -50,9 +51,9 @@ fn request_operand(value: OperandRequest) -> Result<Operand, JsValue> {
 fn request_kind(raw: Option<&str>) -> Result<Option<ComparisonKind>, JsValue> {
     match raw {
         None => Ok(None),
-        Some(text) => ComparisonKind::parse(text)
-            .map(Some)
-            .ok_or_else(|| argument_error(format!("unknown comparison kind `{text}`"))),
+        Some(text) => {
+            ComparisonKind::parse(text).map(Some).ok_or_else(|| argument_error(format!("unknown comparison kind `{text}`")))
+        }
     }
 }
 
@@ -65,8 +66,7 @@ fn frame_limit(steps: u64) -> Result<Option<usize>, JsValue> {
 
 fn respond<T: Serialize + ?Sized>(value: &T, math: MathFields) -> Result<JsValue, JsValue> {
     let json = serde_json::to_value(value).map_err(|error| JsValue::from_str(&format!("wasm/internal: {error}")))?;
-    wae_wasm::json_to_js_with(&json, math)
-        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
+    wae_wasm::json_to_js_with(&json, math).map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
 }
 fn fail(error: GogError) -> JsValue {
     match &error.diagnostic {
@@ -105,20 +105,14 @@ pub fn bridges() -> Result<JsValue, JsValue> {
 #[wasm_bindgen]
 pub fn parse(request: JsValue) -> Result<JsValue, JsValue> {
     let request: ParseRequest = typed_request(request, "parse")?;
-    Engine
-        .parse(request_operand(request.operand)?)
-        .map_err(fail)
-        .and_then(|report| respond(&report, no_math))
+    Engine.parse(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&report, no_math))
 }
 
 /// 解析一种保留其字面书写形式的记法。
 #[wasm_bindgen]
 pub fn parse_tree(request: JsValue) -> Result<JsValue, JsValue> {
     let request: ParseRequest = typed_request(request, "parse_tree")?;
-    Engine
-        .parse_tree(request_operand(request.operand)?)
-        .map_err(fail)
-        .and_then(|report| respond(&report, no_math))
+    Engine.parse_tree(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&report, no_math))
 }
 
 /// 比较两个操作数。
@@ -141,14 +135,18 @@ pub fn rank(request: JsValue) -> Result<JsValue, JsValue> {
 }
 
 /// 观察一个基本列步。
+///
+/// 请求与报告都由 `googology_wire` 的类型化结构定义：`index` / `budget`
+/// 只接受 `bigint`，报告里的 `index`、预算与 `bms.copies` 以 `bigint` 返回。
 #[wasm_bindgen]
 pub fn fs(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: FsRequest = typed_request(request, "fs")?;
+    let request = WireFsRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
-    Engine
-        .fs(system, &request.term, request.index_or_zero(), request.budget_or_default())
-        .map_err(fail)
-        .and_then(|report| respond(&report, fs_math))
+    let report = Engine.fs(system, &request.term, request.index_or_zero(), request.budget_or_default()).map_err(fail)?;
+    WireFsReport::try_from(&report)
+        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {error}")))?
+        .to_wasm()
+        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
 }
 
 /// 在一个操作数上求值一个推导层级。
@@ -186,10 +184,7 @@ pub fn growth_resume(request: JsValue) -> Result<JsValue, JsValue> {
     let steps = request.steps_or_zero();
     let state = serde_json::from_value::<GrowthStateRecord>(request.state)
         .map_err(|error| argument_error(format!("invalid `state`: {error}")))?;
-    Engine
-        .growth_resume(state, budget, frame_limit(steps)?)
-        .map_err(fail)
-        .and_then(|report| respond(&report, growth_math))
+    Engine.growth_resume(state, budget, frame_limit(steps)?).map_err(fail).and_then(|report| respond(&report, growth_math))
 }
 
 /// 执行一个确定性的推导步。
@@ -240,8 +235,8 @@ pub fn drive(request: JsValue) -> Result<JsValue, JsValue> {
             },
         },
         "step" => {
-            let count = usize::try_from(count.unwrap_or(1))
-                .map_err(|_| argument_error("`count` does not fit this platform"))?;
+            let count =
+                usize::try_from(count.unwrap_or(1)).map_err(|_| argument_error("`count` does not fit this platform"))?;
             Engine.run_steps(system, &term, count, budget)
         }
         "chop" => Engine.chop(system, &term, &copies, budget),
@@ -287,7 +282,5 @@ pub fn diagram_reduction(request: JsValue) -> Result<JsValue, JsValue> {
     let system = request_system(&request.system)?;
     let steps = serde_json::from_value::<Vec<DiagramStep>>(request.steps)
         .map_err(|error| argument_error(format!("invalid `steps`: {error}")))?;
-    diagram::reduction(system, &request.source, &steps)
-        .map_err(fail)
-        .and_then(|report| respond(&report, no_math))
+    diagram::reduction(system, &request.source, &steps).map_err(fail).and_then(|report| respond(&report, no_math))
 }
