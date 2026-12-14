@@ -29,7 +29,7 @@ import type { ResearchCase } from './research.js';
 import * as service from './service.js';
 import { bridges, compare, fgh, hardy, parseTerm, rules, sgh, systems, version } from './systems.js';
 import type { AnyTerm } from './terms.js';
-import type { CompareResult, ComparisonKind, DiagramKind, ExpansionMode, GrowthResult, SystemId } from './types.js';
+import type { Basis, CompareResult, ComparisonKind, DiagramKind, ExpansionMode, GrowthResult, SystemId } from './types.js';
 
 type Term = AnyTerm;
 type RankScale = 'finite-size' | 'ordinal' | 'fast-growing';
@@ -211,6 +211,19 @@ function expansionModeOption(options: ParsedOptions): ExpansionMode {
         'cli/invalid-option',
         `unknown expansion mode \`${raw}\`; use fundamental-sequence or continuous`,
     );
+}
+
+function basisOption(options: ParsedOptions): Basis | undefined {
+    const raw = optionText(options, 'basis');
+    if (raw === undefined) {
+        return undefined;
+    }
+    if (raw === 'native' || raw === 'cnf' || raw === 'veblen' || raw === 'bocf' || raw === 'mocf') {
+        return raw;
+    }
+    throw new GoogologyError('cli/invalid-option', '`--basis` must be native, cnf, veblen, bocf or mocf', {
+        params: { basis: raw },
+    });
 }
 
 function systemOption(options: ParsedOptions): SystemId | undefined {
@@ -550,13 +563,14 @@ cli.command('fgh', 'cli.cmd.fgh')
     .option('--system <system>', 'cli.opt.system')
     .option('--index <n>', 'cli.opt.index')
     .option('--budget <n>', 'cli.opt.budget')
+    .option('--basis <basis>', 'cli.opt.basis')
     .actionCtx((options, _args, ctx) =>
         guard(ctx, () => {
-            const term = positional(options, 0, ctx, 'gog fgh <term> [--system <id>] [--index <n>] [--budget <n>]');
+            const term = positional(options, 0, ctx, 'gog fgh <term> [--system <id>] [--index <n>] [--budget <n>] [--basis <basis>]');
             const parsed = parseInput(term, systemOption(options));
             const index = BigInt(integerOption(options, 'index', 0));
             const budget = integerOption(options, 'budget', 8192);
-            const report = fgh(parsed, index, { budget, details: true });
+            const report = fgh(parsed, index, { budget, details: true, basis: basisOption(options) });
             return renderGrowth(report, ctx, flag(options, 'json'));
         }),
     );
@@ -565,13 +579,14 @@ cli.command('hardy', 'cli.cmd.hardy')
     .option('--system <system>', 'cli.opt.system')
     .option('--index <n>', 'cli.opt.index')
     .option('--budget <n>', 'cli.opt.budget')
+    .option('--basis <basis>', 'cli.opt.basis')
     .actionCtx((options, _args, ctx) =>
         guard(ctx, () => {
-            const term = positional(options, 0, ctx, 'gog hardy <term> [--system <id>] [--index <n>] [--budget <n>]');
+            const term = positional(options, 0, ctx, 'gog hardy <term> [--system <id>] [--index <n>] [--budget <n>] [--basis <basis>]');
             const parsed = parseInput(term, systemOption(options));
             const index = BigInt(integerOption(options, 'index', 0));
             const budget = integerOption(options, 'budget', 8192);
-            const report = hardy(parsed, index, { budget, details: true });
+            const report = hardy(parsed, index, { budget, details: true, basis: basisOption(options) });
             return renderGrowth(report, ctx, flag(options, 'json'));
         }),
     );
@@ -580,13 +595,14 @@ cli.command('sgh', 'cli.cmd.sgh')
     .option('--system <system>', 'cli.opt.system')
     .option('--index <n>', 'cli.opt.index')
     .option('--budget <n>', 'cli.opt.budget')
+    .option('--basis <basis>', 'cli.opt.basis')
     .actionCtx((options, _args, ctx) =>
         guard(ctx, () => {
-            const term = positional(options, 0, ctx, 'gog sgh <term> [--system <id>] [--index <n>] [--budget <n>]');
+            const term = positional(options, 0, ctx, 'gog sgh <term> [--system <id>] [--index <n>] [--budget <n>] [--basis <basis>]');
             const parsed = parseInput(term, systemOption(options));
             const index = BigInt(integerOption(options, 'index', 0));
             const budget = integerOption(options, 'budget', 8192);
-            const report = sgh(parsed, index, { budget, details: true });
+            const report = sgh(parsed, index, { budget, details: true, basis: basisOption(options) });
             return renderGrowth(report, ctx, flag(options, 'json'));
         }),
     );

@@ -10,6 +10,7 @@
             "budget": "以规则应用单位计的工作预算（默认 8192）",
             "to": "目标体系",
             "require": "要求的保持关系（ordinal 或 image）",
+            "basis": "增长函数使用的序数体系（native、cnf、veblen、bocf 或 mocf）",
             "diagramKind": "图示类型（mountain 或 expansion）",
             "mode": "展开读法（fundamental-sequence 或 continuous）",
             "take": "绘制的取样数或步数（默认 4）",
