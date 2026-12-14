@@ -1,9 +1,9 @@
-//! Typed object transport between the JavaScript host and this binding.
+//! JavaScript 宿主与本绑定之间的带类型对象传输。
 //!
-//! Requests arrive as JS objects and results leave as JS objects. Mathematical
-//! integers are mapped to and from `bigint` at explicitly named paths; every
-//! other value keeps its JSON shape. No report is serialized as one JSON
-//! string, so a `u64` never passes through `f64`.
+//! 请求以 JS 对象到达，结果以 JS 对象离开。数学
+//! 整数在显式命名的路径上与 `bigint` 相互映射；其他
+//! 每个值保持其 JSON 形状。没有任何报告被序列化为单个 JSON
+//! 字符串，因此 `u64` 从不经过 `f64`。
 
 use serde::Serialize;
 use serde_json::Value as Json;
@@ -14,18 +14,18 @@ use wae::{
 
 use crate::bigint;
 
-/// Path predicate that selects the mathematical integers of one report.
+/// 选择一份报告中数学整数的路径谓词。
 pub type MathFields = fn(&str) -> bool;
 
-/// No field of the value is a mathematical integer.
+/// 该值中没有任何字段是数学整数。
 pub fn no_math(_path: &str) -> bool {
     false
 }
 
-/// Reads one JS request value as JSON, mapping `bigint` to a decimal string.
+/// 将一个 JS 请求值读作 JSON，把 `bigint` 映射为十进制字符串。
 ///
-/// The Rust parsers already accept decimal strings for every `u64` request
-/// field, so this keeps one documented boundary for exact integers.
+/// Rust 解析器已经为每个 `u64` 请求字段接受十进制字符串，
+/// 因此这为精确整数保留了单一的、有文档记录的边界。
 pub fn request(value: JsValue) -> Result<Json> {
     let kind = value.type_of()?;
     if kind == napi_bigint {
@@ -72,7 +72,7 @@ pub fn request(value: JsValue) -> Result<Json> {
     Err(Error::new(format!("native/argument-invalid: expected a JSON value, got {}", value.describe())))
 }
 
-/// Writes one JSON report as a JS value, turning the selected fields into `bigint`.
+/// 将一份 JSON 报告写为 JS 值，把选中的字段转换为 `bigint`。
 pub fn respond<T: Serialize + ?Sized>(value: &T, env: Env, math: MathFields) -> Result<JsValue> {
     let json = serde_json::to_value(value).map_err(|error| Error::new(format!("internal: {error}")))?;
     to_js(env, &json, "", math)

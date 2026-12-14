@@ -1,7 +1,7 @@
-//! Browser WebAssembly surface for OpenGoogology.
+//! OpenGoogology 的浏览器 WebAssembly 表面。
 //!
-//! Every export accepts one JSON request and returns a JSON string. Mathematical
-//! rules stay in the Rust capability crates; this crate only adapts values for the browser.
+//! 每个导出接受一个 JSON 请求并返回一个 JSON 字符串。数学
+//! 规则保留在 Rust 能力 crate 中；本 crate 只为浏览器适配值。
 
 #![deny(missing_docs)]
 
@@ -120,31 +120,31 @@ fn index_list(request: &Value, name: &str) -> Result<Vec<u64>, JsValue> {
     }
 }
 
-/// Version of the browser binding as a JSON string.
+/// 浏览器绑定的版本，形式为 JSON 字符串。
 #[wasm_bindgen]
 pub fn version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
-/// Capability matrix as a JSON string.
+/// 能力矩阵，形式为 JSON 字符串。
 #[wasm_bindgen]
 pub fn systems() -> Result<String, JsValue> {
     respond(&Engine.systems())
 }
 
-/// Rule registry as a JSON string.
+/// 规则注册表，形式为 JSON 字符串。
 #[wasm_bindgen]
 pub fn rules() -> Result<String, JsValue> {
     respond(&Engine.rules())
 }
 
-/// Bridge registry as a JSON string.
+/// 桥注册表，形式为 JSON 字符串。
 #[wasm_bindgen]
 pub fn bridges() -> Result<String, JsValue> {
     respond(&Engine.bridges())
 }
 
-/// Parses and normalizes one operand.
+/// 解析并规范化一个操作数。
 #[wasm_bindgen]
 pub fn parse(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -152,7 +152,7 @@ pub fn parse(request_json: &str) -> Result<String, JsValue> {
     Engine.parse(operand).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Parses a notation that keeps its literal written form.
+/// 解析一种保留其字面书写形式的记法。
 #[wasm_bindgen]
 pub fn parse_tree(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -160,7 +160,7 @@ pub fn parse_tree(request_json: &str) -> Result<String, JsValue> {
     Engine.parse_tree(operand).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Compares two operands.
+/// 比较两个操作数。
 #[wasm_bindgen]
 pub fn compare(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -170,7 +170,7 @@ pub fn compare(request_json: &str) -> Result<String, JsValue> {
     Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Ranks one operand.
+/// 为一个操作数定阶。
 #[wasm_bindgen]
 pub fn rank(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -180,7 +180,7 @@ pub fn rank(request_json: &str) -> Result<String, JsValue> {
     Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Observes one fundamental-sequence step.
+/// 观察一个基本列步。
 #[wasm_bindgen]
 pub fn fs(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -191,7 +191,7 @@ pub fn fs(request_json: &str) -> Result<String, JsValue> {
     Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Evaluates a derivation hierarchy on one operand.
+/// 在一个操作数上求值一个推导层级。
 #[wasm_bindgen]
 pub fn growth(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -209,7 +209,7 @@ pub fn growth(request_json: &str) -> Result<String, JsValue> {
         .and_then(|report| respond(&report))
 }
 
-/// Continues one growth evaluation from its recorded state.
+/// 从其记录的状态续跑一次增长求值。
 #[wasm_bindgen]
 pub fn growth_resume(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -227,7 +227,7 @@ pub fn growth_resume(request_json: &str) -> Result<String, JsValue> {
     Engine.growth_resume(state, budget, max_frames).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Performs one deterministic derivation step.
+/// 执行一个确定性的推导步。
 #[wasm_bindgen]
 pub fn step(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -237,7 +237,7 @@ pub fn step(request_json: &str) -> Result<String, JsValue> {
     Engine.step(system, &term, copies).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Converts one operand to a target system.
+/// 将一个操作数转换到目标系统。
 #[wasm_bindgen]
 pub fn convert(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -252,7 +252,7 @@ pub fn convert(request_json: &str) -> Result<String, JsValue> {
     Engine.convert_with(operand, to, require).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Drives one request through the unified executor.
+/// 通过统一执行器驱动一个请求。
 #[wasm_bindgen]
 pub fn drive(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -283,7 +283,7 @@ pub fn drive(request_json: &str) -> Result<String, JsValue> {
     report.map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Renders one parsed term as a TeX fragment.
+/// 将一个已解析的项渲染为 TeX 片段。
 #[wasm_bindgen]
 pub fn tex(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -292,7 +292,7 @@ pub fn tex(request_json: &str) -> Result<String, JsValue> {
     render_tex(system, &term).map_err(fail)
 }
 
-/// Renders a mountain figure from a BM4 term.
+/// 由一个 BM4 项渲染山形图。
 #[wasm_bindgen]
 pub fn diagram_mountain(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -300,7 +300,7 @@ pub fn diagram_mountain(request_json: &str) -> Result<String, JsValue> {
     diagram::mountain(&term).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Renders already-computed fundamental-sequence samples.
+/// 渲染已经计算好的基本列取样。
 #[wasm_bindgen]
 pub fn diagram_expansion(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;
@@ -324,7 +324,7 @@ pub fn diagram_expansion(request_json: &str) -> Result<String, JsValue> {
     diagram::samples(system, source, &samples, stop).map_err(fail).and_then(|report| respond(&report))
 }
 
-/// Renders already-recorded continuous expansion steps.
+/// 渲染已经记录的连续展开步。
 #[wasm_bindgen]
 pub fn diagram_reduction(request_json: &str) -> Result<String, JsValue> {
     let request = request(request_json)?;

@@ -1,8 +1,8 @@
-//! BigInt entry points of the host Node-API runtime.
+//! 宿主 Node-API 运行时的 BigInt 入口。
 //!
-//! The `wae` facade does not load the BigInt symbols, so this module resolves
-//! them from the host process once. Mathematical integers cross the Node
-//! boundary as `bigint`; they are never rounded through `f64`.
+//! `wae` 门面不加载 BigInt 符号，因此本模块从
+//! 宿主进程一次性解析它们。数学整数以 `bigint` 形式跨越 Node
+//! 边界；它们从不经过 `f64` 舍入。
 
 use std::sync::OnceLock;
 
@@ -56,7 +56,7 @@ fn host() -> Option<HostLibrary> {
     Some(libloading::os::unix::Library::this())
 }
 
-/// Creates one JS `bigint` from a `u64`.
+/// 从一个 `u64` 创建一个 JS `bigint`。
 pub fn create(env: Env, value: u64) -> Result<JsValue> {
     let symbols = symbols()?;
     let mut out = std::ptr::null_mut();
@@ -67,7 +67,7 @@ pub fn create(env: Env, value: u64) -> Result<JsValue> {
     Ok(JsValue::from_raw(env, out))
 }
 
-/// Reads one JS `bigint` as a `u64`, rejecting lossy or negative values.
+/// 将一个 JS `bigint` 读作 `u64`，拒绝有损或负的取值。
 pub fn read(value: JsValue) -> Result<u64> {
     let symbols = symbols()?;
     let mut out = 0u64;

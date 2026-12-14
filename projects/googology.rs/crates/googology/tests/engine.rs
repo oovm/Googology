@@ -462,7 +462,7 @@ fn zero_y_words_expand_compare_and_stay_without_a_rank() {
 
 #[test]
 fn growth_reasoning_keeps_full_u64_values() {
-    // H_0(n) = n is the independent witness: the value must equal the index.
+    // H_0(n) = n 是独立的见证：取值必须等于下标。
     for index in [9_007_199_254_740_991, 9_007_199_254_740_992, 9_007_199_254_740_993] {
         let written = index.to_string();
         let report = engine().growth_with(operand("cnf", "0"), Hierarchy::Hardy, index, 1000, None).unwrap();
@@ -505,7 +505,7 @@ fn hydra_chop_step_preserves_the_tree_and_decreases_the_rank() {
 
 const SYSTEMS: [&str; 8] = ["nat", "cnf", "bms", "veblen", "bocf", "mocf", "hydra", "goodstein"];
 
-/// The finite ordinal 3 written in each system's own notation.
+/// 用每个系统自己的记法写出的有限序数 3。
 fn finite_three(system: &str) -> &'static str {
     match system {
         "nat" | "cnf" | "veblen" | "bocf" | "mocf" => "3",
@@ -715,8 +715,8 @@ fn growth_evaluates_veblen_without_a_cnf_image() {
 
 #[test]
 fn growth_evaluates_veblen_directly_when_all_bridges_reject_the_term() {
-    // The Veblen-to-Buchholz bridge accepts only finite indices. A transfinite
-    // index therefore exercises the direct Veblen backend.
+    // Veblen 到 Buchholz 的桥只接受有限下标。因此一个超限
+    // 下标会走 Veblen 直接后端。
     let report = engine().growth(operand("veblen", "φ(ω,0)"), Hierarchy::Fast, 0, 10_000).unwrap();
     assert_eq!(report.status, "evaluated");
     assert_eq!(report.ordinal.as_deref(), Some("φ_φ_0(1)(0)"));

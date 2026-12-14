@@ -1,9 +1,9 @@
-//! Thin Node-API surface for OpenGoogology.
+//! OpenGoogology 的轻量 Node-API 表面。
 //!
-//! Every export accepts one typed JS request object and returns a JS object.
-//! Mathematical integers are transported as `bigint`; argument parsing, help
-//! text, localization and exit codes belong to the TypeScript layer, while
-//! every mathematical rule lives in the Rust capability crates.
+//! 每个导出接受一个带类型的 JS 请求对象并返回一个 JS 对象。
+//! 数学整数以 `bigint` 传输；参数解析、帮助
+//! 文本、本地化与退出码属于 TypeScript 层，而
+//! 每一条数学规则都位于 Rust 能力 crate 中。
 
 #![deny(missing_docs)]
 
@@ -149,31 +149,31 @@ fn index_list(request: &Value, name: &str) -> Result<Vec<u64>> {
     }
 }
 
-/// Version of the native binding.
+/// 原生绑定的版本。
 #[function]
 fn version(ctx: CallContext) -> Result<JsValue> {
     ctx.env().string(env!("CARGO_PKG_VERSION"))
 }
 
-/// Capability matrix.
+/// 能力矩阵。
 #[function]
 fn systems(ctx: CallContext) -> Result<JsValue> {
     respond(&ctx, &Engine.systems(), transport::no_math)
 }
 
-/// Rule registry.
+/// 规则注册表。
 #[function]
 fn rules(ctx: CallContext) -> Result<JsValue> {
     respond(&ctx, &Engine.rules(), transport::no_math)
 }
 
-/// Bridge registry.
+/// 桥注册表。
 #[function]
 fn bridges(ctx: CallContext) -> Result<JsValue> {
     respond(&ctx, &Engine.bridges(), transport::no_math)
 }
 
-/// Parses and normalizes one operand.
+/// 解析并规范化一个操作数。
 #[function]
 fn parse(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -181,7 +181,7 @@ fn parse(ctx: CallContext) -> Result<JsValue> {
     Engine.parse(operand).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
-/// Parses a notation that keeps its literal written form.
+/// 解析一种保留其字面书写形式的记法。
 #[function]
 fn parse_tree(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -189,7 +189,7 @@ fn parse_tree(ctx: CallContext) -> Result<JsValue> {
     Engine.parse_tree(operand).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
-/// Compares two operands.
+/// 比较两个操作数。
 #[function]
 fn compare(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -199,7 +199,7 @@ fn compare(ctx: CallContext) -> Result<JsValue> {
     Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
-/// Ranks one operand.
+/// 为一个操作数定阶。
 #[function]
 fn rank(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -209,7 +209,7 @@ fn rank(ctx: CallContext) -> Result<JsValue> {
     Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
-/// Observes one fundamental-sequence step.
+/// 观察一个基本列步。
 #[function]
 fn fs(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -220,7 +220,7 @@ fn fs(ctx: CallContext) -> Result<JsValue> {
     Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report, fs_math))
 }
 
-/// Evaluates a derivation hierarchy on one operand.
+/// 在一个操作数上求值一个推导层级。
 #[function]
 fn growth(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -238,7 +238,7 @@ fn growth(ctx: CallContext) -> Result<JsValue> {
         .and_then(|report| respond(&ctx, &report, growth_math))
 }
 
-/// Continues one growth evaluation from its recorded state.
+/// 从其记录的状态续跑一次增长求值。
 #[function]
 fn growth_resume(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -256,7 +256,7 @@ fn growth_resume(ctx: CallContext) -> Result<JsValue> {
     Engine.growth_resume(state, budget, max_frames).map_err(fail).and_then(|report| respond(&ctx, &report, growth_math))
 }
 
-/// Renders a mountain figure from a BM4 term.
+/// 由一个 BM4 项渲染山形图。
 #[function]
 fn diagram_mountain(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -264,7 +264,7 @@ fn diagram_mountain(ctx: CallContext) -> Result<JsValue> {
     diagram::mountain(&term).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
-/// Renders already-computed fundamental-sequence samples.
+/// 渲染已经计算好的基本列取样。
 #[function]
 fn diagram_expansion(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -288,7 +288,7 @@ fn diagram_expansion(ctx: CallContext) -> Result<JsValue> {
     diagram::samples(system, source, &samples, stop).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
-/// Renders one parsed term as a TeX fragment.
+/// 将一个已解析的项渲染为 TeX 片段。
 #[function]
 fn tex(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -298,7 +298,7 @@ fn tex(ctx: CallContext) -> Result<JsValue> {
     ctx.env().string(&value)
 }
 
-/// Renders already-recorded continuous expansion steps.
+/// 渲染已经记录的连续展开步。
 #[function]
 fn diagram_reduction(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -310,7 +310,7 @@ fn diagram_reduction(ctx: CallContext) -> Result<JsValue> {
     diagram::reduction(system, source, &steps).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
-/// Performs one deterministic derivation step.
+/// 执行一个确定性的推导步。
 #[function]
 fn step(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -320,7 +320,7 @@ fn step(ctx: CallContext) -> Result<JsValue> {
     Engine.step(system, &term, copies).map_err(fail).and_then(|report| respond(&ctx, &report, reasoning_math as MathFields))
 }
 
-/// Drives one request through the unified executor.
+/// 通过统一执行器驱动一个请求。
 #[function]
 fn drive(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
@@ -358,7 +358,7 @@ fn drive(ctx: CallContext) -> Result<JsValue> {
     report.map_err(fail).and_then(|report| respond(&ctx, &report, drive_math))
 }
 
-/// Converts one operand to a target system.
+/// 将一个操作数转换到目标系统。
 #[function]
 fn convert(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
