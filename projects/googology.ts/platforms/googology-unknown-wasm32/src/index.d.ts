@@ -18,7 +18,7 @@ export interface WasmBinding {
     diagram_reduction(requestJson: string): string;
 }
 
-export function loadGoogologyWasm(): Promise<WasmBinding>;
+export function loadGoogologyWasm(input?: { readonly module_or_path?: unknown } | unknown): Promise<WasmBinding>;
 export function version(): Promise<string>;
 export function systems(): Promise<unknown>;
 export function rules(): Promise<unknown>;

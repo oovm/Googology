@@ -12,10 +12,16 @@ import init, * as wasm from '../pkg/gog_wasm.js';
 
 let ready;
 
-/** Loads and initializes the WASM module once. */
-export function loadGoogologyWasm() {
+/**
+ * Loads and initializes the WASM module once.
+ *
+ * A browser passes nothing and the generated module fetches its own file.
+ * A Node or Worker host may pass `{ module_or_path }` with bytes, a module or
+ * a response so initialization does not depend on a network fetch.
+ */
+export function loadGoogologyWasm(input) {
     if (ready === undefined) {
-        ready = init().then(() => wasm);
+        ready = init(input).then(() => wasm);
     }
     return ready;
 }
