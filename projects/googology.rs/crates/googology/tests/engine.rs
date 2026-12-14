@@ -470,7 +470,7 @@ fn growth_reasoning_keeps_full_u64_values() {
         assert_eq!(report.value.as_deref(), Some(written.as_str()));
 
         let wire = serde_json::to_value(&report).unwrap();
-        assert_eq!(wire["index"], serde_json::json!(written));
+        assert_eq!(wire["index"], serde_json::json!(index));
         assert_eq!(wire["value"], serde_json::json!(written));
         let last = wire["reasoning"].as_array().unwrap().last().unwrap();
         assert_eq!(last["params"]["index"], serde_json::json!(written));
@@ -822,10 +822,10 @@ fn capabilities_match_the_implemented_conversions() {
 }
 
 #[test]
-fn observation_indices_cross_the_wire_as_decimal_strings() {
+fn observation_indices_cross_the_wire_as_exact_integers() {
     let report = engine().fs(SystemId::Cnf, "ω", 9_007_199_254_740_993, 100).unwrap();
     let wire = serde_json::to_value(&report).unwrap();
-    assert_eq!(wire["index"], serde_json::json!("9007199254740993"));
+    assert_eq!(wire["index"], serde_json::json!(9_007_199_254_740_993u64));
     assert!(wire["reasoning"]
         .as_array()
         .unwrap()

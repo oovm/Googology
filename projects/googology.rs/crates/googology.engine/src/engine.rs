@@ -202,9 +202,7 @@ pub struct FsReport {
     pub input: String,
     /// 规范文本。
     pub normalized: String,
-    /// 请求的观察指标，写成十进制字符串，使完整的
-    /// `u64` 不经浮点舍入即可通过 JSON。
-    #[serde(serialize_with = "serialize_u64")]
+    /// 请求的观察指标。
     pub index: u64,
     /// 当状态为 `expanded` 时的展开项。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -318,9 +316,7 @@ pub struct GrowthReport {
     pub ordinal: Option<String>,
     /// 实际运行了其规则的序数表示。
     pub basis: String,
-    /// 观察指标，写成十进制字符串，使完整的 `u64`
-    /// 不经浮点舍入即可通过 JSON。
-    #[serde(serialize_with = "serialize_u64")]
+    /// 观察指标。
     pub index: u64,
     /// 当状态为 `evaluated` 时的求值结果。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -2251,13 +2247,6 @@ impl Program for HydraChopProgram {
             hydra::ChopOutcome::Finished => Ok(Outcome::Halted),
         }
     }
-}
-
-fn serialize_u64<S>(value: &u64, serializer: S) -> std::result::Result<S::Ok, S::Error>
-where
-    S: serde::Serializer,
-{
-    serializer.serialize_str(&value.to_string())
 }
 
 fn parse_operand(operand: &Operand) -> Result<Parsed> {

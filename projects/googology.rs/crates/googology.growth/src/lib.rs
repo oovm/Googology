@@ -25,6 +25,14 @@ use serde::{Deserialize, Serialize};
 mod wire_u64 {
     use serde::{Deserialize, Deserializer, Serializer};
 
+    /// 重放记录里的十进制字符串，兼容新调用方传入的精确整数。
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum WireU64 {
+        Text(String),
+        Number(u64),
+    }
+
     pub fn serialize<S>(value: &u64, serializer: S) -> std::result::Result<S::Ok, S::Error>
     where
         S: Serializer,
@@ -36,13 +44,23 @@ mod wire_u64 {
     where
         D: Deserializer<'de>,
     {
-        let text = String::deserialize(deserializer)?;
-        text.parse().map_err(serde::de::Error::custom)
+        match WireU64::deserialize(deserializer)? {
+            WireU64::Text(text) => text.parse().map_err(serde::de::Error::custom),
+            WireU64::Number(number) => Ok(number),
+        }
     }
 }
 
 mod wire_option_u64 {
     use serde::{Deserialize, Deserializer, Serializer};
+
+    /// 可空的十进制字符串或精确整数。
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum WireOptionU64 {
+        Text(String),
+        Number(u64),
+    }
 
     pub fn serialize<S>(value: &Option<u64>, serializer: S) -> std::result::Result<S::Ok, S::Error>
     where
@@ -58,8 +76,13 @@ mod wire_option_u64 {
     where
         D: Deserializer<'de>,
     {
-        let value = Option::<String>::deserialize(deserializer)?;
-        value.map(|text| text.parse().map_err(serde::de::Error::custom)).transpose()
+        let value = Option::<WireOptionU64>::deserialize(deserializer)?;
+        value
+            .map(|inner| match inner {
+                WireOptionU64::Text(text) => text.parse().map_err(serde::de::Error::custom),
+                WireOptionU64::Number(number) => Ok(number),
+            })
+            .transpose()
     }
 }
 

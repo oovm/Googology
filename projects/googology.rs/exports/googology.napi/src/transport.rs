@@ -22,14 +22,14 @@ pub fn no_math(_path: &str) -> bool {
     false
 }
 
-/// 将一个 JS 请求值读作 JSON，把 `bigint` 映射为十进制字符串。
+/// 将一个 JS 请求值读作 JSON，把 `bigint` 映射为精确的 JSON 整数。
 ///
-/// Rust 解析器已经为每个 `u64` 请求字段接受十进制字符串，
-/// 因此这为精确整数保留了单一的、有文档记录的边界。
+/// 请求字段的类型化校验由各入口的 Rust 结构体完成；这里只保留
+/// 宿主值到数据模型的形状转换。
 pub fn request(value: JsValue) -> Result<Json> {
     let kind = value.type_of()?;
     if kind == napi_bigint {
-        return Ok(Json::String(bigint::read(value)?.to_string()));
+        return Ok(Json::Number(bigint::read(value)?.into()));
     }
     if kind == napi_null || value.is_undefined()? {
         return Ok(Json::Null);
