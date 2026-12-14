@@ -288,7 +288,8 @@ fn row_parents(values: &[u64], previous: &[usize]) -> Vec<Option<usize>> {
 
 /// Inserts one copy of the block selected by the last active row.
 fn grow(tape: &[Column], budget: &mut Budget) -> Result<Vec<Column>> {
-    let Some(last) = tape.len().checked_sub(1) else {
+    let Some(last) = tape.len().checked_sub(1)
+    else {
         return Ok(Vec::new());
     };
     budget.spend(1)?;
@@ -308,8 +309,8 @@ fn grow(tape: &[Column], budget: &mut Budget) -> Result<Vec<Column>> {
     let mut next = Vec::with_capacity(tape.len() + added);
     next.extend_from_slice(&tape[..last]);
     next.push(splice(row, &tape[root], column));
-    for index in root + 1..=last {
-        next.push(shift(root, width, &tape[index]));
+    for column in tape.iter().take(last + 1).skip(root + 1) {
+        next.push(shift(root, width, column));
     }
     Ok(next)
 }
