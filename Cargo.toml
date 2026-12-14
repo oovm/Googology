@@ -39,9 +39,10 @@ wasm-bindgen = "0.2"
 # Deterministic scene model and SVG output from Boost Plotter. Pinned so local
 # builds and CI compose the same primitives.
 plotter-scene = { git = "https://github.com/oovm/boost.rs.git", rev = "1c802108d58b943f1fd40e21ac8a6e3cfe73418d" }
-# Shared host facade for the Node-API surface. The revision is pinned so local
-# builds and CI resolve the same framework commit.
-wae = { git = "https://github.com/doki-land/wae-framework.git", rev = "3fb060ffe5932dc41f4b7b04370a96e73bc36d02", default-features = false }
+# Shared host facade for the Node-API surface and the WASM value contract. The
+# revision is pinned so local builds and CI resolve the same framework commit.
+wae = { git = "https://github.com/doki-land/wae-framework.git", rev = "74e86d94f67fdf7ea99879907c8d1ea10733c201", default-features = false }
+wae-wasm = { git = "https://github.com/doki-land/wae-framework.git", rev = "74e86d94f67fdf7ea99879907c8d1ea10733c201" }
 
 [profile.release]
 lto = true

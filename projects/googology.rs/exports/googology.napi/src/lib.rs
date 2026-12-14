@@ -26,12 +26,12 @@ use googology::{
 use googology_wire::{
     CompareRequest, ConvertRequest, DriveRequest, ExpansionRequest, FsRequest, GrowthRequest, GrowthResumeRequest, MountainRequest,
     OperandRequest, ParseRequest, RankRequest, ReductionRequest, StepRequest, TexRequest, drive_math, fs_math, growth_math,
-    reasoning_math,
+    reasoning_math, request_math,
 };
 
 mod transport;
 
-use transport::MathFields;
+use wae::MathFields;
 
 fn argument_error(message: impl Into<String>) -> Error {
     Error::new(format!("native/argument-invalid: {}", message.into()))
@@ -52,7 +52,7 @@ fn fail(error: GogError) -> Error {
 
 fn typed_request<T: serde::de::DeserializeOwned>(ctx: &CallContext, name: &str) -> Result<T> {
     let value = ctx.args().first().copied().ok_or_else(|| argument_error("a required request object is missing"))?;
-    let json = transport::request(value)?;
+    let json = transport::request(value, request_math(name)).map_err(|error| argument_error(error.message()))?;
     serde_json::from_value(json).map_err(|error| argument_error(format!("{name} request: {error}")))
 }
 

@@ -137,13 +137,13 @@ CLI 文本和 JSON 模式均使用这些结构化记录。
 
 ## Node-API 传输
 
-绑定直接收发 JS 对象。两个绑定共享 `googology-wire` 里的请求结构与整数路径表：请求按字段类型校验，报告按同一结构写回，数学整数以 `bigint` 传输，不经过 `f64`：
+绑定直接收发 JS 对象。两个绑定共享 `googology-wire` 里的请求结构、整数路径谓词与报告结构：请求在反序列化前按路径检查宽整数，报告按同一批路径写回，数学整数以 `bigint` 传输，不经过 `f64`：
 
 - 基本列与增长指标、增长值，以及增长状态中的指标、余量与待处理值；
 - 推导步骤的参数，包括 `index`、`value`、`copies`、`repetitions`、`remaining`；
 - 驱动事件中的指标与复制份数，以及 BMS 展开记录的 `copies`。
 
-Rust 报告的 `u64` 字段直接以整数序列化，绑定在已知路径上换成 `bigint`。十进制字符串只保留在明确需要持久化的边界：重放记录的导入导出和 CLI 的 JSON 输出。WASM 与 Node 一样收发 JS 对象，不再封装 JSON 文本。`H_0(n) = n` 用作独立判据：在 2⁵³−1、2⁵³、2⁵³+1 上，Rust、Node 和 WASM 的顶层值、嵌套推导与停止偏移都按精确整数核对。CLI 的 `--index` 按 `bigint` 解析，JSON 输出把精确整数写成十进制字符串。
+转换本身由 WAE 提供：Node 端用 `js_to_json_with` / `json_to_js_with`，WASM 端用 `require_bigint_paths` / `json_to_js_with`；应用只声明哪些路径是宽整数。请求里的宽整数字段只接受 `bigint`（缺省或 `null` 表示未给出），数字与字符串在进入领域之前就被拒绝，错误里带字段路径。十进制字符串只保留在明确需要持久化的边界：重放记录的导入导出和 CLI 的 JSON 输出。WASM 与 Node 一样收发 JS 对象，不再封装 JSON 文本。`H_0(n) = n` 用作独立判据：在 2⁵³−1、2⁵³、2⁵³+1 上，Rust、Node 和 WASM 的顶层值、嵌套推导与停止偏移都按精确整数核对。CLI 的 `--index` 按 `bigint` 解析，JSON 输出把精确整数写成十进制字符串。
 
 ## TeX 与采样记录
 

@@ -7,7 +7,6 @@
 
 #![deny(missing_docs)]
 
-use js_sys::{Array, BigInt, Object, Reflect};
 use serde::Serialize;
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
@@ -27,7 +26,7 @@ use googology::{
 use googology_wire::{
     CompareRequest, ConvertRequest, DriveRequest, ExpansionRequest, FsRequest, GrowthRequest, GrowthResumeRequest, MathFields,
     MountainRequest, OperandRequest, ParseRequest, RankRequest, ReductionRequest, StepRequest, TexRequest, drive_math, fs_math,
-    growth_math, no_math, reasoning_math,
+    growth_math, no_math, reasoning_math, request_math,
 };
 
 fn argument_error(message: impl Into<String>) -> JsValue {
@@ -35,6 +34,8 @@ fn argument_error(message: impl Into<String>) -> JsValue {
 }
 
 fn typed_request<T: serde::de::DeserializeOwned>(value: JsValue, name: &str) -> Result<T, JsValue> {
+    // 宽整数字段只接受 `bigint`，在反序列化前按路径检查。
+    wae_wasm::require_bigint_paths(&value, request_math(name)).map_err(|error| argument_error(error.message()))?;
     serde_wasm_bindgen::from_value(value).map_err(|error| argument_error(format!("{name} request: {error}")))
 }
 
@@ -64,50 +65,9 @@ fn frame_limit(steps: u64) -> Result<Option<usize>, JsValue> {
 
 fn respond<T: Serialize + ?Sized>(value: &T, math: MathFields) -> Result<JsValue, JsValue> {
     let json = serde_json::to_value(value).map_err(|error| JsValue::from_str(&format!("wasm/internal: {error}")))?;
-    to_js(&json, "", math)
+    wae_wasm::json_to_js_with(&json, math)
+        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
 }
-
-fn bigint_u64(value: u64) -> Result<JsValue, JsValue> {
-    let text = JsValue::from_str(&value.to_string());
-    BigInt::new(&text).map(Into::into).map_err(|error| JsValue::from_str(&format!("wasm/internal: cannot build a bigint: {error:?}")))
-}
-
-fn to_js(value: &Value, path: &str, math: MathFields) -> Result<JsValue, JsValue> {
-    match value {
-        Value::Null => Ok(JsValue::NULL),
-        Value::Bool(inner) => Ok(JsValue::from_bool(*inner)),
-        Value::Number(number) if math(path) => {
-            let exact = number.as_u64().ok_or_else(|| JsValue::from_str(&format!("wasm/internal: `{path}` is not a non-negative integer")))?;
-            bigint_u64(exact)
-        }
-        Value::Number(number) => Ok(JsValue::from_f64(number.as_f64().unwrap_or(f64::NAN))),
-        Value::String(text) if math(path) => {
-            let exact = text
-                .parse::<u64>()
-                .map_err(|_| JsValue::from_str(&format!("wasm/internal: `{path}` is not a decimal integer")))?;
-            bigint_u64(exact)
-        }
-        Value::String(text) => Ok(JsValue::from_str(text)),
-        Value::Array(items) => {
-            let array = Array::new();
-            let child = format!("{path}[]");
-            for item in items {
-                array.push(&to_js(item, &child, math)?);
-            }
-            Ok(array.into())
-        }
-        Value::Object(map) => {
-            let object = Object::new();
-            for (key, item) in map {
-                let child = if path.is_empty() { key.clone() } else { format!("{path}.{key}") };
-                Reflect::set(&object, &JsValue::from_str(key), &to_js(item, &child, math)?)
-                    .map_err(|error| JsValue::from_str(&format!("wasm/internal: cannot set `{child}`: {error:?}")))?;
-            }
-            Ok(object.into())
-        }
-    }
-}
-
 fn fail(error: GogError) -> JsValue {
     match &error.diagnostic {
         Some(report) => JsValue::from_str(

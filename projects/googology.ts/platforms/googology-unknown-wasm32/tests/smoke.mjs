@@ -14,11 +14,11 @@ const exact = 9_007_199_254_740_993n;
 const parsed = await parse({ operand: { system: 'nat', term: '5' } });
 assert.equal(parsed.normalized, '5');
 
-const observed = await fs({ system: 'cnf', term: 'ω', index: exact, budget: 1000 });
+const observed = await fs({ system: 'cnf', term: 'ω', index: exact, budget: 1000n });
 assert.equal(typeof observed.index, 'bigint');
 assert.equal(observed.index, exact);
 
-const evaluated = await growth({ system: 'nat', term: '0', hierarchy: 'hardy', index: exact, budget: 1000, steps: 100 });
+const evaluated = await growth({ system: 'nat', term: '0', hierarchy: 'hardy', index: exact, budget: 1000n, steps: 100n });
 assert.equal(typeof evaluated.value, 'bigint');
 assert.equal(evaluated.value, exact);
 const integers = evaluated.reasoning.flatMap((step) =>

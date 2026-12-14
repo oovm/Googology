@@ -292,6 +292,43 @@ pub fn drive_math(path: &str) -> bool {
     matches!(path, "steps[].event.index" | "steps[].event.copies" | "steps[].event.bms.copies") || reasoning_math(path)
 }
 
+/// `fs` 请求里的宽整数路径。
+pub fn fs_request_math(path: &str) -> bool {
+    matches!(path, "index" | "budget")
+}
+
+/// `growth` 请求里的宽整数路径。
+pub fn growth_request_math(path: &str) -> bool {
+    matches!(path, "index" | "budget" | "steps")
+}
+
+/// `growth_resume` 请求里的宽整数路径；`state` 原样回传，不在此列。
+pub fn growth_resume_request_math(path: &str) -> bool {
+    matches!(path, "budget" | "steps")
+}
+
+/// `step` 请求里的宽整数路径。
+pub fn step_request_math(path: &str) -> bool {
+    path == "copies"
+}
+
+/// `drive` 请求里的宽整数路径。
+pub fn drive_request_math(path: &str) -> bool {
+    matches!(path, "budget" | "index" | "count") || matches!(path, "indices[]" | "copies[]")
+}
+
+/// 按请求名选择宽整数路径谓词；没有宽整数字段的请求返回 [`no_math`]。
+pub fn request_math(name: &str) -> MathFields {
+    match name {
+        "fs" => fs_request_math,
+        "growth" => growth_request_math,
+        "growth_resume" => growth_resume_request_math,
+        "step" => step_request_math,
+        "drive" => drive_request_math,
+        _ => no_math,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -346,6 +383,27 @@ mod tests {
         assert!(reasoning_math("reasoning[].params.repetitions"));
         assert!(!no_math("index"));
         assert!(!fs_math("budget.limit"));
+    }
+
+    #[test]
+    fn request_paths_name_only_the_configured_fields() {
+        assert!(fs_request_math("index"));
+        assert!(fs_request_math("budget"));
+        assert!(!fs_request_math("system"));
+
+        assert!(growth_request_math("steps"));
+        assert!(growth_resume_request_math("budget"));
+        // The resume state travels back unchanged, so it is not a request field.
+        assert!(!growth_resume_request_math("state.index"));
+
+        assert!(step_request_math("copies"));
+        assert!(drive_request_math("indices[]"));
+        assert!(drive_request_math("copies[]"));
+        assert!(!drive_request_math("op"));
+
+        assert!(!request_math("parse")("index"));
+        assert!(request_math("fs")("budget"));
+        assert!(!request_math("fs")("state.index"));
     }
 
     #[test]

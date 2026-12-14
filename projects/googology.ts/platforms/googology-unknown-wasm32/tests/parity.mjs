@@ -72,10 +72,12 @@ const crossResumed = await wasm.growthResume({ state: native.growth({
 }).state, budget: 1000n, steps: 100n });
 assert.deepEqual(crossResumed, resumed);
 
-// Structured errors keep the same shape on both ends: a field that cannot be a
-// u64 is rejected before the domain runs, with the request type in the message.
-const invalid = { system: 'cnf', term: 'ω', index: `${exact}` };
-assert.throws(() => native.fs(invalid), /argument-invalid: fs request: .*expected u64/);
-await assert.rejects(() => wasm.fs(invalid), /argument-invalid: fs request: .*expected u64/);
+// Wide-integer fields only accept bigint on both ends: a string or a number is
+// rejected before the domain runs, with the field path in the message.
+for (const index of [`${exact}`, 5]) {
+    const invalid = { system: 'cnf', term: 'ω', index };
+    assert.throws(() => native.fs(invalid), /argument-invalid: expected bigint at `index`/);
+    await assert.rejects(() => wasm.fs(invalid), /argument-invalid: expected bigint at `index`/);
+}
 
 console.log('binding parity ok');

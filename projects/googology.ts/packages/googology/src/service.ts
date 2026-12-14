@@ -138,7 +138,7 @@ export function rank(system: SystemId, term: string, kind?: ComparisonKind): Wir
 
 /** Observes one fundamental-sequence step. */
 export function fs(system: SystemId, term: string, index: bigint, budget: number): WireFsReport {
-    return invoke<WireFsReport>(() => binding('fs').fs({ system, term, index, budget }));
+    return invoke<WireFsReport>(() => binding('fs').fs({ system, term, index, budget: BigInt(budget) }));
 }
 
 /** Evaluates a derivation hierarchy on one operand's CNF value. */
@@ -157,9 +157,9 @@ export function growth(
             term,
             hierarchy,
             index,
-            budget,
+            budget: BigInt(budget),
             basis: basis ?? null,
-            steps: steps ?? null,
+            steps: steps === undefined ? null : BigInt(steps),
         }),
     );
 }
@@ -201,7 +201,11 @@ export function encodeGrowthState(state: GrowthState): WireGrowthState {
 /** Continues one growth evaluation from its public state. */
 export function resumeGrowth(state: GrowthState, budget: number, steps?: number): WireGrowthReport {
     return invoke<WireGrowthReport>(() =>
-        binding('growth_resume').growth_resume({ state: encodeGrowthState(state), budget, steps: steps ?? null }),
+        binding('growth_resume').growth_resume({
+            state: encodeGrowthState(state),
+            budget: BigInt(budget),
+            steps: steps === undefined ? null : BigInt(steps),
+        }),
     );
 }
 
@@ -232,8 +236,8 @@ export function drive(system: SystemId, term: string, request: DriveRequest): Wi
             indices: request.indices ?? null,
             copies: request.copies ?? null,
             index: request.index ?? null,
-            count: request.count ?? null,
-            budget: request.budget,
+            count: request.count === undefined ? null : BigInt(request.count),
+            budget: BigInt(request.budget),
         }),
     );
 }
