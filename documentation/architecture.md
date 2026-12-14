@@ -11,6 +11,7 @@
 | `googology.growth` | 对具备明确类型的序数项做有界 FGH、Hardy 和慢增长层级求值。由 `googology.engine` 选择桥接路径。 |
 | `googology.presentation` | 根据记号数据和已有观测记录生成 TeX 与图形。只有该 crate 依赖 Boost Plotter。 |
 | `googology.engine` | 按 `SystemId` 分派操作，选择已注册的桥，汇总能力与规则元数据，为绘图入口填入各体系注册的版本。 |
+| `googology.wire` | 两个绑定共享的请求结构与整数路径谓词；不依赖宿主，Node-API 与 WASM 都按同一份字段类型校验请求。 |
 | `googology` | Rust 公共门面，只声明命名空间并重新导出相应 crate。 |
 | `gog-napi` | 依赖 `googology` 门面，只映射值；请求和报告都是 JS 对象，数学整数以 `bigint` 传输。 |
 | `gog-wasm` | 面向 `wasm32` 的浏览器值映射，依赖同一门面；请求和报告都是 JS 对象，数学整数以 `bigint` 传输。 |
