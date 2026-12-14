@@ -118,3 +118,19 @@ test('a comparison result narrows before its order is read', needsNative, () => 
         assert.equal(typeof result.reason.code, 'string');
     }
 });
+
+test('the 0-Y reader narrows its own term type', needsNative, () => {
+    const word = notation.zeroY.parse('1,3,5');
+    assert.equal(word.system, '0y');
+    assert.equal(word.fundamentalSequence().at(1n).text, '1,3,4,6');
+
+    // @ts-expect-error a 0-Y reader does not accept a Cantor normal form
+    assert.throws(() => notation.zeroY.compare(word, notation.cnf.parse('ω')));
+    // @ts-expect-error a 0-Y term has no step action
+    assert.equal(word.step, undefined);
+
+    const compared = operations.compare(word, notation.zeroY.parse('1,2'));
+    assert.equal(compared.status, 'decided');
+    assert.equal(compared.kind, 'notation-order');
+    assert.equal(compared.status === 'decided' ? compared.order : undefined, 'greater');
+});

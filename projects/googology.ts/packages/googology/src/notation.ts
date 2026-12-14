@@ -18,6 +18,7 @@ export {
     pss,
     systems,
     veblen,
+    zeroY,
 } from './systems.js';
 export {
     BmsTerm,
@@ -29,6 +30,7 @@ export {
     NatTerm,
     PssTerm,
     VeblenTerm,
+    ZeroYTerm,
     isTerm,
     makeTerm,
     termFromRecord,

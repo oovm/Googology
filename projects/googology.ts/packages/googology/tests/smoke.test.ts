@@ -528,6 +528,43 @@ test('pss terms parse, compare, expand and convert on the shared fragment', need
     assert.equal(api.pss.tryParse('(0,0)(2,0)').ok, false);
 });
 
+test('0-Y words parse, compare and expand without a rank', needsNative, () => {
+    const source = api.zeroY.parse('1, 3, 5');
+    assert.equal(source.system, '0y');
+    assert.equal(source.ruleset, '0y@1');
+    assert.equal(source.text, '1,3,5');
+    assert.equal(api.zeroY.compare(api.zeroY.parse('1,2'), source), 'less');
+
+    assert.equal(source.fundamentalSequence().at(0n).text, '1,3');
+    assert.deepEqual(
+        source.fundamentalSequence().take(3).map((term) => term.text),
+        ['1,3', '1,3,4,6', '1,3,4,6,7,9'],
+    );
+    assert.throws(
+        () => api.zeroY.parse('0').fundamentalSequence().at(0n),
+        (error: unknown) => isGoogologyError(error) && error.code === 'rule/not-applicable',
+    );
+
+    const rank = source.rank();
+    assert.equal(rank.status, 'undetermined');
+    assert.equal(rank.reason?.code, 'rule/unavailable');
+
+    const cross = compare(source, cnf.parse('ω'));
+    assert.equal(cross.status, 'undetermined');
+    assert.equal(cross.reason?.code, 'bridge/unregistered');
+
+    const info = api.systems().find((system) => system.id === '0y');
+    assert.equal(info?.fundamentalSequence, true);
+    assert.deepEqual(info?.operations, ['cmp', 'fs']);
+    assert.deepEqual(info?.comparisonKinds, ['notation-order']);
+
+    assert.equal(api.zeroY.tryParse('2,3').ok, false);
+    assert.throws(
+        () => api.zeroY.parse('1,0'),
+        (error: unknown) => isGoogologyError(error) && error.code === '0y/out-of-domain',
+    );
+});
+
 test('a stale ruleset is rejected before an executable term exists', needsNative, () => {
     assert.throws(
         () => new api.CnfTerm('cnf@2', 'ω'),

@@ -62,6 +62,7 @@
             "valueOutOfRange": "a matrix entry does not fit the supported range",
             "pssOutOfDomain": "this build only implements the reduced two-row pair-sequence fragment",
             "pssValueOutOfRange": "a pair-sequence entry does not fit the supported range",
+            "zeroYOutOfDomain": "a 0-Y word must start with 1 and use positive entries only",
             "kindNotSupported": "the comparison kind does not apply here",
             "diagramUnsupported": "no figure rule is registered for this system",
             "diagramInvalidOption": "a figure option is outside its declared range",

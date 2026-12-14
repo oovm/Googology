@@ -18,6 +18,7 @@ import {
     NatTerm,
     PssTerm,
     VeblenTerm,
+    ZeroYTerm,
     isTerm,
     makeTerm,
     compareTerms,
@@ -48,6 +49,7 @@ const SYSTEM_IDS: readonly SystemId[] = [
     'hydra',
     'goodstein',
     'pss',
+    '0y',
 ];
 
 /** Whether `value` is a registered system id. */
@@ -397,6 +399,35 @@ export const pss = {
     /** Installed rule version. */
     version(): string {
         return systemInfo('pss').version;
+    },
+} as const;
+
+/**
+ * 0-Y numeric word surface.
+ *
+ * A word is a leading 1 followed by positive integers. Comparison is the
+ * lexicographic order of the written word; expansion rebuilds the BM4 tape,
+ * copies the block selected by the last active row and reads the word back.
+ * The standard generated domain of the cited formalization is a subset of the
+ * accepted words, membership is not decided here, and no ordinal value (and
+ * therefore no rank) is registered.
+ */
+export const zeroY = {
+    /** Parses a 0-Y numeric word. */
+    parse(text: string, options?: ParseOptions): ZeroYTerm {
+        return assertTermOf('0y', parseWith('0y', text, options)) as ZeroYTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<ZeroYTerm> {
+        return attempt(() => zeroY.parse(text, options));
+    },
+    /** Compares two words by the declared lexicographic order. */
+    compare(left: ZeroYTerm, right: ZeroYTerm): Order {
+        return compareSame('0y', assertTermOf('0y', left), assertTermOf('0y', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('0y').version;
     },
 } as const;
 

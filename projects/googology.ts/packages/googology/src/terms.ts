@@ -30,7 +30,18 @@ import type {
 /** Default work budget of one sampling operation. */
 export const DEFAULT_BUDGET = 8192;
 
-const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf', 'mocf', 'hydra', 'goodstein', 'pss'];
+const SYSTEM_IDS: readonly SystemId[] = [
+    'nat',
+    'cnf',
+    'bms',
+    'veblen',
+    'bocf',
+    'mocf',
+    'hydra',
+    'goodstein',
+    'pss',
+    '0y',
+];
 
 let installedVersions: ReadonlyMap<SystemId, string> | undefined;
 
@@ -318,7 +329,7 @@ export class BocfTerm extends TermBase<'bocf'> {
 }
 
 /** Terms that own a fundamental sequence. */
-export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm | PssTerm;
+export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm | PssTerm | ZeroYTerm;
 
 /**
  * A parsed Madore ψ normal form below ε_{Ω+1}.
@@ -444,6 +455,31 @@ export class PssTerm extends TermBase<'pss'> {
     }
 }
 
+/**
+ * A parsed 0-Y numeric word.
+ *
+ * The word is a leading 1 followed by positive integers. Comparison is the
+ * lexicographic order of the written word. Expansion rebuilds the BM4 tape,
+ * copies the block selected by the last active row and reads the word back.
+ * The standard generated domain is a subset of the accepted words and no
+ * ordinal value is registered.
+ */
+export class ZeroYTerm extends TermBase<'0y'> {
+    constructor(ruleset: string, text: string) {
+        super('0y', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<ZeroYTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new ZeroYTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
+}
+
 /** Every parsed term. */
 export type AnyTerm =
     | NatTerm
@@ -454,7 +490,8 @@ export type AnyTerm =
     | MocfTerm
     | HydraTerm
     | GoodsteinTerm
-    | PssTerm;
+    | PssTerm
+    | ZeroYTerm;
 
 /** Whether `value` is an executable parsed term rather than a plain record. */
 export function isTerm(value: unknown): value is AnyTerm {
@@ -504,6 +541,8 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new GoodsteinTerm(ruleset, text);
         case 'pss':
             return new PssTerm(ruleset, text);
+        case '0y':
+            return new ZeroYTerm(ruleset, text);
     }
 }
 
@@ -637,13 +676,14 @@ function scaleOf(system: SystemId): Scale {    switch (system) {
         case 'hydra':
         case 'goodstein':
         case 'pss':
+        case '0y':
             return 'cnf';
     }
 }
 
 function nativeKind(system: SystemId): ComparisonKind {
     if (system === 'nat') return 'finite-size';
-    if (system === 'pss') return 'notation-order';
+    if (system === 'pss' || system === '0y') return 'notation-order';
     return 'ordinal-order';
 }
 

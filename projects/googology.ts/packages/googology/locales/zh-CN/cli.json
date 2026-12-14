@@ -62,6 +62,7 @@
             "valueOutOfRange": "矩阵元素超出支持范围",
             "pssOutOfDomain": "本构建只实现两行简约对序列子域",
             "pssValueOutOfRange": "对序列元素超出支持范围",
+            "zeroYOutOfDomain": "0-Y 数列必须以 1 开头且各项为正整数",
             "kindNotSupported": "该比较类型在此不适用",
             "diagramUnsupported": "该体系没有已登记的图示规则",
             "diagramInvalidOption": "图示选项超出声明范围",
