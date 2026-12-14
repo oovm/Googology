@@ -1,4 +1,4 @@
-//! Notation identity and public capability descriptions.
+//! 记法身份与公开能力描述。
 
 use serde::{
     Deserialize, Serialize,
@@ -7,40 +7,40 @@ use serde::{
 
 use crate::reasoning::RuleReference;
 
-/// Identifier of a notation system.
+/// 记法系统的标识符。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SystemId {
-    /// Non-negative finite integers.
+    /// 非负有限整数。
     Nat,
-    /// Cantor normal form below epsilon-zero.
+    /// 低于 epsilon-zero 的 Cantor 规范形。
     Cnf,
-    /// BM4 arrays restricted to height one.
+    /// 限制为高度 1 的 BM4 数组。
     Bms,
-    /// Binary Veblen normal form below the small Veblen ordinal.
+    /// 低于小 Veblen 序数的二元 Veblen 规范形。
     Veblen,
-    /// Buchholz ψ_ν normal forms with ν ≤ ω.
+    /// 满足 ν ≤ ω 的 Buchholz ψ_ν 规范形。
     Bocf,
-    /// Madore ψ normal forms below `ε_{Ω+1}`.
+    /// 低于 `ε_{Ω+1}` 的 Madore ψ 规范形。
     Mocf,
-    /// Kirby–Paris hydras below epsilon-zero.
+    /// 低于 epsilon-zero 的 Kirby–Paris hydra。
     Hydra,
-    /// Goodstein hereditary base representations below epsilon-zero.
+    /// 低于 epsilon-zero 的 Goodstein 遗传进制表示。
     Goodstein,
-    /// Reduced two-row pair sequences (PSS).
+    /// 约化的两行对序列（PSS）。
     Pss,
-    /// 0-Y numeric words over the declared leading-one domain.
+    /// 定义在已声明前导一域上的 0-Y 数字词。
     #[serde(rename = "0y")]
     ZeroY,
 }
 
 impl SystemId {
-    /// Parses only the exact canonical wire spelling.
+    /// 仅解析精确的规范传输拼写。
     pub fn parse(raw: &str) -> Option<Self> {
         Self::deserialize(StrDeserializer::<Error>::new(raw)).ok()
     }
 
-    /// Canonical id.
+    /// 规范的 id。
     pub const fn as_str(self) -> &'static str {
         match self {
             SystemId::Nat => "nat",
@@ -57,21 +57,21 @@ impl SystemId {
     }
 }
 
-/// The comparison kinds the product keeps separate.
+/// 产品中彼此区分开的比较类别。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ComparisonKind {
-    /// Size of a finite integer.
+    /// 有限整数的大小。
     FiniteSize,
-    /// Order of ordinal terms.
+    /// 序数项的次序。
     OrdinalOrder,
-    /// Strength of a function-growth assignment.
+    /// 函数增长指派的强度。
     GrowthStrength,
-    /// Order of the written notation, without an ordinal interpretation.
+    /// 书写记法的次序，不含序数解释。
     NotationOrder,
 }
 
 impl ComparisonKind {
-    /// Parses a documented spelling.
+    /// 解析一种已记录的拼写。
     pub fn parse(raw: &str) -> Option<Self> {
         match raw.trim().to_ascii_lowercase().replace('_', "-").as_str() {
             "finite-size" | "size" => Some(ComparisonKind::FiniteSize),
@@ -82,7 +82,7 @@ impl ComparisonKind {
         }
     }
 
-    /// Canonical spelling.
+    /// 规范的拼写。
     pub const fn as_str(self) -> &'static str {
         match self {
             ComparisonKind::FiniteSize => "finite-size",
@@ -93,24 +93,24 @@ impl ComparisonKind {
     }
 }
 
-/// Capability declaration of one system.
+/// 单个系统的能力声明。
 #[derive(Debug, Clone, Serialize)]
 pub struct SystemInfo {
-    /// Canonical id.
+    /// 规范的 id。
     pub id: &'static str,
-    /// Rule version.
+    /// 规则版本。
     pub version: &'static str,
-    /// Declared domain.
+    /// 已声明的域。
     pub domain: &'static str,
-    /// Comparison kinds the system can decide alone.
+    /// 该系统可独立判定的比较类别。
     pub comparison_kinds: Vec<&'static str>,
-    /// Operations implemented for the system.
+    /// 为该系统实现的操作。
     pub operations: Vec<&'static str>,
-    /// Whether fundamental sequences are implemented.
+    /// 是否已实现基本列。
     pub fundamental_sequence: bool,
-    /// Ordinal-value support: `exact`, `partial` or `unavailable`.
+    /// 序数值支持：`exact`、`partial` 或 `unavailable`。
     pub ordinal_value: &'static str,
-    /// Rules owned by the system.
+    /// 由该系统拥有的规则。
     pub rules: Vec<RuleReference>,
 }
 

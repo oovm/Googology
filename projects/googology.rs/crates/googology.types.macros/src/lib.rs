@@ -1,17 +1,17 @@
-//! Derives [`googology_types::diagnostic::Diagnostic`] for capability errors.
+//! 为能力错误派生 [`googology_types::diagnostic::Diagnostic`]。
 //!
-//! The enum declares its stable prefix once; every variant derives its own wire
-//! code from the variant name (or an explicit `code` override) and serializes
-//! its named fields as the structured parameter object. A single-field variant
-//! marked `transparent` delegates to the inner value, which lets a boundary
-//! enum keep wrapping legacy failures without a second code table.
+//! 枚举一次性声明其稳定前缀；每个变体从变体名（或显式 `code` 覆盖）
+//! 派生自己的传输代码，并把具名字段序列化为结构化参数对象。
+//! 标记为 `transparent` 的单字段变体委托给内部值，
+//! 这让边界枚举可以继续包装遗留失败，
+//! 而不需要第二张代码表。
 
 use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::quote;
 use syn::{Attribute, Data, DeriveInput, Fields, LitStr, parse_macro_input};
 
-/// Derives the structured diagnostic trait, `Display` and `Error`.
+/// 派生结构化诊断 trait、`Display` 与 `Error`。
 #[proc_macro_derive(Diagnostic, attributes(diagnostic))]
 pub fn derive_diagnostic(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);

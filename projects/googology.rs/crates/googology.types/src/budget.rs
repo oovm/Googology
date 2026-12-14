@@ -1,40 +1,40 @@
-//! Work budget for on-demand fundamental-sequence observation.
+//! 按需观察基本列的工作预算。
 //!
-//! A budget counts rule applications and produced columns. It never implies a
-//! termination proof: exhausting it reports a separate outcome.
+//! 预算计量规则应用次数与产生的列数。它从不意味着
+//! 终止证明：耗尽预算会单独报告一种结果。
 
 use serde::Serialize;
 
 use crate::error::{ErrorCode, GogError, Result};
 
-/// Remaining work allowance for one observation step.
+/// 单次观察步骤的剩余工作量额度。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Budget {
     limit: u64,
     used: u64,
 }
 
-/// Serializable snapshot of a budget.
+/// 预算的可序列化快照。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct BudgetReport {
-    /// Total allowance.
+    /// 总允许额度。
     pub limit: u64,
-    /// Units consumed by the completed work.
+    /// 已完成工作消耗的单位数。
     pub used: u64,
-    /// Units still available.
+    /// 仍可用的单位数。
     pub remaining: u64,
 }
 
 impl Budget {
-    /// Creates a budget with `limit` units. Zero is a valid, immediately tight budget.
+    /// 创建一个具有 `limit` 个单位的预算。零是合法且立即耗尽的预算。
     pub fn new(limit: u64) -> Self {
         Self { limit, used: 0 }
     }
 
-    /// Consumes `units`, or reports exhaustion without partially consuming.
+    /// 消耗 `units`，或在耗尽时报告而不会部分消耗。
     ///
-    /// The running total must stay within the limit, so a request that would
-    /// overflow `u64` is rejected instead of saturating back to the limit.
+    /// 累计总量必须保持在限额之内，因此会使 `u64` 溢出的请求
+    /// 会被拒绝，而不是饱和回限额。
     pub fn spend(&mut self, units: u64) -> Result<()> {
         let requested = self.used.checked_add(units).ok_or_else(|| {
             GogError::new(
@@ -52,17 +52,17 @@ impl Budget {
         Ok(())
     }
 
-    /// Units consumed so far.
+    /// 到目前为止消耗的单位数。
     pub fn used(&self) -> u64 {
         self.used
     }
 
-    /// Units still available.
+    /// 仍可用的单位数。
     pub fn remaining(&self) -> u64 {
         self.limit - self.used
     }
 
-    /// Serializable snapshot.
+    /// 可序列化的快照。
     pub fn report(&self) -> BudgetReport {
         BudgetReport { limit: self.limit, used: self.used, remaining: self.remaining() }
     }

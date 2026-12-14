@@ -1,122 +1,122 @@
-//! Stable error surface of the Googology core.
+//! Googology 核心的稳定错误表面。
 //!
-//! Codes are contract, not prose: the TypeScript layer compares them, localizes
-//! around them and never parses the message. Every code is derived from a Rust
-//! variant here.
+//! 代码是契约而非文案：TypeScript 层比较它们、围绕它们做本地化，
+//! 并且从不解析消息。每个代码都派生自此处的一个 Rust
+//! 变体。
 
 use std::fmt;
 
 use crate::diagnostic::{Diagnostic, DiagnosticReport};
 
-/// Every stable failure code the core may report.
+/// 核心可能报告的每一个稳定失败代码。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorCode {
-    /// A required input token is missing.
+    /// 缺少必需的输入记号。
     InputEmpty,
-    /// A term or operand could not be parsed.
+    /// 无法解析某个项或操作数。
     InputParse,
-    /// The input is valid syntax but outside the declared subdomain.
+    /// 输入语法合法，但超出了已声明的子域。
     InputOutOfDomain,
-    /// A comparison or operation needs an explicit system.
+    /// 比较或操作需要显式指定系统。
     InputSystemRequired,
-    /// The input exceeds a hard representation limit.
+    /// 输入超出了硬性表示上限。
     InputTooLarge,
-    /// The requested notation system is not registered.
+    /// 请求的记法系统未注册。
     SystemUnknown,
-    /// A finite integer is not written as non-negative decimal digits.
+    /// 有限整数未写成非负十进制数字。
     NatInvalidInteger,
-    /// A finite integer exceeds the representation limit.
+    /// 有限整数超出了表示上限。
     NatTooLarge,
-    /// The Cantor normal form expression is malformed.
+    /// Cantor 规范形表达式格式不正确。
     CnfInvalidTerm,
-    /// A coefficient addition or multiplication overflowed.
+    /// 系数加法或乘法发生溢出。
     CnfCoefficientOverflow,
-    /// A Bashicu matrix column is malformed.
+    /// Bashicu 矩阵的一列格式不正确。
     BmsInvalidTerm,
-    /// Columns in one matrix have different heights.
+    /// 同一矩阵中的各列高度不一致。
     BmsHeightMismatch,
-    /// The matrix is outside the declared BM4 height-1 subdomain.
+    /// 该矩阵超出了已声明的 BM4 高度 1 子域。
     BmsOutOfDomain,
-    /// A matrix entry does not fit the engine representation.
+    /// 某个矩阵元素不符合引擎表示。
     BmsValueOutOfRange,
-    /// Expansion would exceed the matrix representation limit.
+    /// 展开会超出矩阵表示上限。
     BmsTooLarge,
-    /// A pair-sequence column is malformed.
+    /// 对序列的一列格式不正确。
     PssInvalidTerm,
-    /// The pair sequence is outside the reduced two-row fragment.
+    /// 该对序列超出了约化的两行片段。
     PssOutOfDomain,
-    /// A pair-sequence entry does not fit the representation.
+    /// 某个对序列元素不符合表示。
     PssValueOutOfRange,
-    /// A pair-sequence entry or expansion exceeds the representation limit.
+    /// 某个对序列元素或展开超出了表示上限。
     PssTooLarge,
-    /// The Veblen normal-form expression is malformed.
+    /// Veblen 规范形表达式格式不正确。
     VeblenInvalidTerm,
-    /// A Veblen term exceeds the representation limit.
+    /// 某个 Veblen 项超出了表示上限。
     VeblenTooLarge,
-    /// The Buchholz normal-form expression is malformed.
+    /// Buchholz 规范形表达式格式不正确。
     BocfInvalidTerm,
-    /// The Buchholz term is outside the standard-form fragment.
+    /// 该 Buchholz 项超出了标准形片段。
     BocfNonStandard,
-    /// The Buchholz expression uses a construct outside the declared fragment.
+    /// Buchholz 表达式使用了已声明片段之外的结构。
     BocfOutOfDomain,
-    /// A Buchholz term exceeds the representation limit.
+    /// 某个 Buchholz 项超出了表示上限。
     BocfTooLarge,
-    /// The Madore normal-form expression is malformed.
+    /// Madore 规范形表达式格式不正确。
     MocfInvalidTerm,
-    /// The Madore term is outside the standard-form fragment.
+    /// 该 Madore 项超出了标准形片段。
     MocfNonStandard,
-    /// The Madore expression uses a construct outside the declared fragment.
+    /// Madore 表达式使用了已声明片段之外的结构。
     MocfOutOfDomain,
-    /// A Madore term exceeds the representation limit.
+    /// 某个 Madore 项超出了表示上限。
     MocfTooLarge,
-    /// The Kirby–Paris hydra expression is malformed.
+    /// Kirby–Paris hydra 表达式格式不正确。
     HydraInvalidTerm,
-    /// A Kirby–Paris hydra exceeds the representation limit.
+    /// Kirby–Paris hydra 超出了表示上限。
     HydraTooLarge,
-    /// The hereditary base expression is malformed.
+    /// 遗传进制表达式格式不正确。
     GoodsteinInvalidTerm,
-    /// A hereditary base representation exceeds the working range.
+    /// 遗传进制表示超出了工作范围。
     GoodsteinTooLarge,
-    /// A 0-Y word is malformed.
+    /// 某个 0-Y 词格式不正确。
     ZeroYInvalidTerm,
-    /// The 0-Y word is outside the declared leading-one domain.
+    /// 该 0-Y 词超出了已声明的前导一域。
     ZeroYOutOfDomain,
-    /// A 0-Y entry does not fit the representation.
+    /// 某个 0-Y 元素不符合表示。
     ZeroYValueOutOfRange,
-    /// A 0-Y word or its reconstructed tape exceeds the working limit.
+    /// 某个 0-Y 词或其重建纸带超出了工作上限。
     ZeroYTooLarge,
-    /// The requested comparison kind does not apply to this system or pair.
+    /// 请求的比较类别不适用于该系统或该对。
     CompareKindNotSupported,
-    /// The requested figure family has no rule for this system.
+    /// 请求的图形族对该系统没有对应规则。
     DiagramUnsupported,
-    /// A diagram option is outside its declared range.
+    /// 某个图形选项超出了其声明范围。
     DiagramInvalidOption,
-    /// No registered bridge connects the two systems.
+    /// 没有已注册的桥连接这两个系统。
     BridgeUnregistered,
-    /// A bridge exists but this input is outside its declared domain.
+    /// 桥存在，但该输入超出了其声明的域。
     BridgeOutOfDomain,
-    /// The rule is registered but has no fundamental sequence for this term.
+    /// 规则已注册，但对该项没有基本列。
     RuleNotApplicable,
-    /// No rule can decide the requested judgement.
+    /// 没有规则能够判定所请求的判断。
     RuleUnavailable,
-    /// The observation budget ran out before a result was produced.
+    /// 在产生结果之前观察预算就已耗尽。
     BudgetExhausted,
-    /// A fast-growing hierarchy value exceeds the u64 range.
+    /// 某个快速增长层级的值超出 u64 范围。
     GrowthValueOverflow,
-    /// A fast-growing hierarchy evaluation exceeded its recursion depth limit.
+    /// 快速增长层级求值超出了其递归深度限制。
     GrowthTooDeep,
-    /// The limit term has no fundamental-sequence observation at this index.
+    /// 该极限项在此下标处没有基本列观察。
     GrowthNotApplicable,
-    /// The native binding received an invalid request.
+    /// 原生绑定收到了无效请求。
     NativeArgumentInvalid,
-    /// The native addon is not installed.
+    /// 原生扩展未安装。
     NativeUnavailable,
-    /// An internal invariant failed.
+    /// 内部不变量失败。
     Internal,
 }
 
 impl ErrorCode {
-    /// Stable string used by every binding.
+    /// 每个绑定使用的稳定字符串。
     pub const fn as_str(self) -> &'static str {
         match self {
             ErrorCode::InputEmpty => "input/empty",
@@ -174,35 +174,35 @@ impl ErrorCode {
     }
 }
 
-/// A structured failure with a stable code.
+/// 带稳定代码的结构化失败。
 #[derive(Debug, Clone, PartialEq)]
 pub struct GogError {
-    /// Stable code.
+    /// 稳定的代码。
     pub code: ErrorCode,
-    /// Human-readable technical detail. Display text is localized by the caller.
+    /// 人类可读的技术细节。展示文本由调用方本地化。
     pub message: String,
-    /// Structured diagnostic attached by a typed capability error, if any.
+    /// 由类型化能力错误附加的结构化诊断（若有）。
     pub diagnostic: Option<DiagnosticReport>,
 }
 
 impl GogError {
-    /// Creates a failure.
+    /// 创建一个失败。
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         Self { code, message: message.into(), diagnostic: None }
     }
 
-    /// Attaches the structured diagnostic that the bindings must transport.
+    /// 附加绑定必须传输的结构化诊断。
     pub fn with_diagnostic(mut self, diagnostic: DiagnosticReport) -> Self {
         self.diagnostic = Some(diagnostic);
         self
     }
 
-    /// Convenience constructor for parse failures.
+    /// 解析失败的便捷构造函数。
     pub fn parse(message: impl Into<String>) -> Self {
         Self::new(ErrorCode::InputParse, message)
     }
 
-    /// Convenience constructor for out-of-domain input.
+    /// 域外输入的便捷构造函数。
     pub fn out_of_domain(message: impl Into<String>) -> Self {
         Self::new(ErrorCode::InputOutOfDomain, message)
     }
@@ -226,5 +226,5 @@ impl Diagnostic for GogError {
 
 impl std::error::Error for GogError {}
 
-/// Result alias used throughout the core.
+/// 核心各处使用的结果别名。
 pub type Result<T> = std::result::Result<T, GogError>;

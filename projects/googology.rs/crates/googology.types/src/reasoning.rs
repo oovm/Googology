@@ -1,90 +1,90 @@
-//! Rule metadata and reasoning records.
+//! 规则元数据与推导记录。
 //!
-//! Every conclusion names the rules that produced it. A rule is versioned and
-//! declares its domain and the relation it preserves. Parsing or expanding a
-//! notation never implies that a cross-system rule exists.
+//! 每个结论都指明产生它的规则。规则带版本，
+//! 并声明其域与所保持的关系。解析或展开
+//! 某种记法从不意味着跨系统规则存在。
 
 use serde::Serialize;
 
 use crate::error::GogError;
 
-/// A rule as exposed to callers.
+/// 暴露给调用方的规则。
 #[derive(Debug, Clone, Serialize)]
 pub struct RuleReference {
-    /// Stable rule id, including the version suffix.
+    /// 稳定的规则 id，包含版本后缀。
     pub id: String,
-    /// Version of the rule.
+    /// 规则的版本。
     pub version: String,
-    /// Declared applicability domain.
+    /// 已声明的适用域。
     pub domain: String,
-    /// Relation or value the rule preserves.
+    /// 规则所保持的关系或值。
     pub preserves: String,
 }
 
-/// Kind of a derivation step.
+/// 推导步骤的类别。
 ///
-/// The kind is a stable wire value; callers select localized prose from it
-/// instead of parsing an English sentence.
+/// 类别是稳定的传输值；调用方据此选择本地化文案，
+/// 而不是解析一句英文。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum StepKind {
-    /// Parsed and normalized an input term.
+    /// 解析并规范化了某个输入项。
     Parse,
-    /// Normalized an already parsed term.
+    /// 规范化了已解析的项。
     Normalize,
-    /// Compared two terms.
+    /// 比较了两个项。
     Compare,
-    /// Traversed a registered bridge.
+    /// 经过了一座已注册的桥。
     Bridge,
-    /// Converted a term between systems.
+    /// 在系统之间转换了项。
     Convert,
-    /// Applied a fundamental-sequence rule.
+    /// 应用了基本列规则。
     Expand,
-    /// Evaluated one step of a growth hierarchy.
+    /// 对增长层级求值一步。
     Evaluate,
-    /// Applied a rewrite step such as a hydra or Goodstein step.
+    /// 应用了一次重写步骤，例如 hydra 步或 Goodstein 步。
     Step,
-    /// Attached an exact ordinal value.
+    /// 附加了精确的序数值。
     Value,
 }
 
-/// One step in a derivation.
+/// 推导中的一步。
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ReasoningStep {
-    /// Rule id used by this step.
+    /// 本步使用的规则 id。
     pub rule: String,
-    /// Kind of step.
+    /// 步骤的类别。
     pub kind: StepKind,
-    /// Structured parameters owned by the rule.
+    /// 由规则拥有的结构化参数。
     pub params: serde_json::Value,
 }
 
 impl ReasoningStep {
-    /// Creates a structured derivation step.
+    /// 创建一个结构化推导步骤。
     pub fn new(rule: impl Into<String>, kind: StepKind, params: serde_json::Value) -> Self {
         Self { rule: rule.into(), kind, params }
     }
 }
 
-/// Why a judgement is undecided or not applicable.
+/// 判断为何未定或不可适用。
 #[derive(Debug, Clone, Serialize)]
 pub struct Reason {
-    /// Stable reason code, usually a failure code.
+    /// 稳定的原因代码，通常是失败代码。
     pub code: String,
-    /// Technical explanation.
+    /// 技术性说明。
     pub message: String,
-    /// Structured diagnostic parameters, when the failure carries them.
+    /// 结构化诊断参数（当失败携带它们时）。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub params: Option<serde_json::Value>,
 }
 
 impl Reason {
-    /// Creates a reason from an error code and message.
+    /// 从错误代码与消息创建原因。
     pub fn new(code: &str, message: impl Into<String>) -> Self {
         Self { code: code.to_string(), message: message.into(), params: None }
     }
 
-    /// Creates a reason that carries the structured diagnostic of `error`.
+    /// 创建一个携带 `error` 的结构化诊断的原因。
     pub fn from_error(error: &GogError) -> Self {
         Self {
             code: error.code.as_str().to_string(),
@@ -94,25 +94,25 @@ impl Reason {
     }
 }
 
-/// Static rule metadata.
+/// 静态规则元数据。
 #[derive(Debug, Clone, Serialize)]
 pub struct RuleMeta {
-    /// Stable rule id.
+    /// 稳定的规则 id。
     pub id: &'static str,
-    /// Notation system or bridge that owns the rule.
+    /// 拥有该规则的记法系统或桥。
     pub system: &'static str,
-    /// Rule version.
+    /// 规则版本。
     pub version: &'static str,
-    /// Applicability domain.
+    /// 适用域。
     pub domain: &'static str,
-    /// Preserved relation or value.
+    /// 所保持的关系或值。
     pub preserves: &'static str,
-    /// One-sentence description.
+    /// 一句话描述。
     pub description: &'static str,
 }
 
 impl RuleMeta {
-    /// Converts metadata into a reference embedded in reports.
+    /// 把元数据转换为嵌入报告中的引用。
     pub fn reference(&self) -> RuleReference {
         RuleReference {
             id: self.id.to_string(),
