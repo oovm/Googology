@@ -320,8 +320,9 @@ pub struct ExpansionRecord {
     pub good: Vec<String>,
     /// Columns copied by the rule.
     pub bad: Vec<String>,
-    /// Number of appended bad-part copies.
-    pub copies: u64,
+    /// Number of appended bad-part copies, written as a decimal string so a
+    /// full `u64` survives every JSON boundary.
+    pub copies: String,
     /// Appended columns in order.
     pub added: Vec<String>,
     /// Canonical result.
@@ -416,7 +417,7 @@ pub fn expand_recorded(
         parent,
         good: good_text,
         bad: bad_text,
-        copies,
+        copies: copies.to_string(),
         added,
         result: result.display(),
     };
@@ -701,7 +702,7 @@ mod tests {
         assert_eq!(record.parent, 1);
         assert_eq!(record.good, vec!["(0)"]);
         assert_eq!(record.bad, vec!["(1)"]);
-        assert_eq!(record.copies, 2);
+        assert_eq!(record.copies, "2");
         assert_eq!(record.added, vec!["(1)", "(1)"]);
         assert_eq!(record.result, "(0)(1)(1)");
     }
