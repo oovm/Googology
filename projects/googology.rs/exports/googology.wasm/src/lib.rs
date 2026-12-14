@@ -24,14 +24,14 @@ use googology::{
         system::{ComparisonKind, SystemId},
     },
 };
-use googology_wire::{DriveRequest, FsRequest, GrowthRequest, GrowthResumeRequest, MathFields, StepRequest, drive_math, fs_math, growth_math, no_math, reasoning_math};
+use googology_wire::{
+    CompareRequest, ConvertRequest, DriveRequest, ExpansionRequest, FsRequest, GrowthRequest, GrowthResumeRequest, MathFields,
+    MountainRequest, OperandRequest, ParseRequest, RankRequest, ReductionRequest, StepRequest, TexRequest, drive_math, fs_math,
+    growth_math, no_math, reasoning_math,
+};
 
 fn argument_error(message: impl Into<String>) -> JsValue {
     JsValue::from_str(&format!("wasm/argument-invalid: {}", message.into()))
-}
-
-fn parse_request(value: JsValue) -> Result<Value, JsValue> {
-    serde_wasm_bindgen::from_value(value).map_err(|error| argument_error(format!("expected a request object: {error}")))
 }
 
 fn typed_request<T: serde::de::DeserializeOwned>(value: JsValue, name: &str) -> Result<T, JsValue> {
@@ -40,6 +40,19 @@ fn typed_request<T: serde::de::DeserializeOwned>(value: JsValue, name: &str) -> 
 
 fn request_system(raw: &str) -> Result<SystemId, JsValue> {
     SystemId::parse(raw).ok_or_else(|| argument_error(format!("unknown system `{raw}`")))
+}
+
+fn request_operand(value: OperandRequest) -> Result<Operand, JsValue> {
+    Ok(Operand::new(request_system(&value.system)?, value.term))
+}
+
+fn request_kind(raw: Option<&str>) -> Result<Option<ComparisonKind>, JsValue> {
+    match raw {
+        None => Ok(None),
+        Some(text) => ComparisonKind::parse(text)
+            .map(Some)
+            .ok_or_else(|| argument_error(format!("unknown comparison kind `{text}`"))),
+    }
 }
 
 fn frame_limit(steps: u64) -> Result<Option<usize>, JsValue> {
@@ -104,30 +117,6 @@ fn fail(error: GogError) -> JsValue {
     }
 }
 
-fn system_field(value: &Value, name: &str) -> Result<SystemId, JsValue> {
-    let raw = value.get(name).and_then(Value::as_str).ok_or_else(|| argument_error(format!("`{name}` must be a system id")))?;
-    SystemId::parse(raw).ok_or_else(|| argument_error(format!("unknown system `{raw}`")))
-}
-
-fn term_field(value: &Value) -> Result<String, JsValue> {
-    value.get("term").and_then(Value::as_str).map(str::to_string).ok_or_else(|| argument_error("`term` must be a string"))
-}
-
-fn operand_field(request: &Value, name: &str) -> Result<Operand, JsValue> {
-    let value = request.get(name).ok_or_else(|| argument_error(format!("`{name}` is required")))?;
-    Ok(Operand::new(system_field(value, "system")?, term_field(value)?))
-}
-
-fn optional_kind(request: &Value) -> Result<Option<ComparisonKind>, JsValue> {
-    match request.get("kind") {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(raw)) => {
-            ComparisonKind::parse(raw).map(Some).ok_or_else(|| argument_error(format!("unknown comparison kind `{raw}`")))
-        }
-        Some(_) => Err(argument_error("`kind` must be a string or null")),
-    }
-}
-
 /// 浏览器绑定的版本，形式为 JSON 字符串。
 #[wasm_bindgen]
 pub fn version() -> String {
@@ -155,36 +144,39 @@ pub fn bridges() -> Result<JsValue, JsValue> {
 /// 解析并规范化一个操作数。
 #[wasm_bindgen]
 pub fn parse(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let operand = operand_field(&request, "operand")?;
-    Engine.parse(operand).map_err(fail).and_then(|report| respond(&report, no_math))
+    let request: ParseRequest = typed_request(request, "parse")?;
+    Engine
+        .parse(request_operand(request.operand)?)
+        .map_err(fail)
+        .and_then(|report| respond(&report, no_math))
 }
 
 /// 解析一种保留其字面书写形式的记法。
 #[wasm_bindgen]
 pub fn parse_tree(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let operand = operand_field(&request, "operand")?;
-    Engine.parse_tree(operand).map_err(fail).and_then(|report| respond(&report, no_math))
+    let request: ParseRequest = typed_request(request, "parse_tree")?;
+    Engine
+        .parse_tree(request_operand(request.operand)?)
+        .map_err(fail)
+        .and_then(|report| respond(&report, no_math))
 }
 
 /// 比较两个操作数。
 #[wasm_bindgen]
 pub fn compare(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let left = operand_field(&request, "left")?;
-    let right = operand_field(&request, "right")?;
-    let kind = optional_kind(&request)?;
+    let request: CompareRequest = typed_request(request, "compare")?;
+    let left = request_operand(request.left)?;
+    let right = request_operand(request.right)?;
+    let kind = request_kind(request.kind.as_deref())?;
     Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&report, no_math))
 }
 
 /// 为一个操作数定阶。
 #[wasm_bindgen]
 pub fn rank(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let system = system_field(&request, "system")?;
-    let operand = Operand::new(system, term_field(&request)?);
-    let kind = optional_kind(&request)?;
+    let request: RankRequest = typed_request(request, "rank")?;
+    let operand = Operand::new(request_system(&request.system)?, request.term);
+    let kind = request_kind(request.kind.as_deref())?;
     Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&report, no_math))
 }
 
@@ -254,11 +246,10 @@ pub fn step(request: JsValue) -> Result<JsValue, JsValue> {
 /// 将一个操作数转换到目标系统。
 #[wasm_bindgen]
 pub fn convert(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let operand = operand_field(&request, "from")?;
-    let target = request.get("to").and_then(Value::as_str).ok_or_else(|| argument_error("`to` must be a system id"))?;
-    let to = SystemId::parse(target).ok_or_else(|| argument_error(format!("unknown system `{target}`")))?;
-    let require = match request.get("require").and_then(Value::as_str) {
+    let request: ConvertRequest = typed_request(request, "convert")?;
+    let operand = request_operand(request.from)?;
+    let to = request_system(&request.to)?;
+    let require = match request.require.as_deref() {
         None => googology::bridge::Preservation::Ordinal,
         Some(raw) => googology::bridge::Preservation::parse(raw)
             .ok_or_else(|| argument_error(format!("unknown relation `{raw}`; use ordinal or image")))?,
@@ -302,52 +293,41 @@ pub fn drive(request: JsValue) -> Result<JsValue, JsValue> {
 /// 将一个已解析的项渲染为 TeX 片段。
 #[wasm_bindgen]
 pub fn tex(request: JsValue) -> Result<String, JsValue> {
-    let request = parse_request(request)?;
-    let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    render_tex(system, &term).map_err(fail)
+    let request: TexRequest = typed_request(request, "tex")?;
+    render_tex(request_system(&request.system)?, &request.term).map_err(fail)
 }
 
 /// 由一个 BM4 项渲染山形图。
 #[wasm_bindgen]
 pub fn diagram_mountain(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let term = term_field(&request)?;
-    diagram::mountain(&term).map_err(fail).and_then(|report| respond(&report, no_math))
+    let request: MountainRequest = typed_request(request, "diagram_mountain")?;
+    diagram::mountain(&request.term).map_err(fail).and_then(|report| respond(&report, no_math))
 }
 
 /// 渲染已经计算好的基本列取样。
 #[wasm_bindgen]
 pub fn diagram_expansion(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let system = system_field(&request, "system")?;
-    let source = request.get("source").and_then(Value::as_str);
-    let samples = request
-        .get("samples")
-        .and_then(Value::as_array)
-        .ok_or_else(|| argument_error("`samples` must be an array of strings"))?
-        .iter()
-        .map(|value| value.as_str().map(str::to_string))
-        .collect::<Option<Vec<_>>>()
-        .ok_or_else(|| argument_error("`samples` must contain only strings"))?;
-    let stop = match request.get("stop") {
+    let request: ExpansionRequest = typed_request(request, "diagram_expansion")?;
+    let system = request_system(&request.system)?;
+    let stop = match request.stop {
         None | Some(Value::Null) => None,
         Some(value) => Some(
-            serde_json::from_value::<DiagramStop>(value.clone())
-                .map_err(|error| argument_error(format!("invalid `stop`: {error}")))?,
+            serde_json::from_value::<DiagramStop>(value).map_err(|error| argument_error(format!("invalid `stop`: {error}")))?,
         ),
     };
-    diagram::samples(system, source, &samples, stop).map_err(fail).and_then(|report| respond(&report, no_math))
+    diagram::samples(system, request.source.as_deref(), &request.samples, stop)
+        .map_err(fail)
+        .and_then(|report| respond(&report, no_math))
 }
 
 /// 渲染已经记录的连续展开步。
 #[wasm_bindgen]
 pub fn diagram_reduction(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let system = system_field(&request, "system")?;
-    let source = request.get("source").and_then(Value::as_str).ok_or_else(|| argument_error("`source` must be a string"))?;
-    let steps = request.get("steps").cloned().ok_or_else(|| argument_error("`steps` is required")).and_then(|value| {
-        serde_json::from_value::<Vec<DiagramStep>>(value).map_err(|error| argument_error(format!("invalid `steps`: {error}")))
-    })?;
-    diagram::reduction(system, source, &steps).map_err(fail).and_then(|report| respond(&report, no_math))
+    let request: ReductionRequest = typed_request(request, "diagram_reduction")?;
+    let system = request_system(&request.system)?;
+    let steps = serde_json::from_value::<Vec<DiagramStep>>(request.steps)
+        .map_err(|error| argument_error(format!("invalid `steps`: {error}")))?;
+    diagram::reduction(system, &request.source, &steps)
+        .map_err(fail)
+        .and_then(|report| respond(&report, no_math))
 }

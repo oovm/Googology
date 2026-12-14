@@ -165,6 +165,100 @@ impl DriveRequest {
     }
 }
 
+/// 一个系统限定的操作数。
+#[derive(Debug, Deserialize)]
+pub struct OperandRequest {
+    /// 记法系统 id。
+    pub system: String,
+    /// 输入项文本。
+    pub term: String,
+}
+
+/// `parse` 与 `parse_tree` 请求。
+#[derive(Debug, Deserialize)]
+pub struct ParseRequest {
+    /// 待解析的操作数。
+    pub operand: OperandRequest,
+}
+
+/// `compare` 请求。
+#[derive(Debug, Deserialize)]
+pub struct CompareRequest {
+    /// 左操作数。
+    pub left: OperandRequest,
+    /// 右操作数。
+    pub right: OperandRequest,
+    /// 比较种类；缺省或 `null` 表示由核心选择。
+    #[serde(default)]
+    pub kind: Option<String>,
+}
+
+/// `rank` 请求。
+#[derive(Debug, Deserialize)]
+pub struct RankRequest {
+    /// 记法系统 id。
+    pub system: String,
+    /// 输入项文本。
+    pub term: String,
+    /// 评级种类；缺省或 `null` 表示由核心选择。
+    #[serde(default)]
+    pub kind: Option<String>,
+}
+
+/// `convert` 请求。
+#[derive(Debug, Deserialize)]
+pub struct ConvertRequest {
+    /// 源操作数。
+    pub from: OperandRequest,
+    /// 目标系统 id。
+    pub to: String,
+    /// 要求保持的关系；缺省为 `ordinal`。
+    #[serde(default)]
+    pub require: Option<String>,
+}
+
+/// `tex` 请求。
+#[derive(Debug, Deserialize)]
+pub struct TexRequest {
+    /// 记法系统 id。
+    pub system: String,
+    /// 输入项文本。
+    pub term: String,
+}
+
+/// `diagram_mountain` 请求。
+#[derive(Debug, Deserialize)]
+pub struct MountainRequest {
+    /// BM4 项文本。
+    pub term: String,
+}
+
+/// `diagram_expansion` 请求。
+#[derive(Debug, Deserialize)]
+pub struct ExpansionRequest {
+    /// 记法系统 id。
+    pub system: String,
+    /// 可选源文本。
+    #[serde(default)]
+    pub source: Option<String>,
+    /// 已经计算好的取样文本。
+    pub samples: Vec<String>,
+    /// 可选停止标记。
+    #[serde(default)]
+    pub stop: Option<Value>,
+}
+
+/// `diagram_reduction` 请求。
+#[derive(Debug, Deserialize)]
+pub struct ReductionRequest {
+    /// 记法系统 id。
+    pub system: String,
+    /// 源文本。
+    pub source: String,
+    /// 已记录的展开步。
+    pub steps: Value,
+}
+
 /// 选择一份报告中数学整数的路径谓词。
 pub type MathFields = fn(&str) -> bool;
 
@@ -252,5 +346,23 @@ mod tests {
         assert!(reasoning_math("reasoning[].params.repetitions"));
         assert!(!no_math("index"));
         assert!(!fs_math("budget.limit"));
+    }
+
+    #[test]
+    fn operand_requests_accept_null_kinds_and_required_fields() {
+        let parse: ParseRequest =
+            serde_json::from_value(serde_json::json!({ "operand": { "system": "cnf", "term": "ω" } })).unwrap();
+        assert_eq!(parse.operand.system, "cnf");
+
+        let compare: CompareRequest = serde_json::from_value(serde_json::json!({
+            "left": { "system": "nat", "term": "1" },
+            "right": { "system": "nat", "term": "2" },
+            "kind": null
+        }))
+        .unwrap();
+        assert!(compare.kind.is_none());
+
+        let missing = serde_json::json!({ "term": "ω" });
+        assert!(serde_json::from_value::<ParseRequest>(missing).is_err());
     }
 }
