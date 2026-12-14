@@ -79,15 +79,22 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
       - uses: actions-rust-lang/setup-rust-toolchain@v1
-      - name: Build the addon and the SDK
+        with:
+          target: wasm32-unknown-unknown
+      - uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: latest
+      - name: Build the addon, the SDK and the WASM package
         run: |
           pnpm run build:napi
           pnpm run build:ts
-      - name: Pack the SDK and the platform addon
+          pnpm --filter @sxo/googology-unknown-wasm32 run build
+      - name: Pack the SDK, the platform addon and the WASM package
         run: |
           mkdir -p "$RUNNER_TEMP/artifacts"
           pnpm --filter @sxo/googology pack --pack-destination "$RUNNER_TEMP/artifacts"
           pnpm --filter @sxo/googology-linux-x64 pack --pack-destination "$RUNNER_TEMP/artifacts"
+          pnpm --filter @sxo/googology-unknown-wasm32 pack --pack-destination "$RUNNER_TEMP/artifacts"
       - name: Install the artifacts in an empty project
         run: |
           mkdir -p "$RUNNER_TEMP/consumer"
@@ -97,7 +104,11 @@ jobs:
           npm install --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP"/artifacts/*.tgz
           cat > check.mjs <<'EOF'
           import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import path from 'node:path';
+          import { fileURLToPath } from 'node:url';
 
+          const exact = 9007199254740993n;
           const order = process.env.ORDER;
           const first = order === 'notation-first';
           const notation = await import(first ? '@sxo/googology/notation' : '@sxo/googology/operations');
@@ -105,15 +116,29 @@ jobs:
           const { nat, cnf } = first ? notation : operations;
           const { hardy, run } = first ? operations : notation;
 
-          const value = hardy(nat.parse('0'), 9007199254740993n);
+          const value = hardy(nat.parse('0'), exact);
           assert.equal(value.status, 'evaluated');
           assert.equal(typeof value.value, 'bigint');
-          assert.equal(value.value, 9007199254740993n);
+          assert.equal(value.value, exact);
 
           const drive = run(cnf.parse('ω'), { op: 'fs', indices: [0n] });
           assert.equal(drive.advanced, 1);
           assert.deepEqual(drive.plan, { op: 'fs', indices: [0n] });
-          console.log(order, 'ok', value.value.toString());
+
+          // The WASM package ships its generated pkg; a host initialized from
+          // bytes must keep the same exact integers as the installed addon.
+          const wasmEntry = import.meta.resolve('@sxo/googology-unknown-wasm32');
+          const wasm = await import(wasmEntry);
+          await wasm.loadGoogologyWasm({
+              module_or_path: readFileSync(path.join(path.dirname(fileURLToPath(wasmEntry)), '..', 'pkg', 'gog_wasm_bg.wasm')),
+          });
+          const fromWasm = await wasm.growth({ system: 'nat', term: '0', hierarchy: 'hardy', index: exact, budget: 1000n, steps: 100n });
+          assert.equal(typeof fromWasm.value, 'bigint');
+          assert.equal(fromWasm.value, exact);
+          const observed = await wasm.fs({ system: 'cnf', term: 'ω', index: exact, budget: 1000n });
+          assert.equal(observed.index, exact);
+
+          console.log(order, 'ok', value.value.toString(), fromWasm.value.toString());
           EOF
       - name: Run the installed package in both import orders
         working-directory: ${{ runner.temp }}/consumer
