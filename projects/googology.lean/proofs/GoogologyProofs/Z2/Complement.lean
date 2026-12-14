@@ -45,7 +45,7 @@ theorem Ctx.present (i : Nat) (h : Ctx n Γ (all (iffF (mem (v 0) i) p))) :
   change Ctx n Γ (all (iffF (mem (v 0) i) (p.shiftSet.instSet i)))
   rwa [inst_shiftSet]
 
-/-- With Y the complement of X and X representing p, Y represents ¬p. -/
+/-- 若 Y 是 X 的补集且 X 表示 p，则 Y 表示 ¬p。 -/
 theorem Ctx.flip (h : Ctx n Γ (iffF p (neg q))) {r : Formula} (k : Ctx n Γ (iffF q r)) :
     Ctx n Γ (iffF p (neg r)) := by
   apply Ctx.join
@@ -54,8 +54,8 @@ theorem Ctx.flip (h : Ctx n Γ (iffF p (neg q))) {r : Formula} (k : Ctx n Γ (if
   · apply Ctx.discharge
     exact .mp h.right.add (.mp k.left.contra.add (.hyp List.mem_cons_self))
 
-/-- First form the positive set, then complement its membership by
-arithmetical comprehension. Both witnesses are eliminated internally. -/
+/-- 先构造正集合，再用算术概括取其成员的补集。
+两个见证都在内部被消去。 -/
 theorem complement (p : Formula) (budget : blocks true p ≤ n) :
     Proof n (comprehension (neg p)) := by
   apply Ctx.close

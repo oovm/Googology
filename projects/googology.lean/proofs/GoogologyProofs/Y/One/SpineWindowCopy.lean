@@ -5,8 +5,8 @@ open BM4
 
 variable {m t : Layer} {c k n j i r : ℕ}
 
-/-- An internal reference in the first copy moves by the change of width.
-A reference outside that copy stays in the old prefix. -/
+/-- 第一个副本内部的引用按宽度的改变而移动。
+该副本之外的引用保持在旧前缀中。 -/
 theorem early_bump (lo : j < c) (le : c ≤ n) (k : ℕ) (lt : i < c) :
     bump j (k+n-j) (move c k i) = move c k (bump j (n-j) i) := by
   rw [before _ lt]

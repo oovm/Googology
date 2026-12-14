@@ -5,8 +5,8 @@ open Prime (copies copies_succ)
 
 variable {p s v w u z W : Word} {b : ℕ}
 
-/-- If the third marker was written inside a copy, the two high
-blocks immediately preceding it must coincide. -/
+/-- 若第三个标记被写在某个副本内部，则紧接其前的两个高块
+必须重合。 -/
 theorem Node.changed_marker (g : Node w) (step : machine.Step W w)
     (before : w.dropLast ++ z = p ++ (b :: s) ++ (b :: v))
     (after : p ++ (b :: s) ++ (b :: v) ++ [b] <+: W.dropLast)
@@ -55,8 +55,8 @@ theorem Node.changed_marker (g : Node w) (step : machine.Step W w)
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a c k n : ℕ} {q : Word}
 
-/-- Locate the writer of a particular stable low digit in the interval
-of its last touch. The output can contain several such digits. -/
+/-- 定位某个特定稳定低位数字在其最后一次触及区间内的书写者。
+输出中可能包含若干个这样的数字。 -/
 theorem TailChain.marker_writer (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (floor : StableFloor tail b c)
     (st : StablePrefix tail (v ++ [b])) (late : c < offset i time tail k)
@@ -93,8 +93,8 @@ theorem TailChain.marker_writer (chain : TailChain x a time tail) (t : Trace x i
   obtain ⟨h,low,lt,_,left,hi,right⟩ := t.writes_marker seed clk before high after
   exact ⟨h,low,lt,_,left,hi,right⟩
 
-/-- Every changed pair of successive blocks after the floor settles
-gives the specified critical state, at the specified occurrence. -/
+/-- 在底层稳定之后，每一对发生变化的相邻块
+都在指定的出现处给出指定的关键状态。 -/
 theorem TailChain.changed_tip (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (floor : StableFloor tail b c)
     (st : StablePrefix tail (p ++ (b :: s) ++ (b :: v) ++ [b]))

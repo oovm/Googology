@@ -3,8 +3,8 @@ import GoogologyProofs.Z.AdjacentLift
 namespace Googology.Z.Table
 open Z2
 
-/-- A player may demand any finite extension. Replies must preserve
-    the entries already seen, and the number of remaining demands drops. -/
+/-- 玩家可以要求任意有限扩张。应答必须保持
+    已见过的项，并且剩余要求的数目递减。 -/
 def Survives (p : Formula) : Nat → Nat → Nat → Prop
   | 0,_,_ => True
   | r+1,k,x => ∀ m, ∃ y, Has p y (k+m) ∧ Same (data x) (data y) k ∧
@@ -20,8 +20,8 @@ theorem survives_of_best {p X k x} (o : OpenBelow p X) (b : Best p X k x) (r) :
     refine ⟨y,h.full o,fun i l => ?_,ih h⟩
     exact compatible o (b.shorter l) h (by omega)
 
-/-- A pending test is licensed for every sufficiently long continuation.
-    A test number may depend on all previous replies. -/
+/-- 一个待定的测试对每个足够长的延续都被许可。
+    测试编号可以依赖于此前所有的应答。 -/
 def Licensed (p : Formula) (k x : Nat) (T : Stream → Nat → Prop) :=
   ∀ n, ∃ m, ∀ y, Has p y (k+m) → Same (data x) (data y) k → T (data y) n
 
@@ -39,8 +39,8 @@ theorem Licensed.map {p k x T U} (l : Licensed p k x T)
   obtain ⟨m,g⟩ := l (f n)
   exact ⟨m,fun y a e => h n y e (g y a e)⟩
 
-/-- Only the finite address needed for the current decision is fixed.
-    Future indices may still be chosen after this decision. -/
+/-- 只固定当前判定所需的有限地址。
+    在此判定之后仍可选择未来的索引。 -/
 def LocalRead (F : Stream → Stream) :=
   ∀ i, ∃ m, ∀ f g, Same f g m → F f i = F g i
 

@@ -5,7 +5,7 @@ open BM4
 
 variable {m : Layer} {n i : ℕ}
 
-/-- In a single block the entire bottom parent chain ends at zero. -/
+/-- 在单个块中，整条底部父节点链终止于零。 -/
 theorem Bottom.to_zero (bot : Bottom m 0 n) (hi : i ≤ n) : ascends m 0 0 i = true := by
   induction i using Nat.strongRecOn with
   | ind i ih =>
@@ -31,8 +31,8 @@ theorem ZeroLift.head (h : ZeroLift m n) : cell (liftTape m n) n = m.col n := by
   rw [read_tab (by omega)]
   simp [lifted,origin,stretch,bump,h.start]
 
-/-- The first interior columns and the second head all receive
-the same extra bottom rows. The endpoint uses the old tip. -/
+/-- 最初的内部列与第二个头部都获得相同的额外底部行。
+端点使用旧的尖端。 -/
 theorem ZeroLift.cell_at (h : ZeroLift m n) (bot : Bottom m 0 n)
     (pos : 0 < i) (hi : i ≤ n) :
     cell (liftTape m n) (n+i) = stretch (m.col i) 0 n 0 (m.col n).height := by

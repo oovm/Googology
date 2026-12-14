@@ -35,8 +35,8 @@ theorem finish_plan (n : ℕ) (hi : ∀ a ∈ z, 5 ≤ a) (left : ∀ a ∈ q, 3
     rw [finish] at g ⊢
     simpa only [List.append_assoc] using ih high grow (by simpa only [List.append_assoc] using g)
 
-/-- One erased block, with successful replay of every subsequent step
-up to the very same final instruction on the full word W. -/
+/-- 一个被擦除的块，并且其后每一步都能成功重放，
+直到在完整词 W 上的同一条最终指令。 -/
 def Crossing (W p z : Word) (y n : ℕ) : Prop :=
   let c := 2*n+7
   let u := block z y

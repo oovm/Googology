@@ -10,8 +10,8 @@ def RestartAt (f : Word) (a : ℕ) (tail : ℕ → Word) (q d row c b : ℕ) : P
     (∀ y ∈ t, b < y) ∧ Sequence.Legal (f ++ (a :: z) ++ [b+1]) ∧
     Profile (f ++ (a :: z) ++ [b+1]) q d row
 
-/-- Repeated restarts at b force a single smaller digit in arbitrarily
-late gaps between them. The lower digit need not be a restart itself. -/
+/-- 在 b 处的重复重启迫使它们之间任意晚的间隙中出现一个更小的
+数字。这个更低的数字本身不必是一次重启。 -/
 theorem Cut.lower_recurrence (cut : Cut x i r) (chain : TailChain x a time tail)
     (left : q < f.length) (many : Often (fun c => RestartAt f a tail q d row c b)) :
     ∃ y, a+1 < y ∧ y < b ∧

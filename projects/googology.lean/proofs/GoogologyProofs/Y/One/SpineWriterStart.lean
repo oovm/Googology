@@ -20,8 +20,8 @@ theorem remove_prefix {a u v : Word} (sub : a ++ u <+: a ++ v) : u <+: v := by
   rw [List.append_assoc] at eq
   exact ⟨w,List.append_cancel_left eq⟩
 
-/-- A prefix absent from the preceding block cannot be written by
-the instruction covering the separating marker. -/
+/-- 在前一个块中不存在的前缀，不可能由覆盖该分隔标记的
+指令写出。 -/
 theorem Writer.past_marker (g : Writer x T A (p ++ (b :: s) ++ b :: v) f h l)
     (t : Trace x i r) (seed : x 0 = [1,n+3]) (floor : StableFloor T b c)
     (late : f.length + c ≤ (x h).dropLast.length)
@@ -39,8 +39,8 @@ theorem Writer.past_marker (g : Writer x T A (p ++ (b :: s) ++ b :: v) f h l)
   have pre : q ++ v <+: (x (h+1)).dropLast := by simpa [q] using g.written
   exact diff (remove_prefix (t.under_output seed pre out full (prefix_context_le q le)))
 
-/-- Locate the start inside the new high block. It already differs
-from the preceding block at or before its first written digit. -/
+/-- 在新高的块内部定位该起点。它在其第一个被写出的数字处或
+之前就已经与前一个块不同。 -/
 theorem Writer.fresh_start (g : Writer x T A (p ++ (b :: s) ++ b :: v) f h l)
     (t : Trace x i r) (seed : x 0 = [1,n+3]) (floor : StableFloor T b c)
     (late : f.length + c ≤ (x h).dropLast.length)

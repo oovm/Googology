@@ -4,7 +4,7 @@ noncomputable section
 namespace Googology.Y.Lift
 open Ordinal
 
-/-- Columns with one extra copy of the preceding value at each lift. -/
+/-- 每次提升时，各列都多出一份前一个值的副本。 -/
 def double : ℕ → ℕ
   | 0 => 1
   | i+1 => double i + double i
@@ -68,8 +68,8 @@ theorem segment_type : type OrderRel = ε₀ + ω := by
   unfold OrderRel
   rw [type_sum_lex,Flat.limit,type_nat_lt]
 
-/-- The lower bound asks only for particular instructions. No global
-    convergence or exhaustiveness of the selected words is assumed here. -/
+/-- 下界只要求特定的指令。这里不假设所选词具有全局
+    收敛性或穷尽性。 -/
 structure Routes (M : VM (List ℕ) ℕ) : Prop where
   lift : ∀ n, M.exec [1,3] n (branch n)
   stairs : ∀ n, M.exec [1,2,4] n (Flat.stair (n+1))

@@ -9,8 +9,8 @@ namespace Input
 variable (h : Input v n)
 include h
 
-/-- On the new first difference row, the inherited search can jump
-straight to the old parent: the omitted entries all failed that test. -/
+/-- 在新的第一个差分行上，继承而来的搜索可以直接跳到
+旧的父节点：被略过的那些项都没有通过该测试。 -/
 theorem next_parent (b : i ≤ n) :
     (initial (code v)).next.parent (1+i) = ((initial v).parent i).map (1+·) := by
   rcases Nat.eq_zero_or_pos i with rfl|pos

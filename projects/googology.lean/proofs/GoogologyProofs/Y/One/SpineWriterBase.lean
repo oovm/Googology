@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x T : ℕ → Word} {i r time : ℕ → ℕ} {a n : ℕ}
 
-/-- Last touches give a coherent set of starts even though output
-prefixes are read under different histories. -/
+/-- 尽管输出前缀是在不同的历史下读取的，最后触碰仍给出
+一组协调的起点。 -/
 theorem TailChain.written_limit (chain : TailChain x a time T) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) :
     WrittenLimit x T (VisitStart x i time T a) := by

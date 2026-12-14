@@ -72,8 +72,8 @@ theorem accessible_of_path {a b : Term} (path : program.Steps a b) :
   | single e => exact fun acc => acc.inv e
   | tail _ e ih => exact fun acc => ih (acc.inv e)
 
-/-- The first lifted threshold and its entire strict initial segment are accessible,
-even before establishing well-foundedness above this threshold. -/
+/-- 第一个被提升的阈值及其整个严格初始段都是可达的，
+即使尚未建立该阈值之上的良基性。 -/
 theorem below_terminates {x : Term} (le : x.val ≤ threshold.val) :
     Acc program.Step x := by
   rcases le.lt_or_eq with h | h

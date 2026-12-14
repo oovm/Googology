@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.SumCode
 namespace Googology.Y.One.SharedRoot
 open BM4 Spine
 
-/-- The pending column and every waiting sibling refer to the same root.
-The height of the root is the starting row of the computation. -/
+/-- 挂起的列与每个等待的兄弟节点都指向同一个根。
+根的高度就是该计算的起始行。 -/
 structure Frame (m : Layer) (j w : ℕ) : Prop where
   width : 0 < w
   base : (m.col j).height = j
@@ -21,8 +21,8 @@ def up (m : Layer) (j w d : ℕ) := terminal m.extract (j+w) d
 def tape (m : Layer) (j w d : ℕ) := tab (j+w+d*w) (lifted m (j+w) j)
 def val (m : Layer) (j w d t r : ℕ) := integrate (tape m j w d) (up m j w d).value t r
 
-/-- Only the pending column must return straight to the root.
-Interior columns may follow different parent chains. -/
+/-- 只有挂起的列必须直接回到根。
+内部的列可以走不同的父节点链。 -/
 structure Head (m : Layer) (j w : ℕ) : Prop where
   width : 0 < w
   base : (m.col j).height = j

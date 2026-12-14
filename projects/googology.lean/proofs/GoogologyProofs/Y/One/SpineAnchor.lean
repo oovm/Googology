@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p s w : Word} {a j : ℕ}
 
-/-- At the maximal supported level a, the last occurrence of a-1
-is followed only by values strictly above a. -/
+/-- 在最大受支持层 a 处，a-1 的最后一次出现
+之后只跟着严格大于 a 的值。 -/
 theorem anchor_form (g : Node w) (f : frontier w.dropLast = a)
     (one : [1] <+: w.dropLast) :
     ∃ p s : Word, w.dropLast = p ++ (a-1) :: s ∧ (∀ y ∈ s, a < y) ∧
@@ -99,8 +99,8 @@ theorem Cut.anchor_hit (c : Cut x i r) (h : Missing x a m)
   simp only [q,List.length_append,List.length_singleton] at upper
   omega
 
-/-- Every return to the minimum pending digit after its first appearance
-forces a later visit to exactly the last supported anchor. -/
+/-- 最小挂起数字在其首次出现之后的每次回访，
+都迫使之后恰好访问到最后一个受支持的锚。 -/
 theorem Cut.anchor_recurrence (c : Cut x i r) (h : Missing x a m)
     (many : Often (fun k => tip (x k) = a+2)) :
     ∃ p s : Word, (x m).dropLast = p ++ (a-1) :: s ∧ (∀ y ∈ s, a < y) ∧

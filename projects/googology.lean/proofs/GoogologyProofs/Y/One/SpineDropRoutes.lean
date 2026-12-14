@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail P S : ℕ → Word}
 variable {a b c N : ℕ}
 
-/-- A uniform threshold for all adjacent strict drops, not a choice
-of unrelated low tips. The index k is the last visit touching J. -/
+/-- 为所有相邻的严格下降给出统一的阈值，而不是选取互不相关的低尖端。
+下标 k 是触及 J 的最后一次访问。 -/
 theorem Cut.drop_routes (cut : Cut x i r) (chain : TailChain x a time tail)
     (floor : StableFloor tail b c) (blocks : MarkerBlocks tail b N P S) :
     ∃ M, ∀ j ≥ M, S (j+1) < S j →

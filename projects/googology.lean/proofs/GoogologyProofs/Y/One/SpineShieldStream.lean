@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p w u v : Word} {a b h j d i k : ℕ}
 
-/-- A ceiling cut out below a standard earlier tail lies strictly
-above the whole context and no higher than that earlier word. -/
+/-- 在一个标准的较早尾部之下切出的上界，严格位于整个上下文
+之上，并且不高于那个较早的词。 -/
 theorem Ceiling.extends_context (c : Ceiling p tail h w) (fall : StrictAnti tail)
     (old : Standard (p ++ tail k)) (lt : k < h) : p <+: w ∧ p.length < w.length := by
   have below : w ≤ p ++ tail k := le_of_not_gt fun gt =>
@@ -15,8 +15,8 @@ theorem Ceiling.extends_context (c : Ceiling p tail h w) (fall : StrictAnti tail
   have pre := common_prefix (show p <+: p ++ tail k from ⟨_,rfl⟩) small.le below
   exact ⟨pre,lt_of_le_of_ne pre.length_le (fun e => small.ne (pre.eq_of_length e))⟩
 
-/-- Once a read reaches the context boundary, all its remaining
-digits are part of the same limiting tail. -/
+/-- 一旦一次读取到达上下文边界，它剩余的所有数字都属于
+同一个极限尾部。 -/
 theorem FollowsStream.align (f : FollowsStream p tail w) (g : Node w)
     (len : p.length < w.length) (j : ℕ) :
     ∃ u : Word, read w j = p ++ u ∧ StablePrefix tail u := by
@@ -45,8 +45,8 @@ theorem FollowsStream.after_minimum (f : FollowsStream p tail w) (g : Node w)
   obtain ⟨i,_,_,l,ey⟩ := f.digit_at g.std g.active st (by omega)
   exact (min i (by omega)).trans_eq ey
 
-/-- A strict right-hand minimum of the native read cannot be followed
-anywhere by its immediate successor in a critical limiting tail. -/
+/-- 在临界极限尾部中，原生读取的严格右手最小值之后，任何地方都
+不可能跟着它的直接后继。 -/
 theorem ShieldLaw.stream_gap (law : ShieldLaw a tail) (chain : TailChain x a time tail)
     (f : FollowsStream p tail w) (g : Node w) (len : p.length < w.length)
     (min : ∀ i > j, digit w j < digit w i) (lt : j < i) :

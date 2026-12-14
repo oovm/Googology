@@ -4,7 +4,7 @@ import GoogologyProofs.Y.One.RootSearch
 namespace Googology.Y.One.RowScan
 open BM4
 
-/-- A route across row r+1, described using only reconstructed columns. -/
+/-- 跨过第 r+1 行的一条路线，只用重建出的列来描述。 -/
 def across (c : ℕ → Column) (r i : ℕ) : ℕ :=
   let p := (c i).parent r
   if _h : r < (c i).height ∧ p < i then
@@ -40,8 +40,8 @@ theorem diagonal_eq (m : Layer) : diagonal m.climb = Diagonal.sparse m := by
   | zero => rfl
   | succ r => exact across_eq m r i
 
-/-- A parent agreeing with the backward scan may be omitted; an explicit
-missing parent is different from an omitted parent. -/
+/-- 与向后扫描一致的父节点可以省略；显式给出的
+缺失父节点与省略的父节点是不同的。 -/
 def overrides (a : Layer) (i : ℕ) : Option (Option ℕ) :=
   if a.parent i = back a.value (a.value i) i then none else some (a.parent i)
 
@@ -57,8 +57,8 @@ theorem decode_eq (a : Layer) : decode a = view a := by
   next e => exact e.symm
   · rfl
 
-/-- The height bound is checked separately at every extraction and column
-by 'all_columns'. The dummy value is unreachable there. -/
+/-- 高度界在每次提取与每一列处由 'all_columns'
+单独检查。那里的哑值不可达。 -/
 def columns (n : ℕ) (l : Line) (i : ℕ) : Layer.Summit :=
   (summit l n i).getD ⟨blank,0⟩
 

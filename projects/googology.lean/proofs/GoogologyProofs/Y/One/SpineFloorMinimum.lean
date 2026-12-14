@@ -26,8 +26,8 @@ theorem TailChain.keep_prefix (chain : TailChain x a time tail) (t : Trace x i r
     have lt : u.length < i (time l) % ((tail l).length+1) := before l kl
     exact (shorter_prefix ih left (by omega)).trans right
 
-/-- A moving overflow is located by future choices alone. Every valid
-preceding digit persists, while the excessive digit must change. -/
+/-- 移动的溢出仅由未来的选择来确定。每个合法的在前数字都保持不变，
+而超出的数字必须改变。 -/
 theorem TailChain.overflow_minimum (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (g : ConeGap p tail h) (hk : h ≤ k)
     (ov : Overflow p tail k u b d) : FutureMinimum i time tail k (u.length+1) := by
@@ -47,8 +47,8 @@ theorem TailChain.overflow_minimum (chain : TailChain x a time tail) (t : Trace 
   have eq := (shorter_prefix old new (by simp)).eq_of_length (by simp)
   exact ov.smaller.ne (List.singleton_inj.mp (List.append_cancel_left eq)).symm
 
-/-- The first excess and its limiting digit are identical in any
-two old contexts, even if their ceilings and time thresholds differ. -/
+/-- 在任意两个旧上下文中，首个超出及其极限数字都相同，
+即使它们的上限与时间阈值不同。 -/
 theorem TailChain.synchronized (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (g : ConeGap p tail h) (hk : h ≤ k)
     (ov : Overflow p tail k u b d) {q v : Word} {f c e : ℕ}

@@ -18,8 +18,8 @@ theorem prefix_le {x y : Good} (p : x.val <+: y.val) : value x ≤ value y := by
     rw [show x = u from Subtype.ext b.symm]
     exact (path_lt r).le
 
-/-- A suffix simulation leaves the whole leading tape available at
-the end. This contributes its rank on the left of the ordinal sum. -/
+/-- 后缀模拟使整条前导纸带在结束时仍然可用。
+这在序数和的左侧贡献其秩。 -/
 theorem padded_add {x y z : Good} (start : x.val <+: z.val)
     (pads : Pads y.val z.val x.val.length) : value x + value y ≤ value z := by
   induction y using wf.induction generalizing z with

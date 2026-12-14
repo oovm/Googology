@@ -6,7 +6,7 @@ open Formula Extend Induct
 
 variable {n : Nat}
 
-/-- A temporary assumption list. Discharge compiles back to K, S and MP. -/
+/-- 一个临时的假设列表。解除假设时再编译回 K、S 和 MP。 -/
 inductive Ctx (n : Nat) (Γ : List Formula) : Formula → Prop where
   | known {p} : Proof n p → Ctx n Γ p
   | hyp {p} : p ∈ Γ → Ctx n Γ p

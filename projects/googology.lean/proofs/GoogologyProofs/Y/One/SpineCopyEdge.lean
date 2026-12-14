@@ -5,7 +5,7 @@ open BM4
 
 variable {s : Tape} {m : Layer} {n j i r d h : ℕ}
 
-/-- The head of any completed splice bounds all later bottom parents. -/
+/-- 任何已完成拼接的头部为所有更晚的底部父节点定界。 -/
 theorem after_splice_at (len : s.length = n+1) (ht : (cell s n).height = r+1)
     (root : (cell s n).parent r = j) (lt : j < n) (up : 0 < r)
     (edge : ∀ a, j < a → a ≤ n → Within j (cell s a) a)

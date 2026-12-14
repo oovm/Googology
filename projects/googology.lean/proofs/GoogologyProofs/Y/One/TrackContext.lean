@@ -45,7 +45,7 @@ theorem compose (a : Ctx t r b f) (h : Ctx c s l g) (le : t ≤ c) :
     rw [← Nat.add_assoc]
     exact ⟨x,.push h y (le.trans z)⟩
 
-/-- A shell has the same shift on the payload at all depths. -/
+/-- 一个外壳在所有深度上对载荷施加相同的平移。 -/
 def shell (t z : ℕ) (u v : Word) := u ++ up (z+t-1) v
 
 theorem shifted_wrap (s t : ℕ) (h : 2 ≤ t) (w) :

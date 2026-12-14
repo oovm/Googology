@@ -7,7 +7,7 @@ namespace Googology.Z.First
 open Z2 Arithmetic Uniform Ordinal
 open scoped Ordinal
 
-/-- The base ticket also admits a proof by ordinary number induction. -/
+/-- 基准凭证也允许用普通的数归纳给出证明。 -/
 theorem evidence_iff {p} (a : Formula.arithmetic 2 p) :
     (∃ e : Evidence p, e.cost ≤ 1) ↔ TI p := by
   constructor

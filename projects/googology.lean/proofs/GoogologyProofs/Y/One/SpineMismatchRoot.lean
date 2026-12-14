@@ -31,8 +31,8 @@ theorem Mismatch.positive (h : Mismatch p u a s v n b j)
   exact diff (Nat.succ.inj (short.digit_zero_eq.trans
     ((same_tip p u a ne).trans long.digit_zero_eq.symm)))
 
-/-- Both native plans agree at a failure. They reach the same old root
-at the same depth and terminal row. The discrepancy is in the output. -/
+/-- 两个原生剖面在一次失败处一致。它们以相同的深度和终端行
+到达同一个旧的根。不一致之处在于输出。 -/
 theorem Mismatch.plans (h : Mismatch p u a s v n b j)
     (short : Node (p ++ a :: s)) (long : Node (p ++ u ++ a :: s)) (ne : s ≠ [])
     (pos : 0 < a) (ins : ∀ y ∈ u, a ≤ y) (hi : ∀ y ∈ s, a ≤ y) (big : a < tip (p ++ a :: s)) :

@@ -6,8 +6,8 @@ open Seeded (Base lift_strict)
 
 variable (Q : Presentation)
 
-/-- The square with label a bounds exactly the expressions whose labels
-are strictly earlier than a. This recursion only inspects smaller addresses. -/
+/-- 带标签 a 的方块恰好界住那些标签严格早于 a 的表达式。
+    该递归只检查更小的地址。 -/
 def Cut (a x : ℕ) : Prop :=
   if Base x then Q.earlier x.unpair.2 a
   else ∀ i, i < x → 0 < digit x i → Cut a i

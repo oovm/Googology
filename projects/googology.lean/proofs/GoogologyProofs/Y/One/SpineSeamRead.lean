@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p z w u v : Word} {q j i b y : ℕ}
 
-/-- Read a column from the word ending in the lowered tip. The last
-allowed index is the second head, so this includes equality at the width. -/
+/-- 从以降低的尖端结尾的词中读取一列。最后一个允许的索引是
+第二个头部，因此这包括在宽度处取相等的情形。 -/
 theorem Node.lowered_digit (g : Node w) (plan : Profile w q 0 1)
     (unit : (initial w).next.value q = 1) (form : w = p ++ [b+1])
     (sub : z ++ [y] <+: p ++ [b]) (left : q ≤ z.length) :
@@ -23,8 +23,8 @@ theorem Node.lowered_digit (g : Node w) (plan : Profile w q 0 1)
     prefix_value_eq hx (by simp)]
   simp [initial]
 
-/-- Equality of the two output suffixes implies equality of every
-earlier pair of digits. -/
+/-- 两个输出后缀相等，蕴含更早的每一对数字都
+相等。 -/
 theorem Matched.before {a : ℕ} (g : Node (p ++ a :: v)) (l : Node (p ++ u ++ a :: v))
     (ne : v ≠ []) (pair : Matched p u a v j) (lt : i < j) :
     digit (p ++ a :: v) i = digit (p ++ u ++ a :: v) i := by

@@ -49,8 +49,8 @@ theorem tower_iff (h : Above (n+2) s) (d : ℕ) :
       rw [shift,show n+1+1+i = n+1+(i+1) by omega]
       exact f (i+1) (by omega)
 
-/-- All copies of the waiting word have smaller length than the
-original call. The level and the numeric entries can grow together. -/
+/-- 等待词的所有副本长度都小于
+原来的调用。层与数值条目可以一同增长。 -/
 theorem promotion (h : Above (n+2) s) :
     Acc (vm (n+1)).Step (s ++ [n+4]) ↔
       ∀ i, Acc (vm (n+1+i)).Step (up i s) := by

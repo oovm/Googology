@@ -11,8 +11,8 @@ structure FirstPass (x : ℕ → Word) (i r : ℕ → ℕ) (p s : Word) (a l k j
   passed : Passes x i r a l q j k
   before : ∀ m, l < m → m < k → ¬Passes x i r a l q j m
 
-/-- The first failed replay is exactly the first crossing detectable
-on the unmodified trace, including the case of a choice at equality. -/
+/-- 第一次失败的重放恰好就是未修改轨迹上可检测到的首次穿越，
+包括选择恰在相等处的情形。 -/
 theorem Cut.first_pass (c : Cut x i r) (anc : NearAnchor p a) (hi : ∀ y ∈ s, a < y)
     (start : x l = p ++ (a :: s) ++ [a+1]) (floor : AboveFrom x a (l+1)) :
     ∃ k j q, FirstPass x i r p s a l k j q := by
@@ -33,8 +33,8 @@ theorem Cut.first_pass (c : Cut x i r) (anc : NearAnchor p a) (hi : ∀ y ∈ s,
   exact c.trace.before_pass seed anc lm floor sub large cap out ins old band
     (fun z lz zm => prev z lz (zm.trans_lt mk)) fault.left
 
-/-- Every earlier threshold has already been crossed by the time a
-later, strictly larger one is first crossed at the same root. -/
+/-- 当某个更晚且严格更大的阈值在同一个根处首次被穿越时，
+所有更早的阈值都已经先被穿越。 -/
 theorem FirstPass.ordered (early : FirstPass x i r p s a l k j q)
     (late : FirstPass x i r f v a m b t q) (lm : l < m) (jt : j < t) : k ≤ b := by
   by_contra! lt

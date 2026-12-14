@@ -19,8 +19,8 @@ theorem Node.read_resolved (g : Node w) (len : w.length = n+1)
     List.getElem?_take_of_lt (by omega),List.getElem?_eq_getElem (by omega)]
   simp [emit]
 
-/-- Offset zero is the lowered tip. All later copy heads, at a
-fixed spacing determined by the native root, are strict suffix minima. -/
+/-- 偏移零是被降低的尖端。所有更晚的复制头部都以由原生根确定的
+固定间距出现，并且都是严格的后缀最小值。 -/
 theorem Node.head_strict (g : Node w) (hard : ¬Plain w) (root : RowScan.root w = some j)
     (lt : h * (w.length-1-j) < i) :
     digit w (h * (w.length-1-j)) < digit w i := by

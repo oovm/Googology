@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b c d h n : ℕ} {p v s : Word}
 
-/-- A crossing cannot fall inside a shared prefix after the marker.
-The last touch of the marker and of the proposed crossing would agree. -/
+/-- 跨越不可能落在标记之后共享前缀的内部。
+否则标记的最后触及与所设跨越的最后触及会一致。 -/
 theorem LiveCross.outside_copy
     (cross : LiveCross x i time tail a (p ++ (b :: s) ++ b :: v) d)
     (chain : TailChain x a time tail) (t : Trace x i r) (seed : x 0 = [1,n+3])

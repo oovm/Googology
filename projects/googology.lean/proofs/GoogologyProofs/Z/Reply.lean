@@ -3,8 +3,8 @@ import GoogologyProofs.Z.Challenge
 namespace Googology.Z.Table
 open Z2 Formula Extend Induct
 
-/-- If the prefix is incomplete, every strict predecessor not winning
-    in that prefix can only decrease the numerical tie breaker. -/
+/-- 如果前缀不完备，那么每个在该前缀中未胜过的严格前驱
+    都只能使数值平局判定变得更小。 -/
 def Short (p : Formula) (k x : Nat) :=
   ∀ y, Before p y x → ¬Beats p (Nat.pair k x) y →
     (∀ z, Beats p (Nat.pair k y) z → Beats p (Nat.pair k x) z) ∧ y < x

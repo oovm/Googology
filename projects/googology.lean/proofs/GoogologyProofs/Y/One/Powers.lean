@@ -21,8 +21,8 @@ theorem branch_bound (h d : ℕ) :
     | zero => omega
     | succ i => exact (cols i (by omega)).2 r (by omega)
 
-/-- Each direct expansion is bounded by a diagonal of height h. The
-unexpanded last column alone needs h+1 rows. -/
+/-- 每次直接展开都以一条高度为 h 的对角线为界。仅未展开的
+最后一列就需要 h+1 行。 -/
 theorem power_exact (h : ℕ) : height (powers (h+1)) = rowType h := by
   refine le_antisymm ?_ (lower h)
   rw [power_height,value,engine.rank_eq]

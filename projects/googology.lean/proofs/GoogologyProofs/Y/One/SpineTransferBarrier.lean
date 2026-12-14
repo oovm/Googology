@@ -28,8 +28,8 @@ theorem TailChain.moving_bound (chain : TailChain x a time tail) (t : Trace x i 
     fun g => ov.smaller.not_ge (ov.maximum y (by simpa using g))
   simpa using chain.rejection t seed lo old pad kl ov.actual bad f.1
 
-/-- The moment the old context enters a gap, every later offset
-exceeds the old minimum by more than the entire intervening pad. -/
+/-- 旧上下文进入某个间隙的那一刻，之后每个偏移都超过旧最小值，
+超出量大于整个中间的填充。 -/
 theorem TailChain.gap_bound (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (old : AtContext x time tail a k p)
     (pad : Pad p a b) (f : FutureMinimum i time tail k j)
@@ -48,8 +48,8 @@ theorem TailChain.gap_bound (chain : TailChain x a time tail) (t : Trace x i r)
   rw [← size]
   exact (chain.pivot t seed (Nat.zero_lt_of_lt lo) l).shared sub right
 
-/-- A failed transfer at the very next visit requires fresh columns
-after the copy. Extra complete copies at the visit cannot pay for them. -/
+/-- 在紧接着的下一次访问处发生失败的转移时，需要在副本之后
+有新的列。该访问处额外的完整副本无法为它们付费。 -/
 theorem TailChain.next_growth (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (old : AtContext x time tail a k p)
     (pad : Pad p a b) (bad : ¬Standard (p ++ a :: tail (k+1))) :

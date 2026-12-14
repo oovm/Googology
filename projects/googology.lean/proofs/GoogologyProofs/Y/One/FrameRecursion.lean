@@ -24,8 +24,8 @@ theorem unfold_iff (h : Above (n+2) s) :
       rw [shift,show n+1+1+i = n+1+(i+1) by omega] at a
       exact a
 
-/-- Unfold the infinite family of branches once. The shifted call
-need not be strictly smaller, so this is not a termination argument. -/
+/-- 将无限分支族展开一次。平移后的调用
+不必严格更小，因此这并不是终止性论证。 -/
 theorem unfold_rank (h : Above (n+2) s) (a : Acc (vm (n+1)).Step (s ++ [n+4]))
     (b : Acc (vm (n+1)).Step s) (c : Acc (vm (n+2)).Step (up 1 s ++ [n+5])) :
     a.rank = b.rank + ω ^ c.rank := by
@@ -51,8 +51,8 @@ theorem unfold_rank (h : Above (n+2) s) (a : Acc (vm (n+1)).Step (s ++ [n+4]))
     show c.rank = ⨆ d, y d from tower_rank v c,cont,Ordinal.add_iSup]
   exact iSup_congr eq
 
-/-- Each further suspension costs at most the current one. If the
-heights agree then their common value is already an epsilon number. -/
+/-- 每一次进一步的挂起至多花费当前这一次。若
+高度相同，则它们的公共值已经是一个 ε 数。 -/
 theorem compare (h : Above (n+2) s) (a : Acc (vm (n+1)).Step (s ++ [n+4]))
     (c : Acc (vm (n+2)).Step (up 1 s ++ [n+5])) :
     c.rank ≤ a.rank ∧ (c.rank = a.rank → ω ^ a.rank = a.rank) := by
@@ -64,8 +64,8 @@ theorem compare (h : Above (n+2) s) (a : Acc (vm (n+1)).Step (s ++ [n+4]))
   rw [eq] at bound
   exact le_antisymm bound norm.le_apply
 
-/-- A minimal accessible shifted height exists. All subsequent
-shifts have that height and satisfy the omega-power fixed point law. -/
+/-- 存在一个极小的可达平移高度。之后所有
+平移都具有该高度，并满足 omega 幂的不动点律。 -/
 theorem stabilized (h : Above (n+2) s) (a : Acc (vm (n+1)).Step (s ++ [n+4])) :
     ∃ r : O, ω ^ r = r ∧ ∃ i : ℕ, ∀ j ≥ i,
       ∃ b : Acc (vm (n+j+1)).Step (up j s ++ [n+j+4]), b.rank = r := by

@@ -3,8 +3,8 @@ import GoogologyProofs.Z2.Access
 namespace Googology.Z2.SelfOrder
 open Formula Extend Induct Access Radix
 
-/-- For every address x, either it has no predecessor, or all of its
-nonzero positions lie at or below a position with natural index i < x. -/
+/-- 对每个地址 x，要么它没有前驱，要么它的所有
+非零位置都位于某个自然索引 i < x 的位置处或其下。 -/
 def emptyAt (p : Formula) (x : Term) := all (neg (pair p (v 0) x.shift))
 def cap (p : Formula) (x : Term) :=
   imp (neg (emptyAt p x)) (someN (both (lt (v 0) x.shift) (ceilingF p (v 0) x.shift)))

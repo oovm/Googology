@@ -5,8 +5,8 @@ open BM4
 
 variable {m : Layer} {w : Word} {n i r p : ℕ}
 
-/-- Every added row repeats the bottom parent, so reconstruction is
-successive summation along the original bottom parent chain. -/
+/-- 每一新增行都重复底部父节点，因此重建就是沿原始底部父节点链
+逐次求和。 -/
 theorem ZeroLift.sum (h : ZeroLift m n) (bot : Bottom m 0 n) (inside : i ≤ n)
     (low : r < (m.col n).height) (e : m.parent i = some p) :
     liftValue m n i r = liftValue m n i (r+1) + liftValue m n p r := by

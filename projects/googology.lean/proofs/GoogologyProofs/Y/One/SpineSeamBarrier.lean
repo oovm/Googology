@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p f u v z : Word} {a b k h m c : ℕ}
 
-/-- The first unequal read encountered on the way to a fixed rejection.
-The prefix on the two machines is the same up to the inserted block. -/
+/-- 在通往某个固定拒绝的途中遇到的第一次不相等的读取。
+两台机器上的前缀在被插入的块之前都是相同的。 -/
 def SplitAt (x : ℕ → Word) (i time : ℕ → ℕ) (tail : ℕ → Word)
     (a m : ℕ) (f p v : Word) : Prop :=
   ∃ u s t : Word, ∃ j q M : ℕ, AtContext x time tail a m p ∧
@@ -55,8 +55,8 @@ theorem Cut.split_at_barrier (cut : Cut x i r) (chain : TailChain x a time tail)
   · simpa [form] using le
   · simp only [shape,form,List.length_append,List.length_cons,List.length_nil];omega
 
-/-- An old context cannot reject a stable digit too early. The minimum
-contributes twice: once before restart and once in the new read. -/
+/-- 旧上下文不能过早地拒绝一个稳定数字。最小值贡献两次：
+一次在重启之前，一次在新的读取中。 -/
 theorem Cut.barrier_length (cut : Cut x i r) (chain : TailChain x a time tail)
     (first : AtContext x time tail a 0 f) (anchor : NearAnchor f a)
     (old : AtContext x time tail a k z) (bad : Barrier (z ++ [a]) tail v b h)

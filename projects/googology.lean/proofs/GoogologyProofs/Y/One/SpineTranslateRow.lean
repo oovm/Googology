@@ -5,8 +5,8 @@ open BM4
 
 variable {m : Layer} {q n i r : ℕ}
 
-/-- In the first copy every link of an interior column is translated.
-At the head only the bottom link is spliced. -/
+/-- 在第一个副本中，内部列的每个链接都被平移。
+在头部只拼接底部链接。 -/
 theorem Wall.first_rows (wall : Wall m q n) (anc : Anchored m n)
     (ht : (m.col n).height = 2) (root : (m.col n).parent 1 = q) (one : m.roof n = 1)
     (left : q ≤ i) (right : i < n) (row : r ≤ (m.col i).height) :

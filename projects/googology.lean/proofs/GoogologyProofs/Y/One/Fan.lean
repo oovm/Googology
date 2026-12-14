@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.TrackFixed
 namespace Googology.Y.One.Fan
 open BM4
 
-/-- All entries after the root depend on it at every live row. -/
+/-- 根之后的所有条目在每个活跃行上都依赖于它。 -/
 def Full (c : Column) (j h : ℕ) :=
   c.height = h ∧ ∀ r, r < h → c.parent r = j
 

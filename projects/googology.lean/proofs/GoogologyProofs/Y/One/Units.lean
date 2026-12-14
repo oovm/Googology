@@ -5,7 +5,7 @@ noncomputable section
 namespace Googology.Y.One.Triangle
 open Ordinal BM4
 
-/-- The index consists of n+1 units. -/
+/-- 该索引由 n+1 个单位组成。 -/
 def units (n : ℕ) : Term :=
   ⟨geometric 1 n,.next (One.seed 0).property ⟨n,by decide,seed_instruction 0 n⟩⟩
 

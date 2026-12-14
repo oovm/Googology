@@ -5,8 +5,8 @@ open Spine Ordinal
 
 variable {x y : Term} {s : Word}
 
-/-- Prepend a unit on the diagonal. The first two output columns are
-fixed, so only the rest is kept in the suffix machine. -/
+/-- 在对角线上前置一个单元。前两个输出列是
+固定的，因此后缀机器中只保留其余部分。 -/
 def code (x : Term) := (Triangle.encode (1 :: x.val)).drop 2
 
 theorem legal (x : Term) : Sequence.Legal (1 :: x.val) := by
@@ -86,7 +86,7 @@ theorem encode_seed (n : ℕ) : code (One.seed n) = [n+5] := by
     ite_eq_left (by decide),a,b]
   rfl
 
-/-- The only native step missing from the simulation is the last pop. -/
+/-- 模拟中唯一缺失的原生步骤是最后一次 pop。 -/
 theorem simulated (R : Term → Word → Prop)
     (next : ∀ {x y s}, R x s → program.Step y x → y.val ≠ [] →
       ∃ t, Suffix.machine.Step t s ∧ R y t)

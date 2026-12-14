@@ -5,9 +5,9 @@ noncomputable section
 namespace Googology.Z.Arithmetic
 open Z2 Uniform Ordinal
 
-/-- The zero-cost comparison is the ordinary order of the number domain.
-    All other comparisons require a derivation of induction with a free
-    unary predicate. The same certificates are used at every bound. -/
+/-- 零代价的比较就是数域上的通常序。
+    所有其他比较都需要以一个自由一元谓词对归纳作推导。
+    在每个界处都使用同样的凭证。 -/
 inductive Evidence : Formula → Type where
   | nat : Evidence natural
   | proof {p} (d : Deriv (Form.include₂ (inductionOn p))) : Evidence p
@@ -27,8 +27,8 @@ theorem Evidence.wf {p} (e : Evidence p) (a : Formula.arithmetic 2 p) :
     have h := (Form.holds_include _ (fun _ => 0) (put E 0 X)).mp (d.sound _ _)
     exact h
 
-/-- An unrestricted finite-type presentation. There is no global bound
-    on types in this definition and the matrix does not occur in it. -/
+/-- 一个不受限制的有限类型表示。在此定义中类型没有全局
+    界，且矩阵不出现在其中。 -/
 structure OrderCode where
   code : Formula
   arith : Formula.arithmetic 2 code
@@ -90,7 +90,7 @@ theorem zero_pto : finitePTO 0 = omega0 := by
   · exact Natural.height.ge.trans
       (Ordinal.le_iSup (fun P : theory.Entry 0 => theory.height P) ⟨OrderCode.base,le_rfl⟩)
 
-/-- Both directions preserve the comparison itself, not just its type. -/
+/-- 两个方向都保持比较本身不变，而不仅仅是它的类型。 -/
 theorem second_iff (r : Nat → Nat → Prop) :
     (∃ P : theory.Entry 2, theory.rel P = r) ↔
     ∃ P : Z2.Presentation, P.earlier = r := by

@@ -3,7 +3,7 @@ import GoogologyProofs.Y.Stack
 namespace Googology.Y.Zero
 open BM4
 
-/-- A copy has two representatives of the root: the original and the splice. -/
+/-- 一个副本有两个根的代表：原本的和拼接产生的。 -/
 private structure Copy (s t : Tape) (n j k : ℕ) : Prop where
   len : s.length = n+1
   out : t.length = n+(n-j)+1

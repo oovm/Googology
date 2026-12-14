@@ -4,7 +4,7 @@ noncomputable section
 namespace Googology.Y.One.Spine
 open Prime (copies copies_succ)
 
-/-- The second component records whether a 3 has closed the current block. -/
+/-- 第二个分量记录是否已有一个 3 关闭了当前的块。 -/
 def feed (z : Word × Bool) (a : ℕ) : Word × Bool :=
   if a = 2 then ([],false) else if a = 3 then (z.1,true) else
   if z.2 then z else (z.1 ++ [a],false)

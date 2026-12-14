@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a n m : ℕ}
 
-/-- Recurring bounded tips suffice; there is no bound on all tips,
-the number of full copies, or the reads of nonperiodic steps. -/
+/-- 有界尖端的重现就足够了；并不需要对所有尖端、完整副本的个数
+或非周期步骤的读取施加界。 -/
 theorem Trace.no_bounded_offsets (t : Trace x i r) (seed : x 0 = [1,n+3])
     (low : ∃ b, Often (fun k => tip (x k) ≤ b))
     (bounds : ∀ a ≥ 2, ∃ b m, ∀ k ≥ m, ∀ s, AtFloor (x k) a s → i k % (s.length+1) ≤ b) :
@@ -15,8 +15,8 @@ theorem Trace.no_bounded_offsets (t : Trace x i r) (seed : x 0 = [1,n+3])
   obtain ⟨k,le,small⟩ := rep l
   exact small.not_gt (high k le)
 
-/-- Both branches refer to the very same sequence of consecutive
-visits. The moving branch fixes the offset and the digit separately. -/
+/-- 两个分支都涉及同一个连续访问序列。
+移动分支分别固定偏移和数字。 -/
 def OffsetLaw (x : ℕ → Word) (i r : ℕ → ℕ) (a m : ℕ) : Prop :=
   ∃ time tail, m ≤ time 0 ∧ TailChain x a time tail ∧ Residues i time tail ∧
     Often (FinalChange i time tail) ∧

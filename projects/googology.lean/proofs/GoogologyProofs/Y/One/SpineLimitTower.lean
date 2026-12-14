@@ -4,7 +4,7 @@ namespace Googology.Y.One.Spine
 
 variable {x T S U : ℕ → Word} {i r time : ℕ → ℕ} {b n a : ℕ}
 
-/-- Any finite number of successive cuts at recurrent minima. -/
+/-- 在重现最小值处任意有限多次的连续切分。 -/
 inductive Inside (T : ℕ → Word) : (ℕ → Word) → Prop where
   | base : Inside T T
   | next {S U : ℕ → Word} {b : ℕ} : Inside T S → SubLimit S U b → Inside T U
@@ -27,8 +27,8 @@ def LimitTower (T : ℕ → Word) : Prop :=
   ∃ F : ℕ → ℕ → Word, ∃ b : ℕ → ℕ, F 0 = T ∧ StrictMono b ∧
     ∀ k, Inside T (F k) ∧ SubLimit (F k) (F (k+1)) (b k)
 
-/-- If no finite descendant drifts, the witnesses can be chosen
-coherently for an infinite tower rather than separately for each depth. -/
+/-- 若没有有限的下降分支发生漂移，则见证可以为无限高塔
+连贯地选取，而不必对每个深度分别选取。 -/
 theorem NativeLimit.tower (g : NativeLimit x T) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) :
     (∃ S, Inside T S ∧ StableDrift S) ∨ LimitTower T := by
@@ -52,8 +52,8 @@ theorem TailChain.native_limit (chain : TailChain x a time T)
   obtain ⟨w,sz,m,fix⟩ := stable_length chain.falls L
   exact ⟨w,sz,m,fix⟩
 
-/-- All finite layers retain the writers of the same original run.
-None can be eventually bounded, even on every window of a fixed length. -/
+/-- 所有有限层都保留同一次原始运行的书写者。
+没有任何一层能最终有界，即使在每个固定长度的窗口上也是如此。 -/
 theorem Cut.layer_alternatives (cut : Cut x i r) :
     Drift x ∨ ∃ a ≥ 2, ∃ time T, TailChain x a time T ∧
       (∀ S, Inside T S → NativeLimit x S ∧ ∀ c B L : ℕ, ∃ p v : Word,

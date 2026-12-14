@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w v p t : Word} {a b d i j n : ℕ}
 
-/-- A boundary is tested on a finite prefix. Entries to its right are
-strictly larger, including the pending entry. -/
+/-- 边界在一个有限前缀上被检验。其右侧的条目严格更大，
+包括待定的条目。 -/
 structure Boundary (w : Word) (j : ℕ) : Prop where
   inside : j < w.length
   unit : (initial w).next.value j = 1

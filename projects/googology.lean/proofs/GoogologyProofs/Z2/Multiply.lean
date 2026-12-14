@@ -90,7 +90,7 @@ theorem product_paths (x y : Nat) : (P.product Q).machine.Steps x y ↔
   rw [(P.product Q).paths]
   exact ((P.productOrder Q).symm.map_rel_iff).symm
 
-/-- The inner coordinate runs fastest; each new outer index starts another copy. -/
+/-- 内层坐标跑得最快；每个新的外层索引都开启另一个副本。 -/
 def powers : Nat → Presentation
   | 0 => P
   | n+1 => P.product (powers n)

@@ -23,16 +23,16 @@ theorem Node.unit_after_minimum (g : Node w)
   simp only [Layer.next,p,← id,eq]
   omega
 
-/-- A root one below a later column forces a unit first difference
-at that column, independently of the entries in between. -/
+/-- 一个比后面的列低一的根迫使该列处的首个差为一，
+这与之间的条目无关。 -/
 theorem Node.unit_after_root (g : Node w) (hit : RowScan.root w = some j)
     (lo : j < k) (hi : k < w.length)
     (eq : (initial w).value k = (initial w).value j + 1) :
     (initial w).next.value k = 1 := by
   exact g.unit_after_minimum (fun _ => g.root_minimum hit) lo hi eq
 
-/-- Every strict suffix minimum at or beyond the root, with at least
-two units to the tip, is separated from its whole suffix by two. -/
+/-- 在根部或其之后的每个严格后缀最小值，若到尖端至少有
+两个单位，则它与它的整个后缀相隔二。 -/
 theorem Node.suffix_separation {p : ℕ} (g : Node w) (hit : RowScan.root w = some p)
     (left : p ≤ j)
     (minimum : ∀ q, j < q → q < w.length → (initial w).value j < (initial w).value q)
@@ -90,8 +90,8 @@ theorem Node.suffix_separation {p : ℕ} (g : Node w) (hit : RowScan.root w = so
     simp [terminal,height,par] at id
     omega
 
-/-- On a nonperiodic step the successor of the root value cannot
-occur anywhere to its right. Otherwise its last occurrence is a wall. -/
+/-- 在非周期的一步上，根值的后继不可能出现在其右侧的任何
+位置。否则它最后一次出现处就是一道墙。 -/
 theorem Node.root_separation (g : Node w) (hit : RowScan.root w = some j)
     (hard : ¬Plain w) (lo : j < k) (hi : k < w.length) :
     (initial w).value j + 1 < (initial w).value k := by

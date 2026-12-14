@@ -4,7 +4,7 @@ namespace Googology.Y.One.Spine.Insert
 open BM4
 variable {c k j i n r : ℕ} {m t : Layer}
 
-/-- Make room for a block of length k just before column c. -/
+/-- 在列 c 之前为一个长度为 k 的块腾出空间。 -/
 def move (c k i : ℕ) := if i < c then i else k+i
 
 theorem before (k : ℕ) (h : i < c) : move c k i = i := ite_eq_left h

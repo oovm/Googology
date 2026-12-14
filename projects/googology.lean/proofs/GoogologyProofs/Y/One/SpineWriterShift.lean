@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x T P S : ℕ → Word} {i r : ℕ → ℕ} {A : ℕ → Prop}
 variable {b j k h l n N : ℕ} {u v w f : Word}
 
-/-- Keep a start only in the block where its stable prefix first
-appears, at its original position in the enclosing sequence. -/
+/-- 只在该稳定前缀首次出现的块中保留一个起点，
+并保持它在包围序列中的原位置。 -/
 def BlockStart (A : ℕ → Prop) (P S : ℕ → Word) (b m : ℕ) : Prop :=
   ∃ j, ∃ v : Word, v.length = m ∧ StablePrefix S v ∧ v <+: S (j+1) ∧
     ¬v <+: S j ∧ A ((P (j+1) ++ [b]).length + m)
@@ -24,8 +24,8 @@ theorem MarkerBlocks.whole (blocks : MarkerBlocks T b N P S) (j : ℕ) :
   have part := (blocks.stable (j+1)).sub (show P (j+1) <+: P (j+1) ++ [b] from ⟨_,rfl⟩)
   simpa [blocks.next j] using part
 
-/-- Rebase the same physical instruction and the same upper witness.
-No instructions from distinct histories are concatenated. -/
+/-- 重新基定同一条物理指令和同一个上界见证。
+来自不同历史的指令不会被拼接。 -/
 theorem Writer.in_block (blocks : MarkerBlocks T b N P S) (anti : Antitone S)
     (t : Trace x i r) (seed : x 0 = [1,n+3])
     (g : Writer x T A (P (j+1) ++ [b] ++ v) f h l)

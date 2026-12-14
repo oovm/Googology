@@ -93,8 +93,8 @@ theorem second (b : Acc Suffix.machine.Step [5,5]) : before Stack.seven_acc < b.
     exact five 1 1
   exact (Grid.second_bound (b.inv e)).trans (b.rank_lt_of_rel e)
 
-/-- Any fixed number of independent calls to the one-cell program
-underestimates the first pair of waiting siblings. -/
+/-- 对单单元程序的任意固定次数的独立调用
+都低估了第一对等待的兄弟节点。 -/
 theorem not_additive (b : Acc Suffix.machine.Step [5,5]) (n : ℕ) :
     Grid.five_ready.rank * ↑n < b.rank := by
   have h : Double.H < before Stack.seven_acc := by

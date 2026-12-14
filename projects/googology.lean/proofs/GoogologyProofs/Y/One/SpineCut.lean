@@ -52,8 +52,8 @@ theorem Critical.unique (c : Critical w)
   have id : a = b := d.same_digit g
   exact ⟨rfl,id,by rw [id]⟩
 
-/-- A putative boundary is followed by the original digit instructions.
-Criticality is a property of the trace, not an extra runtime test. -/
+/-- 假定的边界之后跟着原本的数字指令。
+关键性是该轨迹的性质，而不是一项额外的运行时检验。 -/
 structure Cut (x : ℕ → Word) (i b : ℕ → ℕ) : Prop where
   seed : ∃ n : ℕ, x 0 = [1,n+3]
   trace : Trace x i b

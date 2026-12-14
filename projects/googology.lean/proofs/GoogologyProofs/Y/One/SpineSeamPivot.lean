@@ -6,8 +6,8 @@ open Prime (copies copies_succ)
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p s z u v : Word} {a b d k n : ℕ}
 
-/-- An extra whole copy cannot license a digit larger than the
-one in the old block, as long as its preceding prefix is unchanged. -/
+/-- 只要它前面的前缀不变，额外的一整个副本不能使得某个数字
+大于旧块中的那个数字。 -/
 theorem copy_cap (g : Node (p ++ (a :: s) ++ [a+1])) (pos : 0 < a)
     (hi : ∀ y ∈ s, a < y) (pre : z ++ [b] <+: s) :
     ¬Standard (p ++ copies (a :: s) d ++ (a :: z) ++ [b+1]) := by

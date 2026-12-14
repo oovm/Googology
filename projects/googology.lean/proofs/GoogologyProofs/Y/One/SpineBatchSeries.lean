@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine.Batch
 
 variable {p q z W : Word} {n k y : ℕ}
 
-/-- Successive visits in the same script. The parameter W is shared even
-though each replay erases a different complete block. -/
+/-- 同一脚本中的连续访问。尽管每次重放会抹去一个不同的完整块，
+参数 W 仍被共享。 -/
 def Series (W : Word) : ℕ → Word → Word → ℕ → Prop
   | 0,p,z,y => Crossing W p z y 0
   | n+1,p,z,y => Crossing W p z y (n+1) ∧
@@ -36,8 +36,8 @@ theorem series (n : ℕ) (hi : ∀ a ∈ z, 5 ≤ a) (left : ∀ a ∈ q, 3 ≤ 
     rw [finish]
     simpa only [u,a,List.append_assoc] using sub
 
-/-- h = left context length, r = first offset. Each step adds r+1
-columns to the context and one to the offset. -/
+/-- h = 左侧上下文长度，r = 首个偏移。每一步向上下文添加 r+1
+列，并向偏移添加一。 -/
 def index (h r : ℕ) : ℕ → ℕ
   | 0 => h+r
   | k+1 => index (h+r+1) (r+1) k
@@ -98,8 +98,8 @@ theorem start (n : ℕ) :
     omega
   rw [eq,visit,List.append_assoc]
 
-/-- No uniform finite cap on simultaneous first mismatches, even with
-strictly increasing offsets and choices at least seven, from [1,4]. -/
+/-- 对同时出现的首个不匹配不存在统一的有限界，即使偏移严格递增
+且各项选择至少为七，起始自 [1,4]。 -/
 theorem unbounded (n : ℕ) :
     ∃ z : Word, ∃ y : ℕ, ∃ W : Word, machine.Step ([1] ++ visit z y) [1,4] ∧
       Series W n [1] z y ∧

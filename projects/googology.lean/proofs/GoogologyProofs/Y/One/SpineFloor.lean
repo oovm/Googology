@@ -5,8 +5,8 @@ open BM4
 
 variable {s : Tape} {j n o i : ℕ} {m : Layer} {w : Word}
 
-/-- Keep a fixed lower bound on row-zero parents while the last
-row-one parent moves to the right on successive copies. -/
+/-- 在各次连续复制中保持第零行父节点的固定下界，
+同时最后的第一行父节点向右移动。 -/
 theorem floor_grow (len : s.length = n+1) (ht : (cell s n).height = 2)
     (root : (cell s n).parent 1 = j) (lt : j < n) (lo : o ≤ j)
     (floor : ∀ a, o < a → a ≤ n → o ≤ (cell s a).parent 0)

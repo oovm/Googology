@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a k l m n h j q d row : ℕ} {p u s : Word}
 
-/-- The first failure is on the actual clock between two successive
-visits. Its entire common read is contained in the stable prefix. -/
+/-- 首个失败发生在两次连续访问之间的实际时钟上。
+其整个共同读取都包含在稳定前缀中。 -/
 structure IntervalFault (x : ℕ → Word) (i r time : ℕ → ℕ) (tail : ℕ → Word)
     (p u : Word) (a k l h j q d row : ℕ) : Prop where
   pair : Consecutive i time tail k l

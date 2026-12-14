@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a b j m l : ℕ}
 
-/-- With at most one extra missing digit, every recurrent root is
-exactly the last supported column of the old prefix. -/
+/-- 当最多只多出一个缺失数字时，每个重现的根
+都恰好是旧前缀的最后一个受支撑列。 -/
 theorem Cut.pinned (c : Cut x i r) (h : Missing x a m) (lo : 2 ≤ a)
     (f : AboveFrom x b l) (many : Often (Settles x b)) (ab : a < b) (near : b ≤ a+2) :
     ∃ p s : Word, (x m).dropLast = p ++ (a-1) :: s ∧ (∀ y ∈ s, a < y) ∧
@@ -49,8 +49,8 @@ theorem Cut.pinned (c : Cut x i r) (h : Missing x a m) (lo : 2 ≤ a)
   · exact (c.unique_return h lo f many ab near rq ret).trans id
   · rw [eq,← id];exact ret
 
-/-- The floor is witnessed by periodic steps. Nonperiodic returns
-are separated from it by at least two, and from each other in value. -/
+/-- 该底层由周期步骤见证。非周期返回与它相隔至少二，
+并且在取值上彼此分离。 -/
 def PinnedFloor (x : ℕ → Word) : Prop :=
   ∃ a m b l, 2 ≤ a ∧ Missing x a m ∧ a < b ∧ (∀ k ≥ l, b < tip (x k)) ∧
     Often (fun k => tip (x k) = b+1 ∧ Plain (x k)) ∧ (∃ j, Returns x j) ∧

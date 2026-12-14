@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a n m : ℕ}
 
-/-- Two visits suffice to locate a previous copy of the floor marker.
-This construction does not assume a critical or inaccessible state. -/
+/-- 两次访问就足以定位底层标记的一个先前副本。
+这一构造不假设关键状态或不可访问状态。 -/
 theorem Trace.floor_visits (t : Trace x i r) (seed : x 0 = [1,n+3])
     (pos : 0 < a) (floor : AboveFrom x a m) (many : Often (fun k => tip (x k) = a+1)) :
     ∃ time tail, m ≤ time 0 ∧ TailChain x a time tail := by
@@ -68,8 +68,8 @@ theorem Trace.deep_or_drift (t : Trace x i r) (seed : x 0 = [1,n+3]) :
   obtain ⟨_,_,_,chain⟩ := t.floor_visits seed (by omega) floor many
   exact .inr ⟨a,lo,m,floor,many,chain.deep t seed (by omega)⟩
 
-/-- Even when intermediate nonperiodic steps are unrestricted, a
-separate in-block bound for each fixed tip forces the tips to diverge. -/
+/-- 即使中间的非周期步骤不受任何限制，对每个固定尖端的
+单独块内界也会强制各尖端发散。 -/
 theorem Trace.offset_bounds_drift (t : Trace x i r) (seed : x 0 = [1,n+3])
     (bounds : ∀ a ≥ 2, ∃ b m, ∀ k ≥ m, ∀ s, AtFloor (x k) a s → i k % (s.length+1) ≤ b) :
     Drift x := by

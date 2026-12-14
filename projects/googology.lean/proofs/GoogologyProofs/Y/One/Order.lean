@@ -20,7 +20,7 @@ theorem reach_prefix {a b : List ℕ} (h : Legal b) (pre : a <+: b) : Reach a b 
       ⟨0,by simp,by simpa using zero h (by simp)⟩
     exact (ih (preserves h step)).tail step
 
-/-- A run cannot escape the cone above a prefix without passing through it. -/
+/-- 一次运行若不经过某个前缀，就无法逃出该前缀之上的锥。 -/
 theorem barrier {a b x : List ℕ} (h : Legal b) (pre : a <+: b) (p : Reach x b) :
     Reach x a ∨ a <+: x := by
   induction p using Relation.ReflTransGen.head_induction_on with

@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.PrimeLimit
 namespace Googology.Y.One.Prime
 open BM4
 
-/-- All columns except the initial unit have a bottom link. -/
+/-- 除初始单元之外的所有列都有一条底部链接。 -/
 def Solid (t : Tape) : Prop :=
   ∀ i, 0 < i → i < t.length → 0 < (cell t i).height
 
@@ -46,8 +46,8 @@ theorem Solid.expand (h : Solid t) (m : ∃ f, Marked t f) (len : t.length = n+1
     ⟨h a ha (by omega),(m.choose_spec.back a (by omega) 0 (h a ha (by omega))).1⟩
   exact (copied len z p lt (.inr pos) edges d i pi hi).1
 
-/-- Avoid exposing a zero-height source column: its only output is the
-prefix. Otherwise the translated root is strictly to the right of column 0. -/
+/-- 避免暴露高度为零的源列：它唯一的输出就是
+前缀。否则平移后的根严格位于第 0 列的右侧。 -/
 theorem simulate (pad : Pads s t o) (pos : 0 < o) (h : Solid t)
     (m : ∃ f, Marked s f) (b : ∃ f, Marked t f) (e : BM4.machine.Step u s) :
     ∃ v, Relation.TransGen BM4.machine.Step v t ∧ Pads u v o ∧ Solid v := by

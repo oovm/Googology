@@ -5,8 +5,8 @@ open Prime (copies)
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {p s w : Word} {a n l k q y h : ℕ}
 
-/-- A condition using just the original program. The limiting column
-is the place of the original choice measured from the shared root. -/
+/-- 一个只使用原始程序的条件。极限列是从共享根开始
+度量的原始选择所在的位置。 -/
 def Passes (x : ℕ → Word) (i r : ℕ → ℕ) (a l q j k : ℕ) : Prop :=
   RowScan.root (x k) = some q ∧
     (j < i k ∨ (j = i k ∧ r l + tip (x k) < r k + a))

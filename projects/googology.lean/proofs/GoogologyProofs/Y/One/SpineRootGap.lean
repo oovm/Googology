@@ -5,9 +5,9 @@ open Googology.Y.One.Spine.Insert
 
 variable {p u s w : Word} {a j : ℕ}
 
-/-- When all intervening entries are at least the marked value, a
-root to the left of the mark must skip the entire intervening word.
-The compressed input only needs to be legal. -/
+/-- 当所有中间的条目都至少等于被标记的值时，位于标记左侧的
+根必须跳过整个中间的词。
+压缩后的输入只需要是合法的。 -/
 theorem root_gap (pos : 0 < a) (ins : ∀ y ∈ u, a ≤ y) (hi : ∀ y ∈ s, a ≤ y)
     (pne : p ≠ []) (g : Node (p ++ u ++ a :: s))
     (hit : RowScan.root (p ++ u ++ a :: s) = some j) (lt : j < (p ++ u).length) :

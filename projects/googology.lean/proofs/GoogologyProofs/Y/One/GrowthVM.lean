@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.PrimeLimit
 namespace Googology.Y.One.Growth
 open Triangle
 
-/-- Height is measured on the actual word passed to the next call. -/
+/-- 高度是在传给下一次调用的实际词上度量的。 -/
 def tall (b : ℕ) (x : Term) : Prop :=
   ∃ i, i < x.val.length ∧ b < ((initial x.val).col i).height
 
@@ -21,8 +21,8 @@ theorem wrap_seed (k n : ℕ) : wrap k (One.seed n) = One.seed (n+k) := by
   | zero => rfl
   | succ k ih => rw [wrap,ih,raise_seed,Nat.add_assoc]
 
-/-- In each of the first k layers, the graph is completely determined
-by length. The values on the diagonal are not part of this observation. -/
+/-- 在前 k 层中的每一层，图完全由长度
+确定。对角线上的取值不属于这一观察。 -/
 def fixed : ℕ → Layer → ℕ → Prop
   | 0, _, _ => True
   | k+1, m, n => (∀ i, i < n → (m.col i).height = i ∧
@@ -48,8 +48,8 @@ theorem shape (k : ℕ) (x : Term) (m : Layer)
     rw [eq]
     exact ⟨p.height (by omega),fun _ r => p.parent (by omega) r⟩
 
-/-- Select a prefix, then execute once. Both the selected call and
-the entire returned word have k+1 fixed layers. -/
+/-- 选定一个前缀，然后执行一次。所选调用与
+整个返回的词都具有 k+1 个固定层。 -/
 def machine (k : ℕ) (B : Term → ℕ) : VM Term ℕ where
   exec x d y := ∃ a b : Term, (wrap (k+1) a).val <+: x.val ∧
     program.exec (wrap (k+1) a) d y ∧ y = wrap (k+1) b ∧ tall (B x) y
@@ -122,8 +122,8 @@ private theorem large (x : Term) (h : 1 < x.val.length) (k : ℕ) :
   have u : k ≤ k*(n-o.root) := Nat.le_mul_of_pos_right k (by omega)
   exact ⟨⟨_,.next s.property ⟨k,out⟩⟩,out,by simp only [emit,List.length_map,List.length_range];omega⟩
 
-/-- Every non-final instruction has a single implementation with an
-arbitrarily tall output. The source code is independent of B. -/
+/-- 每条非末尾指令都有唯一一个实现，其输出
+任意高。源代码与 B 无关。 -/
 theorem simulate {u : Term} (pfx : (code k x).val <+: u.val)
     (e : program.Step y x) (ne : y.val ≠ []) :
     ∃ v, (machine k B).Step v u ∧ (code k y).val <+: v.val := by
@@ -151,7 +151,7 @@ theorem simulate {u : Term} (pfx : (code k x).val <+: u.val)
   refine ⟨B u+1,by rw [wrap_length];exact l,?_⟩
   rw [(a.1 _ l).1];omega
 
-/-- The reverse simulation follows nonempty official paths. -/
+/-- 反向模拟沿非空的官方路径前进。 -/
 def forget : (machine k B).Descent program.Steps where
   holds u x := u = x
   lower := by
@@ -196,7 +196,7 @@ theorem lower (wf : program.Terminates) (n : ℕ) :
   have p : (code k (One.seed n)).val <+: (One.seed (n+1+(k+1))).val := by rw [eq]
   exact (restore k B (x := One.seed n) (((terminates k B).mpr wf).apply _) p).choose_spec
 
-/-- No restriction on how the finite threshold depends on the current state. -/
+/-- 对有限阈值如何依赖于当前状态不加任何限制。 -/
 theorem limit (wf : program.Terminates) :
     (⨆ n, (machine k B).ordinalRank ((terminates k B).mpr wf) (One.seed n)) = One.limit wf := by
   let H := ⨆ n, (machine k B).ordinalRank ((terminates k B).mpr wf) (One.seed n)

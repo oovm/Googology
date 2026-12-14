@@ -6,7 +6,7 @@ open Prime Graft Triangle Tower Ordinal
 
 variable {v w : List ℕ} {α β : Ordinal.{0}} {x : State} {k n : ℕ}
 
-/-- The index must work uniformly, including under further exponentiation. -/
+/-- 该下标必须一致地有效，包括在进一步的取幂之下。 -/
 def Carries (v : List ℕ) (α : Ordinal.{0}) :=
   Positive v ∧ ∀ k, Acts k (block k v) (weight α)
 

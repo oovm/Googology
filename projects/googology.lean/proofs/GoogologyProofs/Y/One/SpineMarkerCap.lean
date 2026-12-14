@@ -5,7 +5,7 @@ open Prime (copies copies_succ)
 
 variable {p s v w u z : Word} {b k d : ℕ}
 
-/-- A new marker in a periodic output starts a whole copy. -/
+/-- 周期输出中的一个新标记会开启一个完整副本。 -/
 theorem copied_marker (hi : ∀ y ∈ s, b < y)
     (pre : u ++ [b] <+: p ++ copies (b :: s) d)
     (settled : (p ++ b :: s).length ≤ u.length) :
@@ -28,8 +28,8 @@ theorem high_before_marker (hi : ∀ y ∈ v, b < y) (le : v ≤ s ++ b :: w) : 
     rw [← eq] at le
     exact le.not_gt (at_digit big)
 
-/-- Subsequent edits may change the root arbitrarily. Only the
-lexicographic upper bound from the periodic source is required. -/
+/-- 随后的编辑可以任意改变根。只需要来自周期来源的
+字典序上界。 -/
 theorem after_copies (hi : ∀ y ∈ v, b < y)
     (le : copies (b :: s) k ++ b :: v ≤ copies (b :: s) d) : v ≤ s := by
   induction k generalizing d with

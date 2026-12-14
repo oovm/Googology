@@ -26,8 +26,8 @@ def choiceF (p : Formula) (i d x : Term) :=
 
 def ceilingF (p : Formula) (i x : Term) := all (neg (far p i.shift (v 0) x.shift))
 
-/-- These arithmetical conditions only inspect individual comparisons.
-No set or well-foundedness predicate occurs in the guard. -/
+/-- 这些算术条件只检查单个比较。
+守卫中不出现集合谓词或良基性谓词。 -/
 def guardF (p : Formula) :=
   both (all (someN (ceilingF p (v 0) (v 1))))
     (both (all (all (someN (key (v 2) (v 1) (v 0)))))

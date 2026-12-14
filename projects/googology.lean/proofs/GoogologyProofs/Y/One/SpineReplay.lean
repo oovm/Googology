@@ -48,8 +48,8 @@ theorem weak_aligned (p : Word) (pos : 0 < a) (h : ∀ x ∈ s, a ≤ x)
   rw [← Layer.parent,← value p u (a :: s) i,← Layer.parent,Layer.stop sm,Layer.stop sm']
   rfl
 
-/-- The selected root commutes with insertion even when it lies
-strictly to the left and the output itself need not commute. -/
+/-- 被选中的根与插入可交换，即使它严格位于左侧，
+且输出本身未必可交换。 -/
 theorem Pair.root_map {m t : Layer} {c : ℕ} {o q : Output} (pair : Pair c k m t) (le : c ≤ n)
     (e : resolve m n d = some o) (f : resolve t (k+n) d = some q) :
     q.root = move c k o.root := by

@@ -3,7 +3,7 @@ import GoogologyProofs.Z2.Tower
 namespace Googology.Z2
 open Formula Extend Induct
 
-/-- Accessibility of one number in the object language. -/
+/-- 对象语言中一个数的可达性。 -/
 def accessibleF (p : Formula) (x : Term) :=
   sets (imp (progressive p) (neg (mem x 0)))
 
@@ -32,8 +32,8 @@ theorem use_at (h : From Γ (accessibleF p x)) (g : From Γ (progressive p)) :
   simp only [instSet,progressive,smaller,rename,rename_arith a] at t
   exact .mp t g
 
-/-- A pointwise version of induction, using comprehension for the
-complement of the body rather than assuming a proof of the entire order. -/
+/-- 一个逐点形式的归纳，对体的补集使用概括，而不是
+假设整个序有一份证明。 -/
 theorem instantiate (b : Formula) (h : From Γ (accessibleF p x)) (s : From Γ (stepF p b)) :
     From Γ (b.inst x) := by
   apply From.mp (From.discharge (p := accessibleF p x) ?_) h

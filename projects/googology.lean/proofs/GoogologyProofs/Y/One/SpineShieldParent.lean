@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p w u : Word} {a j q d r : ℕ}
 
-/-- Read through the first replacement.  Its place in the stable
-tail is fixed even when the original tip immediately follows the marker. -/
+/-- 读取穿过第一个替换。它在稳定尾部中的位置是固定的，
+即使原来的尖端紧跟在标记之后也是如此。 -/
 theorem FollowsStream.first_read (f : FollowsStream p tail w)
     (g : Node w) (len : p.length < w.length) :
     ∃ u, w.dropLast = p ++ u ∧ StablePrefix tail (u ++ [digit w 0]) := by
@@ -16,8 +16,8 @@ theorem FollowsStream.first_read (f : FollowsStream p tail w)
   rw [zero g.std g.active] at e
   exact ⟨u,e,(List.append_cancel_left ev).symm ▸ st⟩
 
-/-- The bottom parent is in the marked suffix. Its intervening entries
-are bounded below by the old tip, not just by the parent's value. -/
+/-- 底部父节点位于被标记的后缀中。其间夹着的条目以旧尖端为
+下界，而不仅仅是以父节点的值为界。 -/
 theorem split_parent_of_legal (leg : Sequence.Legal w) (e : w.dropLast = p ++ a :: u)
     (small : a < tip w) (edge : (initial w).parent (w.length-1) = some j) :
     p.length ≤ j ∧ ∃ z t : Word, a :: u = z ++ (initial w).value j :: t ∧
@@ -61,8 +61,8 @@ theorem Node.split_parent (g : Node w) (e : w.dropLast = p ++ a :: u)
       ∀ y ∈ t, tip w ≤ y :=
   split_parent_of_legal (legal g.std) e small edge
 
-/-- A first drop of one would leave a permanent successor of the
-bottom parent if the original difference were two. -/
+/-- 如果原来的差为二，那么首个下降为一就会在底部父节点处
+留下一个永久的后继。 -/
 theorem ShieldLaw.parent_gap (law : ShieldLaw a tail) (chain : TailChain x a time tail)
     (f : FollowsStream (p ++ [a]) tail w) (g : Node w) (hard : ¬Plain w)
     (len : (p ++ [a]).length < w.length)
@@ -104,8 +104,8 @@ theorem ShieldLaw.parent_gap (law : ShieldLaw a tail) (chain : TailChain x a tim
   have big := f.after_minimum g ((zero g.std g.active).trans e) min later y mem
   omega
 
-/-- At distance two only one diagonal extraction remains possible.
-The bottom parent of the tip need not be the final search root. -/
+/-- 在距离为二时只剩下一种对角线抽取可能。尖端的底部父节点
+不必是最终的搜索根。 -/
 theorem ShieldLaw.profile_gap (law : ShieldLaw a tail) (chain : TailChain x a time tail)
     (f : FollowsStream (p ++ [a]) tail w) (g : Node w) (hard : ¬Plain w)
     (len : (p ++ [a]).length < w.length) (profile : Profile w j d r)
@@ -117,8 +117,8 @@ theorem ShieldLaw.profile_gap (law : ShieldLaw a tail) (chain : TailChain x a ti
   obtain ⟨_,_,edge,diff⟩ := profile.row_one one
   exact (law.parent_gap chain f g hard len edge).2.ne diff.symm
 
-/-- The two restrictions hold for every matching source, including
-the one carrying the width and the growth estimates in SpacedStream. -/
+/-- 这两条限制对每个匹配的来源都成立，包括携带宽度和
+SpacedStream 中增长估计的那个来源。 -/
 def ParentLaw (p : Word) (a : ℕ) (tail : ℕ → Word) : Prop :=
   ∀ w, FollowsStream (p ++ [a]) tail w → Node w → ¬Plain w → (p ++ [a]).length < w.length →
     (∀ j, (initial w).parent (w.length-1) = some j →

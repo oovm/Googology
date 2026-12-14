@@ -5,9 +5,9 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p u v z : Word} {a b n k j q : ℕ}
 
-/-- Inserting a complete history block exposes the first position at
-which the old tail exceeds the stable tail. Both read streams use
-zero-based indices, whereas changes within a tail are one-based. -/
+/-- 插入一个完整的历史块会暴露出旧尾部超过稳定尾部的第一个
+位置。两个读取流都使用从零开始的索引，而尾部内部的
+改变则是从一开始的。 -/
 theorem TailChain.first_split (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (prev : AtContext x time tail a k p)
     (later : AtContext x time tail a (k+1) (p ++ u)) (st : StablePrefix tail (z ++ [b]))

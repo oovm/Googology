@@ -21,8 +21,8 @@ theorem TailChain.context_extension (chain : TailChain x a time tail) (t : Trace
     exact ⟨z ++ u,List.append_assoc _ _ _,List.forall_mem_append.mpr ⟨high,h.inserted⟩,
       by rw [List.length_append];omega⟩
 
-/-- A difference of the two bounds at the same prefix implies
-a crossing even when neither machine chose its bound. -/
+/-- 两个界在同一前缀处的差异蕴涵一次跨越，
+即使两台机器都没有选定自己的界。 -/
 theorem Runway.crossing (h : Runway p u a n) (ne : v ≠ []) (hi : ∀ y ∈ v, a ≤ y)
     (g : Node (p ++ a :: v)) (l : Node (p ++ u ++ a :: v))
     (e : read (p ++ a :: v) j = p ++ a :: s)
@@ -46,7 +46,7 @@ theorem Runway.crossing (h : Runway p u a n) (ne : v ≠ []) (hi : ∀ y ∈ v, 
   exact ⟨q,lt,d,row,short,plan,le_of_not_gt fun jt =>
     diff (early_digit g l pos h.inserted hi (short.hit (legal g.std)) jt)⟩
 
-/-- The compressed restart is legal; its standardness is not assumed. -/
+/-- 压缩后的重启是合法的；并不假设它是标准的。 -/
 theorem Node.compress_plan (g : Node (f ++ p ++ a :: v))
     (pos : 0 < a) (ne : f ≠ []) (ins : ∀ y ∈ p, a ≤ y) (hi : ∀ y ∈ v, a ≤ y)
     (plan : Profile (f ++ p ++ a :: v) q d row) (lt : q < (f ++ p).length) :

@@ -5,8 +5,8 @@ import GoogologyProofs.Z2.Induct
 namespace Googology.Z.First
 open Z2 Formula Extend Induct Arithmetic
 
-/-- Number logic with predicate parameters. There is no rule for binding a
-    predicate. When compiling open schemata, unused set binders go to ⊥. -/
+/-- 带谓词参数的数论逻辑。没有用于绑定谓词的规则。
+    在编译开放的图式时，未使用的集合绑定变元被送到 ⊥。 -/
 inductive Proof : Formula → Prop where
   | k (p q) : Proof (imp p (imp q p))
   | s (p q r) : Proof (imp (imp p (imp q r)) (imp (imp p q) (imp p r)))
@@ -174,7 +174,7 @@ theorem induction_iff {p : Formula} (a : arithmetic 2 p) :
     Provable 1 (Form.include₂ (Arithmetic.inductionOn p)) ↔ TI p :=
   first_order (open_body a)
 
-/-- A temporary assumption list. Discharge compiles back to K, S and MP. -/
+/-- 一个临时的假设列表。解除假设时再编译回 K、S 和 MP。 -/
 inductive Ctx (Γ : List Formula) : Formula → Prop where
   | known {p} : Proof p → Ctx Γ p
   | hyp {p} : p ∈ Γ → Ctx Γ p

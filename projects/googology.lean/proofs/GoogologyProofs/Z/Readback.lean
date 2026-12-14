@@ -5,8 +5,8 @@ namespace Googology.Z.First.Omega
 open Ordinal Expr Z2 Formula
 open scoped Ordinal
 
-/-- On the numerical part of a comparison, truth does not depend on the
-    threshold assigned to the open predicate. -/
+/-- 在比较的数值部分上，真假不依赖于分配给
+    开放谓词的阈值。 -/
 theorem bad_arith {p : Formula} {k} (a : arithmetic k p) (v : Env)
     (r : Nat → Height) (w : Window) :
     (¬holds v (fun _ _ => False) p → Bad r w (read v p)) ∧
@@ -41,9 +41,9 @@ private theorem excluded_bad (v : Env) (w : Window) (x : Nat) (l : w.top ≤ ran
     Bad (ranks P) w (read (push x v) excluded) :=
   Bad.either (a := lit 0 x false) (b := const false) l rfl
 
-/-- A challenge at x either has room for a predecessor, or we can move
-    the whole remaining window to the right of x. The two branches need
-    not have the same proof height. -/
+/-- 在 x 处的挑战要么给前驱留出空间，要么我们可以把
+    剩下的整个窗口移到 x 的右侧。这两个分支不必具有
+    相同的证明高度。 -/
 theorem progress_bad (v : Env) (w : Window) :
     Bad (ranks P) w (read v (progressive P.code)).dual := by
   intro x

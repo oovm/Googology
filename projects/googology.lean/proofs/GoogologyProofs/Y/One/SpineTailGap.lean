@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a n : ℕ} {p u v : Word}
 
-/-- A descending sequence below an accessible ceiling eventually stays
-in one gap of the standard domain. Its elements need not be standard. -/
+/-- 位于可达上界之下的递减序列最终会停留在标准论域的同一个
+间隙中。它的元素不必是标准的。 -/
 theorem Ready.gap {w : Word} (ready : Ready w) (fall : StrictAnti tail) (bound : tail n ≤ w) :
     ∃ k ≥ n, ∀ l ≥ k, ∀ y : Word, Standard y → y ≤ tail k → y ≤ tail l := by
   obtain ⟨g,acc⟩ := ready
@@ -25,8 +25,8 @@ theorem Ready.gap {w : Word} (ready : Ready w) (fall : StrictAnti tail) (bound :
     refine ⟨m+1,by omega,fun l ml y sy le => le_of_not_gt ?_⟩
     exact fun lt => hit ⟨l,ml,y,sy,le,lt⟩
 
-/-- A prefix that used to be standard cannot end on the high side
-of a later divergence. -/
+/-- 曾经是标准的某个前缀，不可能终结在较晚的
+分歧的高侧。 -/
 theorem common_prefix (h : u <+: v) {w : Word} (lo : u ≤ w) (hi : w ≤ v) : u <+: w := by
   obtain ⟨s,rfl⟩ := h
   induction u generalizing w with
@@ -42,8 +42,8 @@ theorem common_prefix (h : u <+: v) {w : Word} (lo : u ≤ w) (hi : w ≤ v) : u
       obtain ⟨r,eq⟩ := ih (tail_cancel [b] lo) (tail_cancel [b] hi)
       exact ⟨r,by simp [eq]⟩
 
-/-- Below a fixed prefix p, every standard comparison has an eventually
-constant answer, with the same threshold for all standard words. -/
+/-- 在固定前缀 p 之下，每个标准比较都有一个最终常值的答案，
+且对所有标准词使用同一个阈值。 -/
 def ConeGap (p : Word) (tail : ℕ → Word) (k : ℕ) : Prop :=
   ∀ l ≥ k, ∀ y : Word, Standard y → y ≤ p ++ tail k → y ≤ p ++ tail l
 

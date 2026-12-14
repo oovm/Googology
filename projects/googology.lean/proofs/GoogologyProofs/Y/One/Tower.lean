@@ -8,7 +8,7 @@ def Context : ℕ → List ℕ → Prop
   | 0, _ => True
   | n+1, p => ∃ w v, p = w ++ v ∧ Rooted v (n+2)
 
-/-- Each level acts on the factor produced one level below. -/
+/-- 每一层都作用在其下一层所产生的因子上。 -/
 def Acts : ℕ → List ℕ → Ordinal.{0} → Prop
   | 0, v, α => Factor v α
   | n+1, v, α => ∀ {w β}, Rooted w (n+2) → 1 < β → Acts n w β → Acts n (w ++ v) (β ^ α)

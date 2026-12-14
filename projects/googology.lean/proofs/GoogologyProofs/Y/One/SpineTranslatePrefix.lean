@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w p z : Word} {q j a b : ℕ}
 
-/-- Every prefix of the word before the marker is translated by
-a single positive amount, up to the end of that prefix. -/
+/-- 标记之前那个词的每个前缀都被同一个正的量平移，
+一直到该前缀的末尾。 -/
 theorem Node.translated_prefix (g : Node w) (plan : Profile w q 0 1)
     (unit : (initial w).next.value q = 1) (pre : p <+: w.dropLast)
     (lt : q < p.length) :

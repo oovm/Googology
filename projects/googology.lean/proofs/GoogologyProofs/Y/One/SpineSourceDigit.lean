@@ -5,8 +5,8 @@ open Googology.Y.One.Spine.Insert
 
 variable {p u v s t w : Word} {a b d y j q : ℕ}
 
-/-- Read as far as the common source prefix, even when that prefix
-continues beyond the point where the history was inserted. -/
+/-- 读取直到共同的源前缀，即使该前缀延伸到历史被插入的
+位置之外也是如此。 -/
 theorem Node.source_digit (g : Node (p ++ a :: v)) (l : Node (p ++ u ++ a :: v))
     (pos : 0 < a) (ins : ∀ x ∈ u, a ≤ x) (hi : ∀ x ∈ v, a ≤ x)
     (hit : RowScan.root (p ++ a :: v) = some q) (left : q < p.length)

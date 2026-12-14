@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.Multiples
 namespace Googology.Y.One.Prime
 open BM4
 
-/-- A single block starts with the only unit. -/
+/-- 单个块以唯一的单元开头。 -/
 def Single (w : List ℕ) : Prop :=
   w ≠ [] ∧ ∀ i, 0 < i → i < w.length → 1 < (initial w).value i
 

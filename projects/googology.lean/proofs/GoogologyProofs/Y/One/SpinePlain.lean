@@ -5,8 +5,8 @@ open Prime (copies copies_succ)
 
 variable {p t w : Word} {a b j n : ℕ}
 
-/-- At the last position a nearest smaller entry exactly one unit below
-the final value makes the output periodic from that entry onwards. -/
+/-- 在最后一个位置上，恰好比最终值小一个单位的最近更小项
+使输出从该项起具有周期性。 -/
 def Plain (w : Word) : Prop :=
   ∃ (p : Word) (a : ℕ) (t : Word), 0 < a ∧ (∀ x ∈ t, a < x) ∧
     w = p ++ (a :: t) ++ [a+1]

@@ -3,8 +3,8 @@ import GoogologyProofs.Z.Inhabited
 namespace Googology.Z.Table
 open Z2 Formula Extend Induct First Arithmetic
 
-/-- All three numerical tests, together with the raw comparison of codes.
-    No assumption of well-foundedness is used to construct them. -/
+/-- 全部三个数值测试，以及对编码的原始比较。
+    构造它们时不使用任何良基性假设。 -/
 structure Chart (p : Formula) where
   u : Formula
   d : Formula
@@ -57,8 +57,8 @@ theorem entry_iff (env S i x z) : holds env S (C.entry i x z) ↔
     Best p (S 0) (i.eval env + 1) (x.eval env) ∧ pos (data (x.eval env)) (i.eval env) = z.eval env := by
   rw [entry,holds_both,low_iff C.a C.beats,readF_iff C.c C.reads];rfl
 
-/-- Slots, newest first: next value, next table, current table, index,
-    current value. The free predicate is the same in both minima. -/
+/-- 槽位，按从新到旧排列：下一个值、下一张表、当前表、索引、
+    当前值。自由谓词在两个极小值中相同。 -/
 def adjacentF :=
   imp (progressive C.code)
     (imp (C.entry (v 3) (v 2) (v 4))

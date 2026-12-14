@@ -20,8 +20,8 @@ theorem Node.digit_of_copy (g : Node w) (len : w.length = n+1)
     List.getElem?_take_of_lt (by omega),List.getElem?_eq_getElem (by omega)]
   simp [emit]
 
-/-- For roots left of the insertion, the native output is still
-indistinguishable up to the first source column in the inserted block. -/
+/-- 对于插入位置左侧的根，原生输出直到插入块中的第一个
+源列为止仍然不可区分。 -/
 theorem early_digit (g : Node (p ++ a :: s)) (h : Node (p ++ u ++ a :: s))
     (pos : 0 < a) (ins : ∀ y ∈ u, a ≤ y) (hi : ∀ y ∈ s, a ≤ y)
     (hit : RowScan.root (p ++ a :: s) = some q) (lt : j < p.length-q) :

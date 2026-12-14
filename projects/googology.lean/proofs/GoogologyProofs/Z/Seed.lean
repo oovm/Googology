@@ -22,8 +22,8 @@ def arith (k : Nat) : Formula → Bool
 @[simp] theorem arith_iff (k p) : arith k p = true ↔ Formula.arithmetic k p := by
   induction p generalizing k <;> simp_all [arith,Formula.arithmetic]
 
-/-- A finite certificate. The empty derivation names the underlying
-    numerical order. Every other entry has the same induction conclusion. -/
+/-- 一个有限凭证。空的推导指明底层的
+    数值序。其他每个条目都有相同的归纳结论。 -/
 structure Ticket where
   code : Formula
   proof : Option Tree

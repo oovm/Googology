@@ -33,8 +33,8 @@ theorem bounded_higher (n : Nat) (l : 2 ≤ n) : BoundedAt n (finitePTO n) :=
 theorem higher_exact (n : Nat) (l : 2 ≤ n) : height (.finite (n+1)) = finitePTO n :=
   (higher_iff n l).mpr (bounded_higher n l)
 
-/-- The VM and admission test are fixed; only the proof of the bound
-    varies with the available quantifiers. -/
+/-- VM 和准入测试是固定的；只有界的证明
+    随可用量词而变化。 -/
 theorem finite_exact (n : Nat) : height (.finite (n+1)) = finitePTO n := by
   match n with
   | 0 => exact one_exact.trans zero_pto.symm

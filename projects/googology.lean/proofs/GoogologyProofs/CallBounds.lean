@@ -2,8 +2,8 @@ import Googology.Growth.Nested
 import Googology.Growth.Conway
 import Mathlib.SetTheory.Ordinal.Arithmetic
 
-/-! These are ordinal bounds on the specified call graphs, not
-proof-theoretic ordinals of arithmetical theories or growth indices. -/
+/-! 这些是指定调用图上的序数界，而不是
+算术理论的证明论序数或增长指标。 -/
 
 noncomputable section
 namespace Googology.Growth
@@ -42,8 +42,8 @@ theorem decreases {a b} (h : machine.Step a b) : PairLt a b := by
   | inner => exact .right _ (Nat.lt_succ_self _)
   | outer => exact .left _ _ (Nat.lt_succ_self _)
 
-/-- At level zero all calls are leaves. On positive levels the
-arbitrary-result call relation realizes the entire lexicographic order. -/
+/-- 在第零层，所有调用都是叶子。在正层上，
+任意结果的调用关系实现了整个字典序。 -/
 def active (a : Nat × Nat) := (a.1 + 1, a.2)
 def ActiveLt (a b : Nat × Nat) := machine.Steps (active a) (active b)
 

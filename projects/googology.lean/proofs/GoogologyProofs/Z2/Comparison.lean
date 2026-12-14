@@ -22,7 +22,7 @@ theorem countable_height (P : Presentation) : P.height < ω₁ := by
 
 theorem countable_pto : pto < ω₁ := Ordinal.iSup_lt_omega_one countable_height
 
-/-- Each zero-row step drops exactly one column. -/
+/-- 每个零行步骤恰好减少一列。 -/
 theorem zero_rank (x : State) (b : Bounded 0 x.val) : BM4.rank x ≤ x.val.length := by
   induction x using BM4.terminates.induction with
   | h x ih =>
@@ -61,7 +61,7 @@ theorem first_match :
       Natural.presentation.height :=
   (Y.Zero.Native.seed_rank 0).trans (zero_row.trans Natural.height.symm)
 
-/-- Every proof must be accounted for, not just a cofinal-looking sample. -/
+/-- 每个证明都必须被计入，而不只是一个看似共尾的样本。 -/
 theorem upper_iff :
     pto ≤ type Y.Zero.Native.Earlier ↔
       ∀ P : Presentation, Nonempty (P.earlier ↪r vm.Steps) := by
@@ -69,8 +69,8 @@ theorem upper_iff :
   exact ⟨fun h P => type_le_iff'.mp ((height_le P).trans h),
     fun h => Ordinal.iSup_le fun P => type_le_iff'.mpr (h P)⟩
 
-/-- Strict increase of the finite row bounds lets the converse use a
-different derivation for each height, even if the supremum is not attained. -/
+/-- 有限行界的严格增长使得反方向可以对每个高度使用
+不同的推导，即使上确界并未被取到。 -/
 theorem lower_iff :
     type Y.Zero.Native.Earlier ≤ pto ↔
       ∀ h, ∃ P : Presentation, Nonempty (RowLt h ↪r P.earlier) := by

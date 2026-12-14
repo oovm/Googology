@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p f z t w : Word} {a b k : ℕ}
 
-/-- A critical chain with a supported anchor two below the marker
-has arbitrarily long rises that still have to come back down. -/
+/-- 带有标记下方两格处受支持的锚点的临界链具有任意长的上升，
+而这些上升仍然必须回落。 -/
 theorem Cut.late_dips (cut : Cut x i r) (chain : TailChain x a time tail)
     (first : AtContext x time tail a 0 f) (anchor : NearAnchor f a) (c : ℕ) :
     ∃ z : Word, ∃ b : ℕ, ∃ t : Word, c ≤ z.length ∧ c ≤ t.length ∧

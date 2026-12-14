@@ -25,8 +25,8 @@ theorem column (links : ∀ r, r < h → (m.atRow r).parent i = some p)
     | zero => rfl
     | succ r => exact b r (by omega)
 
-/-- The reference column halves on each row. An excess on the new
-column survives every subtraction and stops at its summit. -/
+/-- 参考列在每一行上折半。新列上的超出量
+在每次减法后都保留，并停在其顶点处。 -/
 theorem climb (base : ∀ r, r ≤ h → (m.atRow r).value p = 2^(h-r))
     (edge : m.parent i = some p) (tip : m.value i = 2^(h+1)+δ) :
     (m.col i).height = h+1 ∧ m.roof i = 1+δ ∧

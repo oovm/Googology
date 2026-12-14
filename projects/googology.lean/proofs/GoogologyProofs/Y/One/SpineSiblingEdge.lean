@@ -12,8 +12,8 @@ theorem integrate_edge {s : Tape} {f : ℕ → ℕ}
   rw [integrate.eq_1 s f i 0,dite_eq_left ⟨live,by omega⟩,edge]
   exact Nat.lt_add_of_pos_left (One.positive pos hi 1)
 
-/-- The bottom parent of a non-head column inside the first copy
-is the translated bottom parent, even when rows were inserted. -/
+/-- 第一个副本内部非头部列的底部父节点就是平移后的底部父节点，
+即使插入过行也是如此。 -/
 theorem copy_edge (anc : Anchored m n) (active : 1 < m.value n)
     (run : resolve m n 1 = some o)
     (left : o.root ≤ j) (right : i < n) (live : 0 < (m.col i).height)

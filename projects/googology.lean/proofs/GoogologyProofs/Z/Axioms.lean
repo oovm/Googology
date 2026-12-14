@@ -66,8 +66,8 @@ theorem replace (v : Env) (p : Formula) (x y : Nat) :
 
 end Der
 
-/-- The arithmetic axioms, except substitution and induction, are
-    propositional combinations of evaluated numerical comparisons. -/
+/-- 除替换和归纳之外的算术公理，都是求值后数值比较的
+    命题组合。 -/
 def ground : Formula → Prop
   | .bot | .eq .. | .lt .. => True
   | .imp p q => ground p ∧ ground q

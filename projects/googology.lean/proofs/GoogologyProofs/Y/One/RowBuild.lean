@@ -40,8 +40,8 @@ def Line.difference (l : Line) (i : ℕ) :=
   | none => 0
   | some p => l.value i - l.value p
 
-/-- Each address in the window 0..n uses endpoint n. Extending the window
-for larger queries makes the row a total function without adding a sentinel. -/
+/-- 窗口 0..n 中的每个地址都使用端点 n。为更大的查询
+扩展窗口，可使该行成为全函数而无需添加哨兵。 -/
 def Line.rise (n : ℕ) (l : Line) : Line :=
   ⟨l.difference,fun i => probe l.parent l.difference (max n i) i (l.difference i)⟩
 
@@ -57,8 +57,8 @@ theorem rows {m : Layer} (f : First m) (n r : ℕ) :
     rw [Function.iterate_succ_apply',ih,rise_eq (f.row r),
       show m.atRow (r+1) = (m.atRow r).next from Function.iterate_succ_apply' _ _ _]
 
-/-- Read one vertical column of an independently generated row sequence.
-Zero budget is an error, not a terminal cell. -/
+/-- 读取独立生成的行序列中的一列竖直列。
+零预算表示错误，而不是终止单元。 -/
 def scan (n i : ℕ) : ℕ → Line → Option Layer.Summit
   | 0, _ => none
   | fuel+1, l =>

@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {p q u v w : Word} {a n k l c : ℕ}
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 
-/-- Cross a finite interval of visits backwards until the prefix first
-fails to project through one bridge. -/
+/-- 反向跨越一个有限的访问区间，直到该前缀首次
+无法穿过某个桥进行投影。 -/
 theorem TailChain.fork_at (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (first : AtContext x time tail a 0 q)
     (old : AtContext x time tail a k p) (kl : k ≤ l) (pre : v <+: tail l)
@@ -38,8 +38,8 @@ theorem TailChain.fork_at (chain : TailChain x a time tail) (t : Trace x i r)
     exact ⟨m,km,y,u,prev,ctx,h,h.fork (prev.head t seed) right small hi sub
       (fixed m km) std valid⟩
 
-/-- The two reads agree through a permanently settled prefix.
-The next digit need not itself be permanent. -/
+/-- 两个读取在一个永久已定的前缀上一致。
+下一个数字本身不必是永久的。 -/
 theorem Cut.stable_fork (cut : Cut x i r) (chain : TailChain x a time tail)
     (first : AtContext x time tail a 0 q) (c : ℕ) :
     ∃ m ≥ c, ∃ p u v b, AtContext x time tail a m p ∧ AtContext x time tail a (m+1) (p ++ u) ∧

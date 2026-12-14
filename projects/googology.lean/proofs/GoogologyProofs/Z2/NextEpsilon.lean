@@ -6,8 +6,8 @@ open Ordinal Digits Y.One.Prime
 namespace Presentation
 variable (P : Presentation)
 
-/-- The omega power puts address zero first, preserving every epsilon
-upper bound. The seeded construction then reaches the next fixed point. -/
+/-- ω 的幂把地址零放在最前，因此保持每个 ε
+上界。随后带种子的构造到达下一个不动点。 -/
 def nextEpsilon := Seeded.presentation P.omegaPower (Seeded.power_first P)
 
 theorem next_fixed : ω ^ P.nextEpsilon.height = P.nextEpsilon.height :=

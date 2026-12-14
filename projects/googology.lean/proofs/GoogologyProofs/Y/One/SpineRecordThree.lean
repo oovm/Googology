@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a k l m n h j q d row : ℕ} {p u w v : Word}
 
-/-- A block erased from the old context retains the old digit. At
-failure the lowered short input already contains its permanent replacement. -/
+/-- 从旧上下文中删除的块保留旧数字。在失败时，被降低的
+短输入已经包含其永久的替换。 -/
 theorem IntervalFault.columns (event : IntervalFault x i r time tail p u a m l h j q d row)
     (cut : Cut x i r) (chain : TailChain x a time tail) (pos : 0 < a)
     (old : AtContext x time tail a k p) (last : FinalChange i time tail k)
@@ -56,8 +56,8 @@ theorem IntervalFault.columns (event : IntervalFault x i r time tail p u a m l h
   obtain ⟨s,es⟩ := pre'.trans right
   exact ⟨s,by simp [← es]⟩
 
-/-- The 1-Y marker three selects the original root. The location uses
-the oldest deleted block, even if many visits separate k and m. -/
+/-- 1-Y 标记三选出原来的根。该定位使用最旧的被删除块，
+即使有许多访问把 k 与 m 分开。 -/
 theorem IntervalFault.three (event : IntervalFault x i r time tail p u 3 m l h j q d row)
     (cut : Cut x i r) (chain : TailChain x 3 time tail)
     (old : AtContext x time tail 3 k p) (last : FinalChange i time tail k)
@@ -77,8 +77,8 @@ theorem IntervalFault.three (event : IntervalFault x i r time tail p u 3 m l h j
   rw [List.length_cons,size] at eq
   exact ⟨rfl,rfl,rfl,eq,t,y,size,pre,cap,gap⟩
 
-/-- At marker three every old permanent position forces a later single
-gap large enough for the entire old context plus that position. -/
+/-- 在标记三处，每个旧永久位置都迫使之后出现一个单一的间隙，
+它大到足以容纳整个旧上下文再加上该位置。 -/
 theorem Cut.three_record_gap (cut : Cut x i r) (chain : TailChain x 3 time tail)
     (old : AtContext x time tail 3 k p) (last : FinalChange i time tail k) :
     ∃ m ≥ k, ∃ l h u,

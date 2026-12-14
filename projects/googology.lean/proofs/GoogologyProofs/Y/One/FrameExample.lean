@@ -31,8 +31,8 @@ theorem after_pop : ∃ a : Acc Suffix.machine.Step [5,4,3], a.rank = A + 1 := b
     caller_height.choose_spec
   exact ⟨a,f.trans (by rw [x,Order.succ_eq_add_one])⟩
 
-/-- This is an actual interval of the two-call problem. Equal argument
-rows can correspond to two different known ordinal ranks. -/
+/-- 这是双调用问题中的一个实际区间。相同的参数
+行可以对应两个不同的已知序数秩。 -/
 theorem example_path :
     Suffix.machine.Steps [5,4,5] [5,5] ∧
     Suffix.machine.Steps [5,4,3,6,5] [5,4,5] ∧

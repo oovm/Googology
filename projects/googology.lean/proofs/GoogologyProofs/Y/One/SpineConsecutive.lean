@@ -5,7 +5,7 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a k l n j : ℕ} {p q u v : Word}
 
-/-- Consecutive permanent changes need not be consecutive visits. -/
+/-- 连续的永久变化不一定对应连续的访问。 -/
 structure Consecutive (i time : ℕ → ℕ) (tail : ℕ → Word) (k l : ℕ) : Prop where
   first : FinalChange i time tail k
   later : k < l
@@ -47,8 +47,8 @@ theorem Residues.consecutive (res : Residues i time tail) (first : FinalChange i
       exact after _ h
   exact help j lt.le kj j le_rfl
 
-/-- The prefix just before the next permanent replacement is already
-present immediately after the previous one, even across temporary changes. -/
+/-- 紧接下一次永久替换之前的前缀，在上一次永久替换之后
+就已经出现，即使中间存在临时变化。 -/
 theorem Consecutive.prefix (pair : Consecutive i time tail k l)
     (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a)
@@ -66,8 +66,8 @@ theorem Consecutive.prefix (pair : Consecutive i time tail k l)
     have := pair.minimum j kj
     exact (shorter_prefix (ih (by omega)) right (by omega)).trans left
 
-/-- The old digit at a permanent position is raised only as far as
-the actual choice, which may be strictly below the old digit. -/
+/-- 永久位置上的旧数字只被提升到实际选择所允许的程度，
+而该选择可能严格低于旧数字。 -/
 def AdmitsChoice (p : Word) (a : ℕ) (i r time : ℕ → ℕ) (tail : ℕ → Word) (k : ℕ) : Prop :=
   ∃ u : Word, u.length+1 = offset i time tail k ∧ u <+: tail k ∧
     Standard (p ++ (a :: u) ++ [r (time k)])

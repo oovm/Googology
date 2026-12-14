@@ -20,8 +20,8 @@ theorem trim (h : Tail t) (pre : s <+: t) : Relation.ReflTransGen machine.Step s
     rw [← List.append_assoc] at h ⊢
     exact .tail (ih fun a e => h a (List.mem_append_left _ e)) (discard h)
 
-/-- An actual positive expansion lowers the first new cell by one.
-Popping the excess cells leaves the requested predecessor. -/
+/-- 一次实际的正展开把第一个新单元降低一。
+弹出多余的单元即得到所要求的前驱。 -/
 theorem decrement (h : Tail s) (pos : 2 < a) : machine.Steps (s ++ [a]) (s ++ [a+1]) := by
   have t : Tail (s ++ [a+1]) := List.forall_mem_append.mpr ⟨h,by simp;omega⟩
   have big : 3 < tip (s ++ [a+1]) := by rw [tip_end];omega
@@ -58,7 +58,7 @@ namespace Googology.Y.One.Address
 open Spine
 open SharedRoot (rows)
 
-/-- Keep all but the final column of branch d from the two-call state. -/
+/-- 保留双调用状态中分支 d 除最后一列之外的所有列。 -/
 def base (d : ℕ) : Word := (List.range (d*2)).map fun i => SharedRoot.digit 1 2 (i+1)
 def slot (d i : ℕ) := base d ++ [2^(1+i)+1]
 def args (s : Word) := Pitch.decode (1 :: 2 :: s)

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u s v w : Word} {a n b d j : ℕ}
 
-/-- A short and a long input have the same pending digit. A common
-read leaves exactly the same suffix after the marked column. -/
+/-- 短的与长的输入具有相同的待定数字。一次公共读取
+在标记列之后留下完全相同的后缀。 -/
 def Matched (p u : Word) (a : ℕ) (s : Word) (n : ℕ) : Prop :=
   ∃ t : Word, read (p ++ a :: s) n = p ++ a :: t ∧
     read (p ++ u ++ a :: s) n = p ++ u ++ a :: t
@@ -44,8 +44,8 @@ theorem Matched.step (same : Matched p u a s n)
   have eq := (List.cons.inj (List.append_cancel_left out)).2
   exact ⟨lo,hi,le,by change _ = read _ n ++ [b];rw [e,List.append_assoc,List.cons_append,eq]⟩
 
-/-- The first difference matters only before the selected position,
-or there if the selected digit is too large for the shorter machine. -/
+/-- 第一处差异只在所选位置之前才有意义，
+或者在所选位置处，当所选数字对短机器过大时。 -/
 structure Mismatch (p u : Word) (a : ℕ) (s v : Word) (n b j : ℕ) : Prop where
   common : Matched p u a s j
   earlier : ∀ l < j, digit (p ++ a :: s) l = digit (p ++ u ++ a :: s) l

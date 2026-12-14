@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b c d e k l h : ℕ} {p q s u f v : Word}
 
-/-- A legal raise just after a settled segment is either the actual
-next state or the alternative ending exactly at the next record. -/
+/-- 在已定段之后的一次合法提升，要么是实际的下一状态，
+要么是在下一个记录处恰好结束的替代分支。 -/
 theorem Consecutive.next_or_change (pair : Consecutive i time tail k l)
     (cut : Cut x i r) (chain : TailChain x a time tail)
     (old : AtContext x time tail a (k+1) p) (new : AtContext x time tail a (l+1) q)
@@ -40,9 +40,9 @@ theorem Consecutive.next_or_change (pair : Consecutive i time tail k l)
   obtain ⟨z,eq⟩ := here
   exact ⟨z,by simp [← eq]⟩
 
-/-- At the first lower digit e after a copied marker, the same instruction
-that wrote the marker can select e+1. Only an exact coincidence with the
-next permanent replacement can prevent that choice on the actual run. -/
+/-- 在复制标记之后的第一个更小数字 e 处，写下该标记的同一条指令
+可以选择 e+1。只有在实际运行中与下一次永久替换恰好重合，
+才能阻止这一选择。 -/
 theorem Consecutive.departure (pair : Consecutive i time tail k l)
     (cut : Cut x i r) (chain : TailChain x a time tail) (floor : StableFloor tail b c)
     (old : AtContext x time tail a (k+1) p) (new : AtContext x time tail a (l+1) q)

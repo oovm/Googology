@@ -2,8 +2,8 @@ import Googology.VM.Coverage
 import Googology.VM.Descent
 import Mathlib.SetTheory.Ordinal.Rank
 
-/-! The least ordinal ranking counts all possible immediate successors.
-The converse below needs a well-order, not merely a reduction order. -/
+/-! 最小序数秩计及所有可能的直接后继。
+下面的逆命题需要良序，而不仅仅是归约序。 -/
 noncomputable section
 namespace Googology.VM
 open Ordinal
@@ -31,8 +31,8 @@ theorem rank_le (f : S → Ordinal.{0}) (drop : ∀ ⦃a b⦄, M.Step a b → f 
     apply Ordinal.iSup_le
     exact fun t => Order.succ_le_iff.mpr ((ih _ t.property).trans_lt (drop t.property))
 
-/-- A relational witness bounds the least rank even if other states or
-labels are not accessible. Each instruction uses the current witness. -/
+/-- 关系见证为最小秩提供界，即使其他状态或
+标号不可达。每条指令都使用当前的见证。 -/
 theorem Descent.rank_le {M : VM S I} {L : Type} {lt : L → L → Prop}
     (D : M.Descent lt) {a : L} (ha : Acc lt a) {s : S} (hs : D.holds s a) :
     (D.accessible ha hs).rank ≤ ha.rank := by

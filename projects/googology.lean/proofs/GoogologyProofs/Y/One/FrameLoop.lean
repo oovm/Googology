@@ -55,8 +55,8 @@ theorem Uniform.loop (h : Above (n+2) s) (f : Uniform n s (epsilon ξ)) :
     exact (Prime.normal_epsilon.leftOrdContinuous.map_ciSup bddAbove_of_small).symm
   exact eq.trans ((iSup_congr e).trans sup)
 
-/-- false appends the return 4, true appends 4 followed by 5.
-The order of the operations is also the order of ordinal addition. -/
+/-- false 追加返回 4，true 追加 4 再接 5。
+运算的顺序同时也是序数加法的顺序。 -/
 def run : Word → List Bool → Word
   | w, [] => w
   | w, b :: bs => run (w ++ if b then [4,5] else [4]) bs

@@ -90,8 +90,8 @@ theorem positive {s : Tape} {cap : ℕ → ℕ}
 termination_by (cell s i).height-r
 decreasing_by omega
 
-/-- A difference at row b propagates unchanged down the column if
-all lower links and their left endpoints are unchanged. -/
+/-- 如果所有更低的链接及其左端点都未改变，则第 b 行处的
+差分沿该列向下原样传播。 -/
 theorem propagate {m : Layer} {s : Tape} {cap : ℕ → ℕ} {i b δ : ℕ}
     (old : ∀ a, a < i → ∀ r, r ≤ (m.col a).height →
       integrate s cap a r = (m.atRow r).value a)

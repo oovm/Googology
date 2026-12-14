@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u v w s z : Word} {a b j n c d : ℕ}
 
-/-- Starting with the floor marker, a suffix minimum b already has
-an occurrence of b+1 in the fixed part to its right. -/
+/-- 从底部标记开始，一个后缀最小值 b 在其右侧的固定部分中
+已经有一处 b+1 的出现。 -/
 def Shield (a : ℕ) (s : Word) (b : ℕ) : Prop :=
   ∃ z t : Word, a :: s = z ++ b :: t ∧ b+1 ∈ t ∧ ∀ y ∈ t, b < y
 
@@ -39,8 +39,8 @@ theorem Shield.root (sh : Shield a s b) (big : b < d)
   rw [val] at sep
   simp [initial,List.getElem?_append_right,List.getElem?_eq_getElem hr,key] at sep
 
-/-- The marked prefix is already present before the current read
-starts. Its last digit and the whole subsequent read stay above b. -/
+/-- 被标记的前缀在当前读取开始之前就已经存在。它的最后一个
+数字以及之后的整个读取都保持在 b 之上。 -/
 theorem PairedRead.shield_digit (h : Runway p u a n) (src : PairedRead p u a s j)
     (pos : 0 < j) (early : w.length+j ≤ s.length) (sh : Shield a w b)
     (form : s = w ++ z) (high : ∀ y ∈ z, b < y) :

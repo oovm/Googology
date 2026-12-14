@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w v z : Word} {n n' i j p q r : ℕ}
 
-/-- A suffix minimum occurs on the bottom chain of every subsequent
-column before the end of the suffix. Each added row is increasing on it. -/
+/-- 后缀最小值出现在后缀结束之前每一后继列的底部链上。
+每一新增行都在该链上单调递增。 -/
 theorem ZeroLift.chain_le (h : ZeroLift (initial w) n) (bot : Bottom (initial w) 0 n)
     (low : r < ((initial w).col n).height) (inside : q ≤ n) (left : p ≤ q)
     (pos : 0 < (initial w).value p)
@@ -25,8 +25,8 @@ theorem ZeroLift.chain_le (h : ZeroLift (initial w) n) (bot : Bottom (initial w)
     rw [h.sum bot inside low e]
     exact prev.trans (Nat.le_add_left _ _)
 
-/-- Below the common prefix the two reconstructions agree on every
-row despite their different copy widths. -/
+/-- 在公共前缀之下，两个重建在每个行上都一致，
+尽管它们的复制宽度不同。 -/
 theorem ZeroLift.common (h : ZeroLift (initial w) n) (l : ZeroLift (initial v) n')
     (bot : Bottom (initial w) 0 n) (bot' : Bottom (initial v) 0 n')
     (size : ((initial v).col n').height = ((initial w).col n).height)

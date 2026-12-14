@@ -5,17 +5,17 @@ open Prime (copies)
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {p s u : Word} {a n l k : ℕ}
 
-/-- The lowered word is monotone even if the later instant is exactly
-the start of a replay. -/
+/-- 被降低的词是单调的，即使较晚的时刻恰好是
+一次重放的起点。 -/
 theorem Trace.lowered_prefix (t : Trace x i r) (seed : x 0 = [1,n+3]) (lk : l ≤ k) :
     (x l).dropLast ++ [tip (x l)-1] <+: (x k).dropLast ++ [tip (x k)-1] := by
   rcases lk.eq_or_lt with rfl|lt
   · exact List.prefix_refl _
   exact (((t.node seed l).settle (t.step l)).trans (t.keep seed lt)).trans ⟨_,rfl⟩
 
-/-- Locate the actual last marker of the emitted word. Dropping the
-completed copies leaves a prefix of the old block with a possibly
-lowered final choice, hence an accessible starting state. -/
+/-- 定位所产出词的真正的最后一个标记。去掉已完成的副本后，
+剩下旧块的一个前缀，其最后的选择可能被降低，因而得到
+一个可达到的起始状态。 -/
 theorem Cut.replay_origin (c : Cut x i r) (pos : 0 < a) (hi : ∀ y ∈ s, a < y)
     (start : x l = p ++ (a :: s) ++ [a+1]) (floor : AboveFrom x a (l+1)) :
     ∃ d : ℕ, ∃ w : Word, ∃ y : ℕ, let u := copies (a :: s) d

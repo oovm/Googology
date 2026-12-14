@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b c k n : ℕ} {p q s u v : Word}
 
-/-- Once a limiting prefix occurs, the decreasing tails cannot
-lose it and recover it later. -/
+/-- 一旦某个极限前缀出现，递减的尾部既不能丢失它，
+也不能在更晚的时候重新获得它。 -/
 theorem StablePrefix.preserved (st : StablePrefix tail v) (fall : StrictAnti tail)
     (here : v <+: tail k) : ∀ m ≥ k, v <+: tail m :=
   fun m km => common_prefix here (st.le_tail fall m) (fall.antitone km)
@@ -17,8 +17,8 @@ theorem TailChain.after_prefix (chain : TailChain x a time tail) (t : Trace x i 
   have keep := st.preserved chain.falls here
   exact fun m km => (chain.pivot t seed pos m).shared (keep m km) (keep (m+1) (by omega))
 
-/-- The marker and the entire part that agrees with the next copy
-are settled in one instruction. No later outer visit can split them. -/
+/-- 标记以及与下一次复制一致的全部部分在同一条指令中被确定。
+任何更晚的外层访问都无法把它们分开。 -/
 theorem TailChain.copy_run (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (floor : StableFloor tail b c)
     (st : StablePrefix tail (p ++ (b :: s) ++ (b :: u)))

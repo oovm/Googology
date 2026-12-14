@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a b j q m l : ℕ}
 
-/-- A nonperiodic return tests every column which has already settled
-to the right of that root, including the other recurrent roots. -/
+/-- 一次非周期的回归检验已经稳定在该根右侧的每一列，
+包括其他的递归根。 -/
 theorem Cut.return_gap (c : Cut x i r) (f : AboveFrom x b l) (pos : 0 < b)
     (many : Often (Settles x b)) (ret : Returns x j)
     (lt : j < q) (hi : q < (x m).dropLast.length) :
@@ -38,8 +38,8 @@ theorem Cut.return_ceiling (c : Cut x i r) (f : AboveFrom x b l) (pos : 0 < b)
   change (initial (x (k+1))).value ((x k).length-1) + 1 = tip (x k) at settled
   omega
 
-/-- The supported anchor gives a lower bound for every recurrent
-root, even if the actual recurrent digit is above the missing level. -/
+/-- 受支持的锚点为每个递归根给出一个下界，即使实际的
+递归数字位于缺失层级之上。 -/
 theorem Cut.return_base (c : Cut x i r) (h : Missing x a m) (lo : 2 ≤ a)
     (ret : Returns x j) (live : j < (x l).dropLast.length) :
     a-1 ≤ (initial (x l)).value j := by

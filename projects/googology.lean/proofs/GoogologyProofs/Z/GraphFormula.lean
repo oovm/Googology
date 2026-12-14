@@ -5,8 +5,8 @@ open Z2 Formula Extend
 open Radix (fetch fetch_iff fetch_arith scoped_shift eval_shift)
 open Product (addr addr_holds)
 
-/-- Binary graph of a number function in the arithmetic language.
-    The input has slot 0 and the result has slot 1. -/
+/-- 算术语言中一个数函数的二元图。
+    输入在槽位 0，结果在槽位 1。 -/
 def Graph (f : Nat → Nat) :=
   ∃ p, arithmetic 2 p ∧ ∀ x y, rel p x y ↔ y = f x
 

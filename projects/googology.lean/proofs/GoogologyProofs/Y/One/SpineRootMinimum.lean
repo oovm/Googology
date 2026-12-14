@@ -18,8 +18,8 @@ theorem suffix_minimum (w : Word) (h : a ∈ w) :
     have bound : ∀ z ∈ d :: w, b ≤ z := List.forall_mem_cons.mpr ⟨by omega,f⟩
     exact ⟨d :: u,s,b,by rw [e];rfl,bound a h,bound⟩
 
-/-- Even after recursive diagonal extraction the selected root is a
-strict right-to-left minimum in the original word. -/
+/-- 即使在递归的对角线抽取之后，被选中的根仍是原词中的
+一个严格的从右到左的最小值。 -/
 theorem Node.root_minimum (g : Node w) (hit : RowScan.root w = some j)
     (lo : j < k) (hi : k < w.length) :
     (initial w).value j < (initial w).value k := by

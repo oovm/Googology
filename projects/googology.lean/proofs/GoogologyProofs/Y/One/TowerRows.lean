@@ -99,7 +99,7 @@ theorem summit (pos : 0 < i) (hi : i < (word x).length) :
 open BM4 (Tape cell)
 variable {s v : Tape} {n : ℕ} {f g : ℕ → ℕ}
 
-/-- Above the bottom row a read never depends on the distinguished root. -/
+/-- 在底行之上，读取永远不依赖于那个被区分的根。 -/
 def ProtectedRows (s : Tape) : Prop :=
   ∀ i r, r < (cell s i).height → (cell s i).parent r = 0 → r = 0
 

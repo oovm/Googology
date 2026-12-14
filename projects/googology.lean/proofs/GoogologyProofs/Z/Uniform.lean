@@ -5,7 +5,7 @@ import Mathlib.Computability.RE
 namespace Googology.Z.Uniform
 open Ordinal
 
-/-- A natural instruction bounds a finite comparison. -/
+/-- 一条自然的指令给出一次有限比较的界。 -/
 def test (p y x n : Nat) : Bool :=
   Nat.Partrec.Code.evaln n (Denumerable.ofNat Nat.Partrec.Code p) (Nat.pair y x) ==
     some (Encodable.encode true)

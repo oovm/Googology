@@ -7,7 +7,7 @@ variable {w p u : Word} {a b : ℕ} {n : ℕ}
 
 def advance (h x : ℕ) := if x ≤ h then x+1 else h
 
-/-- Largest supported digit. The leading entry is not a parent above 1. -/
+/-- 受支撑的最大数字。首条目不是大于 1 的父节点。 -/
 def frontier (w : Word) := w.tail.foldl advance 2
 
 theorem frontier_append (ne : p ≠ []) (u : Word) :

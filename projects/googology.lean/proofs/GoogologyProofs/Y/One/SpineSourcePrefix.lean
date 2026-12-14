@@ -6,7 +6,7 @@ open BM4
 
 variable {m t : Layer} {c k n i j b r : ℕ} {w u v : Word}
 
-/-- Agreement at the original addresses, independent of the shift of the tip. -/
+/-- 在原地址处的一致，与尖端的平移无关。 -/
 theorem same_initial (left : w <+: u) (right : w <+: v) :
     Fan.Agree (initial u) (initial v) w.length := by
   intro i hi
@@ -59,8 +59,8 @@ theorem same_ascends (a : Fan.Agree m t b) (hi : i < b) (r j : ℕ) :
     · rw [dite_eq_left lt,dite_eq_left lt,ih _ lt (lt.trans hi)]
     · rw [dite_eq_right lt,dite_eq_right lt]
 
-/-- Once a parent at or to the right of the root is copied, the two
-different widths absorb the shift, even beyond the insertion point. -/
+/-- 一旦根部或其右侧的父节点被复制，两个不同的宽度就吸收
+了这一平移，即使越过插入点也是如此。 -/
 theorem copy_bump (lo : j < c) (le : c ≤ n) (k i : ℕ) :
     bump j (k+n-j) i = move c k (bump j (n-j) i) := by
   unfold bump move

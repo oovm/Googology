@@ -38,8 +38,8 @@ theorem TailChain.above_start (chain : TailChain x a time tail) (tr : Trace x i 
     (by rw [Nat.sub_add_cancel pos];exact lt)
   omega
 
-/-- All visits on this chain have the same crossing root. The first
-crossing times are measured on the original program clock. -/
+/-- 此链上的所有访问都有相同的穿越根。首次穿越的时间是
+在原始程序时钟上度量的。 -/
 def PassageLaw (x : ℕ → Word) (i r time : ℕ → ℕ) (tail : ℕ → Word) (a : ℕ) : Prop :=
   ∃ q : ℕ, ∃ j fail : ℕ → ℕ, StrictMono j ∧ Monotone fail ∧
     ∀ k p, AtContext x time tail a k p →

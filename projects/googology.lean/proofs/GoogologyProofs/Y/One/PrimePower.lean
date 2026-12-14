@@ -60,8 +60,8 @@ theorem successor_case (a : Acc program.Step x.val) (len : x.val.val.length = n+
       rw [Nat.cast_succ,← rank]
       exact (Offset.rank_lt _ a (sound (edge i))).le
 
-/-- The exponent is measured inside the single-block machine. No global
-termination hypothesis is needed to evaluate a particular accessible word. -/
+/-- 指数是在单块机器内部度量的。求值一个
+特定的可达词不需要全局终止性假设。 -/
 theorem power (x : State) (a : Acc program.Step x.val) :
     before a = ω ^ index x a := by
   have wf := (acc_iff x).mpr a

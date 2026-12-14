@@ -59,8 +59,8 @@ theorem Plain.decreases (g : Node w) (p : Plain w) (b : Bounded k w) (e : machin
   · exact low x (List.mem_append_left _ first)
   · rw [List.mem_singleton.mp last];exact sm.trans l
 
-/-- The bound is selected once at the beginning of the proposed tail.
-It is preserved even when arbitrarily many copies are requested. -/
+/-- 该界在所提议尾部的开头一次性选定。
+即使请求任意多个副本，它也会被保持。 -/
 theorem Trace.nonplain {x i b n} (t : Trace x i b) (z : x 0 = [1,n+3]) (m : ℕ) :
     ∃ j ≥ m, ¬Plain (x j) := by
   by_contra! h

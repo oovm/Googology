@@ -4,7 +4,7 @@ namespace Googology.Y.One.Spine.Batch
 
 abbrev Tape := List ((ℕ × ℕ) × Word)
 
-/-- The same suffix at every intermediate state, with an arbitrary fixed context. -/
+/-- 在每个中间状态处都是相同的后缀，并带一个任意的固定上下文。 -/
 def Run (p : Word) : Word → Tape → Word → Prop
   | s, [], t => s = t
   | s, (op,v) :: rest, t => machine.exec (p ++ s) op (p ++ v) ∧ Run p v rest t
@@ -53,8 +53,8 @@ theorem copy (g : Node (p ++ visit z y)) (hi : ∀ a ∈ z, 5 ≤ a)
       ⟨[y],rfl⟩) (by omega),high_append (by omega)⟩
   exact ⟨step,by simpa [block] using small⟩
 
-/-- Start just after a copying visit. Each extra round spends two units
-of the chosen digit, and appends one more retained digit to z. -/
+/-- 从一次复制访问之后开始。每一额外轮次消耗所选数字的
+两个单元，并向 z 追加一个更多被保留的数字。 -/
 def script : ℕ → Word → Tape
   | 0,z => [((1,5),block (z ++ [6]) 5)]
   | n+1,z =>

@@ -6,8 +6,8 @@ open Nest (up)
 
 abbrev Job := ℕ × Word
 
-/-- A level n job has implicit header [1,...,n+2]. A delimiter can be
-removed, and a trailing n+4 can be handled without generating copies. -/
+/-- 层 n 的任务具有隐式头部 [1,...,n+2]。分隔符可以
+被移除，末尾的 n+4 可以在不生成副本的情况下处理。 -/
 inductive Edge : Job → Job → Prop
   | left {n p s} : Above (n+1) p → Above (n+2) s →
       Edge (n,p) (n,p ++ (n+3) :: s)

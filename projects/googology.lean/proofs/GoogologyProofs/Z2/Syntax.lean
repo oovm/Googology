@@ -2,7 +2,7 @@ import Mathlib.Logic.Function.Basic
 
 namespace Googology.Z2
 
-/-- Number and set variables use separate de Bruijn indices. -/
+/-- 数变元和集合变元使用分开的 de Bruijn 索引。 -/
 inductive Term where
   | var (i : Nat)
   | zero
@@ -108,8 +108,8 @@ def shiftSet := rename Nat.succ
 def inst (p : Formula) (t : Term) := p.sub (push t Term.var)
 def instSet (p : Formula) (i : Nat) := p.rename (push i id)
 
-/-- Arithmetical comparisons may quantify over numbers, never over sets.
-No free number variable outside the indicated context is available. -/
+/-- 算术比较可以对数作量化，但绝不可以对集合作量化。
+所指示上下文之外的自由数变元不可用。 -/
 def arithmetic (k : Nat) : Formula → Prop
   | .bot => True
   | .eq a b | .lt a b => a.scopedAt k ∧ b.scopedAt k

@@ -3,14 +3,14 @@ import GoogologyProofs.Y.One.SpinePinned
 namespace Googology.Y.One.Spine
 open RootSearch
 
-/-- Row of the final parent search, after all diagonal transfers. -/
+/-- 在所有对角转移之后，最终父节点搜索所在的行。 -/
 def terminalRow (n : ℕ) : Plan → ℕ
   | .base m => (m.col n).height-1
   | .push _ t => terminalRow n t
 
 variable {m : Layer} {n j r : ℕ} {t : Plan}
 
-/-- At least one unit is consumed by every vertical edge. -/
+/-- 每条垂直边至少消耗一个单位。 -/
 theorem height_charge (m : Layer) (i : ℕ) :
     (m.col i).height + m.roof i ≤ m.value i := by
   unfold Layer.col Layer.roof
@@ -34,8 +34,8 @@ theorem sparse_anchored (anc : Anchored m n) : Anchored (Diagonal.sparse m) n :=
   · assumption
   · contradiction
 
-/-- The neighbour of the root must still be active on the final
-search row. Each intervening transfer consumes some of its value. -/
+/-- 根的邻居在最终搜索行上仍必须是活跃的。
+每一次介入的转移都会消耗它的一部分值。 -/
 theorem neighbour_budget {m : Layer} {t : Plan} (f : RowScan.First m) (anc : Anchored m n)
     (found : search m n = some t) :
     t.root n < n ∧ t.depth + terminalRow n t + 1 ≤ (m.col (t.root n+1)).height +

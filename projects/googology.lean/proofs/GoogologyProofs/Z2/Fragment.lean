@@ -3,8 +3,8 @@ import GoogologyProofs.Z2.Calculus
 namespace Googology.Z2
 open Formula
 
-/-- Block budget in universal (true) or existential (false) position.
-Number binders over a set-quantifier-free body cost nothing. -/
+/-- 在全称（真）或存在（假）位置上的块预算。
+在不含量词的体上，数绑定变元不花代价。 -/
 def Formula.blocks (positive : Bool) : Formula → Nat
   | .bot | .eq .. | .lt .. | .mem .. => 0
   | .imp p q => max (blocks (!positive) p) (blocks positive q)
@@ -52,8 +52,8 @@ theorem Formula.open_arithmetic {p : Formula} {k : Nat} (h : arithmetic k p) :
 
 namespace Fragment
 
-/-- The budget is checked only at schema instances. Logical
-quantification and equality substitution remain unrestricted. -/
+/-- 预算只在图式的实例处被检查。逻辑
+量词和等词替换仍不受限制。 -/
 inductive Proof (n : Nat) : Formula → Prop where
   | k (p q) : Proof n (imp p (imp q p))
   | s (p q r) : Proof n (imp (imp p (imp q r)) (imp (imp p q) (imp p r)))
@@ -130,7 +130,7 @@ theorem Proof.forget (h : Proof n p) : Proves p := by
   | induction p _ => exact .induction p
   | collect p _ => exact .collect p
 
-/-- The bound belongs to a finite derivation, not to its conclusion. -/
+/-- 该界属于有限推导，而不属于它的结论。 -/
 theorem exhaust (d : Proves p) : ∃ n, Proof n p := by
   induction d with
   | k p q => exact ⟨0,.k p q⟩

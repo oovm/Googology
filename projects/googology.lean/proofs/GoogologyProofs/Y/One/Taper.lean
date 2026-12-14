@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.Limit
 namespace Googology.Y.One
 open BM4
 
-/-- Every active link points to a column that contains the referenced row.
-A column of height h has values at rows 0 through h, inclusive. -/
+/-- 每个活跃链接都指向一个包含被引用行的列。
+高度为 h 的列在第 0 行到第 h 行（含）上都有值。 -/
 def Supported (s : Tape) : Prop :=
   ∀ i, i < s.length → ∀ r, r < (cell s i).height → r ≤ (cell s ((cell s i).parent r)).height
 
@@ -97,7 +97,7 @@ theorem Chart.expand (c : Chart s) (live : s ≠ []) (d : ℕ) : Chart (BM4.expa
   obtain ⟨g,v,_⟩ := smaller m (t := BM4.expand s d) ⟨d,live,rfl⟩
   exact ⟨⟨g,v⟩,c.stack.expand m live d,c.support.expand m live d⟩
 
-/-- The taper has an extra active link at every successive column. -/
+/-- 该锥形在每个相邻列上都多出一个活跃链接。 -/
 def taper (n : ℕ) : Tape := tab (n+1) fun i => ⟨i,fun _ => i-1⟩
 
 theorem taper_at {n i : ℕ} (h : i ≤ n) :

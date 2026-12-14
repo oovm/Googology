@@ -3,8 +3,8 @@ import GoogologyProofs.Z.Check
 namespace Googology.Z.Trial
 open Z2
 
-/-- A signed arithmetic assertion, with the first untested argument of
-    a positive universal. Environments are finite, defaulting to zero. -/
+/-- 一个带符号的算术断言，附带有正全称量词的第一个未测试参数。
+    环境是有限的，默认为零。 -/
 structure Job where
   p : Formula
   v : List Nat
@@ -58,8 +58,8 @@ def sweep : List Job → List Nat → Option (List Job)
 def Closed (R : Job → Prop) : Prop :=
   ∀ j, R j → ∃ n js, expand j n = some js ∧ ∀ t ∈ js, R t
 
-/-- Every set that can keep all its assertions alive is truthful.
-    No effectiveness or uniformity assumption on the choices is used. -/
+/-- 每个能让其所有断言存活下去的集合都是真的。
+    对选择不作任何有效性或一致性假设。 -/
 theorem truthful {R} (closed : Closed R) (j) (h : R j) : Good j := by
   obtain ⟨p,v,s,k⟩ := j
   induction p generalizing v s k with

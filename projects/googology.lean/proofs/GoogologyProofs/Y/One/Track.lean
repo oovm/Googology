@@ -3,13 +3,13 @@ import GoogologyProofs.Y.One.SlopeQuadratic
 namespace Googology.Y.One.Track
 open Nest Ribbon Pitch
 
-/-- The first entry is z. The other entries may equal the next delimiter. -/
+/-- 第一个元素是 z。其他元素可以等于下一个分隔符。 -/
 structure Start (t z : ℕ) (v : Word) : Prop where
   size : 0 < v.length
   first : v[0]?.getD 1 = z
   tall : ∀ i, 0 < i → i < v.length → z+t ≤ v[i]?.getD 1
 
-/-- r is the total rise to the next delimiter; b is only its last gap. -/
+/-- r 是到下一个分隔符的总上升量；b 只是其中最后一段间隔。 -/
 inductive Path (t z : ℕ) : ℕ → ℕ → Word → Prop
   | base {v} : Start t z v → Path t z t t v
   | add {r b v w c} : Path t z r b v → t ≤ c → Positive w →

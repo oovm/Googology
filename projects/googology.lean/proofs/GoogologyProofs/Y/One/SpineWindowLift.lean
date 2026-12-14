@@ -15,8 +15,8 @@ private theorem stretched (pair : Pair c k m t) (lo : j < c) (le : c ≤ n)
   have row : (if l < r then l else max r (l-e)) < (m.col i).height := by split <;> omega
   simp only [stretch,src.par _ row,early_bump lo le k ((m.backward _ _ row).trans old)]
 
-/-- The quotient in the first window is zero on both sides. The head
-keeps the old tip; later columns may still acquire extra rows. -/
+/-- 第一个窗口中的商在两边都为零。头部保持旧的尖端；
+之后的列仍然可以获得额外的行。 -/
 theorem early_lift (pair : Pair c k m t) (lo : j < c) (le : c ≤ n)
     (hi : i < n+(c-j)) :
     Match c k (lifted m n j i) (lifted t (k+n) j (move c k i)) := by

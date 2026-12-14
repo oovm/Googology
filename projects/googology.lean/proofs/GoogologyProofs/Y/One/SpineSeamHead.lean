@@ -5,8 +5,8 @@ open BM4
 
 variable {w : Word} {q : ℕ}
 
-/-- The second head uses the translated bottom parent of the tip.
-In particular it translates the lowered digit, not the original tip. -/
+/-- 第二个头部使用尖端的平移后的底部父节点。
+特别地，它平移的是被降低的数字，而不是原来的尖端。 -/
 theorem Node.second_head (g : Node w) (plan : Profile w q 0 1)
     (unit : (initial w).next.value q = 1) :
     digit w (w.length-1-q) + (initial w).value q = tip w - 1 + (tip w - 1) := by

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a m : ℕ}
 
-/-- A single native plan, including its depth and terminal row, has to
-read arbitrarily far on returns at which copying is not plain. -/
+/-- 单一的原生方案（包括其深度和终止行）必须在那些复制
+不是平凡的回归处读取任意远。 -/
 def LongReturns (x : ℕ → Word) (i : ℕ → ℕ) (a m : ℕ) : Prop :=
   ∃ q < (x m).dropLast.length, ∃ d row, Budget (x m) q a d row ∧
     ∀ b, ∃ k > b, b < i k ∧ a+1 < tip (x k) ∧ ¬Plain (x k) ∧ Profile (x k) q d row
@@ -39,8 +39,8 @@ theorem Cut.long_returns (c : Cut x i r) (pos : 0 < a) (f : AboveFrom x a m)
   have ne : tip (x v) ≠ a+1 := fun eq => no (plain v (by omega) eq)
   exact ⟨v,by omega,by omega,by omega,no,prof⟩
 
-/-- Each fixed plan may have its own threshold and read bound.
-Only its non-plain uses after that threshold need to be bounded. -/
+/-- 每个固定方案可以有自己的阈值和读取界。
+只需对它在该阈值之后的非平凡使用加以界定。 -/
 theorem Cut.plan_bounds_drift (c : Cut x i r)
     (bound : ∀ q d row, ∃ b l, ∀ k ≥ l, ¬Plain (x k) → Profile (x k) q d row → i k ≤ b) :
     Drift x := by

@@ -25,8 +25,8 @@ private structure Match (s : Tape) (r : ℕ) (m : Layer) : Prop where
   val : ∀ i, i < s.length → m.value i = masked s r i
   prev : ∀ i, i < s.length → m.prior i = Zero.inherited s i r
 
-/-- Removing a value cannot introduce an earlier hit. It is enough to know
-that the successful dense search ended at a cell which was retained. -/
+/-- 移除一个取值不会引入更早的命中。只需知道
+成功的那次稠密搜索停止在一个被保留的单元处。 -/
 private theorem seek_agree {m : Layer} {d : Zero.Row} (a : Match s r m)
     (b : Zero.Matches d s r) {p z} (kept : r ≤ Zero.ht s p)
     (hi : i < s.length) (e : d.scan i z = some p) : m.seek i z = some p := by

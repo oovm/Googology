@@ -98,8 +98,8 @@ theorem ranks {a : Ordinal.{0}} : a < veblen 2 0 ↔
     rw [Presentation.exact_rank]
     exact (typein_lt_type _ _).trans (below k)
 
-/-- Transfer precisely the ranks in the common initial segment.
-This does not assume that the native order reaches ζ₀. -/
+/-- 精确地转移公共初始段中的那些秩。
+这里不假设原生序能达到 ζ₀。 -/
 theorem native_iff (x : Y.Zero.Native.Term) :
     (∃ k i, (order k).machine.ordinalRank (order k).terminates i =
       Y.Zero.Native.program.ordinalRank Y.Zero.Native.terminates x) ↔

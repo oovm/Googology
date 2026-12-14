@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w p s : Word} {n i j r : ℕ}
 
-/-- In a one-extraction return to zero, every three has bottom
-parent zero. The depth budget excludes even an intervening two. -/
+/-- 在单次提取返回零的情形中，每个三的底部父节点都是零。
+深度预算甚至能排除介入的二。 -/
 theorem Node.three_parent (g : Node w) (plan : Profile w 0 1 0)
     (inside : i < w.length) (pos : 0 < i) (val : (initial w).value i = 3) :
     (initial w).parent i = some 0 := by
@@ -22,8 +22,8 @@ theorem Node.three_parent (g : Node w) (plan : Profile w 0 1 0)
     omega
   rwa [eq] at edge
 
-/-- The difference above a three cannot shrink. A second three
-receives exactly the same addend on each new row. -/
+/-- 三之上的差值不会缩小。
+第二个三在每一新行上获得完全相同的加数。 -/
 theorem Node.three_compare (g : Node w) (plan : Profile w 0 1 0)
     (ip : 0 < i) (il : i < w.length-1) (iv : (initial w).value i = 3)
     (jp : 0 < j) (jl : j < w.length-1) :
@@ -68,8 +68,8 @@ theorem Node.read_segment (g : Node w) {B : ℕ}
     · rw [← Nat.add_assoc,next g.std g.active,eq,List.append_assoc]
     simpa using high (i+n) (by omega) (by omega)
 
-/-- Whole historical intervals with equal boundaries stay closed.
-Only the lower bound on the intervening digits is needed. -/
+/-- 边界相等的整个历史区间保持闭合。
+只需要对介入数字的下界。 -/
 theorem Node.three_return (g : Node w) (plan : Profile w 0 1 0)
     (pre : p ++ ((3 :: s) ++ [3]) <+: w.dropLast) (pos : 0 < p.length)
     (high : ∀ y ∈ s, 3 < y) :

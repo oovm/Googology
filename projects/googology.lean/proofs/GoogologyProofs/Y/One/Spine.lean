@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 abbrev Word := List ℕ
 
-/-- Read n new entries after the common prefix. One copy supplies at
-least one entry, irrespective of the width selected by the instruction. -/
+/-- 在公共前缀之后读取 n 个新条目。一份副本至少
+提供一个条目，与指令所选的宽度无关。 -/
 def read (w : Word) (n : ℕ) : Word :=
   ((instruction w n).getD []).take (w.length - 1 + n)
 

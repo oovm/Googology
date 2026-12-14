@@ -8,7 +8,7 @@ abbrev src (s : Word) := initial (1 :: 2 :: s)
 abbrev dst (s : Word) := initial (Period.push [1] (1 :: 2 :: s))
 abbrev endAt (s : Word) := s.length + 1
 
-/-- A unit cannot start a search, and a search reaching a unit stops there. -/
+/-- 单元不能启动一次搜索，而到达单元的搜索会就此停止。 -/
 private theorem guarded (v : ∀ i, t.value (addr 1 i) = m.value i)
     (p : ∀ i, m.value i ≠ 1 → t.prior (addr 1 i) = addr 1 (m.prior i)) :
     Pair 1 m t := by

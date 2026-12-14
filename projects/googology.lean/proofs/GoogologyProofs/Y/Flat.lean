@@ -4,7 +4,7 @@ import GoogologyProofs.Y.Sum
 namespace Googology.Y.Flat
 open BM4 BM4.OneRow Googology.Y.Zero
 
-/-- The last element remains pending until all copies have been made. -/
+/-- 最后一个元素保持挂起，直到所有副本都已生成。 -/
 def Root (w : List ℕ) (j : ℕ) : Prop :=
   ∃ n, w.length = n+1 ∧ j < n ∧ w[j]?.getD 0 < w[n]?.getD 0 ∧
     ∀ l, j < l → l < n → w[n]?.getD 0 ≤ w[l]?.getD 0

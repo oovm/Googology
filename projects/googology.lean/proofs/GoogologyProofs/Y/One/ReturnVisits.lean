@@ -47,8 +47,8 @@ theorem inject (h : Tail s) (e : args s = args t) (len : (args s).length = m)
   simp only [links,List.getElem_map,List.getElem_range]
   exact same
 
-/-- Visits need not be consecutive. Between two visits the VM may
-perform an arbitrary nonempty sequence of native suffix instructions. -/
+/-- 访问不必接连发生。在两次访问之间，VM 可以
+执行任意非空的原生后缀指令序列。 -/
 theorem visits (w : Word) (x : Fin n → Word) (live : ∀ i, Tail (x i))
     (read : ∀ i, args (x i) = w)
     (later : ∀ i k, i < k → Suffix.machine.Steps (x k) (x i)) :

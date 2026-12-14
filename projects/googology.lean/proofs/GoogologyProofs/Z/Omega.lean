@@ -7,7 +7,7 @@ open scoped Ordinal
 
 abbrev Height := Ordinal.{0}
 
-/-- Binary connectives use the first branch and a constant tail. -/
+/-- 二元联结词使用第一个分支和一个常量尾部。 -/
 inductive Expr where
   | const (b : Bool)
   | lit (i x : Nat) (b : Bool)
@@ -25,7 +25,7 @@ def dual : Expr → Expr
 @[simp] theorem twice (a : Expr) : a.dual.dual = a := by
   induction a <;> simp_all [dual]
 
-/-- A finite bound on all branches, including the branches of an ω-rule. -/
+/-- 对所有分支的有限界，包括 ω-规则的分支。 -/
 inductive Small : Nat → Expr → Prop where
   | const {n b} : Small n (.const b)
   | lit {n i x b} : Small n (.lit i x b)
@@ -56,8 +56,8 @@ end Expr
 
 open Expr
 
-/-- One-sided sequents. Keeping the principal formula permits repeated
-    use at other numerical arguments. Height and cut complexity are independent. -/
+/-- 单侧相继式。保留主公式使得它可以在其他数值参数处重复
+    使用。高度与切复杂度相互独立。 -/
 inductive Der (n : Nat) : Height → Set Expr → Prop where
   | truth {α Γ} : const true ∈ Γ → Der n α Γ
   | clash {α Γ i x b} : lit i x b ∈ Γ → lit i x (!b) ∈ Γ → Der n α Γ
@@ -88,7 +88,7 @@ theorem weaken (d : Der n α Γ) (s : Γ ⊆ Δ) : Der n α Δ := d.lift s le_rf
 
 theorem raise (d : Der n α Γ) (l : α ≤ β) : Der n β Γ := d.lift (Set.Subset.refl _) l le_rfl
 
-/-- Invert a conjunction everywhere it may be used, at no height cost. -/
+/-- 在所有可能使用它的地方反演一个合取，且不付出高度代价。 -/
 theorem invert {f : Nat → Expr} (i : Nat) (d : Der n α Γ)
     (s : Γ ⊆ insert (conj f) Δ) (u : f i ∈ Δ) : Der n α Δ := by
   induction d generalizing Δ with

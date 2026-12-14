@@ -3,7 +3,7 @@ import GoogologyProofs.Z2.Presentation
 namespace Googology.Z2
 open Formula
 
-/-- A temporary assumption list. Discharge compiles back to K, S and MP. -/
+/-- 一个临时的假设列表。解除假设时再编译回 K、S 和 MP。 -/
 inductive From (Γ : List Formula) : Formula → Prop where
   | known {p} : Proves p → From Γ p
   | hyp {p} : p ∈ Γ → From Γ p

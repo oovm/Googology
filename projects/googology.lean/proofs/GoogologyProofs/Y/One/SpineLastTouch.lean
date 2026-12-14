@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a n b h j k : ℕ} {u v p : Word}
 
-/-- The last visit touching any of the first j positions is a permanent
-change, even when its actual offset is strictly smaller than j. -/
+/-- 触及前 j 个位置中任意一个的最后一次访问是一次永久变化，
+即使其实际偏移严格小于 j。 -/
 theorem Residues.last_touch (res : Residues i time tail)
     (seen : offset i time tail h ≤ j) :
     ∃ k ≥ h, offset i time tail k ≤ j ∧ ∀ l > k, j < offset i time tail l := by
@@ -27,8 +27,8 @@ theorem StablePrefix.le_tail (st : StablePrefix tail v) (fall : StrictAnti tail)
   obtain ⟨l,fix⟩ := st
   exact (prefix_le (fix (max k l) (le_max_right _ _))).trans (fall.antitone (le_max_left _ _))
 
-/-- Immediately after the last touch, the prefix is already the stable
-one. Its continuation bounds the limiting continuation lexicographically. -/
+/-- 在最后一次触及之后立即，该前缀已经是稳定的那个。
+它的延续在字典序上为极限延续定界。 -/
 theorem TailChain.touch_prefix (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (st : StablePrefix tail v)
     (last : ∀ l > k, v.length < offset i time tail l) : v <+: tail (k+1) := by

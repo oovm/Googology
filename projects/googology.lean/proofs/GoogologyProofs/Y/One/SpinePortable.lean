@@ -44,8 +44,8 @@ theorem Portable.close (f : Portable s) (h : Tail s) (a : Ready (word p))
   rw [id]
   exact f.repeat h a d (id ▸ y.property)
 
-/-- Induct on the accessible source, allowing a different target
-prefix for every copy. No standardness of the auxiliary word is used. -/
+/-- 对可访问的来源做归纳，允许每个副本有
+不同的目标前缀。不使用辅助词的标准性。 -/
 theorem portable_of_acc (x : Term) (a : Acc program.Step x) (p : Prime.State)
     (s : Word) (h : Tail s) (eq : x.val = word p ++ 2 :: s) : Portable s := by
   induction a generalizing p s with

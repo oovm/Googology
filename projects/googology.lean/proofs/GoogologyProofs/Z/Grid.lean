@@ -19,8 +19,8 @@ inductive Rect where
   | rows (data : List (List Nat))
   deriving DecidableEq
 
-/-- The first two columns carry the shared comparison and position.
-    The count keeps padding separate from valid zero digits. -/
+/-- 前两列承载共享的比较和位置。
+    计数把填充与有效的零数字区分开。 -/
 def pack (c : Ticket) (x w : Nat) (js : List Job) : List Nat :=
   (Encodable.encode c + 1) :: x :: js.length ::
     (js.map Encodable.encode ++ List.replicate (w - js.length) 0)

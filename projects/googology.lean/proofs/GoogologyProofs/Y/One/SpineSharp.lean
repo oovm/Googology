@@ -87,8 +87,8 @@ theorem sharp_digits (g : Node ([1] ++ block z 5))
   have long := five (p := block z y) (s := z) l ins hi
   exact lift_gap (b := 4) g l hi le (by decide) short long
 
-/-- The first extra digit can already separate the two standard
-languages, with any prescribed common prefix length, from [1,4]. -/
+/-- 从 [1,4] 出发，第一个额外的数字就已经能把两个标准语言
+分开，且共同前缀长度可以任意指定。 -/
 theorem sharp_window (e : ℕ) :
     ∃ z : Word, ∃ y : ℕ, ∃ v : Word, z.length = e ∧ 5 ≤ y ∧
       machine.Step ([1] ++ visit z y) [1,4] ∧

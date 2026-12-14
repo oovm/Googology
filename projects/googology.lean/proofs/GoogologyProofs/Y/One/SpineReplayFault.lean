@@ -39,9 +39,9 @@ theorem Trace.choice_at {v : Word} (t : Trace x i r) (seed : x 0 = [1,n+3]) (lk 
     | succ h => exact part.trans ⟨_,rfl⟩
   exact ⟨u,b,id,tall,by omega,by rw [form,last],first,lower⟩
 
-/-- A failed replay keeps seeing the position chosen at launch, even
-after further floor visits. The old digit and choice determine both
-bounds exactly. -/
+/-- 一次失败的重放始终看到启动时所选的位置，即使在之后的
+更多底访问之后也是如此。旧数字与选择精确地确定了
+这两个界。 -/
 theorem Fault.exact_read (fault : Fault x i r p (copies (a :: s) h) a k j q d row)
     (t : Trace x i r) (seed : x 0 = [1,n+3]) (anc : NearAnchor p a) (lk : l < k)
     (floor : AboveFrom x a (l+1)) (sub : w ++ [y] <+: s) (pos : a < r l) (cap : r l ≤ y)

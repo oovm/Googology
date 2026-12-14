@@ -3,8 +3,8 @@ import GoogologyProofs.Z.First
 namespace Googology.Z.First
 open Z2 Formula Extend Induct
 
-/-- Slot zero of b is the argument; τ supplies the external parameters.
-    A number binder shifts the parameters separately from the bound term. -/
+/-- b 的第零个槽位是参数；τ 提供外部参数。
+    数绑定变元对参数的平移与对受约束项的平移分开进行。 -/
 abbrev liftArgs (τ : Nat → Term) := fun i => (τ i).shift
 
 def fill (b : Formula) (τ : Nat → Term) : Formula → Formula
@@ -56,8 +56,8 @@ theorem fill_succ (b τ p) :
     rfl
   simp only [e]
 
-/-- The Hilbert rules are closed under substituting a definable class.
-    In particular neither generalization nor induction binds a parameter. -/
+/-- Hilbert 规则在代入一个可定义类之下封闭。
+    特别地，概括和归纳都不绑定参数。 -/
 theorem Proof.fill_pred {p} (d : Proof p) (b : Formula) (τ : Nat → Term) :
     Proof (fill b τ p) := by
   induction d generalizing τ with
@@ -134,8 +134,8 @@ theorem Ctx.giveN {Γ : List Formula} {p : Formula} (x : Term)
   have u : Ctx (all (neg p) :: Γ) (all (neg p)) := .hyp List.mem_cons_self
   exact .mp (u.specialize x) h.add
 
-/-- Extract an actual minimum for a definable class of numbers.
-    Free number and set parameters are retained in the derivation. -/
+/-- 为一个可定义的数类提取实际的最小元。
+    自由的数参数和集合参数在推导中被保留。 -/
 theorem Ctx.minimum {Γ : List Formula} {p : Formula} (a : arithmetic 2 p)
     (w : TI p) (b : Formula) (h : Ctx Γ (someN b)) :
     Ctx Γ (someN (both b (prevF p (neg b)))) := by

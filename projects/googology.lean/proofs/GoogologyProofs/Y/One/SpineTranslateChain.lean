@@ -22,8 +22,8 @@ theorem TailChain.earlier_block (chain : TailChain x a time tail) (t : Trace x i
     obtain ⟨d,rfl⟩ := chain.blocks t seed pos prev later
     exact (ih prev).trans ⟨_,rfl⟩
 
-/-- The prefix ending just before the old marker is already covered by
-the matching part of both reads. -/
+/-- 恰好结束于旧标记之前的前缀，已经被两次读取的匹配部分
+所覆盖。 -/
 theorem Node.stable_translation (g : Node w) (form : w = p ++ (a :: z) ++ [b+1])
     (plan : Profile w q 0 1) (unit : (initial p).next.value q = 1) (left : q < p.length)
     (dist : p.length-q ≤ j) (e : read w j = p ++ a :: v) (st : StablePrefix tail v) :
@@ -37,8 +37,8 @@ theorem Node.stable_translation (g : Node w) (form : w = p ++ (a :: z) ++ [b+1])
   rw [readEq,base,e,List.append_assoc,List.append_assoc,List.cons_append] at sub
   exact ⟨δ,pos,st.sub ⟨s,by simpa using (List.cons.inj (List.append_cancel_left sub)).2⟩⟩
 
-/-- On a near-anchor chain the stable tail contains a positive
-translate of the whole part between the shared root and the marker. -/
+/-- 在近锚点链上，稳定尾部包含共享根与标记之间整个部分的
+一个正平移。 -/
 theorem Cut.translated_history (cut : Cut x i r) (chain : TailChain x a time tail)
     (first : AtContext x time tail a 0 f) (anchor : NearAnchor f a) (c : ℕ) :
     ∃ m ≥ c, ∃ p, AtContext x time tail a m p ∧ ∃ q < f.length, ∃ z : Word, ∃ δ > 0,

@@ -10,7 +10,7 @@ def depth : Formula → Nat
   | .all p => depth p + 1
   | _ => 0
 
-/-- The second component bounds the distance to a counterexample. -/
+/-- 第二个分量给出到一个反例的距离的界。 -/
 inductive Fault : Job → Nat → Prop where
   | plain (p : Formula) (v : List Nat) (s : Bool)
       (bad : ¬Good ⟨p,v,s,0⟩) (small : ∀ q, p = .all q → s = false) :
@@ -113,8 +113,8 @@ theorem false_step {p} (w : (machine p).Terminates) {a b : Point}
   obtain ⟨t,u,k,g,r⟩ := fault_step f l
   exact (fault_bound w b (all t u) g).trans_lt (r.trans (cost_small _ _))
 
-/-- The bound works for arbitrary proved relations, including non-linear
-    and non-recursive ones, and for every list of pending checks. -/
+/-- 该界对任意已证明的关系都成立，包括非线性的
+    和非递归的关系，并且对每一种待检查的列表都成立。 -/
 theorem point_upper {p} (w : WellFounded (rel p)) (a : Point) :
     (machine p).ordinalRank (terminates w) a ≤ (ω : O) * ω + @WellFounded.rank _ (rel p) w a.pos := by
   let := w
@@ -128,7 +128,7 @@ theorem point_upper {p} (w : WellFounded (rel p)) (a : Point) :
     · exact (ih b e).trans_lt (add_lt_add_of_le_of_lt le_rfl (WellFounded.rank_lt_of_rel l))
     · exact (false_step _ e l).trans_le le_self_add
 
-/-- No linearity or recursive comparison is required for this direction. -/
+/-- 这个方向不需要线性的或递归的比较。 -/
 theorem point_lower {p} (a : Formula.arithmetic 2 p) (w : WellFounded (rel p))
     (x : Point) (g : Clean x) :
     @WellFounded.rank _ (rel p) w x.pos ≤ (machine p).ordinalRank (terminates w) x := by
@@ -143,8 +143,8 @@ theorem point_lower {p} (a : Formula.arithmetic 2 p) (w : WellFounded (rel p))
     rw [e] at d
     exact Order.succ_le_iff.mpr (d.trans_lt ((machine p).rank_lt _ h))
 
-/-- The remaining comparison question refers only to proofs and relations.
-    It contains no states, positions in a run, or machine ranks. -/
+/-- 剩下的比较问题只涉及证明和关系。
+    它不包含状态、运行中的位置或机器秩。 -/
 def BoundedAt (n : Nat) (α : O) : Prop :=
   ∀ (p : Formula) (a : Formula.arithmetic 2 p) (e : Evidence p), e.cost ≤ n →
     ∀ x, @WellFounded.rank _ (rel p) (e.wf a) x < α

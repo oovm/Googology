@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a m j : ℕ}
 
-/-- The same old root cannot be visited again without a lower tip
-somewhere on the intervening segment, including the second visit. -/
+/-- 同一个旧根不能被再次访问，除非介入的段上某处出现更低的尖端，
+包括在第二次访问中。 -/
 def Dips (x : ℕ → Word) (j : ℕ) : Prop :=
   ∃ q, ∀ k > q, RowScan.root (x k) = some j →
     ∀ l > k, ∀ p ≤ j, RowScan.root (x l) = some p →
@@ -26,8 +26,8 @@ theorem Cut.return_dips (c : Cut x i r) (h : Missing x a m) (lo : 2 < a)
   obtain ⟨u,ju,edge,diff⟩ := profile.row_one one
   exact c.trace.drop_after_two z kl edge diff (pj.trans ju) later
 
-/-- These tests refer only to digit instructions, finite searches
-and their recurrence. No accessibility predicate occurs in them. -/
+/-- 这些检验只涉及数字指令、有限搜索及其重现。
+其中不出现任何可访问性谓词。 -/
 structure SearchLaws (x : ℕ → Word) : Prop where
   recurrent : ∀ j, Returns x j → ∃ d u, Often (fun k => Profile (x k) j d u)
   bounded : ∀ b l, AboveFrom x b l → Often (Settles x b) →

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w v u p q : Word} {j b a n m l k : ℕ}
 
-/-- Inside a positive read, only its first new position can be raised.
-In that case raising by one recovers the actual source. -/
+/-- 在一个正的读取内部，只有它的第一个新位置可以被提升。
+在这种情况下，提升一即可恢复实际的源。 -/
 theorem Node.raised_read (g : Node w) (pos : 0 < j) (eq : read w j = v ++ [b])
     (std : Standard (v ++ [b+1])) : w = v ++ [b+1] := by
   cases j with
@@ -24,8 +24,8 @@ theorem Node.raised_read (g : Node w) (pos : 0 < j) (eq : read w j = v ++ [b])
 
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 
-/-- A test of standardness recovers the exact instruction boundary
-in a finite trace, without choosing or replaying a different path. -/
+/-- 标准性的检验在有限轨迹中恢复精确的指令边界，
+而不需要选择或重放不同的路径。 -/
 theorem Trace.raised_iff (t : Trace x i r) (seed : x 0 = [1,n+3])
     (ml : m ≤ l) (start : (x m).dropLast.length ≤ v.length)
     (last : v ++ [b] <+: (x l).dropLast) :
@@ -38,8 +38,8 @@ theorem Trace.raised_iff (t : Trace x i r) (seed : x 0 = [1,n+3])
   rw [← eq]
   exact (t.node seed h).std
 
-/-- The stored tail is a sharp upper bound throughout the next copy,
-including when the instruction emitted several whole blocks. -/
+/-- 所存储的尾部在下一份副本的整个过程中都是紧的上界，
+包括指令产出若干个完整块的情况。 -/
 theorem AtContext.copy_cap (ctx : AtContext x time tail a (m+1) q)
     (chain : TailChain x a time tail) (t : Trace x i r) (seed : x 0 = [1,n+3])
     (pos : 0 < a) (pre : u ++ [b] <+: tail m) :

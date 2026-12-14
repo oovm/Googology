@@ -15,8 +15,8 @@ structure Point where
   pending : List Job
   deriving DecidableEq
 
-/-- An instruction chooses a smaller position and the choices for this
-    round. A failed check rejects the entire transition. -/
+/-- 一条指令选定一个更小的位置以及本轮的各个选择。
+    一次失败的检查拒绝整个转移。 -/
 def next (p : Formula) (x : Point) (i : Nat × List Nat) : Option Point := do
   let t ← sweep (claim p i.1 x.pos :: x.pending) i.2
   return ⟨i.1,t⟩

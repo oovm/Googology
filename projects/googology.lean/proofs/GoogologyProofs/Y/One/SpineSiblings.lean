@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {m : Layer} {i j q r : ℕ}
 
-/-- Coincident values and parent addresses in one layer. The columns
-need not be adjacent and need not have the same immediate predecessor. -/
+/-- 同一层中取值和父节点地址都相同。这些列不必相邻，
+也不必具有相同的直接前驱。 -/
 structure Siblings (m : Layer) (i j : ℕ) : Prop where
   val : m.value i = m.value j
   par : m.parent i = m.parent j

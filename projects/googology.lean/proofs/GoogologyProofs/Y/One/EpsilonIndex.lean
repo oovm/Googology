@@ -4,7 +4,7 @@ noncomputable section
 namespace Googology.Y.One.Prime
 open BM4 Ordinal Triangle
 
-/-- The index is uniquely determined by the corresponding positive row cap. -/
+/-- 该下标由相应的正行上界唯一确定。 -/
 def epsilonIndex (h : ℕ) : Ordinal.{0} :=
   (mem_range_epsilon.mpr (row_fixed (h+1) (by omega))).choose
 

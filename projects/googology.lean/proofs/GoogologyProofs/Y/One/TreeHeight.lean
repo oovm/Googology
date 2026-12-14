@@ -7,8 +7,8 @@ open Suffix (weight)
 
 variable {n k : ℕ}
 
-/-- The extra 5 on the next stack costs strictly more than the complete
-native return at the previous width, including its waiting prefix. -/
+/-- 下一个栈上多出的 5，代价严格大于上一宽度处完整的
+原生返回，且包含其等待前缀。 -/
 theorem jump (b : Acc Suffix.machine.Step (stack n (k+1)))
     (a : Acc Suffix.machine.Step (stack n k)) : weight a.rank < b.rank := by
   let c := (gate_iff n k).mpr a

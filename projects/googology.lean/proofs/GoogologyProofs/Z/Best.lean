@@ -3,8 +3,8 @@ import GoogologyProofs.Z.TableOrder
 namespace Googology.Z.Table
 open Z2
 
-/-- A prefix is minimal if no member of X beats it before position k.
-    X is a single free unary predicate. All other variables are numbers. -/
+/-- 若 X 中没有任何成员在位置 k 之前胜过它，则前缀是极小的。
+    X 是单个自由一元谓词。所有其他变量都是数。 -/
 def Best (p : Formula) (X : Nat → Prop) (k x : Nat) :=
   X x ∧ ∀ y, X y → ∀ i < k, Match p y x i → ¬near p y x i
 
@@ -88,8 +88,8 @@ theorem compatible (d : OpenBelow p X) (a : Best p X (k+1) x)
     {l : Nat} (b : Best p X l y) (h : k < l) : data x k = data y k :=
   (a.agree (b.shorter h) k (Nat.lt_succ_self _)).2 (a.full d)
 
-/-- The digit at k is determined by the least prefix of length k+1.
-    No choice of a descending sequence of table codes is needed. -/
+/-- 位置 k 处的数字由长度为 k+1 的最小前缀决定。
+    不需要选取表编码的递减序列。 -/
 noncomputable def digitAt (ne : ∃ x, X x) (d : OpenBelow p X) (k : Nat) : Nat := by
   classical
   exact data (Nat.find (best_exists ne d (k+1))) k
@@ -122,7 +122,7 @@ theorem image_down (a : Formula.arithmetic 2 p) (d : OpenBelow p X) :
     b.read (ne := ne) d _ (Nat.lt_succ_self i)] at l
   exact l
 
-/-- A least-element principle for the single image predicate suffices. -/
+/-- 单个像谓词上的最小元原理就足够了。 -/
 theorem transfer (a : Formula.arithmetic 2 p)
     (ind : (∀ v, (∀ u, rel p u v → ¬Image p X u) → ¬Image p X v) →
       ∀ v, ¬Image p X v) (ne : ∃ x, X x) : ¬OpenBelow p X := by

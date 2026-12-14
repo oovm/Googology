@@ -8,8 +8,8 @@ open Ordinal Z2 Arithmetic
 open scoped Ordinal
 
 namespace First
-/-- The bound is obtained from the proof, without a bound on the
-    complexity of an algorithm deciding the presented comparison. -/
+/-- 该界从证明中得到，而不需要对判定所给比较的
+    算法的复杂度施加上界。 -/
 theorem proof_bound (P : Presentation) (h : TI P.code) : P.height < ε₀ := by
   obtain ⟨n,α,l,d⟩ := Omega.embed h
   obtain ⟨β,b,e⟩ := (d (fun _ => 0)).eliminate l

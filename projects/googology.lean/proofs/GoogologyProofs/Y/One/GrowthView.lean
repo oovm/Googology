@@ -16,7 +16,7 @@ private theorem bound_iff (x : BM4.State) (n : ℕ) :
     rw [(same.cols i hi).height]
     exact h _ hi
 
-/-- On official zero Y, even a whole path cannot break a row bound. -/
+/-- 在官方的零 Y 上，即使整条路径也无法突破行界。 -/
 theorem zero_bound {x y : Zero.Native.Term} {n : ℕ}
     (p : Zero.Native.program.Steps y x) (b : BM4.Bounded n (Zero.mountain x.val)) :
     BM4.Bounded n (Zero.mountain y.val) := by
@@ -26,8 +26,8 @@ theorem zero_bound {x y : Zero.Native.Term} {n : ℕ}
   exact (bound_iff v n).mpr (BM4.bounded_path (Zero.Native.orderIso.map_rel_iff.mp p)
     ((bound_iff u n).mp b))
 
-/-- Two-column calls can have the same structure at any prescribed
-number of layers while the diagonal payload still changes. -/
+/-- 双列调用可以在任意指定的层数上具有相同的
+结构，而对角载荷仍在变化。 -/
 def series (n d : ℕ) : Term :=
   ⟨geometric (n+2) d,.next (One.seed (n+1)).property ⟨d,by simp [One.seed],seed_instruction (n+1) d⟩⟩
 
@@ -60,7 +60,7 @@ theorem series_step {n d r k : ℕ} (h : k+1 ≤ n) (pos : 0 < d) (B : ℕ → �
   refine ⟨pre,⟨by simp [One.seed],seed_instruction (n+1) r⟩,trivial,r,by simp,?_⟩
   rwa [((uniform_view h r).1 r (by omega)).1]
 
-/-- An unbounded set of payloads has an unbounded part with one tag. -/
+/-- 无界的载荷集合必有一个带有同一标记的无界部分。 -/
 private theorem choose_tag {T : Type} [Fintype T] (f : ℕ → T) (p : ℕ → Prop)
     (hp : ∀ l, ∃ n, l ≤ n ∧ p n) : ∃ t, ∀ l, ∃ n, l ≤ n ∧ p n ∧ f n = t := by
   classical
@@ -69,8 +69,8 @@ private theorem choose_tag {T : Type} [Fintype T] (f : ℕ → T) (p : ℕ → P
   obtain ⟨n,le,u⟩ := hp (Finset.univ.sup b)
   exact hb (f n) n ((Finset.le_sup (f := b) (Finset.mem_univ _)).trans le) u rfl
 
-/-- Even when every successive word grows, finite control cannot
-turn structural observations into an accessible relational witness. -/
+/-- 即使每个相继的词都在增长，有限控制也无法
+把结构观察变成可达的关系见证。 -/
 theorem no_graph_descent {L T : Type} [Fintype T] {lt : L → L → Prop}
     (k : ℕ) (B depth : ℕ → ℕ) (tag : Term → T)
     (D : (machine k (fun x => B x.val.length)).Descent lt)
@@ -113,8 +113,8 @@ theorem no_graph_descent {L T : Type} [Fintype T] {lt : L → L → Prop}
   · rw [size];exact uniform_view hn _
   · rw [size];exact uniform_view (show depth 2 ≤ m by omega) _
 
-/-- The same restriction applies to the official program. The
-comparison can use all of the available history in every label. -/
+/-- 同样的限制也适用于官方程序。该
+比较可以在每个标号中使用全部可用的历史。 -/
 theorem native_obstruction {L T : Type} [Fintype T] {lt : L → L → Prop}
     (depth : ℕ → ℕ) (tag : Term → T) (D : program.Descent lt)
     (blind : ∀ x y : Term, x.val.length = y.val.length →

@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.Grid
 namespace Googology.Y.One.Grid
 open Spine Countdown
 
-/-- A rectangular array with powers of three across the top and
-powers of two down the left. The two sizes are independent. -/
+/-- 一个矩形数组，顶行是 3 的幂，
+左列是 2 的幂。两个方向的大小相互独立。 -/
 def pascal : ℕ → ℕ → ℕ
   | 0, j => 3^j
   | i+1, 0 => 2^(i+1)

@@ -6,7 +6,7 @@ open Prime (copies copies_succ)
 
 variable {x y : Word} {j l q δ d : ℕ}
 
-/-- The physical address and stride disappear from the returned data. -/
+/-- 物理地址和步长从返回的数据中消失。 -/
 theorem Frame.blocks (h : Frame (initial x) (1+j) l q δ) (ok : Sequence.Legal x)
     (len : x.length = 1+j+l+1) (run : instruction x d = some y) :
     let f := fun i => (initial x).next.value (1+i)
@@ -46,8 +46,8 @@ theorem Frame.blocks (h : Frame (initial x) (1+j) l q δ) (ok : Sequence.Legal x
   rw [decode,(h.translated ok len run).1,show 1+j+l+d*l-1 = j+l+d*l by omega]
   exact eq d le_rfl
 
-/-- When the return address is visible in the difference row, the
-physical instruction implements a plain step with the very same index. -/
+/-- 当返回地址在差分行中可见时，物理指令
+实现的是一个索引完全相同的普通步骤。 -/
 theorem Frame.project (h : Frame (initial x) (1+j) l q δ) (ok : Sequence.Legal x)
     (len : x.length = 1+j+l+1)
     (seen : ∀ i, 1+j < i → i < 1+j+l →

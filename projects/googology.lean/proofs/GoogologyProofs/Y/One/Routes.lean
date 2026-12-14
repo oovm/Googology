@@ -44,8 +44,8 @@ theorem routes : Lift.Routes raw where
   stairs d := ⟨by decide,stairs d⟩
   flat := flat_step
 
-/-- The embedding into the generated words does not require assuming
-well-foundedness of the whole target order. -/
+/-- 到生成词的嵌入不需要假设
+整个目标序的良基性。 -/
 def fromSeed (x : Lift.Index) : Lift.State raw := ⟨Lift.display x,Lift.reachable routes x⟩
 
 theorem fromSeed_lt (x : Lift.Index) : (fromSeed x).val < [1,3] := by

@@ -1,7 +1,7 @@
 import Mathlib.SetTheory.Ordinal.Veblen
 
-/-! Finite observations of ordinal clocks. An observation records ordering,
-internal links and a finite number of input ports at the right boundary. -/
+/-! 序数时钟的有限观察。一次观察记录序关系、
+内部链接以及右边界处有限多个输入端口。 -/
 noncomputable section
 namespace Googology.BM4.Room
 abbrev O := Ordinal.{0}
@@ -57,9 +57,9 @@ theorem move {k : ℕ} {a b : O} (h : link k a b) (n : ℕ) (f : Clock)
 
 private abbrev sky (k : ℕ) (x : O) := build ⊤ k x
 
-/- A packet contains only natural-number relations and bounded constants.
-Thus there is a set of packets at each stage, even though clocks range over
-all small ordinals. -/
+/- 一个包只包含自然数关系和有界常量。
+因此每个阶段都存在一个包集合，即使时钟遍历
+所有小序数。 -/
 private abbrev Packet (u : O) :=
   ℕ × (ℕ → Set.Iic u) × (ℕ → ℕ → Prop) × (ℕ → ℕ → ℕ → Prop) × (ℕ → ℕ → Prop)
 

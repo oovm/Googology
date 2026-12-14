@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u v w s : Word} {a b j n c : ℕ}
 
-/-- A rejection concerns the last digit. Only the part *before* that
-digit needs a restriction on the length of strict rises. -/
+/-- 一次拒绝涉及最后一个数字。只有该数字*之前*的部分
+需要对严格上升的长度施加限制。 -/
 def FlatBefore (w : Word) (c n : ℕ) : Prop :=
   ∀ z : Word, ∀ d, z ++ [d] <+: w → ¬RiseBlock z c n
 

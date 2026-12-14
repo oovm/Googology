@@ -1,8 +1,8 @@
 import GoogologyProofs.Calibration
 import GoogologyProofs.Madore
 
-/-! The uncountable generator must not create new countable values
-between ε₀ and Ω. In particular, powers with base zero need a separate case. -/
+/-! 不可数生成元不得在 ε₀ 与 Ω 之间产生新的可数取值。
+特别地，底数为零的幂需要单独的情形。 -/
 noncomputable section
 namespace Googology.Madore
 open Ordinal Set

@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b k l n m : ℕ} {p u v w z : Word}
 
-/-- After the common marker and its successor, the whole remaining
-word can be transferred, provided all its digits stay above b. -/
+/-- 在共同的标记及其后继之后，整个剩余的词都可以被转移，
+只要它的所有数字都保持在 b 之上。 -/
 theorem TailChain.shield_project (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (old : AtContext x time tail a k p)
     (kl : k ≤ l) (pre : w ++ v <+: tail l) (fixed : ∀ h ≥ k, w <+: tail h)
@@ -31,8 +31,8 @@ theorem TailChain.shield_project (chain : TailChain x a time tail) (t : Trace x 
   obtain ⟨s,eq⟩ := pre
   exact prefix_standard (ctx.head t seed) ⟨s,by simp [← eq]⟩
 
-/-- Only the prefix before the rejected digit has to persist. The
-digit itself can drop, but cannot be below its eventual value. -/
+/-- 只有被拒绝的数字之前的前缀必须持续存在。数字本身可以
+下降，但不能低于它最终的值。 -/
 theorem stable_next_le (fall : StrictAnti tail) (pre : u ++ [a] <+: tail l)
     (keep : ∀ h ≥ l, u <+: tail h) :
     ∃ d ≤ a, StablePrefix tail (u ++ [d]) := by

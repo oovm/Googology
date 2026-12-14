@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.CascadeLimit
 namespace Googology.Y.One.Ribbon
 open BM4 Ladder
 
-/-- The upper link goes to the root. The bottom link may land q columns later. -/
+/-- 上方的链接指向根。底部的链接可以落在其后 q 列处。 -/
 structure Stage (s t : Tape) (j w a q : ℕ) : Prop where
   len : t.length = j+a+w+1
   base : (cell t (j+a)).height = (cell s j).height

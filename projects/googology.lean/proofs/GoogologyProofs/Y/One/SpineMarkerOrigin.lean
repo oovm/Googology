@@ -5,9 +5,9 @@ open Prime (copies copies_succ)
 
 variable {p s v w u z W F : Word} {b : ℕ}
 
-/-- A low digit written strictly inside a block can only come from
-a plain copy. At its head, the same conclusion follows from the
-preceding marker, when that marker exists. -/
+/-- 严格写在块内部的低位数字只能来自一个平凡副本。
+在其头部处，只要前一个标记存在，
+同样的结论就可由该标记推出。 -/
 theorem Node.marker_origin (g : Node w) (step : machine.Step W w)
     (before : w.dropLast ++ z = u) (after : u ++ [b] <+: W.dropLast)
     (high : ∀ y ∈ z, b ≤ y) :

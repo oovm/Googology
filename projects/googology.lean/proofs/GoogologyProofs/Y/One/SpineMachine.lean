@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.SpineDigit
 namespace Googology.Y.One.Spine
 open Prime (Single large)
 
-/-- A new position and the upper endpoint of the chosen interval.
-No generation or accessibility test is part of the instruction. -/
+/-- 一个新位置以及所选区间的上端点。
+任何生成或可访问性检验都不是该指令的一部分。 -/
 def machine : VM Word (ℕ × ℕ) where
   exec w i y := 0 < i.1 ∧ 2 < i.2 ∧ i.2 ≤ digit w i.1 ∧ y = read w i.1 ++ [i.2]
 

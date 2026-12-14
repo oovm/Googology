@@ -1,9 +1,9 @@
 import GoogologyProofs.Z.Derivation
 
-/-! Finite-order arithmetic with full comprehension in the chosen language.
-    Sort 0 is the number domain. Predicate sort k+1 ranges over predicates
-    on sort k. A language selects the available predicate sorts, without
-    assigning costs to derivations. -/
+/-! 在所择语言中带完整概括的有限阶算术。
+    类型 0 是数域。谓词类型 k+1 在类型 k 的谓词上取值。
+    语言选择可用的谓词类型，而不给
+    推导赋予代价。 -/
 namespace Googology.Z.Sorts
 open Z2 Arithmetic Form
 
@@ -19,8 +19,8 @@ def InLang (L : Language) : Form → Prop
   | .all p => InLang L p
   | .sets k p => L k ∧ InLang L p
 
-/-- Only quantifiers and formulas of the chosen language may be used.
-    Comprehension can use all its sorts, including the sort being defined. -/
+/-- 只允许使用所择语言中的量词和公式。
+    概括可以使用它的所有类型，包括正在被定义的那个类型。 -/
 inductive Proves (L : Language) : Form → Prop where
   | k {p q} : InLang L p → InLang L q → Proves L (imp p (imp q p))
   | s {p q r} : InLang L p → InLang L q → InLang L r →

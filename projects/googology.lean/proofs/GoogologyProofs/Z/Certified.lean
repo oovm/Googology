@@ -59,8 +59,8 @@ theorem open_check {Γ : List Formula} (h : Ctx Γ C.checkF) : Ctx Γ C.forceF :
   rcases (show i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 by omega) with
     rfl | rfl | rfl | rfl | rfl <;> rfl
 
-/-- In the checked comparison the numerical law is available from any
-    edge. Erase the check to apply the finite response derivation. -/
+/-- 在带检查的比较中，从任意一条边都可以得到数值规律。
+    删去检查即可应用有限响应推导。 -/
 theorem erase_check {Γ : List Formula} (g : Ctx Γ (progressive (C.checked a).code)) :
     Ctx Γ (progressive C.code) := by
   apply Ctx.mp (Ctx.discharge (p := progressive (C.checked a).code) ?_) g

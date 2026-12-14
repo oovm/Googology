@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.FlatRank
 namespace Googology.Y.One.Period
 open BM4
 
-/-- The pending column has two links to its left neighbour. Each copy
-replaces it by a one-link column and moves the pending column right. -/
+/-- 待定列与其左邻居之间有两条链接。每次复制都把它替换成一个只有一条链接的列，
+并把待定列向右移动。 -/
 theorem stair_cols {s : Tape} {j : ℕ} (len : s.length = j+2)
     (base : (cell s j).height = 1) (h : (cell s (j+1)).height = 2) (p : ∀ i, i < 2 → (cell s (j+1)).parent i = j)
     (d : ℕ) : ∀ k, k < d →

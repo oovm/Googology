@@ -13,8 +13,8 @@ theorem Node.digit_drift (g : Node w) (hard : ¬Plain w) (b : ℕ) :
     have := g.tip_large
     omega⟩
 
-/-- Being a single block is reflected by the first lowered word.
-The last digit also has to be strictly above two. -/
+/-- 是单个块这一性质由第一个被降低的词反映。最后一位数字
+还必须严格大于二。 -/
 theorem node_of_first (g : Standard w) (h : Active w) (oneBlock : Prime.Single (read w 1)) :
     Node w := by
   cases w using List.reverseRecOn with
@@ -42,8 +42,8 @@ theorem FollowsStream.node (f : FollowsStream p tail w)
   exact node_of_first g h (single_prefix (single_extend oneBlock (hi k))
     (List.length_pos_iff.mp (by omega)) (pre k le_rfl))
 
-/-- At any sufficiently long stable prefix, the following digit is
-an actual native read, with its index determined by the two lengths. -/
+/-- 在任何足够长的稳定前缀处，紧随其后的数字都是一次真正的原生读取，
+其索引由两个长度确定。 -/
 theorem FollowsStream.digit_at (f : FollowsStream p tail w) (g : Standard w) (h : Active w)
     (st : StablePrefix tail (u ++ [a])) (size : w.length ≤ (p ++ u).length) :
     ∃ j > 0, read w j = p ++ u ∧ w.length-1+j = (p ++ u).length ∧ digit w j = a := by

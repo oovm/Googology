@@ -5,8 +5,8 @@ open BM4
 
 variable {m : Layer} {j n i r a b : ℕ}
 
-/-- An inherited pointer may cross the boundary only at a unit.
-A unit ends the search for any strictly larger positive value. -/
+/-- 继承的指针只能在单位处越过边界。
+对于任何严格更大的正值，单位都会终止搜索。 -/
 def Guard (m : Layer) (j n : ℕ) : Prop :=
   ∀ i, j ≤ i → i ≤ n → j ≤ m.prior i ∨ m.value i = 1
 
@@ -88,8 +88,8 @@ theorem Guard.resolve {m : Layer} (g : Guard m j n) (lo : j ≤ n) {d : ℕ} {o 
 termination_by m.value n
 decreasing_by apply Layer.extract_lt;assumption
 
-/-- The boundary column has a unit first difference. Only the bottom
-row may point left of the boundary. -/
+/-- 边界列的第一处差异是单位。
+只有底部行可以指向边界左侧。 -/
 structure Wall (m : Layer) (j n : ℕ) : Prop where
   base : m.next.value j = 1
   edge : ∀ i, j < i → i ≤ n → 0 < (m.col i).height ∧ j ≤ (m.col i).parent 0

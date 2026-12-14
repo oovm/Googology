@@ -4,8 +4,8 @@ noncomputable section
 namespace Googology.Y
 open Ordinal
 
-/-- A family of actual initial segments. The domains can have different representations.
-Only their images in the common comparison are required to exhaust the limit. -/
+/-- 一族实际的初始段。各定义域可以有不同的表示。
+只要求它们在公共比较中的像穷尽该极限。 -/
 structure Exhaustion {S : Type} (r : S → S → Prop) where
   Layer : ℕ → Type
   lt : ∀ n, Layer n → Layer n → Prop

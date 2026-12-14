@@ -37,8 +37,8 @@ theorem ConeGap.rejects_choice (gap : ConeGap (p ++ [a]) tail m)
   rw [← e,List.append_assoc,List.singleton_append] at small
   exact small.not_gt (at_digit (show r (time k)-1 < r (time k) by omega))
 
-/-- The last admissible raised prefix is followed by a rejection at
-the very next permanent change, in this same fixed old context. -/
+/-- 最后一个被容许的提升前缀之后，在同一个固定的旧上下文中，
+紧随的永久变化处就会出现一次拒绝。 -/
 theorem Cut.last_admitted (cut : Cut x i r) (chain : TailChain x a time tail)
     (old : AtContext x time tail a k p) (last : FinalChange i time tail k) :
     ∃ j ≥ k, ∃ l, Consecutive i time tail j l ∧

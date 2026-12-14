@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.Even
 namespace Googology.Y.One.Pitch
 open BM4 Ribbon
 
-/-- The two return addresses determine the copied interval and the change in value separately. -/
+/-- 两个返回地址分别决定被复制的区间和取值的变化量。 -/
 structure Frame (m : Layer) (j w q δ : ℕ) : Prop where
   last : q < w
   base : 0 < (m.col j).height

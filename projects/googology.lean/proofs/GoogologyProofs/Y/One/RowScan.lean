@@ -2,8 +2,8 @@ import GoogologyProofs.Y.One.Diagonal
 
 namespace Googology.Y.One.RowScan
 
-/-- The first column after a parent reaches the same parent, and
-dominates each of its later direct children. -/
+/-- 父节点之后的第一列会到达同一个父节点，并
+支配它之后的每个直接子节点。 -/
 def First (m : Layer) : Prop :=
   ∀ ⦃i p⦄, m.parent i = some p →
     m.parent (p+1) = some p ∧ m.value i ≤ m.value (p+1)

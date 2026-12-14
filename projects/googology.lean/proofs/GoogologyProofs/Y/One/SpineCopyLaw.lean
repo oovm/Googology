@@ -45,8 +45,8 @@ theorem Cut.follow_node (cut : Cut x i r) (chain : TailChain x a time tail)
   exact ⟨f.node single (fun k y hy => lo.trans (chain.high k y hy)) std live,
     (cut.stable_rises chain).nonplain f std live⟩
 
-/-- The slope comes from a single native source and its actual root.
-Both the source and its width are fixed before choosing a position. -/
+/-- 斜率来自单一原生来源及其实际根。来源与其宽度都在选择位置
+之前就已固定。 -/
 def LinearTail (i r time : ℕ → ℕ) (tail : ℕ → Word) : Prop :=
   ∃ p w : Word, ∃ j, Node w ∧ ¬Plain w ∧ RowScan.root w = some j ∧ j < w.length-1 ∧
     FollowsStream p tail w ∧
@@ -68,9 +68,9 @@ theorem TailChain.linear_tail (chain : TailChain x a time tail) (t : Trace x i r
   have low := f.stable_lower g hard root (h := h) st (by rw [List.length_append];omega)
   omega
 
-/-- If even one old marker has no fixed barrier, both the limiting
-digits and all final choices diverge. The overflow bound is uniform
-in the old context once that context has entered its own gap. -/
+/-- 只要有一个旧标记没有固定屏障，极限数字与所有最终选择都会发散。
+一旦旧上下文进入自身的间隙，溢出界关于该旧上下文
+便是一致的。 -/
 def CopyLaw (x : ℕ → Word) (i r time : ℕ → ℕ) (tail : ℕ → Word) (a : ℕ) : Prop :=
   (∀ k p, AtContext x time tail a k p → ∃ u y m, Barrier (p ++ [a]) tail u y m) ∨
   (LinearTail i r time tail ∧ StableDrift tail ∧ ChoiceDrift i r time tail ∧

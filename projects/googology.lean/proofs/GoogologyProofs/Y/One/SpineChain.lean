@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.SpineCarries
 namespace Googology.Y.One.Spine
 open Prime (Single)
 
-/-- Each step selects the last occurrence of a below which the suffix
-never returns. The base covers an arbitrary single block. -/
+/-- 每一步选取 a 的最后一次出现，在其之下后缀永不返回。
+基例覆盖任意的单个块。 -/
 inductive Chain : Word → ℕ → Prop
   | base {p} : Single p → Chain p 2
   | step {p a s} : Chain p a → (∀ x ∈ s, a < x) → Chain (p ++ a :: s) (a+1)

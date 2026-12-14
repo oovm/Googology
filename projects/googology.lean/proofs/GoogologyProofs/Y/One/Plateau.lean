@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.Unit
 namespace Googology.Y.One.Triangle
 open BM4
 
-/-- Flatten the diagonal at j. Every copy reads the entire previous
-column below row j and keeps the original boundary value at row j. -/
+/-- 展平 j 处的对角线。每一份副本读取第 j 行以下整个前一
+列，并在第 j 行保留原来的边界值。 -/
 def plateauRead (f : ℕ → ℕ) (j i r : ℕ) : ℕ :=
   if r < min i j then plateauRead f j i (r+1) + plateauRead f j (i-1) r
   else f (min i j)

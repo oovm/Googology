@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p z w : Word} {a b j q d row : ℕ}
 
-/-- A raised digit with a positive search cost cannot have a unit
-bottom difference, including on nonstandard legal inputs. -/
+/-- 具有正搜索代价的提升数字不可能具有单位的底部差，
+包括在非标准的合法输入上。 -/
 theorem Profile.not_unit (plan : Profile w q d row) (cost : 0 < d+row)
     (edge : (initial w).parent (w.length-1) = some j) :
     (initial w).value j + 1 < tip w := by
@@ -20,8 +20,8 @@ theorem Profile.not_unit (plan : Profile w q d row) (cost : 0 < d+row)
   simp [RootSearch.Plan.depth,terminalRow,ht] at dep last
   omega
 
-/-- The parent of a raised permanent minimum lies in the stable part.
-With a difference of two the original digit would be a forbidden successor. -/
+/-- 提升的永久最小值的父节点位于稳定部分。
+若差为二，原来的数字将成为被禁止的后继。 -/
 theorem ShieldLaw.probe_gap (law : ShieldLaw a tail) (chain : TailChain x a time tail)
     (st : StablePrefix tail (z ++ [b])) (perm : Permanent tail z b)
     (form : w = p ++ (a :: z) ++ [b+1]) (leg : Sequence.Legal w)

@@ -51,8 +51,8 @@ theorem fixed_or_unbounded (f : ℕ → ℕ) (mono : Monotone f) :
       exact ⟨m,fun k l => le_antisymm ((hi k).trans_eq h.symm) (mono l)⟩
     exact ih (fun k => by have := hi k;have ne : f k ≠ a+1 := fun e => top ⟨k,e⟩;omega)
 
-/-- In the bounded case the same digit is absent from every newly
-settled block, even between two successive choices of the trace. -/
+/-- 在有界情形下，同一数字在每个新确定的块中
+都不出现，即使在轨迹的两个相邻选择之间也是如此。 -/
 def Missing (x : ℕ → Word) (a m : ℕ) := ∀ k ≥ m,
   frontier (x k).dropLast = a ∧ a+1 < tip (x k) ∧
   ∃ u : Word, (x k).dropLast ++ u = (x (k+1)).dropLast ∧ ∀ y ∈ u, a < y

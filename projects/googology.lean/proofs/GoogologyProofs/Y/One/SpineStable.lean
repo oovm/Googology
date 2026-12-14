@@ -27,7 +27,7 @@ theorem Node.settle (g : Node w) (e : machine.Step v w) :
     rw [← s]
     exact nested g.std g.active pos
 
-/-- The old pending position is fixed after a single step. -/
+/-- 旧的待定位置在单一步骤之后就被固定。 -/
 theorem Node.fixed_tip (g : Node w) (e : machine.Step v w) :
     (initial v).value (w.length-1) + 1 = tip w := by
   have p := (g.settle e).trans (List.dropLast_prefix _)

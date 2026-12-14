@@ -5,8 +5,8 @@ open Prime (copies copies_succ)
 
 variable {p u s v w : Word} {a b d n : ℕ}
 
-/-- Isolate the copy containing the chosen column. The first whole
-block is part of the settled prefix, not one of the new copies. -/
+/-- 分离出包含所选列的副本。第一个完整块
+属于已定前缀，而不是新副本之一。 -/
 theorem locate_copy (pre : v ++ [b] <+: p ++ copies w d)
     (settled : (p ++ w).length ≤ v.length) :
     ∃ k : ℕ, ∃ t : Word, v = p ++ copies w k ++ t ∧ t ++ [b] <+: w := by

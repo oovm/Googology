@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b d k l h j q depth row : ℕ} {p u z : Word}
 
-/-- A crossing at the actual last touch, not just a root search on a
-legal compressed word. The raise is standard in that very history. -/
+/-- 在实际的最后一次触及处的跨越，而不只是在一个合法的压缩词上
+进行根搜索。该提升正是在那个历史中是标准的。 -/
 structure LiveCross (x : ℕ → Word) (i time : ℕ → ℕ) (tail : ℕ → Word)
     (a : ℕ) (z : Word) (d : ℕ) : Prop where
   stable : StablePrefix tail (z ++ [d])

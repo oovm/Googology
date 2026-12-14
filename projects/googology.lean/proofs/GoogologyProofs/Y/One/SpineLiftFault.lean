@@ -5,8 +5,8 @@ open Prime (copies)
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {p s w u : Word} {n l k j q d row y h : ℕ}
 
-/-- With marker three the search budget already pins the root at zero.
-A direct row-one search cannot use it, since its first difference vanishes. -/
+/-- 当标记为三时，搜索预算已经把根钉在零处。
+直接的第一行搜索无法使用它，因为其第一处差异消失了。 -/
 theorem Fault.three_plan (fault : Fault x i r p u 3 k j q d row) :
     q = 0 ∧ d = 1 ∧ row = 0 := by
   obtain ⟨g,left,plan,_,⟨cost,bound⟩,_,v,z,form,_⟩ := fault

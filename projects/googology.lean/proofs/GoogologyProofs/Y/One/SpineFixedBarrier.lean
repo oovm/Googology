@@ -5,9 +5,9 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a k : ℕ} {p f : Word}
 
-/-- Each old context has a fixed rejection. The rejected position
-escapes by at least the length of the history accumulated since visit zero
-plus the minimum of all offsets from the present visit onwards. -/
+/-- 每个旧上下文都有一个固定的拒绝。被拒绝的位置的逃逸幅度至少是
+自第零次访问以来累积的历史长度
+加上从当前访问起所有偏移的最小值。 -/
 theorem Cut.barrier_escape (cut : Cut x i r) (chain : TailChain x a time tail)
     (first : AtContext x time tail a 0 f) (old : AtContext x time tail a k p) :
     ∃ u y h M, Barrier (p ++ [a]) tail u y h ∧ FutureMinimum i time tail k M ∧
@@ -23,8 +23,8 @@ theorem Cut.barrier_escape (cut : Cut x i r) (chain : TailChain x a time tail)
   have len := chain.fixed_bound cut.trace seed lo old pad minimum bar
   exact ⟨u,y,h,M,bar,minimum,by omega,by omega⟩
 
-/-- The dichotomy on the original trace has no branch for moving
-overflow, regardless of the distance from the missing level. -/
+/-- 原始轨迹上的二分法没有为移动的溢出留下分支，
+无论与缺失层级的距离如何。 -/
 theorem Cut.drift_or_barriers (cut : Cut x i r) :
     Drift x ∨ ∃ a ≥ 2, ∃ time tail f, TailChain x a time tail ∧
       AtContext x time tail a 0 f ∧

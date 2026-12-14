@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.Fan
 namespace Googology.Y.One.Fan
 open BM4 Ribbon
 
-/-- Row k is counted down from the splice. The initial column is the only input. -/
+/-- 第 k 行从拼接处开始向下计数。初始列是唯一的输入。 -/
 def sum (v : ℕ → ℕ) : ℕ → ℕ → ℕ
   | 0, _ => v 0
   | k+1, 0 => v (k+1)

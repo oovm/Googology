@@ -4,13 +4,13 @@ noncomputable section
 namespace Googology.Y.One.Pitch
 open Spine
 
-/-- A physical two-row return whose copy root is also the nearest
-smaller argument. Only the input is inspected. -/
+/-- 一次物理的两行返回，其复制根同时也是最近的
+更小参数。只有输入被检查。 -/
 def Visible (x : Word) : Prop :=
   ∃ j l q δ, x.length = 1+j+l+1 ∧ Frame (initial x) (1+j) l q δ ∧
     ∀ i, 1+j < i → i < 1+j+l → (initial x).next.value (1+j) < (initial x).next.value i
 
-/-- The original instructions, restricted to pops and visible returns. -/
+/-- 原始指令，限制为弹出和可见的返回。 -/
 def returns : VM Word ℕ where
   exec x d y := Sequence.Legal x ∧ raw.exec x d y ∧ (y = x.dropLast ∨ Visible x)
 
@@ -47,8 +47,8 @@ theorem decreases (b : Bounded k (decode x)) (step : returns.Step y x) (ne : y �
   · obtain ⟨p,e⟩ := project h ok run
     exact p.original_step b e
 
-/-- The bound is on the arguments, not on the physical stack. Every
-witness works for every branch without increasing its bound. -/
+/-- 界是对参数而言的，而不是对物理栈。每个
+见证对每个分支都适用，且不会增大它的界。 -/
 def descent : returns.Descent (· < · : O → O → Prop) where
   holds x r := (x = [] ∧ r = 0) ∨
     ∃ k, x ≠ [] ∧ Bounded k (decode x) ∧ r = Order.succ (score k 0 (decode x))

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {n b j k l d u q : ℕ}
 
-/-- A settled right column continues to pay for every later search
-returning to its left, even if the tips tend to infinity. -/
+/-- 一个已定的右侧列会持续为其左侧后来的每次搜索付出代价，
+即使各尖端趋于无穷。 -/
 theorem Trace.cost (t : Trace x i r) (z : x 0 = [1,n+3])
     (le : l ≤ k) (lo : j < q) (hi : q < (x l).dropLast.length)
     (h : Profile (x k) j d u) :
@@ -15,8 +15,8 @@ theorem Trace.cost (t : Trace x i r) (z : x 0 = [1,n+3])
   rw [List.length_dropLast] at hi
   rwa [t.column z le (lo.trans hi),t.column z le hi] at s
 
-/-- Recurrence of a column forces recurrence of a single pair of
-native search coordinates, without any boundedness hypothesis on the tips. -/
+/-- 某一列的重现强制一对原生搜索坐标也重现，
+且无需对各尖端作任何有界性假设。 -/
 theorem Trace.fixed_profile (t : Trace x i r) (z : x 0 = [1,n+3]) (ret : Returns x j) :
     ∃ d u, Often (fun k => Profile (x k) j d u) := by
   let m := j+3
@@ -33,8 +33,8 @@ theorem Trace.fixed_profile (t : Trace x i r) (z : x 0 = [1,n+3]) (ret : Returns
   obtain ⟨u,_,p⟩ := p.finite_choice
   exact ⟨d,u,p⟩
 
-/-- An occurrence of the recurrent minimum after l supplies a
-single permanent witness for all returns to all recurrent columns. -/
+/-- 在 l 之后出现的重现最小值，为所有重现列的所有返回
+提供同一个永久见证。 -/
 theorem Cut.floor_column (c : Cut x i r) (f : AboveFrom x b l)
     (many : Often (Settles x b)) :
     ∃ q ≥ l, ∀ k > q, (x l).dropLast.length ≤ (x q).length-1 ∧

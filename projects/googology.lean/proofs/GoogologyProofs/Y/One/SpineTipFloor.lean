@@ -53,7 +53,7 @@ theorem Cut.minimal_plain (c : Cut x i r) (pos : 0 < b) (f : AboveFrom x b m)
   · exact fun y hy => lt_of_le_of_ne (bound.2.2 y hy) (by rintro rfl;contradiction)
   rw [List.append_assoc (x m).dropLast u,e,← low];exact word_tip (c.critical k).toNode
 
-/-- Every sufficiently late visit to the floor copies a previous occurrence. -/
+/-- 每一次足够晚的底访问都会复制先前的一次出现。 -/
 theorem Cut.floor_copies (c : Cut x i r) (pos : 0 < b) (f : AboveFrom x b m)
     (many : Often (Settles x b)) :
     Often (fun k => tip (x k) = b+1 ∧ Plain (x k)) := by

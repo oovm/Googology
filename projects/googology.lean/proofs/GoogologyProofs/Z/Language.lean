@@ -1,7 +1,7 @@
 import GoogologyProofs.Z2.Natural
 
-/-! Number variables and each successive sort have their own index space.
-The variable of sort k+1 ranges over predicates of objects of sort k. -/
+/-! 数变量和每个后续类型各有自己的索引空间。
+类型 k+1 的变元在类型 k 的对象的谓词上取值。 -/
 namespace Googology.Z.Arithmetic
 open Z2
 

@@ -41,8 +41,8 @@ theorem prefix_read (g : Standard w) (active : Active w) {d : ℕ}
   exact ⟨j,by unfold j;omega,
     (shorter_prefix (nested g active (by unfold j;omega : j ≤ d)) pre lengthV.le).eq_of_length lengthV⟩
 
-/-- Every first failure is a strict comparison against a concrete digit
-of the same standard source. The source is fixed before choosing l. -/
+/-- 每次首次失败都是与同一个标准来源的具体数字所作的严格比较。
+该来源在选择 l 之前就已固定。 -/
 theorem Ceiling.rejected_digit (h : Ceiling p tail k w) (fall : StrictAnti tail)
     (kl : k ≤ l) (actual : u ++ [b] <+: tail l) (ok : Standard (p ++ u))
     (bad : ¬Standard (p ++ u ++ [b])) (pos : 0 < b) :
@@ -63,8 +63,8 @@ theorem Ceiling.rejected_digit (h : Ceiling p tail k w) (fall : StrictAnti tail)
   rw [← e]
   exact contains h.ready.choose h.active pos le
 
-/-- A floor visit generates a whole additional copy. Any digit inside
-its tail is an actual native next-digit maximum in that new copy. -/
+/-- 一次底访问会生成完整的一个额外副本。其尾部内的任何数字
+都是该新副本中实际的原生下一数字的最大值。 -/
 theorem floor_digit {s : Word} (g : Node (p ++ (a :: s) ++ [a+1]))
     (pos : 0 < a) (hi : ∀ y ∈ s, a < y) (pre : u ++ [b] <+: s) :
     let w := p ++ (a :: s) ++ [a+1]

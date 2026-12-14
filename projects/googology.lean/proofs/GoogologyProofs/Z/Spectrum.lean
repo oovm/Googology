@@ -7,8 +7,8 @@ open Ordinal
 namespace VM
 variable {S I : Type} (M : VM S I) (wf : M.Terminates)
 
-/-- Strict descendants realize every smaller rank, even for a machine
-    whose branches are incomparable. -/
+/-- 严格后代实现了每个更小的秩，即使机器的
+    各分支互不可比。 -/
 theorem rank_spectrum (s : S) (α : Ordinal.{0}) :
     (∃ t, M.Steps t s ∧ M.ordinalRank wf t = α) ↔ α < M.ordinalRank wf s := by
   constructor
@@ -31,8 +31,8 @@ end VM
 namespace Z.Trial
 open Arithmetic Uniform
 
-/-- Removing pending checks can only increase the available choices.
-    This also controls parsed points which have no execution history. -/
+/-- 删去待定的检查只会增加可用的选择。
+    这也控制那些没有执行历史的解析出的点。 -/
 theorem erase_pending {p : Z2.Formula} (w : (machine p).Terminates)
     (a : Point) (extra : List Job) :
     (machine p).ordinalRank w ⟨a.pos,a.pending ++ extra⟩ ≤ (machine p).ordinalRank w a := by
@@ -70,7 +70,7 @@ theorem point_below {c : Ticket} {k} (g : c.rows = some k) (a : Point)
 namespace Notation
 variable {A : Type} [DecidableEq A] (N : Notation A)
 
-/-- The domain consists of data, with the seed outside as its bound. -/
+/-- 该域由数据组成，种子在外部作为它的界。 -/
 def Data (b : Bound) (x : A) : Prop :=
   ∃ c a k, N.read x = some (.inr (c,a)) ∧ c.rows = some k ∧ b.fits k
 

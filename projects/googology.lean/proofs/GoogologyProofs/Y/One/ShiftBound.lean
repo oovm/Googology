@@ -15,8 +15,8 @@ theorem bound {x : Good} (c : Chart x.val) (g : Standard (push (head p) (Zero.wo
   rw [rank a (z := y) (x := x) c rfl,boundary_index a e] at h
   exact (add_lt_add_iff_left _).mp h
 
-/-- An apparently legal shift of the first three powers cannot occur
-inside this strip. The obstruction persists under arbitrary extension. -/
+/-- 前三个幂的一次表面合法的平移不可能出现在
+这个条带内部。该障碍在任意扩展下依然存在。 -/
 theorem excluded (v : List ℕ) : ¬ Standard (head p ++ [2,3,5] ++ v) := by
   intro g
   have small := prefix_standard g (List.prefix_append (head p ++ [2,3,5]) v)

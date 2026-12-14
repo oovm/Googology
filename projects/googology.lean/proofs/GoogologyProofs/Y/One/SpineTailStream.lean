@@ -11,8 +11,8 @@ theorem Ceiling.upper (h : Ceiling p tail k w) (fall : StrictAnti tail) (kl : k 
   · exact h.above
   exact lt_trans (List.Lex.append_left (· < ·) (fall lt) p) h.above
 
-/-- Once the ceiling is fixed, every standard prefix of a projected
-word must lie on its unique native stream, including the old context. -/
+/-- 一旦上界被固定，投影词的每个标准前缀都必须位于它唯一的
+原生流上，包括旧的上下文。 -/
 theorem Ceiling.prefix_iff (h : Ceiling p tail k w) (fall : StrictAnti tail)
     (kl : k ≤ l) (pre : v <+: p ++ tail l) :
     Standard v ↔ ∃ d, v <+: read w d := by
@@ -58,8 +58,8 @@ theorem Ceiling.follows_iff (h : Ceiling p tail k w) (fall : StrictAnti tail) :
   obtain ⟨v,eq⟩ := sub l ml
   exact ⟨v,by rw [List.append_assoc,eq]⟩
 
-/-- The first excessive digit moves beyond *every* fixed position.
-At each divergence the smaller limiting digit is the old maximum. -/
+/-- 第一个过量的数字会越过*每一个*固定位置。
+在每个分歧处，较小的极限数字就是旧的最大值。 -/
 theorem TailChain.moving (c : TailChain x a time tail) (g : ConeGap p tail k)
     (std : Standard p) (valid : ∀ u, StablePrefix tail u → Standard (p ++ u)) (size : ℕ) :
     ∃ m ≥ k, ∀ l ≥ m, ∃ u b d, size ≤ u.length ∧ Overflow p tail l u b d := by

@@ -3,7 +3,7 @@ import GoogologyProofs.Z.Arithmetic
 namespace Googology.Z.Arithmetic
 open Z2 Form
 
-/-- The input does not contain any typing, correctness or provability proofs. -/
+/-- 输入中不包含任何类型检查、正确性或可证性的证明。 -/
 inductive Tree where
   | ax (a : Rule)
   | mp (left right : Tree)

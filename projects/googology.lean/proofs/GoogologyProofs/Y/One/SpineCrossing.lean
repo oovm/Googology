@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i b : ℕ → ℕ} {n m l a j : ℕ}
 
-/-- A crossing is counted only in the settled part of the final word.
-No condition on the pending value at time l is needed. -/
+/-- 跨越只在最终词的已定部分中被计数。
+无需对时刻 l 的待定值附加任何条件。 -/
 theorem Trace.crossing (t : Trace x i b) (z : x 0 = [1,n+3]) (le : m ≤ l)
     (g : Boundary (x m) j) (live : j < (x m).length-1) (val : (initial (x m)).value j = a) :
     (∃ k, j < k ∧ k < (x l).length-1 ∧ (initial (x l)).value k ≤ a) ↔

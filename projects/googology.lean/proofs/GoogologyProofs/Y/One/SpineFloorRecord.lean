@@ -56,8 +56,8 @@ theorem TailChain.persists (chain : TailChain x a time tail) (t : Trace x i r)
     have lt : u.length < i (time l) % ((tail l).length+1) := size.trans_lt (last l kl)
     exact (shorter_prefix ih left (by omega)).trans right
 
-/-- The old digit y is replaced by the selected digit minus one.
-The entire prefix through this replacement is now permanent. -/
+/-- 旧数字 y 被替换为所选数字减一。
+直到该替换为止的整个前缀现在都是永久的。 -/
 theorem TailChain.final_digit (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (last : FinalChange i time tail k) :
     ∃ u : Word, ∃ y : ℕ, u.length+1 = offset i time tail k ∧ u ++ [y] <+: tail k ∧

@@ -31,8 +31,8 @@ theorem MarkerBlocks.interval (blocks : MarkerBlocks T b N P S)
   rw [show k-1+2 = k+1 by omega] at prev
   exact lt_of_not_ge prev
 
-/-- A late start strictly after a marker and up to and including
-the next marker forces a change of the intervening high block. -/
+/-- 一个严格在某个标记之后、且不晚于下一个标记（含该标记）
+的晚起点，迫使中间的高的块发生改变。 -/
 theorem WrittenLimit.change (law : WrittenLimit x T A)
     (t : Trace x i r) (seed : x 0 = [1,n+3]) (floor : StableFloor T b c)
     (blocks : MarkerBlocks T b N P S) :

@@ -71,7 +71,7 @@ theorem at_eq (env S i y x) : holds env S (atDigit eq i y x) ↔
     digit (y.eval env) (i.eval env) = digit (x.eval env) (i.eval env) := by
   simp [atDigit,holds_someN,holds_both,fetch_iff,holds,Term.eval,eval_shift,v,push]
 
-/-- The coordinate relation need not have a well-foundedness proof. -/
+/-- 坐标关系不必有良基性证明。 -/
 structure Strict (r : ℕ → ℕ → Prop) : Prop where
   linear : ∀ i j, r i j ∨ i = j ∨ r j i
   trans : ∀ {i j k}, r i j → r j k → r i k

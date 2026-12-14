@@ -16,8 +16,8 @@ theorem seed_children (k : ℕ) (v : Word) :
       ∃ n b : ℕ, 0 < n ∧ 2 < b ∧ b ≤ (k+2)^(n+1) ∧ v = geometric (k+2) n ++ [b] := by
   simp only [VM.Step,machine,Prod.exists,seed_digit,seed_prefix]
 
-/-- A trace is checked directly on finite lists by the original
-instruction. Neither the standard domain nor a ranking occurs here. -/
+/-- 轨迹由原始指令直接在有限列表上检验。
+这里既不出现标准论域，也不出现秩。 -/
 def Trace (x : ℕ → Word) (i b : ℕ → ℕ) : Prop :=
   ∀ k, 0 < i k ∧ 2 < b k ∧ b k ≤ digit (x k) (i k) ∧
     x (k+1) = read (x k) (i k) ++ [b k]

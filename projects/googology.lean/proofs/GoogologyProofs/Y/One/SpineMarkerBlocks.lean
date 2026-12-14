@@ -64,7 +64,7 @@ theorem RecursDigit.next_block (rep : RecursDigit tail b) (floor : StableFloor t
   have ge := floor _ part y (by rw [List.drop_append_of_le_length past];simp [hy])
   exact lt_of_le_of_ne ge (by rintro rfl;contradiction)
 
-/-- Consecutive cuts, not a subsequence of occurrences. -/
+/-- 连续的切分，而不是出现的一个子序列。 -/
 structure MarkerBlocks (tail : ℕ → Word) (b N : ℕ) (p s : ℕ → Word) : Prop where
   late : ∀ k, N ≤ (p k).length
   stable : ∀ k, StablePrefix tail (p k ++ [b])

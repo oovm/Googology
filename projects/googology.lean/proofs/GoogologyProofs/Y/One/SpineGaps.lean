@@ -4,7 +4,7 @@ namespace Googology.Y.One.Spine
 
 variable {w v : Word} {x : ℕ → Word} {i b : ℕ → ℕ} {n : ℕ}
 
-/-- Keep only choices unsupported by the settled prefix. -/
+/-- 只保留不被已定前缀所支撑的选择。 -/
 def gaps : VM Word (ℕ × ℕ) where
   exec w i y := machine.exec w i y ∧ ¬ Chain y.dropLast i.2
 

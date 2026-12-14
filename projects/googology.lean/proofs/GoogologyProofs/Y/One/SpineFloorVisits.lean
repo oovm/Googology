@@ -16,8 +16,8 @@ theorem TailChain.covers (chain : TailChain x a time tail) (lo : time 0 ≤ k)
     (by rw [Nat.sub_add_cancel pos];exact lt)
   omega
 
-/-- On the original clock, at every sufficiently late minimum the
-choice lies beyond b inside the copy, for the unique current tail. -/
+/-- 在原始时钟上，对唯一的当前尾部，每个足够晚的最小值处的
+选择都落在副本内的 b 之外。 -/
 def DeepCopies (x : ℕ → Word) (i : ℕ → ℕ) (a : ℕ) : Prop :=
   ∀ b, ∃ m, ∀ k ≥ m, tip (x k) = a+1 →
     ∃ s : Word, AtFloor (x k) a s ∧ b < i k % (s.length+1)
@@ -36,8 +36,8 @@ theorem Cut.deep_copies (c : Cut x i r) (pos : 0 < a) (f : AboveFrom x a m)
   obtain ⟨time,tail,_,chain,_⟩ := c.floor_chain pos f many
   exact chain.deep c.trace z pos
 
-/-- This hypothesis is about ordinary copies only. Even a sparse
-subsequence with bounded in-block offsets rules out a recurrent floor. -/
+/-- 这一假设只涉及普通的副本。即使只是一个具有有界块内偏移的
+稀疏子序列，也足以排除重现的底层。 -/
 def Shallow (x : ℕ → Word) (i : ℕ → ℕ) (a : ℕ) : Prop :=
   ∃ b, Often (fun k => ∃ s : Word, AtFloor (x k) a s ∧ i k % (s.length+1) ≤ b)
 

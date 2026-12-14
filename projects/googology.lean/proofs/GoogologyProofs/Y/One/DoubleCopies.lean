@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.DoubleRank
 namespace Googology.Y.One.Double
 open Prime
 
-/-- Each extra copy appends the same two columns; the last 3 is removed. -/
+/-- 每一份额外副本追加相同的两列；末尾的 3 被移除。 -/
 theorem repeat_eq (w : List ℕ) (d : ℕ) :
     instruction (w ++ [2,5,3]) d = some (w ++ copies [2,5] d) := by
   let j := w.length

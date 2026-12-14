@@ -2,8 +2,8 @@ import GoogologyProofs.Y.One.RowTransfer
 
 namespace Googology.Y.One.RowScan
 
-/-- Read the last column of successive sparse diagrams. The budget is
-internal to this single instruction; it is not a limit on a VM run. -/
+/-- 读取相继稀疏图的最后一列。该预算
+是这条单指令内部的；它不是对 VM 运行的限制。 -/
 def locate (n : ℕ) : ℕ → Line → Option ℕ
   | 0, _ => none
   | fuel+1, l =>

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {v w u : Word} {x : ℕ → Word} {i b : ℕ → ℕ} {n : ℕ}
 
-/-- Stop exactly at the first subsequent hard word. The source need not
-be hard, so the same relation can also start inside a skipped interval. -/
+/-- 恰好停在随后的第一个硬词处。来源不必是硬的，
+因此同一关系也可以在某个被跳过的区间内部开始。 -/
 inductive Hop : Word → Word → Prop
   | land {v w : Word} : machine.Step v w → Hard v → Hop v w
   | pass {v w u : Word} : machine.Step u w → ¬Hard u → Hop v u → Hop v w

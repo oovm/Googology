@@ -36,8 +36,8 @@ theorem three_column (n : ℕ) :
     rw [three_total] at h
     exact add_left_cancel (h.trans (Cuts.successive _).symm)
 
-/-- The last summand alone realizes the complete row: its left endpoint
-has a strictly smaller index, absorbed by the index of the right endpoint. -/
+/-- 仅最后一项就实现了完整的行：它的左端点具有严格更小的
+索引，并被右端点的索引吸收。 -/
 theorem three_peak (n : ℕ) :
     ∃ a : Acc machine.Step (geometric 2 (n+2)), cost a = rowType (n+1) := by
   let v := read [1,3] (n+1+1)

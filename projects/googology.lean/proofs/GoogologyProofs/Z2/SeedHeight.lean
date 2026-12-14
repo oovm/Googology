@@ -112,8 +112,8 @@ theorem restrict_rank {x : ℕ} {b : O} (l : b ≤ (presentation Q first).height
   rw [type_subrel,type_prod_lex,e] at bound
   exact bound
 
-/-- A finite support lies below a common bound strictly below the candidate
-epsilon number. The secondary key costs only height(Q) times omega. -/
+/-- 有限支撑位于一个公共界之下，该界严格低于候选的
+ε 数。次要键只花费 height(Q) 乘以 omega。 -/
 theorem least {a : O} (h : Q.height < epsilon a) :
     (presentation Q first).height ≤ epsilon a := by
   by_contra! low

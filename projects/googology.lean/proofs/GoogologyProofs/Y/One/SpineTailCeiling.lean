@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a n k : ℕ} {p u v w : Word}
 
-/-- Least standard word strictly above an arbitrary word bounded by
-an accessible term. The input word itself may fail to be standard. -/
+/-- 严格高于某个被可达项界定的任意词的最小标准词。
+输入词本身可能不是标准的。 -/
 theorem Ready.least_above (h : Ready w) (lt : v < w) :
     ∃ z : Word, Ready z ∧ v < z ∧ ∀ y : Word, Standard y → y < z → y ≤ v := by
   obtain ⟨std,acc⟩ := h
@@ -45,8 +45,8 @@ theorem below_one (high : ∀ y ∈ v, 0 < y) (lt : v < w ++ [1]) : v ≤ w := b
         · exact le_rfl
         · exact le_of_lt (List.Lex.cons s)
 
-/-- A single accessible active source straddles the entire final
-descending interval. Every read of that source lies below every member. -/
+/-- 单一的可达活跃来源横跨整个最后的递减区间。
+该来源的每次读取都低于其中每个成员。 -/
 structure Ceiling (p : Word) (tail : ℕ → Word) (k : ℕ) (w : Word) : Prop where
   ready : Ready w
   active : Active w

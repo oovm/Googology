@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a b m : ℕ}
 
-/-- Every newly settled block eventually clears any fixed bound.
-The starting time is allowed to depend on the bound. -/
+/-- 每个新确定的块最终都会越过任意固定的界。
+允许起始时间依赖于该界。 -/
 def Drift (x : ℕ → Word) := ∀ b, ∃ m, AboveFrom x b m
 
 theorem Cut.tip_settles (c : Cut x i r) (k : ℕ) : Settles x (tip (x k)-1) k := by
@@ -69,8 +69,8 @@ theorem Cut.rising_drift (c : Cut x i r)
   have lt := above (k+1) (by omega)
   exact ⟨lt.trans gap,u,e,fun y hy => lt.le.trans (floor y hy)⟩
 
-/-- If no fixed column is selected arbitrarily late, all settled
-entries tend to infinity, not just the chosen tips. -/
+/-- 若在任意晚的时刻都不选取固定的列，则所有已定条目
+都趋于无穷，而不仅是所选的尖端。 -/
 theorem Cut.drift_of_no_return (c : Cut x i r) (no : ∀ j, ¬Returns x j) : Drift x := by
   rcases c.alternatives with ⟨a,m,_,h⟩|grow
   · rcases c.floor_cases h.floor with d|⟨b,le,l,f,many⟩

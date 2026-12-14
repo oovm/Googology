@@ -31,8 +31,8 @@ theorem AtContext.single (ctx : AtContext x time tail a k p) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (ne : p ≠ []) : Prime.Single p :=
   single_prefix (ctx.node t seed).single ne ⟨_,List.append_assoc _ _ _ |>.symm⟩
 
-/-- The old tail itself occurs in both contexts, even when the actual
-run stopped midway through a copy and then chose different roots. -/
+/-- 旧尾部本身在两个上下文中都出现，即使实际的运行在一个副本
+中途停止，然后选择了不同的根。 -/
 theorem TailChain.bridge (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (old : AtContext x time tail a k p)
     (new : AtContext x time tail a (k+1) q) (pad : Pad p a b) :
@@ -58,8 +58,8 @@ theorem TailChain.bridge (chain : TailChain x a time tail) (t : Trace x i r)
   rw [block_size]
   simp [s]
 
-/-- For any number of intervening visits, transfer all admissible
-shorter tails below the current one, with a single fixed length bound. -/
+/-- 对任意多次中间的访问，把当前尾部之下的所有可允许的更短
+尾部都转移，并只用一个固定的长度界。 -/
 theorem TailChain.transfer (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (old : AtContext x time tail a k p)
     (pad : Pad p a b) (kl : k ≤ l) (new : AtContext x time tail a l q)

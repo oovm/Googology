@@ -51,8 +51,8 @@ theorem Node.output_min (g : Node w) (e : instruction w d = some v)
   simp only [initial,emit,List.getElem?_map,List.getElem?_range hi,Option.map_some,Option.getD_some]
   exact g.resolved_min len f lo hi
 
-/-- The settled block starts at the old tip minus one. All its
-other entries are at least the old tip, except periodic copies. -/
+/-- 已定的块从旧尖端减一处开始。除周期性的副本外，
+它的所有其他条目都至少是旧尖端。 -/
 theorem Node.block_min (g : Node w) (step : machine.Step v w) :
     ∃ t : Word, w.dropLast ++ ((tip w-1) :: t) = v.dropLast ∧
       ∀ y ∈ t, tip w ≤ y ∨ (Plain w ∧ tip w = y+1) := by

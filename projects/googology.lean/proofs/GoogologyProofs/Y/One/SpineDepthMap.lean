@@ -10,8 +10,8 @@ theorem Insert.Pair.sparse (pair : Insert.Pair c k m t) :
   have p := Insert.pair_extract pair
   exact ⟨p.val,fun i => by rw [Diagonal.parent,Diagonal.parent];exact p.par i⟩
 
-/-- Removing a block leaves both components of the actual search
-profile unchanged, even when the root lies before the removed block. -/
+/-- 移除一个块不会改变实际搜索剖面的两个分量，
+即使根位于被移除的块之前。 -/
 theorem Insert.Pair.plan {m t : Layer} {a b : Plan} (pair : Insert.Pair c k m t)
     (left : RootSearch.search m n = some a) (right : RootSearch.search t (Insert.move c k n) = some b) :
     b.root (Insert.move c k n) = Insert.move c k (a.root n) ∧
@@ -38,7 +38,7 @@ theorem Insert.Pair.plan {m t : Layer} {a b : Plan} (pair : Insert.Pair c k m t)
 termination_by m.value n
 decreasing_by exact Layer.extract_lt (m := m) (i := n) (by assumption)
 
-/-- The first vertical subtraction uses the actual root value. -/
+/-- 第一次垂直减法使用实际的根值。 -/
 theorem adjacent_budget (f : RowScan.First m) (anc : Anchored m n)
     (found : search m n = some a) (id : a.root n = j)
     (parent : m.parent (j+1) = some j) :

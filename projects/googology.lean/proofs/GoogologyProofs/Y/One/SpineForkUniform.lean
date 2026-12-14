@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {f p u z t w : Word} {a b k n q d row : ℕ}
 
-/-- Inserting columns before the marker preserves a plan whose
-root lies strictly to the left, even on nonstandard inputs. -/
+/-- 在标记之前插入列会保持一个根严格位于左侧的剖面，
+即使在非标准的输入上也是如此。 -/
 theorem Profile.insert_before (plan : Profile (f ++ a :: z) q d row)
     (left : q < f.length) (pos : 0 < a)
     (ins : ∀ y ∈ u, a ≤ y) (hi : ∀ y ∈ z, a ≤ y)
@@ -27,8 +27,8 @@ theorem Profile.insert_before (plan : Profile (f ++ a :: z) q d row)
   rw [idx]
   exact ⟨v,e,root.trans (by rw [id,Insert.before _ left]),hd.trans depth,hr.trans last⟩
 
-/-- A stable prefix and the plan on its raised last digit are shared
-by all the contexts. Standardness is a separate question. -/
+/-- 一个稳定前缀以及在其被提升的最后一位数字上的剖面
+为所有上下文所共享。标准性则是另一个问题。 -/
 theorem TailChain.same_restart (chain : TailChain x a time tail) (trace : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (first : AtContext x time tail a 0 f)
     (ctx : AtContext x time tail a k p) (left : q < f.length)

@@ -28,8 +28,8 @@ theorem Insert.Pair.row_value (pair : Insert.Pair c k m t) (i r : ℕ) :
     rw [Layer.atRow,Layer.atRow,Function.iterate_succ_apply,Function.iterate_succ_apply]
     exact ih pair.next
 
-/-- Insertions in front of the marker preserve every boundary value,
-including all the lower rows to which the old tip contributes. -/
+/-- 在标记之前的插入会保持每个边界值，
+包括旧尖端所贡献的所有更低行。 -/
 theorem ZeroLift.head_agree (h : ZeroLift m n) (other : ZeroLift t (k+n))
     (anc : Anchored m n) (anc' : Anchored t (k+n))
     (pair : Insert.Pair c k m t) (le : c ≤ n) :

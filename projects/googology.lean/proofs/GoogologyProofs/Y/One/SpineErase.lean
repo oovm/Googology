@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u s : Word} {a b n : ℕ}
 
-/-- Removing a block before a supported column preserves accessibility
-in the reverse direction, whenever the shortened word is standard. -/
+/-- 在受支撑列之前移除一个块，会沿反方向保持可访问性，
+只要缩短后的词是标准的。 -/
 theorem Critical.no_erase (c : Critical (p ++ u ++ a :: s)) (f : Chain p a)
     (ins : ∀ x ∈ u, a ≤ x) (tail : ∀ y ∈ s, a < y)
     (lt : p ++ a :: s < p ++ u ++ a :: s) : ¬Standard (p ++ a :: s) := by
@@ -27,8 +27,8 @@ theorem Critical.no_delayed_hit (c : Critical (p ++ (b :: u) ++ a :: s)) (f : Ch
   rw [List.append_assoc,List.cons_append]
   exact at_digit gt
 
-/-- The earlier stream cannot even dominate the last digit of the
-same suffix: otherwise its known prefix would certify the erasure. -/
+/-- 更早的流甚至不能支配同一后缀的最后一位数字：
+否则其已知前缀就会证明该删除成立。 -/
 theorem Critical.exceeds (w : Word) (g : Node w) {t : Word} {d : ℕ}
     (c : Critical (p ++ (b :: u) ++ a :: (t ++ [d]))) (f : Chain p a)
     (gt : a < b) (ins : ∀ x ∈ u, a ≤ x) (tail : ∀ y ∈ t ++ [d], a < y)

@@ -49,7 +49,7 @@ theorem columns {s : Tape} {j h : ℕ} (len : s.length = j+2)
       refine ⟨by simp [splice,base],fun r l => ?_⟩
       simp [splice,l,p r (by omega)]
 
-/-- Each row is the running sum of the one above, starting at a power of two. -/
+/-- 每一行是其上方一行的累加和，从 2 的幂开始。 -/
 def entry : ℕ → ℕ → ℕ
   | 0, _ => 1
   | h+1, 0 => 2^(h+1)

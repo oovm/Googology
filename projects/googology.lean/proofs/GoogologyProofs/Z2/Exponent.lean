@@ -7,7 +7,7 @@ namespace Presentation
 
 variable (P : Presentation)
 
-/-- An actual presentation on all natural addresses, with a finite derivation. -/
+/-- 一个在所有自然地址上的实际表示，带有有限的推导。 -/
 def omegaPower : Presentation where
   code := Radix.code P.code
   arith := Radix.code_arith P.arith

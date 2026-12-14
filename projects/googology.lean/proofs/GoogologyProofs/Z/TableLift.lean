@@ -3,8 +3,8 @@ import GoogologyProofs.Z.ImageFormula
 namespace Googology.Z.Table
 open Z2 Formula Induct Arithmetic
 
-/-- Discharge the induction assumption before embedding the implication
-    in a higher-order proof. No reflection principle is involved. -/
+/-- 在把该蕴含式嵌入更高阶证明之前先解除归纳假设。
+    这里不涉及任何反射原理。 -/
 theorem specialize_induction {p : Formula} (a : arithmetic 2 p) (b : Formula) :
     Proves (imp (least p) (imp (stepF p b) (all b))) := by
   apply From.close

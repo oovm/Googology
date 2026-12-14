@@ -4,8 +4,8 @@ import GoogologyProofs.Z.First
 namespace Googology.Z.Trial
 open Z2 Formula Arithmetic Uniform
 
-/-- For an admitted comparison with an outer numerical universal, every
-    true descent leaves another obligation for subsequent rounds. -/
+/-- 对于一个外层带数值全称量词的已准入比较，每一次
+    真正的下降都会为后续轮次留下另一项义务。 -/
 def live (j : Job) : Nat :=
   match j.p,j.sign with
   | .all _,true => 1
@@ -79,7 +79,7 @@ theorem live_step {p a b} (e : (machine (.all p)).Step b a) :
   obtain ⟨ns,h⟩ := step_iff.mp e
   simpa [loadOf,claim,live,Nat.add_comm] using live_sweep h
 
-/-- A chain is supplied for the original comparison, not the VM. -/
+/-- 为原本的比较（而非 VM）提供一条链。 -/
 theorem live_path {c : Ticket} {m} (hc : c.rows = some m)
     {p} (u : c.code = .all p) (f : Nat → Nat) (k : Nat)
     (d : ∀ i < k, rel c.code (f (i+1)) (f i)) :
@@ -114,8 +114,8 @@ theorem occupied {c : Ticket} {n} (hc : c.rows = some (n+1))
 namespace Example
 open First
 
-/-- A universal presentation of <. Its extra argument is immaterial to
-    truth but each successive instance must still be visited by the VM. -/
+/-- < 的一个全称表示。它多出的参数对真假无关紧要，
+    但每个相继的实例仍必须被 VM 访问到。 -/
 def less := all (lt (.var 1) (.var 2))
 
 theorem arithmetic_less : arithmetic 2 less := by
@@ -137,8 +137,8 @@ theorem less_ti : TI less := by
   have u : Ctx (less :: Γ.map Formula.shift) less := .hyp List.mem_cons_self
   exact .mp (Ctx.openAll f) (u.specialize .zero)
 
-/-- Make the proof use exactly the stated number of sorts. This witnesses
-    occupancy only, not separation of successive ordinal bounds. -/
+/-- 让证明恰好使用所声明的类型数目。这仅见证
+    占用，而不见证相继序数界之间的分离。 -/
 theorem certificate (n : Nat) :
     ∃ c : Ticket, c.rows = some (n+2) ∧ c.code = less := by
   obtain ⟨d,l⟩ := (First.induction_iff arithmetic_less).mpr less_ti

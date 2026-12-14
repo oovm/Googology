@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w v z : Word} {n n' i p q r : ℕ}
 
-/-- At the first unequal position the larger threshold can select
-a later parent, but it must still descend through the earlier one. -/
+/-- 在第一个不等的位置上，较大的阈值可能选出更晚的父节点，
+但它仍必须经由更早的那个下降。 -/
 theorem parent_order (legal : Sequence.Legal w) (pw : z <+: w) (pv : z <+: v)
     (e : (initial w).parent z.length = some p) (f : (initial v).parent z.length = some q)
     (le : (initial w).value z.length ≤ (initial v).value z.length) :
@@ -27,8 +27,8 @@ theorem parent_order (legal : Sequence.Legal w) (pw : z <+: w) (pv : z <+: v)
   by_contra! low
   exact pa.not_ge (seek_floor lt positive (low.trans_lt small) e)
 
-/-- A strict gap in the lowered words cannot shrink when summing
-through any number of the added bottom rows. -/
+/-- 被降低的词中的严格间隙，在经由任意多个新增底部行
+累加时都不会缩小。 -/
 theorem ZeroLift.change (h : ZeroLift (initial w) n) (l : ZeroLift (initial v) n')
     (bot : Bottom (initial w) 0 n) (bot' : Bottom (initial v) 0 n')
     (size : ((initial v).col n').height = ((initial w).col n).height)

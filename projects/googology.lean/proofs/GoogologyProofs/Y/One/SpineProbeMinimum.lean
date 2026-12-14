@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {tail : ℕ → Word} {p w z t : Word} {j q b : ℕ}
 
-/-- The next head is at most one width away. All entries strictly
-after that head are greater than it, including those in other blocks. -/
+/-- 下一个头部至多相距一个宽度。该头部之后的所有条目严格
+大于它，包括其他块中的条目。 -/
 theorem Node.minimum_of_window (g : Node w) (hard : ¬Plain w)
     (root : RowScan.root w = some q) (lt : q < w.length-1)
     (window : ∀ i, j < i → i ≤ j + (w.length-1-q) → digit w j < digit w i) :
@@ -23,8 +23,8 @@ theorem Node.minimum_of_window (g : Node w) (hard : ¬Plain w)
   · exact window i ji (le.trans bounds.2)
   exact (window _ bounds.1 bounds.2).trans (g.head_strict hard root gt)
 
-/-- The finite comparison is made on the same stable prefix, not
-on a possibly different visit for each of the following positions. -/
+/-- 有限比较是在同一个稳定前缀上进行的，而不是对每个后续
+位置可能采用不同的访问。 -/
 theorem FollowsStream.window (f : FollowsStream p tail w) (g : Node w)
     (st : StablePrefix tail (z ++ b :: t)) (high : ∀ y ∈ t, b < y)
     (size : w.length ≤ (p ++ z).length) (len : w.length-1+j = (p ++ z).length) :

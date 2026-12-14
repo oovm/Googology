@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p f s v z w : Word} {a b q d row : ℕ}
 
-/-- A supported anchor two below the marker, with no intervening
-entry below the marker. -/
+/-- 标记下方两格处的一个受支持的锚点，且其间没有低于标记的
+条目。 -/
 def NearAnchor (p : Word) (a : ℕ) : Prop :=
   ∃ f s : Word, ∃ h, a = h+2 ∧ p = f ++ h :: s ∧ Chain f h ∧ ∀ y ∈ s, a ≤ y
 

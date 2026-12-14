@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u v w : Word} {a b : ℕ}
 
-/-- A common prefix of length e is traversed twice, even for a finite
-transfer between two visits before the tail has stabilized. -/
+/-- 长度为 e 的公共前缀会被遍历两次，即使是在尾部稳定之前
+两次访问之间的有限转移中也是如此。 -/
 theorem Runway.double_pass (run : Runway p u a b)
     (left : w <+: v) (old : a :: w <+: u) (high : ∀ y ∈ v, a < y)
     (fork : Fork p u a w.length v) :

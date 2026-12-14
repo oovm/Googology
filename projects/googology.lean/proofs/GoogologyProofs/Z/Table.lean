@@ -13,8 +13,8 @@ def join (a : Nat) (g : Nat → Stream) : Stream
 @[simp] theorem branch_join (a g i) : branch (join a g) i = g i := by
   funext j; simp [branch,join]
 
-/-- Each test follows a single address. A disjunction commits to one
-    side once and for all; a conjunction must pass tests on both sides. -/
+/-- 每个测试只沿着一个地址进行。析取一次性承诺
+    某一侧；合取则必须在两侧都通过测试。 -/
 def test : Formula → Bool → Stream → Stream → Nat → Prop
   | .bot,s,_,_,_ => s = false
   | .eq a b,s,v,_,_ => (a.eval v = b.eval v ↔ s = true)
@@ -85,7 +85,7 @@ theorem represent {p k} (a : Formula.arithmetic k p) (s : Bool) (v : Stream) :
       · rintro ⟨f,h⟩
         exact ⟨f 0,(ih a _ _).mpr ⟨branch f 0,h⟩⟩
 
-/-- A syntax-only bound on the addresses read by test number n. -/
+/-- 仅从语法上给出的、测试编号 n 所读取地址的界。 -/
 def reach : Formula → Nat → Nat
   | .imp p q,n => max (Nat.pair 0 (reach p n) + 1) (Nat.pair 1 (reach q n) + 1)
   | .all p,n => max (Nat.pair n.unpair.1 (reach p n.unpair.2) + 1) (Nat.pair 0 (reach p n) + 1)

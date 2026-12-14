@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {n m l j p a : ℕ} {w : Word}
 
-/-- A strict suffix minimum stays below every new settled column
-while the pending digits exceed its successor. -/
+/-- 只要待定数字超过它的后继，严格后缀最小值就始终低于
+每个新的已定列。 -/
 theorem Trace.keep_minimum (t : Trace x i r) (z : x 0 = [1,n+3])
     (le : m ≤ l) (high : ∀ k, m ≤ k → k < l → a+1 < tip (x k))
     (start : ∀ q, p < q → q < (x m).length-1 → a < (initial (x m)).value q) :
@@ -29,8 +29,8 @@ theorem Trace.keep_minimum (t : Trace x i r) (z : x 0 = [1,n+3])
       List.getElem?_eq_getElem ix,Option.getD_some]
     omega
 
-/-- A jump of two leaves a unit edge at the old tip. To select a root
-at or before its parent again, a strictly lower tip must intervene. -/
+/-- 跳两步会在旧尖端处留下一条单位边。若要再次选取位于其父节点
+或其之前的根，必须有一个严格更低的尖端介入。 -/
 theorem Trace.drop_after_two (t : Trace x i r) (z : x 0 = [1,n+3]) (lt : m < l)
     (edge : (initial (x m)).parent ((x m).length-1) = some p)
     (diff : tip (x m) = (initial (x m)).value p + 2)

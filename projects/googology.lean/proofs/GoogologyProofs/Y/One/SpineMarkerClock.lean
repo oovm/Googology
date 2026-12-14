@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r : ℕ → ℕ}
 variable {m l n b : ℕ} {u z p s v : Word}
 
-/-- Locate the instruction which first writes this occurrence of b.
-No condition is imposed on the intervening search roots. -/
+/-- 定位首次写下 b 的这一出现的指令。
+不对介入的搜索根施加任何条件。 -/
 theorem Trace.writes_marker (t : Trace x i r) (seed : x 0 = [1,n+3])
     (ml : m ≤ l) (before : (x m).dropLast ++ z = u) (high : ∀ y ∈ z, b ≤ y)
     (after : u ++ [b] <+: (x l).dropLast) :

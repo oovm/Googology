@@ -9,8 +9,8 @@ def pad : ℕ → Word
 
 def Above (n : ℕ) (s : Word) := ∀ a ∈ s, n+1 < a
 
-/-- The current floor is n+1. The very next number returns to the
-caller. Higher numbers execute the original numeric instruction. -/
+/-- 当前层为 n+1。紧接其后的数会返回到
+调用者。更大的数则执行原来的数值指令。 -/
 def vm (n : ℕ) : VM Word ℕ where
   exec s d t := (s = t ++ [n+2] ∧ d = 0) ∨
     (n+2 < tip s ∧ instruction (pad n ++ s) d = some (pad n ++ t))

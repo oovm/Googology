@@ -1,8 +1,8 @@
 import GoogologyProofs.Ordinal
 
-/-! Completeness is restricted to normal forms: for example φ₀(φ₁(0))
-and φ₁(0) have the same value. We first compare proper subterms, then
-use soundness to rule out the wrong direction of a strict comparison. -/
+/-! 完备性仅限于规范形式：例如 φ₀(φ₁(0))
+与 φ₁(0) 取值相同。我们先比较真子项，然后
+用可靠性排除严格比较的错误方向。 -/
 
 namespace Googology.Veblen
 open Term

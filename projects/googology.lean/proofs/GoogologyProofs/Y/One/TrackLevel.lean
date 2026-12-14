@@ -6,7 +6,7 @@ open Nest Ribbon Pitch
 
 variable {P Q : Pred} {w v p : Word} {i r t b : ℕ} {f : Word → Word}
 
-/-- One copy can be absorbed by a test at the preceding gap. -/
+/-- 一个副本可以被处在前一个间隔处的测试吸收。 -/
 theorem absorb (hw : lift (t+1) P w) (s : Stable (lift t P) v) :
     Stable P (wrap (t+1) w ++ up t v) := by
   have h : lift t P (up 1 w) := by

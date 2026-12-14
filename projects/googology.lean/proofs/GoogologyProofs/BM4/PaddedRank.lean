@@ -4,8 +4,8 @@ noncomputable section
 namespace Googology.BM4
 open Ordinal
 
-/-- Rank comparison via nonempty paths. The target may need several
-instructions to expose the active rows of a single source instruction. -/
+/-- 通过非空路径进行秩比较。目标可能需要若干条
+指令才能暴露单个源指令的活跃行。 -/
 theorem rank_simulation {S T I J : Type} {a : VM S I} {b : VM T J}
     (wa : a.Terminates) (wb : b.Terminates) (rel : S → T → Prop)
     (sim : ∀ x y, rel x y → ∀ u, a.Step u x → ∃ v, b.Steps v y ∧ rel u v)

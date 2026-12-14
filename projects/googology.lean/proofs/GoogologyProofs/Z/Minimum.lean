@@ -10,8 +10,8 @@ theorem From.giveN {Γ : List Formula} {p : Formula} (x : Term)
   have u : From (all (neg p) :: Γ) (all (neg p)) := .hyp List.mem_cons_self
   exact .mp (u.specialize x) h.add
 
-/-- Extract an actual minimum for a definable class of numbers.
-    Free number and set parameters are retained in the derivation. -/
+/-- 为一个可定义的数类提取实际的最小元。
+    自由的数参数和集合参数在推导中被保留。 -/
 theorem From.minimum {Γ : List Formula} {p : Formula} (a : arithmetic 2 p)
     (w : Proves (least p)) (b : Formula) (h : From Γ (someN b)) :
     From Γ (someN (both b (prevF p (neg b)))) := by

@@ -116,8 +116,8 @@ theorem standard_cut (w) : (rawCut f).Generated start w ↔ Standard w := by
 
 end
 
-/-- Index d means d copies after the first changed column. A unit
-at the end has no changed column, so the result stops at the deletion. -/
+/-- 下标 d 表示在第一个变化列之后还有 d 份副本。末尾的单个
+单元没有变化列，因此结果在删除处停止。 -/
 def finite (w : List ℕ) (d : ℕ) :=
   (instruction w (d+1)).take ((instruction w d).length+1)
 

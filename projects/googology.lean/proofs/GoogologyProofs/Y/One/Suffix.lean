@@ -7,8 +7,8 @@ open Prime (State)
 
 variable {s t : Word} {d : ℕ} {p z : State}
 
-/-- Execute only the part after the last 2. At 3, one recursive call
-suffices to price every finite repetition of the same block. -/
+/-- 只执行最后一个 2 之后的部分。在 3 处，一次递归调用
+就足以结算同一个块的任意有限次重复。 -/
 def machine : VM Word ℕ where
   exec s d t := (s = t ++ [3] ∧ d = 0) ∨
     (3 < tip s ∧ instruction (1 :: 2 :: s) d = some (1 :: 2 :: t))

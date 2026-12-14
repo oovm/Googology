@@ -2,8 +2,8 @@ import GoogologyProofs.Y.One.Diagonal
 
 namespace Googology.Y.One.RootSearch
 
-/-- The innermost layer determines the root. Frames are kept in the order
-in which their top boundaries will be filled, independently of copy count. -/
+/-- 最内层决定根。各帧按其顶边界将被填充的
+顺序保存，与副本个数无关。 -/
 inductive Plan where
   | base (layer : Layer)
   | push (layer : Layer) (inner : Plan)
@@ -59,7 +59,7 @@ private theorem same (m : Layer) (n d : ℕ) :
   rw [resolve, resolve.eq_1 m.extract n d, up, fill]
   simp only [terminal, Layer.diagram, cols, roofs]
 
-/-- The two-stage evaluator agrees even on failure. -/
+/-- 两阶段求值器即使在失败时也一致。 -/
 theorem run (m : Layer) (n d : ℕ) :
     (search m n).map (Plan.run n d) = resolve m n d := by
   rw [search,resolve]

@@ -8,8 +8,8 @@ abbrev Pred := Word → Prop
 def Stable (P : Pred) (v : Word) := ∀ p, P p → P (p ++ v)
 def lift (t : ℕ) (P : Pred) (w : Word) := Positive w ∧ Stable P (wrap t w)
 
-/-- A test inserts a word into a context. The condition on the last gap
-can be forgotten when composing, but is essential for local expansion. -/
+/-- 一个测试把单词插入一个上下文。在组合时可以忘掉关于最末间隔的条件，
+但它对局部展开是必需的。 -/
 structure Tests (t : ℕ) (R P : Pred) (last : ℕ → Prop) : Prop where
   positive : ∀ {w}, P w → Positive w
   check : ∀ {w}, Positive w →

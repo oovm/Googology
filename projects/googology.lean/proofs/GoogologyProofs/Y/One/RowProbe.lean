@@ -2,8 +2,8 @@ import GoogologyProofs.Y.One.RowScan
 
 namespace Googology.Y.One.RowScan
 
-/-- The inclusive search window ends at the last input column. The row
-index is common to every horizontal coordinate and cancels in comparisons. -/
+/-- 含端点的搜索窗口在最后一个输入列处结束。行
+下标对每个水平坐标都相同，在比较中相互抵消。 -/
 def ceiling (v : ℕ → ℕ) (n a : ℕ) : Option ℕ :=
   (List.range' a (n+1-a)).find? fun j => decide (0 < v j)
 
@@ -12,8 +12,8 @@ def contiguous (v : ℕ → ℕ) (n j : ℕ) : Bool :=
   | none => true
   | some k => decide (k = j+1)
 
-/-- The lower row determines the chain; the upper row supplies both
-the first occupied slot and the gap test. -/
+/-- 下方一行决定该链；上方一行既提供
+第一个被占据的位置，也提供空隙检验。 -/
 def probe (below : ℕ → Option ℕ) (v : ℕ → ℕ) (n i z : ℕ) : Option ℕ :=
   match below i with
   | none => none

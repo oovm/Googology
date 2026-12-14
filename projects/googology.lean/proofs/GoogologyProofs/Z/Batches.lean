@@ -3,8 +3,8 @@ import GoogologyProofs.Z.SeedRank
 namespace Googology.Z.Trial
 open Z2
 
-/-- Split into consecutive batches. Each row takes the ceiling of the
-    remaining load divided by the number of remaining rows. -/
+/-- 划分为若干连续批。每一行取剩余负载除以剩余行数后的
+    上整。 -/
 def batches : Nat → List Job → List (List Job)
   | 0, js => [js]
   | n+1, js =>
@@ -17,8 +17,8 @@ def batches : Nat → List Job → List (List Job)
 @[simp] theorem batches_flatten (n js) : (batches n js).flatten = js := by
   induction n generalizing js <;> simp [batches, *]
 
-/-- Hand the unused choices to the next row. The empty tail rejects
-    extra choices, just as a nonempty row rejects missing choices. -/
+/-- 把未使用的选项交给下一行。空尾部会拒绝
+    多余的选项，正如非空行会拒绝缺失的选项一样。 -/
 def sweepRows : List (List Job) → List Nat → Option (List Job)
   | [], ns => sweep [] ns
   | js :: rest, ns => do
@@ -49,8 +49,8 @@ theorem sweepRows_eq (rows ns) : sweepRows rows ns = sweep rows.flatten ns := by
   | cons r rows ih =>
     rw [List.flatten_cons,sweep_split,sweepRows,ih]
 
-/-- The fresh comparison precedes the older rows and uses one choice.
-    No output from this round is tested twice. -/
+/-- 新的比较先于较旧的行，并且只使用一个选项。
+    本轮的任何输出都不会被测试两次。 -/
 def advanceRows (c : Ticket) (x y : Nat) (rows : List (List Job)) (ns : List Nat) :
     Option Node := do
   let _ ← c.rows

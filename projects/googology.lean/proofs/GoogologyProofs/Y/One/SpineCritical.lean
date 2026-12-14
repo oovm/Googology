@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w v p q : Word} {a b n d : ℕ}
 
-/-- The two ends of a single digit interval lie on opposite sides of
-the accessible initial segment. No global well-order is assumed. -/
+/-- 单个数字区间的两端位于可访问初始段的相对两侧。
+这里不假设全局良序。 -/
 structure Critical (w : Word) : Prop extends Node w where
   below : Ready (read w 1)
   fails : ¬Ready w

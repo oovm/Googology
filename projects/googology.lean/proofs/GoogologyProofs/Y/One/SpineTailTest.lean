@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word} {a m : ℕ}
 
-/-- The same descending tails must escape every earlier floor context.
-Each earlier context may have its own active source and threshold. -/
+/-- 相同的递减尾部必须逃离每一个更早的底上下文。
+每个更早的上下文可以有自己的活跃来源和阈值。 -/
 def TailLaw (x : ℕ → Word) (a m : ℕ) : Prop :=
   ∃ (time : ℕ → ℕ) (tail : ℕ → Word), m ≤ time 0 ∧ TailChain x a time tail ∧
     ∀ n (p : Word), x (time n) = p ++ (a :: tail n) ++ [a+1] →

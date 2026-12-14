@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p f w s : Word} {a k n : ℕ}
 
-/-- The last supported column precedes the marker: neither the marker
-nor any entry of its tail can be the smaller anchor. -/
+/-- 最后一个受支持的列位于标记之前：标记本身以及其尾部中的任何
+条目都不可能成为更小的锚点。 -/
 theorem Node.near_anchor (g : Node w) (form : w.dropLast = p ++ (a+1) :: s)
     (high : ∀ y ∈ s, a+1 < y) (one : [1] <+: w.dropLast)
     (level : frontier w.dropLast = a) (lo : 2 < a) : NearAnchor p (a+1) := by
@@ -47,8 +47,8 @@ theorem Cut.frontier_anchor (cut : Cut x i r) (chain : TailChain x (a+1) time ta
   apply (cut.critical (time 0)).toNode.near_anchor _ (chain.high 0) one level lo
   rw [show x (time 0) = _ from first,List.dropLast_concat]
 
-/-- When the least recurrent settled value is exactly one above
-the missing level (> 2), every old context has a fixed rejection. -/
+/-- 当最小反复出现的已稳定值恰好比缺失层级（> 2）大一时，
+每个旧上下文都有一个固定的拒绝。 -/
 theorem Cut.nearest_fixed (cut : Cut x i r) (chain : TailChain x (a+1) time tail)
     (missing : Missing x a n) (late : n ≤ time 0) (lo : 2 < a)
     (ctx : AtContext x time tail (a+1) k p) :

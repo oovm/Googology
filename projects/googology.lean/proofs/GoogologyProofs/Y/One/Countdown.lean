@@ -7,8 +7,8 @@ open Prime (State)
 
 def top (x : State) := tip x.val.val
 
-/-- The register counts down. Only a return can expose a larger register.
-The stack below it is the official expansion at the chosen index. -/
+/-- 寄存器递减。只有一次返回才能暴露更大的寄存器。
+其下方的栈是在所选下标处的官方展开。 -/
 def machine : VM State ℕ where
   exec x d y :=
     (top x = 2 ∧ d = 0 ∧ y.val.val = x.val.val.dropLast) ∨
@@ -45,7 +45,7 @@ theorem sound (e : machine.Step y x) : Prime.Earlier y x := by
     · exact le_of_lt (at_digit a)
   exact pre.trans_lt (descends g.std g.active _)
 
-/-- At a tip of 2 the only single-block target is the original prefix. -/
+/-- 当顶端为 2 时，唯一的单块目标就是原来的前缀。 -/
 theorem pop (e : Prime.machine.exec x d y) (low : ¬2 < top x) :
     top x = 2 ∧ y.val.val = x.val.val.dropLast := by
   let n := x.val.val.length-1
@@ -77,7 +77,7 @@ theorem pop (e : Prime.machine.exec x d y) (low : ¬2 < top x) :
     | zero => exact List.prefix_rfl
     | succ d => exact List.prefix_append _ _))⟩
 
-/-- A round ends at the first return. The list records every instruction. -/
+/-- 一轮在第一次返回处结束。该列表记录每条指令。 -/
 inductive Round : State → List ℕ → State → Prop
   | ret {x y : State} (h : top x = 2) (e : machine.exec x 0 y) : Round x [0] y
   | push {x y z : State} {d : ℕ} {ds : List ℕ} (h : 2 < top x)
@@ -177,7 +177,7 @@ theorem Round.prefix (r : Round x ds y) : x.val.val.dropLast <+: y.val.val := by
 theorem Round.lt (r : Round x ds y) : Prime.Earlier y x :=
   machine.sound_paths Prime.Earlier (fun _ _ e => sound e) (fun l u => lt_trans l u) r.path
 
-/-- The first index traps every return between two successive native outputs. -/
+/-- 第一个下标把每次返回都夹在两个相邻的原生输出之间。 -/
 theorem between {lo hi : State} (h : 2 < top x) (r : Round x (d :: ds) y)
     (a : Prime.machine.exec x d lo) (b : Prime.machine.exec x (d+1) hi) :
     lo.val.val <+: y.val.val ∧ Prime.Earlier y hi := by
@@ -236,8 +236,8 @@ theorem exact_steps : Acc machine.Step x ↔ Acc program.Step x.val :=
 theorem termination : program.Terminates ↔ ∀ n, Acc rounds.Step (Prime.seed n) :=
   seed_test.trans (forall_congr' fun n => (exact_rounds (x := Prime.seed n)).symm)
 
-/-- Choosing 1 first at [1,4] exposes [1,3,3]. Its entire fan of
-official expansions is realized on the second choice. -/
+/-- 在 [1,4] 处首先选择 1 会暴露 [1,3,3]。其整个
+官方展开扇在第二次选择上得到实现。 -/
 theorem four (d : ℕ) : ∃ y, Round (Prime.seed 2) [1,d,0] y ∧ y.val.val = Cross.branch d := by
   let z : State := ⟨Cross.top,single_append (Prime.seed 1).property (show 1 < 3 by decide)⟩
   have start : machine.exec (Prime.seed 2) 1 z :=
@@ -246,7 +246,7 @@ theorem four (d : ℕ) : ∃ y, Round (Prime.seed 2) [1,d,0] y ∧ y.val.val = C
   obtain ⟨y,e⟩ := total h d
   exact ⟨y,.push (by decide) start (replay h e),Option.some.inj (e.2.symm.trans (Cross.instruction_eq d))⟩
 
-/-- A choice of complete rounds, with unbounded first indices at each high tip. -/
+/-- 完整轮次的一种选择，在每个高顶端处首下标无界。 -/
 structure Policy (M : VM State ℕ) : Prop where
   returns : ∀ {x y}, M.Step y x → rounds.Step y x
   choose : ∀ x, 2 < top x → ∀ d, ∃ k ≥ d, ∃ y ds, M.Step y x ∧ Round x (k :: ds) y
@@ -254,8 +254,8 @@ structure Policy (M : VM State ℕ) : Prop where
 
 variable {M : VM State ℕ}
 
-/-- The current representative can be an upper bound. Arbitrarily late
-first indices cover every smaller target, even at later calls. -/
+/-- 当前的见证可以充当上界。任意晚的
+首下标都能覆盖每个更小的目标，即使在更晚的调用处也是如此。 -/
 theorem Policy.cover (p : Policy M) (l : Prime.Earlier y x) :
     ∃ z, M.Step z x ∧ y.val.val ≤ z.val.val := by
   obtain ⟨v,⟨d,e⟩,alt⟩ := Prime.covers_one l
@@ -287,7 +287,7 @@ theorem Policy.rank (p : Policy M) (a : Acc M.Step x) (b : Acc rounds.Step x) :
     a.rank = b.rank :=
   le_antisymm (p.inclusion.rank_le b rfl) (p.descent.rank_le a (s := x) le_rfl)
 
-/-- One free positive integer per round, reused until the return. -/
+/-- 每轮一个自由的正整数，在返回之前重复使用。 -/
 def uniform : VM State ℕ where
   exec x d y := Round x (List.replicate (top x-2) (d+1) ++ [0]) y
 

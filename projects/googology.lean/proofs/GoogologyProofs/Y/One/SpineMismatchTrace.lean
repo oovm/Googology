@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {m n a k : ℕ} {p u s : Word}
 
-/-- Deleting the same interval from every state yields a canonical
-candidate run. Neither the deletion nor the clock depends on a plan. -/
+/-- 从每个状态删除同一区间会得到一条规范的候选运行。
+删除与时钟都不依赖于任何剖面。 -/
 def eraseAt (p u : Word) (w : Word) : Word :=
   p ++ w.drop (p.length + u.length)
 
@@ -43,8 +43,8 @@ theorem first_failed (start : Node (eraseAt p u (x m)))
       exact ⟨g.child e,ready_down h (g.child e).std (g.smaller e)⟩
   exact ⟨_,mk,prev,(good _ mk le_rfl).1,(good _ mk le_rfl).2,failed⟩
 
-/-- A failure is witnessed by a differing used digit, with identical
-search coordinates. The shortened input is still a standard node. -/
+/-- 一次失败由一个不同的已用数字见证，其搜索坐标相同。
+缩短后的输入仍是一个标准节点。 -/
 structure Fault (x : ℕ → Word) (i r : ℕ → ℕ) (p u : Word) (a k j q d row : ℕ) : Prop where
   old : Node (eraseAt p u (x k))
   left : q < p.length

@@ -36,8 +36,8 @@ theorem parent (le : i ≤ d) :
     next => exact Nat.lt_succ_of_le (Nat.pow_le_pow_right (by decide) (by omega))
   · rw [read _ _ _ (by omega),SharedRoot.digit,ite_eq_left (by omega),show i*2/2 = i by omega]
 
-/-- Distinct addresses on one strict path yield the same entire argument
-list, including the last position. -/
+/-- 同一条严格路径上不同的地址给出完全相同的参数
+列表，包括最后一个位置。 -/
 theorem same (le : i ≤ d) : args (slot d i) = args (base d) ++ [1] := by
   let w := 1 :: 2 :: slot d i
   let v := 1 :: 2 :: base d
@@ -58,8 +58,8 @@ theorem same (le : i ≤ d) : args (slot d i) = args (base d) ++ [1] := by
   intro t ht
   exact prefix_difference p (by rw [len];have := List.mem_range.mp ht;omega)
 
-/-- Any fixed finite control added to the arguments still identifies
-two strictly ordered states below the very same seed. -/
+/-- 加在参数上的任意固定有限控制仍然会识别出
+同一个种子之下两个严格有序的状态。 -/
 theorem collision {T : Type} [Fintype T] (tag : Word → T) :
     ∃ s t, Suffix.machine.Steps s [5,5] ∧ Suffix.machine.Steps t s ∧
       args s = args t ∧ tag s = tag t := by

@@ -9,8 +9,8 @@ theorem PairedRead.standard (src : PairedRead p u a s j) : Standard (p ++ a :: s
   rw [← e]
   exact Spine.standard g.std g.active _
 
-/-- Taking the maximum continues the same read. A smaller choice
-starts a fresh read and renews the entire common window. -/
+/-- 取最大值会延续同一次读取。较小的选择会开始一次新的读取，
+并刷新整个共同的窗口。 -/
 theorem PairedRead.advance (h : Runway p u a n) (src : PairedRead p u a s j)
     (pos : 0 < j) (lim : j ≤ n) (high : ∀ y ∈ s, a < y) (big : a < b)
     (long : Standard (p ++ u ++ (a :: s) ++ [b])) :
@@ -45,8 +45,8 @@ theorem PairedRead.transfer (h : Runway p u a n) (src : PairedRead p u a s j)
     have hh : ∀ y ∈ s ++ [b], a < y := List.forall_mem_append.mpr ⟨high,by simpa using hi.1⟩
     simpa using ih pair lp (by omega) hh hi.2 (by simpa using long)
 
-/-- The two marker contexts admit a common upper tail. Any smaller
-standard tail transfers if the part after the first decrease fits. -/
+/-- 两个标记上下文容许一个共同的上部尾部。如果第一次下降之后
+的部分合适，那么任何更小的标准尾部都可以转移。 -/
 theorem Runway.below (h : Runway p u a n)
     (left : Standard (p ++ (a :: s) ++ [b+1]))
     (right : Standard (p ++ u ++ (a :: s) ++ [b+1]))

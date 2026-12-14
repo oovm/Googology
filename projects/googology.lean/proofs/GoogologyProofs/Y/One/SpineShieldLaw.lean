@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b k : ℕ} {w u v : Word}
 
-/-- A successor after a surviving minimum forces a later return
-to or below that minimum in the same limiting sequence. -/
+/-- 在一个存活下来的最小值之后出现的后继，迫使同一个极限
+序列中稍后返回该最小值或其下方。 -/
 def ShieldLaw (a : ℕ) (tail : ℕ → Word) : Prop :=
   ∀ w b, StablePrefix tail w → Shield a w b → a ≤ b →
     ∃ v : Word, StablePrefix tail (w ++ v) ∧ ∃ y ∈ v, y ≤ b
@@ -41,8 +41,8 @@ theorem ShieldLaw.floor_gap (law : ShieldLaw a tail) (chain : TailChain x a time
   obtain ⟨v,later,z,mem,small⟩ := law w a st sh le_rfl
   exact small.not_gt (chain.stable_high later z (List.mem_append_right _ mem))
 
-/-- A minimum in the limiting tail that survives forever excludes
-its successor everywhere later, not only in the next column. -/
+/-- 极限尾部中永久存活的最小值，会在之后处处排除它的
+后继，而不仅仅是在下一列。 -/
 theorem ShieldLaw.minimum_gap (law : ShieldLaw a tail) (chain : TailChain x a time tail)
     (st : StablePrefix tail (u ++ b :: v)) (high : ∀ y ∈ v, b < y)
     (permanent : ∀ t, StablePrefix tail ((u ++ b :: v) ++ t) → ∀ y ∈ t, b < y) :

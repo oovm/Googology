@@ -5,8 +5,8 @@ open RootSearch
 
 variable {w : Word} {m : Layer} {n i : ℕ}
 
-/-- A single extraction ending on row zero has an ordinary periodic
-top boundary. The lower diagram still has to be integrated. -/
+/-- 结束于第零行的单次提取具有普通的周期顶部边界。
+下方的图示仍需进行积分。 -/
 structure ZeroLift (m : Layer) (n : ℕ) : Prop where
   live : 0 < (m.col n).height
   start : (m.col 0).height = 0

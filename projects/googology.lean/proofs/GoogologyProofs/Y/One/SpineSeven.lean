@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine.Batch
 
 variable {p s z : Word} {y : ℕ}
 
-/-- Seven also searches through a marked block, with a lowered digit
-strictly above both four and five. -/
+/-- 七也会穿过一个被标记的块进行搜索，其被降低的数字
+严格高于四和五。 -/
 theorem seven (g : Node ([1] ++ p ++ 3 :: (s ++ [7])))
     (left : ∀ y ∈ p, 3 ≤ y) (right : ∀ y ∈ s, 7 ≤ y) :
     Profile ([1] ++ p ++ 3 :: (s ++ [7])) 0 1 0 := by

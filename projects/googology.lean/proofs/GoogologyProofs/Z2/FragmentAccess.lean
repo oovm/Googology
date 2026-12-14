@@ -18,8 +18,8 @@ theorem use_access (h : Ctx n Γ (accessibleF p x)) (g : Ctx n Γ (progressive p
   simp only [instSet,progressive,smaller,rename,rename_arith a] at t
   exact .mp t g
 
-/-- A pointwise version of induction, using comprehension for the
-complement of the body rather than assuming a proof of the entire order. -/
+/-- 一个逐点形式的归纳，对体的补集使用概括，而不是
+假设整个序有一份证明。 -/
 theorem point (b : Formula) (budget : blocks true b ≤ n) (h : Ctx n Γ (accessibleF p x)) (s : Ctx n Γ (stepF p b)) :
     Ctx n Γ (b.inst x) := by
   apply Ctx.mp (Ctx.discharge (p := accessibleF p x) ?_) h

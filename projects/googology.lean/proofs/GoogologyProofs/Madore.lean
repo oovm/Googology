@@ -4,8 +4,8 @@ public import Mathlib.SetTheory.Ordinal.Veblen
 
 public section
 
-/-! Madore's least omitted countable ordinal. Only values of ψ strictly
-below the current parameter may enter a closure stage. -/
+/-! Madore 的最小被遗漏可数序数。只有严格低于
+当前参数的 ψ 值才能进入闭包阶段。 -/
 noncomputable section
 namespace Googology.Madore
 open Ordinal Set
@@ -87,7 +87,7 @@ theorem monotone : Monotone psi := by
   rw [psi_eq a]
   exact csInf_le' ⟨(spec b).1, fun ha => (spec b).2 (closure_mono h ha)⟩
 
-/-- Strictness uses the smaller argument's membership in its own hull. -/
+/-- 严格性利用了较小参数在其自身闭包中的成员关系。 -/
 theorem strict {a b : O} (ha : a ∈ closure a) (h : a < b) : psi a < psi b := by
   have inside := closure_mono h.le ha
   obtain ⟨n, hn⟩ := mem_iUnion.mp inside
@@ -95,8 +95,8 @@ theorem strict {a b : O} (ha : a ∈ closure a) (h : a < b) : psi a < psi b := b
     mem_iUnion.mpr ⟨n + 1, Or.inr ⟨a, ⟨hn, h⟩, rfl⟩⟩
   exact lt_of_le_of_ne (monotone h.le) (fun eq => (spec b).2 (eq ▸ mem))
 
-/-- The finite notation language; Ω powers and coefficients are expressible
-by products and powers. The guards on collapses use the actual hull. -/
+/-- 有限记号语言；Ω 的幂与系数可由
+乘法与幂表示。collapse 上的卫式使用实际的闭包。 -/
 inductive Term where
   | zero | one | omega | big
   | add (x y : Term)
@@ -121,7 +121,7 @@ def Admissible : Term → Prop
 
 abbrev Symbol := {x // Admissible x}
 
-/-- Semantic comparison, not a decision procedure for syntactic normality. -/
+/-- 语义比较，而不是语法规范性的判定过程。 -/
 def Smaller (x y : Symbol) := denote x.val < denote y.val
 
 theorem wellFounded : WellFounded Smaller :=

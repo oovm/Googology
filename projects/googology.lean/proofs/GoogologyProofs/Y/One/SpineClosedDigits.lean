@@ -26,8 +26,8 @@ theorem siblings_between (ij : i ≤ j) (eq : (initial w).value i = (initial w).
   · exact le_rfl
   exact (above k lt kj).le
 
-/-- The first occurrence of the minimum is on every interior bottom
-chain. Each edge on the chain grows strictly after reconstruction. -/
+/-- 最小值的首次出现位于每条内部底部链上。链上的每条边
+在重构之后都严格增长。 -/
 theorem Node.inside_copy (g : Node w) (len : w.length = n+1)
     (run : resolve (initial w) n 1 = some o) (left : o.root < i) (mid : i < j)
     (right : j < n) (above : ∀ k, i < k → k ≤ j → (initial w).value i < (initial w).value k) :

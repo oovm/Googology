@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.Cell
 namespace Googology.Y.One.Cell
 open Spine Ordinal
 
-/-- Reading one row higher forgets the new leading unit. -/
+/-- 向上一行读取会忽略新加的前导单元。 -/
 theorem shift (w : Word) (j r : ℕ) :
     Triangle.read (initial (1 :: w)).value (j+1) (r+1) =
       Triangle.read (initial w).value j r := by
@@ -96,8 +96,8 @@ theorem values (l : j ≤ d) : Grid.entry (initial (source n d)) 1 j =
     rw [Grid.entry_step (frame n d) (Nat.succ_pos j) (by omega) 0,prev,Grid.entry,old l,
       ih (by omega),delta l]
 
-/-- A native expansion whose second row is the complete child of [n+6],
-including its initial 2 separator. -/
+/-- 一个原生展开，其第二行是 [n+6] 的完整子节点，
+包括它开头的 2 分隔符。 -/
 theorem rectangle (n d : ℕ) : instruction (source n d) 1 =
     some (geometric (n+3) d ++ 2 :: branch (n+1) d) := by
   rw [Grid.expand (frame n d) (by simp [source,geometric]) rfl 1]

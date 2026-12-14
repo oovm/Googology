@@ -33,8 +33,8 @@ theorem Cut.root_below (c : Cut x i r) (many : Often (Settles x a))
     prefix_value_eq (List.dropLast_prefix _) inside,← e] at v
   simpa [b,initial,List.getElem?_append_right,List.getElem?_eq_getElem hq] using v
 
-/-- Every recurrent root lies in the same finite prefix, even when
-intermediate steps select arbitrarily distant columns. -/
+/-- 每个递归根都位于同一个有限前缀中，即使中间的步骤
+选择了任意远的列。 -/
 theorem Cut.root_band (c : Cut x i r) (f : AboveFrom x a m) (many : Often (Settles x a))
     (ret : Returns x j) : j < (x m).dropLast.length ∧ (initial (x m)).value j < a := by
   obtain ⟨n,seed⟩ := c.seed

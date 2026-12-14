@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a m j : ℕ}
 
-/-- If the very next level recurs, every returning root is the
-supported anchor. Its first difference depends only on the missing level. -/
+/-- 若紧邻的下一层级重现，则每个返回的根都是被支撑的锚点。
+它的第一处差异只依赖于缺失的层级。 -/
 theorem Cut.anchor_data (c : Cut x i r) (h : Missing x a m) (lo : 2 ≤ a)
     (many : Often (Settles x (a+1))) (ret : Returns x j) :
     (initial (x m)).value j = a-1 ∧
@@ -39,8 +39,8 @@ theorem Cut.anchor_data (c : Cut x i r) (h : Missing x a m) (lo : 2 ≤ a)
   · have large := chain.large
     exact .inr ⟨by omega,chain.unit (prefix_standard g.std pre)⟩
 
-/-- All sufficiently late selections of this root have the same
-depth and row, not just a subsequence of those selections. -/
+/-- 该根所有足够晚的选择都具有相同的深度与行，
+而不仅仅是这些选择的一个子序列。 -/
 def Locked (x : ℕ → Word) (a j : ℕ) : Prop :=
   ∃ q, ∀ k > q, RowScan.root (x k) = some j →
     (a = 2 ∧ j = 0 ∧ Profile (x k) j 1 0) ∨ (2 < a ∧ Profile (x k) j 0 1)

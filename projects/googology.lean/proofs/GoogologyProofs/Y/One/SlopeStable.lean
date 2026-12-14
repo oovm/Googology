@@ -6,8 +6,8 @@ open Nest Ribbon Scope Pitch
 
 variable {n k : ℕ} {p w v : Word}
 
-/-- The old spine identifies the parent even when its rightmost delimiter
-has arbitrarily many fillers to its right. -/
+/-- 即使旧的脊柱最右侧分隔符的右边有任意多个
+填充物，它仍能确定父节点。 -/
 theorem diff (a : Spine n v) (ctx : Tower.Context k p) (tail : Word)
     (hw : Sequence.Legal (p ++ block k v ++ strip (k+4+2*n) 2 w ++ tail)) :
     (initial (p ++ block k v ++ strip (k+4+2*n) 2 w ++ tail)).next.value

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w p s : Word} {q a : ℕ}
 
-/-- A closed block strictly beyond the chosen root is read as a
-closed block of equal width, independently of extraction depth. -/
+/-- 严格位于所选根之外的闭块会被读作宽度相等的闭块，
+与提取深度无关。 -/
 theorem Node.closed_read (g : Node w) (root : RowScan.root w = some q)
     (pre : p ++ ((a :: s) ++ [a]) <+: w.dropLast) (left : q < p.length)
     (high : ∀ y ∈ s, a < y) :

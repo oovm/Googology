@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word} {a n k h : ℕ} {p w : Word}
 
-/-- In a fixed gap, an entry which is about to fall permanently
-cannot still be available in the old context. -/
+/-- 在固定间隙中，一个即将永久下降的条目
+不可能在旧上下文中仍然可用。 -/
 theorem ConeGap.rejects (g : ConeGap p tail h) (fall : StrictAnti tail) (hk : h ≤ k)
     {u : Word} {y b : ℕ} (pre : u ++ [y] <+: tail k)
     (le : b ≤ y) (pos : 0 < b) (next : u ++ [b-1] <+: tail (k+1)) :
@@ -28,8 +28,8 @@ theorem ConeGap.rejects (g : ConeGap p tail h) (fall : StrictAnti tail) (hk : h 
     exact le_of_lt (List.Lex.append_left (· < ·) (fall lt) p)
   exact hi.not_ge (g _ (by omega : h ≤ k+1) _ valid (low.trans older))
 
-/-- In the moving case the first excess occurs exactly at the
-record residue, not merely at some unbounded position. -/
+/-- 在移动的情形中，首个超出恰好发生在记录余数处，
+而不只是在某个无界位置上。 -/
 theorem TailChain.record_overflow (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (ceiling : Ceiling p tail h w)
     (follows : FollowsStream p tail w) (hk : h ≤ k) (last : FinalChange i time tail k) :

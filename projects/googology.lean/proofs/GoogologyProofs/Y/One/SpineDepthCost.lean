@@ -5,7 +5,7 @@ open RootSearch
 
 variable {w p u s : Word} {j a k : ℕ} {t : Plan}
 
-/-- The two coordinates come from the successful native search. -/
+/-- 这两个坐标来自成功的原生搜索。 -/
 def Profile (w : Word) (j d r : ℕ) : Prop :=
   ∃ t : Plan, search (initial w) (w.length-1) = some t ∧ t.root (w.length-1) = j ∧
     t.depth = d ∧ terminalRow (w.length-1) t = r
@@ -66,8 +66,8 @@ theorem Profile.next_bound (legal : Sequence.Legal w) (h : Profile w j d r)
     rw [Layer.parent,Layer.seek,prior,dite_eq_left (by omega),ite_eq_left ⟨pos,rise⟩]
   exact adjacent_budget (RowScan.initial_first w legal) anc e id edge
 
-/-- Every column strictly to the right, even a column which is not
-on the search chain, bounds the combined extraction and terminal cost. -/
+/-- 任何严格位于其右侧的列，即使不在搜索链上，
+都为提取代价与终端代价之和定界。 -/
 theorem Node.profile_bound (g : Node w) (h : Profile w j d r)
     (lo : j < k) (hi : k < w.length) :
     (initial w).value j + d + r + 1 ≤ (initial w).value k := by

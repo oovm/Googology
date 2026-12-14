@@ -23,8 +23,8 @@ theorem copies_period (p w : Word) (d i : ℕ) (start : p.length ≤ i)
     List.getElem?_append_right (by omega : w.length ≤ i+w.length-p.length),
     show i+w.length-p.length-w.length = i-p.length by omega]
 
-/-- A fixed prefix may be added or removed to adjust the phase.
-Every stable prefix would then lie in one periodic word. -/
+/-- 可以添加或删除一个固定前缀以调整相位。
+这样每个稳定前缀都会落在同一个周期词中。 -/
 def PeriodicLimit (tail : ℕ → Word) : Prop :=
   ∃ p q w : Word, w ≠ [] ∧ ∀ u, StablePrefix tail u → ∃ d, p ++ u <+: q ++ copies w d
 

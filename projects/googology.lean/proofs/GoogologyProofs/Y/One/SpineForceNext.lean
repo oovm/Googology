@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b k l h n m : ℕ} {p q v w : Word}
 
-/-- When the next position can be raised and its lowered value survives,
-the instruction covering the prefix must stop exactly there. -/
+/-- 当下一位置可以被提升，且其被降低的值保留下来时，
+覆盖该前缀的指令必须恰好在那里停止。 -/
 theorem Trace.force_next (t : Trace x i r) (seed : x 0 = [1,n+3]) (hm : h < m)
     (start : (x h).dropLast.length < v.length) (pre : v <+: (x (h+1)).dropLast)
     (finish : v ++ [b] <+: (x m).dropLast) (std : Standard (v ++ [b+1])) :
@@ -25,8 +25,8 @@ theorem Trace.force_next (t : Trace x i r) (seed : x 0 = [1,n+3]) (hm : h < m)
     omega
   rwa [id]
 
-/-- On the next permanent change, the old branch is ready and the
-new history has the exact raised state with its actual chosen digit. -/
+/-- 在下一次永久变化处，旧分支是就绪的，而新历史具有
+确切的提升状态及其实际选定的数字。 -/
 theorem Consecutive.at_change (pair : Consecutive i time tail k l)
     (cut : Cut x i r) (chain : TailChain x a time tail)
     (old : AtContext x time tail a (k+1) p) (new : AtContext x time tail a (l+1) q)

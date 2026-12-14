@@ -8,7 +8,7 @@ theorem AtFloor.tip_eq {w : Word} (h : AtFloor s a w) : tip s = a+1 := by
   obtain ⟨p,rfl,_⟩ := h
   exact tip_end _ _
 
-/-- There is no restriction on root searches between two visits. -/
+/-- 两次访问之间对根搜索没有任何限制。 -/
 theorem Trace.floor_successor (t : Trace x i r) (z : x 0 = [1,n+3])
     (pos : 0 < a) (f : AboveFrom x a m) (many : Often (Settles x a))
     {k : ℕ} (mk : m ≤ k) (start : AtFloor (x k) a s) :
@@ -23,8 +23,8 @@ theorem Trace.floor_successor (t : Trace x i r) (z : x 0 = [1,n+3])
   obtain ⟨v,small,next⟩ := t.next_floor z pos start lt last above
   exact ⟨_,lt,v,small,next,above⟩
 
-/-- Enumeration of consecutive floor visits with the entire intervening
-interval certified, rather than a selected subsequence. -/
+/-- 对连续的底访问的枚举，其整个中间区间都得到证明，
+而不是选取一个子序列。 -/
 structure TailChain (x : ℕ → Word) (a : ℕ) (time : ℕ → ℕ) (tail : ℕ → Word) : Prop where
   rises : StrictMono time
   falls : StrictAnti tail

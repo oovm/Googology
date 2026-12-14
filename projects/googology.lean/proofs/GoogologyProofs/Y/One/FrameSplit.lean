@@ -5,8 +5,8 @@ open Spine Ordinal
 
 variable {n : ℕ} {p s t : Word}
 
-/-- Every child call can be performed inside any waiting caller.
-A return uses the branch with just one copy. -/
+/-- 每个子调用都可以在任何等待的调用者内部执行。
+一次返回使用只带一份副本的分支。 -/
 def inside (n : ℕ) (p : Word) (hp : Above n p) : (vm (n+1)).Descent (vm n).Step where
   holds s w := Above (n+1) s ∧ w = p ++ (n+2) :: s
   lower := by

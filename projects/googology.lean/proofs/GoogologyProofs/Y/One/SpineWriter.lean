@@ -2,9 +2,9 @@ import GoogologyProofs.Y.One.SpineInnerGap
 
 namespace Googology.Y.One.Spine
 
-/-- The target prefix is written by a single instruction at h, in the
-history f. Positions in A are one-based starts, relative to f. A later
-settled prefix at l bounds every finite part of the limiting word. -/
+/-- 目标前缀由 h 处的一条指令写出，位于历史 f 中。
+A 中的位置是相对于 f 的从一开始的起点。l 处较晚稳定的前缀
+为极限词的每个有限部分提供界。 -/
 structure Writer (x T : ℕ → Word) (A : ℕ → Prop) (v f : Word) (h l : ℕ) : Prop where
   later : h < l
   before : (x h).dropLast.length < f.length + v.length
@@ -14,8 +14,8 @@ structure Writer (x T : ℕ → Word) (A : ℕ → Prop) (v f : Word) (h l : ℕ
   inside : ∀ w, StablePrefix T w → f ++ w <+: (x (h+1)).dropLast →
     A w.length → f.length + w.length ≤ (x h).dropLast.length + 1
 
-/-- The sources of sufficiently late digits start past every fixed
-prefix. Different instructions need not use the same history. -/
+/-- 足够晚的数字的来源起点越过了每一个固定前缀。
+不同的指令不必使用同一段历史。 -/
 def WrittenLimit (x T : ℕ → Word) (A : ℕ → Prop) : Prop :=
   ∀ c, ∃ N, ∀ v : Word, N ≤ v.length → StablePrefix T v →
     ∃ f h l, f.length + c ≤ (x h).dropLast.length ∧ Writer x T A v f h l

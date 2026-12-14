@@ -4,7 +4,7 @@ noncomputable section
 namespace Googology.Y.One.Track
 open Nest Ribbon Slope
 
-/-- Each nested delimiter increases the current gap by exactly one. -/
+/-- 每个嵌套的分隔符都把当前间隔恰好增加一。 -/
 def row (i : ℕ) : ℕ → Word
   | 0 => [1]
   | d+1 => wrap (i+3) (row (i+1) d)

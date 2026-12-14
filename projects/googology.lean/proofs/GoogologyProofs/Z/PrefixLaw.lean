@@ -3,8 +3,8 @@ import GoogologyProofs.Z.Minimum
 namespace Googology.Z.Table
 open Z2 Formula Extend Induct
 
-/-- y wins at length k+1 against x, but does not already win at k.
-    Then the next digit drops and every prefix beating y also beats x. -/
+/-- y 在长度 k+1 处胜过 x，但在 k 处尚未胜过。
+    于是下一位下降，并且每个胜过 y 的前缀也胜过 x。 -/
 theorem split_digit {k x y : Nat} {q : Formula}
     (e : Beats q (Nat.pair (k+1) x) y) (h : ¬Beats q (Nat.pair k x) y) :
     digits.earlier (digit q k y) (digit q k x) ∧

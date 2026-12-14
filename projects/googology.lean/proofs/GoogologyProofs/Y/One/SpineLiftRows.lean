@@ -8,8 +8,8 @@ variable {m : Layer} {n i r : ℕ}
 def liftValue (m : Layer) (n i r : ℕ) :=
   integrate (liftTape m n) (liftedTop m n).value (n+i) r
 
-/-- At the start of the copy, the added height is precisely the
-height of the pending column. The value there is the old root. -/
+/-- 在副本的开头，新增的高度恰好是待定列的高度。
+该处的值是旧的根。 -/
 theorem ZeroLift.start_value (h : ZeroLift m n) :
     liftValue m n 0 (m.col n).height = m.value 0 := by
   have src := h.period (i := 0) (Nat.zero_le n)
@@ -20,8 +20,8 @@ theorem ZeroLift.start_value (h : ZeroLift m n) :
   unfold liftValue
   rw [integrate,dite_eq_right (by rw [Nat.add_zero,h.head];omega),src,eq,h.base]
 
-/-- At the old rows the entire first copy is recovered. The only
-correction is the lowered tip at the head of the following copy. -/
+/-- 在旧的行上可以恢复整个第一个副本。
+唯一的修正就是下一个副本头部处被降低的尖端。 -/
 theorem ZeroLift.upper_rows (h : ZeroLift m n) (bot : Bottom m 0 n)
     (inside : i ≤ n) (row : r ≤ (m.col i).height) :
     liftValue m n i ((m.col n).height+r) + (if i = n then 1 else 0) =

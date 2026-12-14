@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.Countdown
 namespace Googology.Y.One.Grid
 open BM4 Spine
 
-/-- The last 3 sees the unique unit, with no intervening 2.
-The old columns need not be increasing. -/
+/-- 末尾的 3 只看到唯一的单元，中间没有 2。
+旧的列不必是递增的。 -/
 structure Frame (m : Layer) (n : ℕ) : Prop extends ZeroLift m n where
   height : (m.col n).height = 1
   parent : (m.col n).parent 0 = 0
@@ -183,7 +183,7 @@ theorem sum (a : i ≤ d) (p : 0 < j) (b : j < n) (low : r < i) :
   unfold readAt
   rw [integrate,dite_eq_left ⟨by rw [c];simp only [stretch];omega,by rw [par];omega⟩,par]
 
-/-- Iterate one sum along the original bottom tree per copy. -/
+/-- 对每一份副本沿原来的底部树迭代一次求和。 -/
 def entry (m : Layer) : ℕ → ℕ → ℕ
   | 0, j => m.value j
   | i+1, 0 => 2^(i+1)

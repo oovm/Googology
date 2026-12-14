@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.SharedRank
 namespace Googology.Y.One.TreeSum
 open Spine
 
-/-- One bottom row, summed along the nearest smaller parent of each
-column. The root starts at 2, and an implicit unit precedes it. -/
+/-- 一行底行，沿每列最近的更小父节点累加。
+根从 2 开始，并且它之前有一个隐式的单位。 -/
 def row (v : Word) := (List.range v.length).map (Grid.entry (initial v) 1)
 def code (v : Word) := 1 :: row v
 
@@ -65,7 +65,7 @@ theorem above (b : i ≤ n) : 2 ≤ (initial (code v)).value (1+i) := by
     rw [h.add b e]
     exact (ih _ l (l.le.trans b)).trans (Nat.le_add_left _ _)
 
-/-- No column skipped by the old search can become the new parent. -/
+/-- 被旧搜索跳过的任何列都不可能成为新的父节点。 -/
 theorem skipped (b : i ≤ n) (e : (initial v).parent i = some p) (lo : p < j) (hi : j < i) :
     (initial (code v)).value (1+i) ≤ (initial (code v)).value (1+j) := by
   induction j using Nat.strongRecOn with

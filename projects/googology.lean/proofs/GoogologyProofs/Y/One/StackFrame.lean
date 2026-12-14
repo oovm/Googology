@@ -20,8 +20,8 @@ theorem ten_exec (d : ℕ) :
   change instruction ten.val d = some ([1,3] ++ up 0 (Pitch.chunks [2,5,4,8] 7 d)) at e
   simpa [up] using e
 
-/-- In any compatible prefix we can append a run of marked cells
-followed by their successor. The last marked cell is the copy root. -/
+/-- 在任意相容前缀中，我们都能追加一段由已标记单元组成的连续串，
+再跟上它们的后继。最后一个已标记单元就是复制根。 -/
 theorem repeat_run (i n : ℕ) : Core (i+1) (List.replicate (n+1) 2 ++ [3]) := by
   have pv := Track.positive (Fan.flat i (n+1))
   refine ⟨append_positive pv (by intro j l;change j < 1 at l;rw [show j = 0 by omega];decide),?_⟩
@@ -51,7 +51,7 @@ theorem repeat_run (i n : ℕ) : Core (i+1) (List.replicate (n+1) 2 ++ [3]) := b
     rw [eq,← List.replicate_add]
     exact (Fan.flat i _).2 _ q
 
-/-- After any such run the unit rule is still available. -/
+/-- 在任何这样的连续串之后，单元规则仍然可用。 -/
 theorem frame_family (i n : ℕ) :
     Core (i+1) (List.replicate (n+1) 2 ++ [3] ++ [1]) :=
   Track.unit _ _ (repeat_run i n)
@@ -152,8 +152,8 @@ theorem row_step (d : ℕ) : raw.exec seven.val.val d (row d) := by
 def entry (d : ℕ) : State := ⟨⟨_,.next seven_standard ⟨d,row_step d⟩⟩,
   large (legal seven_standard) seven.property (n := 7) rfl (by decide) (row_step d)⟩
 
-/-- The next shifted copy starts above 5. Lower it to 5, duplicate
-the whole suffix rooted at 4, then lower the second digit of that copy. -/
+/-- 下一个平移副本从 5 之上开始。把它降到 5，复制以 4 为根的整个后缀，
+然后降低该副本的第二位数字。 -/
 theorem inserted (d : ℕ) : Standard (row d ++ [4,6]) := by
   have h : Standard (row d ++ [4+(d+1)*2]) := by
     apply prefix_standard (entry (d+1)).val.property
@@ -247,7 +247,7 @@ theorem next_fixed_le : nfp epsilon (Fan.height+1) ≤ seven_calls.rank := by
   exact nfp_le_fp normal_epsilon.monotone (by
     rw [← Order.succ_eq_add_one];exact Order.succ_le_iff.mpr above_fan) seven_fixed.le
 
-/-- The same bound applies even when a state admits many labels. -/
+/-- 即使一个状态允许许多标签，同一个界依然适用。 -/
 theorem crossing_bound {L : Type} {lt : L → L → Prop} (D : calls.Descent lt)
     {a : L} (ha : Acc lt a) {k : ℕ} (big : 3 ≤ k) (g : Standard [1,3,k])
     (h : D.holds [1,3,k] a) : nfp epsilon (Fan.height+1) < ha.rank := by

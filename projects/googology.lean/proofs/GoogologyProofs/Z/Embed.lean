@@ -5,8 +5,8 @@ namespace Googology.Z.First.Omega
 open Ordinal Expr Z2
 open scoped Ordinal
 
-/-- Inverting the step premise at j reduces the goal at j+1 to the goal
-    at j. A branch uses at most two additional inferences per successor. -/
+/-- 在 j 处把步骤前提反过来，就把 j+1 处的目标归约为 j 处的
+    目标。每个后继处一个分支最多多用两次推理。 -/
 theorem induction_branch {k : Nat} {f : Nat → Expr} (h : ∀ i, Small k (f i))
     {Γ : Set Expr} (z : (f 0).dual ∈ Γ)
     (s : (conj fun i => arrow (f i) (f (i+1))).dual ∈ Γ) (j : Nat) :
@@ -62,7 +62,7 @@ theorem embedded_mp {p q : Formula} (d : Embedded (.imp p q)) (e : Embedded p) :
     · exact (r v).lift (by simp) R B
     · exact (Der.ident (read_small q v) (by simp) (by simp)).raise (le_max_right ..)
 
-/-- The bound is independent of the numerical environment. -/
+/-- 该界与数值环境无关。 -/
 theorem embed {p : Formula} (d : Proof p) : Embedded p := by
   induction d with
   | k p q =>

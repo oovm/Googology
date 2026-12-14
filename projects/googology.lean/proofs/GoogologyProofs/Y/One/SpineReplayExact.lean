@@ -5,8 +5,8 @@ open Prime (copies)
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {p s : Word} {a l k j q : ℕ}
 
-/-- Exact failure data on the original trace, indexed from the
-actual floor visit and its chosen column, not from a limiting tail. -/
+/-- 原始轨迹上的精确失败数据，其索引取自实际的底访问
+及其选定的列，而不是取自某个极限尾部。 -/
 def ReplayAt (x : ℕ → Word) (i r : ℕ → ℕ) (p s : Word) (a l k j q : ℕ) : Prop :=
   ∃ h : ℕ, ∃ w : Word, ∃ y : ℕ, let u := copies (a :: s) h
     w ++ [y] <+: s ∧ a < r l ∧ r l ≤ y ∧ i l % (s.length+1) = w.length+1 ∧

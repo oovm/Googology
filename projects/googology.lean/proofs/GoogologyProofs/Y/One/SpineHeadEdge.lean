@@ -5,7 +5,7 @@ open BM4
 
 variable {s : Tape} {m : Layer} {c : Column} {n j i r w d : ℕ}
 
-/-- Shifting an internal bottom edge moves both its endpoints. -/
+/-- 平移一条内部底部边会同时移动它的两个端点。 -/
 theorem Within.translate (e : Within j c i) (w : ℕ) :
     Within (j+w) (shift j w c) (i+w) := by
   obtain ⟨h,l,u⟩ := e
@@ -19,8 +19,8 @@ theorem Within.translate_stretch (e : Within j c i) (w r x : ℕ) :
   simp only [Within,stretch,z,bump,ite_eq_right (not_lt.mpr l)]
   omega
 
-/-- After the first insertion the relocated tip points to the new
-head. Only the higher-row splice keeps a bottom edge at later heads. -/
+/-- 在第一次插入之后，被重新定位的尖端指向新的头部。
+只有更高行的拼接会在更晚的头部处保留底部边。 -/
 theorem after_splice (len : s.length = n+1) (ht : (cell s n).height = r+1)
     (root : (cell s n).parent r = j) (lt : j < n) (up : 0 < r)
     (edge : ∀ a, j < a → a ≤ n → Within j (cell s a) a)
@@ -51,8 +51,8 @@ theorem after_splice (len : s.length = n+1) (ht : (cell s n).height = r+1)
     rw [Nat.succ_mul] at hi
     omega
 
-/-- The first rebuilt head is the old tip. All later heads and
-interior columns have their bottom parent in the new suffix. -/
+/-- 第一个重建的头部是旧尖端。所有更晚的头部与内部列
+的底部父节点都位于新的后缀中。 -/
 theorem Bottom.after_lift (g : Bottom m j n) (lt : j < n) (lo : n < i) :
     Within n (lifted m n j i) i := by
   let x := origin n j i

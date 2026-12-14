@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {m l n b : ℕ} {v : Word}
 
-/-- Stop at the first instruction reaching the prescribed settled
-length. The positive read may end strictly inside that instruction. -/
+/-- 停在到达指定已定长度的第一条指令处。正向读取可能在该指令
+内部严格结束。 -/
 theorem Trace.read_to (t : Trace x i r) (seed : x 0 = [1,n+3])
     (ml : m ≤ l) (start : (x m).dropLast.length < v.length)
     (last : v <+: (x l).dropLast) :
@@ -24,8 +24,8 @@ theorem Trace.read_to (t : Trace x i r) (seed : x 0 = [1,n+3])
     rw [← e,length g.std g.active,length g.std g.active] at len
     exact ⟨l,j,ml,by omega,pos,by omega,e⟩
 
-/-- Reaching a ready word from a critical run always leaves it on
-the last instruction, strictly below the actual pair of parameters. -/
+/-- 从关键运行到达就绪词时，它总是停留在最后一条指令上，
+严格低于实际的参数对。 -/
 theorem Cut.branch_to (cut : Cut x i r) (ml : m ≤ l)
     (start : (x m).dropLast.length < v.length) (last : v <+: (x l).dropLast)
     (big : 2 < b) (ready : Ready (v ++ [b])) :

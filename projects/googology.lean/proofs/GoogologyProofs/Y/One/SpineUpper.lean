@@ -43,8 +43,8 @@ theorem three_iff (s : Single w) (seen : 2 ∈ w) (g : Standard (w ++ [3])) :
   have u : Ready (w ++ [3]).dropLast := ⟨_,b.inv e⟩
   simpa using u
 
-/-- Inspect only the chosen terminal value, without testing standardness
-or any accessibility proof at runtime. -/
+/-- 只检验所选的终止值，而不在运行时检验标准性或任何
+可达性证明。 -/
 def upper : VM Word (ℕ × ℕ) where
   exec w i y := machine.exec w i y ∧ 3 < i.2
 

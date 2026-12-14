@@ -5,7 +5,7 @@ open Spine BM4 SharedRoot
 
 variable {v : Word} {n i k d : ℕ}
 
-/-- An arbitrary tree of waiting columns, ending with a call to 3. -/
+/-- 一棵任意的等待列之树，以对 3 的一次调用结尾。 -/
 structure Call (v : Word) (n : ℕ) : Prop extends Input v n where
   last : (initial v).value n = 3
   large : ∀ k, 0 < k → k < n → 2 < (initial v).value k

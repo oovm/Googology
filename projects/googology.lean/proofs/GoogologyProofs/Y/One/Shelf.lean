@@ -4,8 +4,8 @@ namespace Googology.Y.One.Triangle
 
 variable {m : Layer} {f : ℕ → ℕ} {i r j n : ℕ}
 
-/-- The triangular part and the flat part have the same valid rows
-as long as the row number is at most j. -/
+/-- 只要行号至多为 j，三角部分与平坦部分就具有
+相同的有效行。 -/
 structure Shelf (m : Layer) (f : ℕ → ℕ) (j n : ℕ) : Prop where
   limit : j ≤ n
   pos : ∀ i, i ≤ j → 0 < f i

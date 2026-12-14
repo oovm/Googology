@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word} {a m : ℕ}
 
-/-- Every visit uses its actual offset. A longer read can still cause
-several failures at once; their indices, unlike the times, are distinct. -/
+/-- 每次访问都使用其实际偏移。较长的读取仍可能同时造成若干失败；
+与时刻不同，它们的下标是互不相同的。 -/
 def LiftChain (x : ℕ → Word) (i r time : ℕ → ℕ) (tail : ℕ → Word) : Prop :=
   ∃ j fail : ℕ → ℕ, StrictMono j ∧ Monotone fail ∧
     ∀ k p, AtContext x time tail 3 k p →
@@ -40,8 +40,8 @@ theorem Cut.lift_chain (c : Cut x i r) (chain : TailChain x 3 time tail) :
   obtain ⟨v,later⟩ := chain.context l
   exact (hit k _ old).ordered (hit l _ later) (chain.rises lt) (inc lt)
 
-/-- The closest recurrent level has ordered failures also when
-the anchor is the initial one, where a unit difference is unavailable. -/
+/-- 最接近的重现层级在锚点为初始锚点时也具有有序的失败，
+而此时单位差异并不可用。 -/
 theorem Cut.nearest_ordered (c : Cut x i r) (missing : Missing x a m)
     (lo : 2 ≤ a) (many : Often (Settles x (a+1))) :
     ∃ time tail, m ≤ time 0 ∧ TailChain x (a+1) time tail ∧

@@ -56,8 +56,8 @@ theorem fixed (n : ℕ) : ω ^ bound n = bound n :=
   le_antisymm ((opow_le_of_isSuccLimit omega0_pos.ne' (limit n)).mpr
     (fun _ h => (opow_closed h).le)) ((isNormal_opow one_lt_omega0).strictMono.le_apply)
 
-/-- Each fixed tower requires only set-quantifier-free instances,
-including both inductions on the digit keys. -/
+/-- 每个固定的塔只需要不含集合量词的实例，
+包括关于数字键的两次归纳。 -/
 theorem tower_zero (k : ℕ) : Proof 0 (least (tower k).code) := by
   induction k with
   | zero => exact NatOrder.least_nat

@@ -5,8 +5,8 @@ namespace Googology.Y.One.Triangle
 abbrev Fiber (w : Term) := {x : Term // Block w x}
 abbrev Inside (w : Term) := Subrel WordLt (Block w)
 
-/-- Restrict the VM to a single interval. Crossing its lower endpoint
-is a return to the caller and does not count as an internal step. -/
+/-- 把 VM 限制到单个区间。穿过其下端点
+是返回给调用者，不计为内部步骤。 -/
 def localVM (w : Term) : VM (Fiber w) ℕ where
   exec x d y := program.exec x.val d y.val
 
@@ -44,8 +44,8 @@ theorem local_of_acc {w : Term} (a : Acc program.Step (raise (successor w))) :
   have p : program.Steps x.val (raise (successor w)) := by rw [paths];exact x.property.2
   exact InvImage.accessible (r := program.Step) (a := x) Subtype.val (accessible_of_path p a)
 
-/-- The induction on a source word pays only for transitions between
-intervals. All transitions inside an interval are paid for locally. -/
+/-- 对源词的归纳只为区间之间的转移付出代价。
+区间内部的所有转移由局部付出代价。 -/
 theorem lift_local {w : Term} (a : Acc program.Step w)
     (smaller : ∀ z, WordLt z w → (localVM z).Terminates) :
     Acc program.Step (raise w) := by

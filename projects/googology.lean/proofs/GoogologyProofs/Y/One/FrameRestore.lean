@@ -4,8 +4,8 @@ namespace Googology.Y.One.Level.Rebase
 open Spine Graft BM4
 variable {s : Word} {n i j r : ℕ} {a b : Tape} {f g : ℕ → ℕ}
 
-/-- A bottom read visits the old origin exactly once. All summands
-coming from higher rows are independent of its value. -/
+/-- 一次底部读取恰好访问旧的起点一次。来自更高
+行的所有被加项都与其取值无关。 -/
 theorem read (cols : Layout.Maps (1+·) a b n)
     (cap : ∀ i, 0 < i → i < n → g (1+i) = f i)
     (base : integrate b g 1 0 = integrate a f 0 0 + 1)

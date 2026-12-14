@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.First
 namespace Googology.Y.One.Triangle
 open BM4
 
-/-- Reconstruct a triangular array from an arbitrary positive diagonal. -/
+/-- 从任意正对角线重构一个三角阵列。 -/
 def read (f : ℕ → ℕ) (i r : ℕ) : ℕ :=
   if r < i then read f i (r+1) + read f (i-1) r else f i
 termination_by (i,i-r)

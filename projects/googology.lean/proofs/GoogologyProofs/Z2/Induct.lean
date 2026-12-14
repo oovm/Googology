@@ -43,8 +43,8 @@ theorem From.openAll {Γ : List Formula} {f : Formula} (h : From Γ (all f).shif
 
 namespace Induct
 
-/-- The body has the current number in slot zero. The other free
-variables, including set variables, remain parameters of induction. -/
+/-- 体在第零个槽位持有当前的数。其他自由
+变元（包括集合变元）仍是归纳的参数。 -/
 def prevF (p b : Formula) := all (imp p (b.sub (Term.up (fun i => v (i+1)))))
 def stepF (p b : Formula) := all (imp (prevF p b) b)
 def linkF (b : Formula) := all (iffF (mem (v 0) 0) (neg b.shiftSet))

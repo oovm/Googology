@@ -52,7 +52,7 @@ theorem bound_track (w : Word) : ∃ k, Bounded k (track w) := by
     · omega
     · exact (bv u mem).trans_le (le_max_left _ _)
 
-/-- Arbitrarily many plain steps may separate successive strict decreases. -/
+/-- 任意多的平凡步骤都可以分隔相继的严格递减。 -/
 theorem Trace.deep (t : Trace x i b) (z : x 0 = [1,n+3]) (m : ℕ) :
     ∃ j ≥ m, Deep (x j) := by
   by_contra! f
@@ -81,8 +81,8 @@ theorem Trace.deep (t : Trace x i b) (z : x 0 = [1,n+3]) (m : ℕ) :
       exact ih _ lt s ls rfl
   exact bad _ a le_rfl rfl
 
-/-- A visit is witnessed by a finite nonempty path. Endpoints alone
-are filtered, so an earlier deep visit can be included in the path. -/
+/-- 一次访问由一条有限非空路径作见证。端点本身会被过滤，
+因此较早的深访问可以被包含进该路径。 -/
 def visits : VM Word Unit where
   exec w _ v := Deep v ∧ machine.Steps v w
 

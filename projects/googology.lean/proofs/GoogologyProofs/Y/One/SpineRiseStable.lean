@@ -9,8 +9,8 @@ theorem StablePrefix.sub (h : StablePrefix tail v) (pre : u <+: v) : StablePrefi
   obtain ⟨m,hm⟩ := h
   exact ⟨m,fun l ml => pre.trans (hm l ml)⟩
 
-/-- The rise occurs wholly inside the stable part, even when the
-first rejected digit changes later. -/
+/-- 该上升完全发生在稳定部分内部，即使第一个被拒绝的
+数字后来发生改变。 -/
 theorem TailChain.rise_before_gap (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (old : AtContext x time tail a k p)
     (pad : Pad p a b) (fixed : ∀ h ≥ k, w <+: tail h) (len : w.length = c)
@@ -56,8 +56,8 @@ theorem Cut.stable_rises (cut : Cut x i r) (chain : TailChain x a time tail) :
     (fun j kj => fixed j ((le_max_left _ _).trans kj)) len g km le_rfl
   exact ⟨u,stable,rise⟩
 
-/-- From arbitrarily far out, the next b digits can all be strictly
-larger than the current one, on a single permanently fixed segment. -/
+/-- 从任意远的地方看，接下来的 b 个数字都可以严格大于
+当前这个数字，且位于单一一组永久固定的段上。 -/
 theorem StableRises.segment (h : StableRises tail) (c b : ℕ) :
     ∃ z : Word, ∃ d : ℕ, ∃ t : Word, StablePrefix tail (z ++ d :: t) ∧
       c ≤ z.length ∧ b ≤ t.length ∧ ∀ y ∈ t, d < y := by

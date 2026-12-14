@@ -1,13 +1,13 @@
 import GoogologyProofs.Z.Arithmetic
 import Mathlib.Computability.Halting
 
-/-! The semantic calibration cannot serve as a numerical seed enumerator. -/
+/-! 语义校准不能充当数值种子枚举器。 -/
 namespace Googology.Z.Arithmetic
 open Uniform Nat.Partrec.Code
 open Nat.Partrec (Code)
 
-/-- Run the comparison normally on increasing pairs. Otherwise wait for
-    the supplied computation. If it halts, even 0 precedes itself. -/
+/-- 在递增的二元组上正常执行比较。否则等待
+    所提供的计算。如果它停机，那么连 0 也先于它自己。 -/
 private def probe (t : Nat) : Part Nat :=
   let z := Nat.unpair t
   let a := Nat.unpair z.2

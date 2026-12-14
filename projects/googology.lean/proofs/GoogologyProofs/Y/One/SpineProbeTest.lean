@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a m : ℕ}
 
-/-- The chain is obtained from recurrence on the original trace.
-There is no hypothesis about the limiting stream. -/
+/-- 该链由原始轨迹上的递推得到。
+关于极限流没有任何假设。 -/
 theorem Cut.nearest_chain (cut : Cut x i r) (missing : Missing x a m)
     (lo : 2 < a) (many : Often (Settles x (a+1))) :
     ∃ time tail, m ≤ time 0 ∧ TailChain x (a+1) time tail ∧

@@ -16,9 +16,9 @@ private theorem lower (D : Suffix.machine.Descent lt) (path : Suffix.machine.Ste
     obtain ⟨z,b,l,g⟩ := ih (a.inv e) r
     exact ⟨z,b,l.trans (a.rank_lt_of_rel e),g⟩
 
-/-- Even a relational certificate must distinguish some pair with
-identical arguments and control tag. Otherwise its own witnesses can
-be strictly lowered forever by replaying the same path. -/
+/-- 即使是一个关系性证书，也必须区分某个参数与控制
+标记都相同的一对。否则它自己的见证就可以通过重放同一
+条路径而被严格地无限降低。 -/
 theorem distinguish {T : Type} [Fintype T] (tag : Word → T)
     (D : Suffix.machine.Descent lt) (a : Acc lt v) (start : D.holds [5,5] v) :
     ∃ s t, Suffix.machine.Steps s [5,5] ∧ Suffix.machine.Steps t s ∧
@@ -37,12 +37,12 @@ theorem distinguish {T : Type} [Fintype T] (tag : Word → T)
     · exact ih _ l z f rfl y
     · exact ⟨z,e,y⟩
 
-/-- The address row stores no absolute values. -/
+/-- 地址行不存储任何绝对值。 -/
 def links (s : Word) := (List.range (s.length+1)).map fun i =>
   (initial (1 :: 2 :: s)).parent (1+i)
 
-/-- Arguments together with the bottom parent addresses determine
-the physical suffix. All higher links are computed by the original VM. -/
+/-- 参数连同底部的父节点地址一起确定
+物理后缀。所有更高的链接都由原 VM 计算。 -/
 theorem reconstruct (hs : Tail s) (sameArgs : args s = args t)
     (sameLinks : links s = links t) : s = t := by
   let x := 1 :: 2 :: s

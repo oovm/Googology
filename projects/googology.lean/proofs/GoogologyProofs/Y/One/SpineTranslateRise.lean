@@ -13,8 +13,8 @@ theorem BlockEcho.again (h : BlockEcho tail a) (st : StablePrefix tail (u ++ v))
   refine ⟨w ++ (a :: u).map (· + δ),δ,pos,by simp;omega,stable.sub ?_⟩
   exact ⟨(t ++ [a]).map (· + δ),by simp [← eq]⟩
 
-/-- Any historical block occurs arbitrarily far out and arbitrarily
-high up. Each iteration translates all entries by the same amount. -/
+/-- 任何历史块都会以任意远、任意高的方式出现。
+每次迭代把所有条目平移相同的量。 -/
 theorem BlockEcho.high (h : BlockEcho tail a) (k c N : ℕ) :
     ∃ z : Word, ∃ δ > N, c ≤ z.length ∧
     StablePrefix tail (z ++ ((a :: tail k) ++ [a]).map (· + δ)) := by
@@ -26,8 +26,8 @@ theorem BlockEcho.high (h : BlockEcho tail a) (k c N : ℕ) :
     refine ⟨z,δ+e,by omega,le,?_⟩
     simpa only [List.map_map,Function.comp_def,Nat.add_assoc] using next
 
-/-- Both endpoints can exceed any given height. The interior contains
-a digit arbitrarily far above them and stays strictly above them. -/
+/-- 两个端点都可以超过任意给定高度。内部包含一个比它们
+高出任意远的数字，并严格保持在它们之上。 -/
 def HighExcursions (tail : ℕ → Word) : Prop :=
   ∀ c N : ℕ, ∃ z : Word, ∃ b > N, ∃ v : Word, c ≤ z.length ∧
     StablePrefix tail (z ++ ((b :: v) ++ [b])) ∧

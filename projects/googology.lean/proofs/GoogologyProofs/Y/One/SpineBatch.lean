@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w p s : Word} {i c b : ℕ}
 
-/-- Every digit of the native continuation is at least the lowered tip,
-including when the instruction only repeats the old suffix. -/
+/-- 原生续跑的每个数字都至少是降低后的顶端，
+包括指令只是重复旧后缀的情形。 -/
 theorem Node.digit_floor (g : Node w) (i : ℕ) : tip w - 1 ≤ digit w i := by
   by_cases pl : Plain w
   · obtain ⟨q,a,t,pos,high,rfl⟩ := pl
@@ -40,7 +40,7 @@ theorem Node.one_choice (g : Node (p ++ [c+1])) (hi : 2 < b) (le : b ≤ c) :
 
 namespace Batch
 
-/-- A final five looks through the whole stack of old blocks. -/
+/-- 末尾的 5 会穿透整叠旧块。 -/
 theorem five (g : Node ([1] ++ p ++ 3 :: (s ++ [5])))
     (left : ∀ y ∈ p, 3 ≤ y) (right : ∀ y ∈ s, 5 ≤ y) :
     Profile ([1] ++ p ++ 3 :: (s ++ [5])) 0 1 0 := by

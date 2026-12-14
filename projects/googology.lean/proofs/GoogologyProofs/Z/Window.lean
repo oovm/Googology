@@ -32,8 +32,8 @@ theorem Window.split {w : Window} {b} (l : b < w.size) :
   rw [add_assoc]
   exact (add_lt_add_of_le_of_lt le_rfl (isPrincipal_add_omega0_opow _ u u)).le
 
-/-- A literal is refuted on the entire interval of possible thresholds.
-    A conjunction lets us refine the threshold before answering a branch. -/
+/-- 一个文字在整个可能的阈值区间上被反驳。
+    合取使我们能在回答某个分支之前细化阈值。 -/
 def Bad (r : Nat → Height) (w : Window) : Expr → Prop
   | .const b => b = false
   | .lit _ x true => r x < w.start

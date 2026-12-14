@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {f : Word} {a : ℕ}
 
-/-- The choice of the plan precedes both the old visit and the
-choice of a source generating the limiting stream there. -/
+/-- 剖面的选择既先于那次旧访问，也先于在那里
+生成极限流的来源的选择。 -/
 def SharedProbes (x : ℕ → Word) (a : ℕ) (time : ℕ → ℕ) (tail : ℕ → Word) (f : Word) : Prop :=
   ∃ q < f.length, ∃ d row, 0 < d+row ∧ (initial f).value q + d + row + 1 ≤ a ∧
     ∀ k p, AtContext x time tail a k p → ∀ w, Node w →

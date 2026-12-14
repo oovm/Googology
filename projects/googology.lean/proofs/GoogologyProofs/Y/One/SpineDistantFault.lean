@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a m : ℕ}
 
-/-- The last floor marker can be required to lie beyond any prescribed
-address. Earlier markers may remain in the prefix. -/
+/-- 可以要求最后一个底层标记位于任意指定地址之外。
+更早的标记可以留在前缀中。 -/
 theorem Cut.far_mark (c : Cut x i r) (f : AboveFrom x a m)
     (many : Often (Settles x a)) (b : ℕ) :
     ∃ l ≥ m, ∃ u s : Word, b ≤ u.length ∧ (∀ y ∈ u, a ≤ y) ∧
@@ -34,8 +34,8 @@ theorem Cut.far_mark (c : Cut x i r) (f : AboveFrom x a m)
   · rw [← List.append_assoc (x m).dropLast v,ev,List.append_assoc (x e).dropLast u,ew,← low]
     exact word_tip (c.critical l).toNode
 
-/-- The threshold b controls both time and the first differing digit,
-not just the length of the word at the return. -/
+/-- 阈值 b 同时控制时间和第一个不同的数字，
+而不仅是返回处词的长度。 -/
 def FarFault (x : ℕ → Word) (i r : ℕ → ℕ) (a m b q d row : ℕ) : Prop :=
   ∃ l k j, m ≤ l ∧ b ≤ l ∧ l < k ∧ b < j ∧
     ∃ u s : Word, (∀ y ∈ u, a ≤ y) ∧ (∀ y ∈ s, a < y) ∧

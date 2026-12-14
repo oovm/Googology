@@ -5,8 +5,8 @@ open BM4
 
 variable {s : Tape} {n q p : ℕ}
 
-/-- A second insertion uses the first head as its root and keeps
-the translated bottom link of the pending column. -/
+/-- 第二次插入把第一个头部用作它的根，并保持待定列的
+平移后的底部链接。 -/
 theorem second_cell (len : s.length = n+1) (lt : q < n)
     (ht : (cell s n).height = 2) (root : (cell s n).parent 1 = q)
     (unit : (cell s q).height = 1) (par : (cell s n).parent 0 = p) (left : q ≤ p) :

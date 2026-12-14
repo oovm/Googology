@@ -4,7 +4,7 @@ namespace Googology.Y.One.Graft
 open Prime
 open BM4 (Column)
 
-/-- Insert a block after the shared leading one. Only positive addresses move. -/
+/-- 在共享的前导块之后插入一个块。只有正的地址发生移动。 -/
 def addr (k i : ℕ) := if i = 0 then 0 else k+i
 @[simp] theorem zero (k) : addr k 0 = 0 := rfl
 theorem positive {i : ℕ} (k) (h : 0 < i) : addr k i = k+i := ite_eq_right h.ne'

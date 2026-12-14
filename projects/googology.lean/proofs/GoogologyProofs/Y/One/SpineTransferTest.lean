@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {n : ℕ}
 
-/-- The projection bounds hold for every enumeration of consecutive
-floor visits. The origin and the old marker stay fixed across all tests. -/
+/-- 这些投影界对连续底访问的每一种枚举都成立。
+起点和旧标记在所有测试中保持固定。 -/
 def TransferLaw (x : ℕ → Word) (i : ℕ → ℕ) : Prop :=
   ∀ a time tail, 1 < a → TailChain x a time tail →
     ∀ q, AtContext x time tail a 0 q →

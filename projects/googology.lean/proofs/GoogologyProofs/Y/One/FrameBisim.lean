@@ -51,8 +51,8 @@ theorem exec_high (h : Above (n+1) s) (e : (vm (n+1)).exec s d t) : Above (n+1) 
   obtain ⟨u,hu,f,_⟩ := call h big d
   exact unique big f (.inr ⟨big,e⟩) ▸ hu
 
-/-- Every outcome at the higher floor comes from a unique lower
-word at exactly the same index, including the return instruction. -/
+/-- 较高层处的每个结果都来自恰好在同一下标处的唯一
+较低词，其中包括返回指令。 -/
 theorem exec_down (h : Above (n+1) s) (e : (vm (n+2)).exec (up 1 s) d u) :
     ∃ t, (vm (n+1)).exec s d t ∧ u = up 1 t := by
   cases s using List.reverseRecOn with
@@ -110,7 +110,7 @@ theorem rank_up (h : Above (n+1) s) (a : Acc (vm (n+1)).Step s)
       exact Order.succ_le_iff.mpr ((ih t ⟨d,g⟩ (exec_high h g) (b.inv step)).symm.trans_lt
         (b.rank_lt_of_rel step))
 
-/-- The level is a choice of coordinates, including at the first level. -/
+/-- 层是一种坐标选择，在第一层处也是如此。 -/
 theorem uniform (h : Above (n+1) s) (a : Acc (vm (n+1)).Step s) : Uniform n s a.rank := by
   intro i
   induction i with

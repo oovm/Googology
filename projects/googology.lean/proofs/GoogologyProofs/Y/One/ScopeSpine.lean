@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.ScopeBase
 namespace Googology.Y.One.Scope
 open Nest Ribbon
 
-/-- At depth n the next delimiter is 1+2n. Fillers above it are shifted out of the way. -/
+/-- 在深度 n 处，下一个分隔符是 1+2n。其上的填充物被平移让开。 -/
 inductive Spine : ℕ → Word → Prop
   | root {v} : Positive v → Spine 0 v
   | step {n v w} : Spine n v → Positive w → Spine (n+1) (v ++ up (2*n) (bind w))

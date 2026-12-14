@@ -18,8 +18,8 @@ theorem call_rank (l : Tail p) (r : Tail t) (a : Acc (vm 1).Step (p ++ 3 :: up 1
   have z := (acc_up (n := 0) h).mpr c
   rw [height (n := 1) l (h.raise 1) a b z,rank_up h c z]
 
-/-- Select a pending native instruction. Navigation through calls and
-returns decreases word length and never consumes a branch index. -/
+/-- 选定一条挂起的原生指令。经由调用与返回的
+导航会使词长递减，并从不消耗分支下标。 -/
 inductive Focus : Word → Word → Prop
   | here {s : Word} : Above 2 s → 4 < tip s → Focus s s
   | left {p t x : Word} : Tail p → Tail t → Focus p x → Focus (p ++ 3 :: up 1 t) x

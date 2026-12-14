@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p f u : Word} {a k M : ℕ}
 
-/-- The old context must still accept every stable prefix up to the
-bound, independently of the point where the prefix stabilizes. -/
+/-- 旧上下文仍必须接受直到该界为止的每个稳定前缀，
+这与该前缀在何处稳定下来无关。 -/
 theorem Cut.accepts_prefix (cut : Cut x i r) (chain : TailChain x a time tail)
     (first : AtContext x time tail a 0 f) (anchor : NearAnchor f a)
     (old : AtContext x time tail a k p) (minimum : FutureMinimum i time tail k M)

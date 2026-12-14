@@ -7,7 +7,7 @@ def geometric (b d : ℕ) := (List.range (d+1)).map fun i => b^i
 
 namespace Pair
 
-/-- Extraction preserves the search edge of a two-column seed. -/
+/-- 提取保持双列种子的搜索边。 -/
 structure Input (m : Layer) (k : ℕ) : Prop where
   unit : m.value 0 = 1
   last : m.value 1 = k+2
@@ -95,7 +95,7 @@ theorem column (d i : ℕ) (hi : i ≤ d) :
     intro r hr
     simp [show r-i = 0 by omega,(right h).2.1,bump]
 
-/-- Each return from a deeper layer raises the geometric base by one. -/
+/-- 每次从更深一层返回都会把几何底数提高一。 -/
 theorem integrate_pow (d b : ℕ) (cap : ℕ → ℕ) (top : ∀ i, i ≤ d → cap i = b^i)
     (i r : ℕ) (hi : i ≤ d) (hr : r ≤ i) :
     integrate (tape m d) cap i r = b^r * (b+1)^(i-r) := by

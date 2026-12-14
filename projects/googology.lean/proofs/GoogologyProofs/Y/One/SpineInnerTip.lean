@@ -5,9 +5,9 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b c n : ℕ}
 
-/-- The stable minimum is produced by an actual lowering instruction
-in arbitrarily late intervals. The selected occurrence may be earlier
-than the requested one in the same output, but is still beyond N. -/
+/-- 稳定最小值在任意晚的区间内由一条实际的降低指令产生。
+所选的出现在同一输出中可能早于所请求的那个，
+但仍然位于 N 之后。 -/
 theorem TailChain.inner_tip (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a)
     (rep : RecursDigit tail b) (floor : StableFloor tail b c) (N : ℕ) :

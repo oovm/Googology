@@ -25,7 +25,7 @@ theorem omega_certified : Proof 1 (least omegaStage.code) :=
 theorem omega_below : epsilon ω < bound 1 :=
   omega_exact.symm.trans_lt (strict_height (n := 1) ⟨omegaStage,omega_certified⟩)
 
-/-- A power presentation has no last point, even when the input does. -/
+/-- 幂表示没有最后一个点，即使输入有。 -/
 theorem epsilon_closed (h : a < bound (n+1)) : epsilon a < bound (n+1) := by
   obtain ⟨P,d,l⟩ := lt_bound.mp h
   have e : P.height ≤ P.omegaPower.height := by

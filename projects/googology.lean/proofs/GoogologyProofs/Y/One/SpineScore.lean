@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 open Ordinal
 open Prime (copies copies_succ)
 
-/-- Finished blocks contribute on the left. The unfinished block must be
-retained because its own exponent can change at the next letter. -/
+/-- 已完成的块在左侧作出贡献。未完成的块必须被保留，
+因为它自己的指数可能在下个字母处改变。 -/
 def scan (s : ℕ) (r : Word → O) (a : O × Word) (x : ℕ) : O × Word :=
   if x = s then (a.1 + ω ^ r a.2, []) else (a.1, a.2 ++ [x])
 

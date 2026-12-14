@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {k l m n h j : ℕ} {p u f w : Word}
 
-/-- The entire old block, including the closing three, is read before
-the first differing column. Its two new endpoints are equal. -/
+/-- 整个旧块（包括结尾的三）都在第一个不同的列之前被读取。
+它的两个新端点相等。 -/
 theorem IntervalFault.closed_return
     (event : IntervalFault x i r time tail p u 3 m l h j 0 1 0)
     (cut : Cut x i r) (chain : TailChain x 3 time tail)
@@ -17,15 +17,15 @@ theorem IntervalFault.closed_return
       (z ++ b :: (t ++ [b])).length < offset i time tail l :=
   event.block_return cut chain pre pos le high
 
-/-- Each earlier tail gives a stable excursion with the same width
-and a return to the starting digit, at arbitrarily late positions. -/
+/-- 每个较早的尾部都在任意晚的位置给出一个具有相同宽度的稳定
+游走，并返回到起始数字。 -/
 theorem Cut.three_excursion (cut : Cut x i r) (chain : TailChain x 3 time tail) (k c : ℕ) :
     ∃ z : Word, ∃ b : ℕ, ∃ t : Word, c ≤ z.length ∧ t.length = (tail k).length ∧
       StablePrefix tail (z ++ b :: (t ++ [b])) ∧ ∀ y ∈ t, b < y :=
   cut.closed_excursion chain k c
 
-/-- Arbitrarily long closed excursions are incompatible with the
-strict suffix minima at successive heads of a fixed nonplain stream. -/
+/-- 任意长的闭游走与固定非平坦流的相继头部处的严格后缀
+最小值不相容。 -/
 theorem Cut.no_three_stream (cut : Cut x i r) (chain : TailChain x 3 time tail)
     (g : Node w) (follows : FollowsStream p tail w) : False :=
   cut.no_fixed_stream chain g follows
@@ -35,8 +35,8 @@ theorem Cut.three_barrier (cut : Cut x i r) (chain : TailChain x 3 time tail)
     ∃ u y m, Barrier (p ++ [3]) tail u y m :=
   cut.fixed_barrier chain ctx
 
-/-- The initial one and the supported noninitial anchors now have
-the same conclusion for the nearest recurrent marker. -/
+/-- 初始的一与受支持的非初始锚点，现在对最近的递归标记
+得到相同的结论。 -/
 theorem Cut.nearest_barriers (cut : Cut x i r) {a : ℕ} (missing : Missing x a m)
     (lo : 2 ≤ a) (many : Often (Settles x (a+1))) :
     ∃ time tail, m ≤ time 0 ∧ TailChain x (a+1) time tail ∧

@@ -42,8 +42,8 @@ theorem StableDrift.high_run (dr : StableDrift T) (full : FullLimit T) (c B L : 
   exact late (p ++ u) y (by rw [List.length_append];omega)
     (st.sub ⟨z,by rw [← id,eq];simp⟩)
 
-/-- Increasing the depth inside a recurrent layer raises the floor.
-A drifting layer gives the required run directly. -/
+/-- 在重现层内部增加深度会提升底层。
+漂移的层则直接给出所需的运行。 -/
 theorem NativeLimit.high_run (g : NativeLimit x T) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (c B L : ℕ) :
     ∃ p v : Word, c ≤ p.length ∧ v.length = L ∧ StablePrefix T (p ++ v) ∧

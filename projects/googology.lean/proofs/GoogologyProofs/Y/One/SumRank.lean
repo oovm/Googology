@@ -19,8 +19,8 @@ theorem native (a : Acc program.Step x) : a.rank = before a := by
       intro y e
       exact (ih y e).symm.trans_lt (a.rank_lt_of_rel e)
 
-/-- The source has one extra return at [1]. All other steps consume
-one genuine suffix instruction, possibly with a different index. -/
+/-- 源在 [1] 处多出一次返回。所有其他步骤都消耗
+一条真正的后缀指令，索引可能不同。 -/
 theorem recover (b : Acc Suffix.machine.Step s) (h : Tracks x.val s) :
     ∃ a : Acc program.Step x, a.rank ≤ 1 + b.rank := by
   exact Cell.simulated (fun z u => Tracks z.val u) (by
@@ -70,8 +70,8 @@ theorem height (wf : program.Terminates) (n : ℕ) :
     Cell.height wf n = One.rank wf (One.seed (n+1)) :=
   SumRow.exact_rank n (wf.apply _) (Cell.termination.mp wf n)
 
-/-- A single-block witness for each actual branch. The separator
-inserts an omega power under the native single-block index. -/
+/-- 每条实际分支都有一个单块见证。分隔符
+在原生单块索引之下插入一个 ω 的幂。 -/
 theorem branch_index (n d : ℕ) (a : Acc program.Step (One.seed (n+2)))
     (c : Acc Suffix.machine.Step (Cell.branch (n+1) d)) :
     ω ^ c.rank < Prime.index (Prime.seed (n+2)) a := by
@@ -113,8 +113,8 @@ theorem call_height (n : ℕ) (a : Acc program.Step (One.seed (n+1)))
     (c : Acc Stack.calls.Step [1,n+3]) : c.rank = a.rank :=
   (Stack.single_height (Prime.seed (n+1)) a c).trans (index n a)
 
-/-- The two machines interleave already at finite widths. No seed
-accessibility is needed to put a suffix branch below the next width. -/
+/-- 两台机器在有限宽度下就已经交错。不需要种子
+可达性就能把后缀分支放在下一个宽度之下。 -/
 theorem tracked_branch (n d : ℕ) :
     Tracks (Cell.top n d).val.val (Cell.branch (n+1) d) := by
   obtain ⟨u,f,g⟩ := (seed (n+1)).active (One.legal (One.seed (n+2)).property)
@@ -143,8 +143,8 @@ theorem interleave (n d : ℕ) (a : Acc program.Step (Cell.top n (d+1)).val) :
   rw [e] at l
   exact ⟨c,b,h,lt_of_le_of_lt le_add_self l⟩
 
-/-- The second child of [6] has to pay for the entire native segment
-through [1,3,9], not just for the previously evaluated [5] branch. -/
+/-- [6] 的第二个子节点必须为整个原生段（直到 [1,3,9]）
+付出代价，而不仅仅是先前求值的 [5] 分支。 -/
 theorem second (b : Acc Suffix.machine.Step [5,14]) :
     before Stack.seven_acc < b.rank := by
   have t : Tracks (Cell.top 0 2).val.val [5,14] := by

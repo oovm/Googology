@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {p f u v z : Word} {a b k h m c : ℕ}
 
-/-- A restart must first pass the minimum in the input, and then
-pass it again in the first copy, independently of the search profile. -/
+/-- 一次重启必须先在输入中越过该最小值，然后在第一个副本中
+再次越过它，这与搜索轮廓无关。 -/
 theorem Cut.source_barrier (cut : Cut x i r) (chain : TailChain x a time tail)
     (first : AtContext x time tail a 0 f) (old : AtContext x time tail a k z)
     (bad : Barrier (z ++ [a]) tail v b h) :

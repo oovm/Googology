@@ -5,7 +5,7 @@ open Googology.Z.Uniform (Bound)
 
 private def base : Ticket := ⟨natural,none⟩
 
--- Every positive finite bound and the limit admit the same initial point.
+-- 每个正的有限界与极限都允许同一个初始点。
 example (n x : Nat) :
     run (.inl (.finite (n+1))) (.start base x) = some (.inr (base,⟨x,[]⟩)) := by
   have e : base.rows = some 1 := rfl
@@ -13,23 +13,23 @@ example (n x : Nat) :
 example (x : Nat) :
     run (.inl .omega) (.start base x) = some (.inr (base,⟨x,[]⟩)) := by rfl
 
--- A nonmatching proof, a spurious free variable and a malformed cut.
+-- 一个不匹配的证明、一个虚假的自由变量和一个格式错误的切。
 example : (Ticket.mk natural (some (.ax (.refl .zero)))).rows = none := by decide
 example : arith 2 (.lt (.var 0) (.var 2)) = false := by decide
 example : (Tree.mp (.ax (.refl .zero)) (.ax (.refl .zero))).check = none := by decide
 
--- A comprehension at sort two requires order three, even with a trivial body.
+-- 阶 2 上的内涵需要阶 3，即使其主体是平凡的。
 example : (Tree.ax (.comprehension 1 .bot)).accepts 2 (collect 1 .bot) = false := by decide
 example : (Tree.ax (.comprehension 1 .bot)).accepts 3 (collect 1 .bot) = true := by decide
 
--- A pending false universal is caught even as fresh comparisons arrive.
+-- 即使新的比较不断到来，挂起的假全称断言也会被捕获。
 private def allSmall := Formula.all (.lt (.var 0) (.succ .zero))
 example : sweep [⟨allSmall,[],true,0⟩] [0] =
     some [⟨.lt (.var 0) (.succ .zero),[0],true,0⟩,⟨allSmall,[],true,1⟩] := by decide
 example : sweep [claim natural 0 1,⟨.lt (.var 0) (.succ .zero),[1],true,0⟩,
     ⟨allSmall,[],true,2⟩] [0,0,0] = none := by decide
 
--- Exercise the encoded instruction and both public decoders.
+-- 检验编码后的指令与两个公开解码器。
 private def start := instruction (.start base 4)
 private def down := instruction (.move 2 [0])
 private def fail := instruction (.move 4 [0])
@@ -44,7 +44,7 @@ private def fail := instruction (.move 4 [0])
 #guard (zss.expand (0 :: 2 :: row base ⟨4,[]⟩) down).isNone
 #guard (zms.expand (.rows [[9],row base ⟨4,[]⟩]) down).isNone
 
--- Unequal row lengths, then a missing or surplus choice in the last row.
+-- 长度不等的行，然后是最后一行中缺失或多余的选择。
 private def waits : Job := ⟨allSmall,[],true,0⟩
 private def small : Job := claim natural 1 3
 private def tasks := [small,waits,small,small,waits]

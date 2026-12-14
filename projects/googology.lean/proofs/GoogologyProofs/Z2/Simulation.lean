@@ -4,7 +4,7 @@ import GoogologyProofs.VM.Realization
 namespace Googology.Z2
 open BM4 Ordinal
 
-/-- A fixed-height restriction keeps the original natural instructions. -/
+/-- 一个固定高度的限制保留原有的自然指令。 -/
 def rowVM (h : Nat) : VM (Rows h) Nat where
   exec x d y := vm.exec x.val d y.val
 

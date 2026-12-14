@@ -4,7 +4,7 @@ noncomputable section
 namespace Googology.Z2.OmegaMatch
 open Ordinal Y.Zero.Native
 
-/-- Membership is stated entirely in the native word order. -/
+/-- 成员关系完全用原生词序来表述。 -/
 def Covered (x : Y.Zero.Native.Term) := ∃ n, Earlier x (showWord (finiteCut n))
 abbrev Word := { x // Covered x }
 abbrev Prior := Subrel Earlier Covered

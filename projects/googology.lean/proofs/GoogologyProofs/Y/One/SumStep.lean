@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.SumResolve
 namespace Googology.Y.One.SumRow
 open Spine
 
-/-- After the initial 1, accumulate the source digits, keeping the
-fixed 2 implicit. The relation includes the empty suffix for [1]. -/
+/-- 在开头的 1 之后，累积源数字，同时把固定的 2 隐式保留。
+该关系对 [1] 也包含空后缀。 -/
 structure Tracks (w s : Word) : Prop where
   len : w.length = s.length+1
   sum : ∀ i, i < w.length → (initial (1 :: 2 :: s)).value (1+i) =

@@ -46,7 +46,7 @@ theorem positive (h d) : 0 < Cascade.entry h d := by
     | zero => rw [Cascade.entry];decide
     | succ h => rw [Cascade.entry];omega
 
-/-- Every non-top row grows strictly along the tail. -/
+/-- 每个非顶行沿尾部严格增长。 -/
 theorem entry_rise (h d) : Cascade.entry (h+1) d < Cascade.entry (h+1) (d+1) := by
   conv => rhs;rw [Cascade.entry]
   exact Nat.lt_add_of_pos_left (positive _ _)

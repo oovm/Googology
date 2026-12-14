@@ -1,7 +1,7 @@
 import Mathlib.SetTheory.Ordinal.Basic
 
-/-! A semantic upper bound alone cannot identify the order type: the
-range must have no gaps, even inside each principal initial segment. -/
+/-! 仅凭语义上界无法确定序型：值域必须
+没有空隙，即使在每个主初始段内部也是如此。 -/
 
 noncomputable section
 namespace Googology

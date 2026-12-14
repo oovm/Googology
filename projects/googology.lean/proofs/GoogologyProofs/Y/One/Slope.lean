@@ -5,7 +5,7 @@ open Nest Ribbon Pitch
 
 variable {p w : Word} {a z : ℕ}
 
-/-- The delimiter starts at z, and its fillers are at least z+a+1. -/
+/-- 分隔符从 z 开始，其填充物至少为 z+a+1。 -/
 def strip (z a : ℕ) (w : Word) := [z] ++ up (z+a) w
 
 theorem high (p : Word) (z a : ℕ) {w : Word} (h : Positive w) (tail : Word)
@@ -26,8 +26,8 @@ theorem base (p : Word) (z a : ℕ) (w tail : Word) :
     (initial (p ++ strip z a w ++ tail)).value p.length = z := by
   simp [initial,strip,List.append_assoc]
 
-/-- Two adjacent differences a and a+1 force both links of the last column
-to point to the delimiter. No bound on the delimiter's height is needed. -/
+/-- 两个相邻的差值 a 与 a+1 迫使最后一列的两条链接
+都指向该分隔符。无需对分隔符的高度加任何界。 -/
 theorem frame (pos : 2 ≤ z) (gap : 0 < a) (h : Positive w)
     (prev : (initial (p ++ strip z a w ++ [z+a+1])).next.value p.length = a) :
     Pitch.Frame (initial (p ++ strip z a w ++ [z+a+1])) p.length (strip z a w).length 0 a := by

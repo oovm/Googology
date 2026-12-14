@@ -96,7 +96,7 @@ theorem times_pair : Times B [2,5] H := by
     rw [← First.power_type d]
     exact mult_word B r f (Return.below d) (First.power_acc (d+1))
 
-/-- A multiplier at the next depth acts on index increments at this depth. -/
+/-- 下一深度处的乘子作用于本深度处的下标增量。 -/
 def derived : Base where
   act := Times B
   lim := times_closed B

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {w v p s u : Word} {a n : ℕ}
 
-/-- The suffix added to the settled prefix cannot fall below a
-supported level strictly below the old pending value. -/
+/-- 加到已稳定前缀上的后缀不可能降到严格低于旧待定值的
+受支持层级之下。 -/
 theorem Chain.floor (f : Chain w.dropLast a) (g : Node w) (e : machine.Step v w)
     (big : a < tip w) (eq : w.dropLast ++ u = v.dropLast) : ∀ x ∈ u, a ≤ x := by
   intro x hx

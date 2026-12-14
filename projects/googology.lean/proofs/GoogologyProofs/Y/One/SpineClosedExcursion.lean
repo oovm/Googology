@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a k l m h j q d row : ℕ} {p u f w : Word}
 
-/-- The entire old block, including the closing marker, is read before
-the first differing column. Its two new endpoints are equal. -/
+/-- 整个旧块（含闭合标记）都在第一个不同列之前被读取。
+其两个新端点相等。 -/
 theorem IntervalFault.block_return
     (event : IntervalFault x i r time tail p u a m l h j q d row)
     (cut : Cut x i r) (chain : TailChain x a time tail)
@@ -47,8 +47,8 @@ theorem IntervalFault.block_return
   simp only [List.length_append,List.length_cons,List.length_nil,List.length_dropLast] at grow ⊢
   omega
 
-/-- Arbitrarily far into the stable tail, every old block recurs in
-the form of an equal-width return. The initial search root can vary. -/
+/-- 无论深入稳定尾部多远，每个旧块都会以等宽返回的形式重现。
+初始搜索根可以变化。 -/
 theorem Cut.closed_excursion (cut : Cut x i r) (chain : TailChain x a time tail) (k c : ℕ) :
     ∃ z : Word, ∃ b : ℕ, ∃ t : Word, c ≤ z.length ∧ t.length = (tail k).length ∧
       StablePrefix tail (z ++ b :: (t ++ [b])) ∧ ∀ y ∈ t, b < y := by
@@ -70,8 +70,8 @@ theorem Cut.closed_excursion (cut : Cut x i r) (chain : TailChain x a time tail)
   have gt : c < offset i time tail m := large m (by omega)
   exact ⟨z,b,t,by omega,len,st,hi⟩
 
-/-- Arbitrarily long closed excursions are incompatible with the
-strict suffix minima at successive heads of a fixed nonplain stream. -/
+/-- 任意长的闭游走与固定非平凡流的各后继头部处的严格后缀最小值
+不相容。 -/
 theorem Cut.no_fixed_stream (cut : Cut x i r) (chain : TailChain x a time tail)
     (g : Node w) (follows : FollowsStream p tail w) : False := by
   have hard := (cut.stable_rises chain).nonplain follows g.std g.active

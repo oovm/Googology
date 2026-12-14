@@ -72,8 +72,8 @@ theorem Cut.backtrack (c : Cut x i r) (h : Missing x a m)
   have ne : tip (x k) ≠ a+2 := fun eq => noncopy (plain k (by omega) eq)
   exact ⟨k,by omega,by omega,noncopy,hit⟩
 
-/-- All three remaining trace tests concern the digit VM and its original
-root search. No accessibility oracle occurs in the counterexample. -/
+/-- 剩余的三个轨迹测试都涉及数字虚拟机及其原始的根搜索。
+反例中不出现任何可达性神谕。 -/
 theorem root_test : program.Terminates ↔
     ¬ ∃ n : ℕ, ∃ x i r, x 0 = [1,n+3] ∧ Trace x i r ∧
       (∀ k, frontier (x (k+1)).dropLast < r k) ∧ (∀ k, ¬Erasable (x k)) ∧

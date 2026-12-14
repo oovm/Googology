@@ -3,7 +3,7 @@ import GoogologyProofs.Z.Digits
 namespace Googology.Z.Trial
 open Uniform Arithmetic Z2
 
-/-- Once a run starts it keeps the very same certificate. -/
+/-- 一次运行一旦开始，就保持完全相同的凭证。 -/
 theorem keeps_ticket {z : Node} {c : Ticket} {a : Point}
     (h : program.Steps z (.inr (c,a))) : ∃ t, z = .inr (c,t) := by
   generalize hs : (Sum.inr (c,a) : Node) = s at h
@@ -17,8 +17,8 @@ theorem keeps_ticket {z : Node} {c : Ticket} {a : Point}
     obtain ⟨_,t,_,_,eq⟩ := (move_iff ..).mp e
     exact ih eq.symm
 
-/-- The only dependence on the starting bound is the admission of
-    the first instruction. The rest of the run can be replayed. -/
+/-- 对起始界的唯一依赖是第一条指令的准入。
+    运行的其余部分可以重放。 -/
 theorem replay {b : Bound} {z : Node} (h : program.Steps z (.inl b)) :
     ∃ c a k, z = .inr (c,a) ∧ c.rows = some k ∧ b.fits k ∧
       ∀ d : Bound, d.fits k → program.Steps z (.inl d) := by
@@ -36,7 +36,7 @@ theorem ticket_index {c : Ticket} {k} (r : c.rows = some k) :
   obtain ⟨_,e,rfl⟩ := c.correct r
   simp [index,r]
 
-/-- Restrict the generated domain, not arbitrary decoded states. -/
+/-- 约束所生成的域，而不是任意的解码状态。 -/
 theorem below_seed_iff (z : Node) (n : Nat) :
     program.Steps z (.inl (.finite (n+1))) ↔
       program.Steps z (.inl .omega) ∧ ∃ c a, z = .inr (c,a) ∧ index c ≤ n := by
@@ -58,7 +58,7 @@ theorem omega_paths (z : Node) :
   · rintro ⟨n,h⟩
     exact ((below_seed_iff ..).mp h).1
 
-/-- The comparison occurs somewhere on a genuine, nonempty run. -/
+/-- 该比较出现在某次真正的非空运行中。 -/
 def Appears (b : Bound) (p : Formula) : Prop :=
   ∃ c : Ticket, c.code = p ∧ ∃ a : Point, program.Steps (.inr (c,a)) (.inl b)
 

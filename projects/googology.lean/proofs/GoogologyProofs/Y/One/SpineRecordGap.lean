@@ -5,9 +5,9 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a k l m n h j q d row : ℕ} {p u f : Word}
 
-/-- Delete the whole history from a fixed old context to the marker
-following the last admitted choice. The first failed step occurs in
-the actual interval following that choice, not at a later visit. -/
+/-- 删除从固定的旧上下文到标记（紧随最后一个被接纳的选择）
+之间的整段历史。第一个失败的步骤出现在该选择之后的实际
+区间内，而不是在更晚的访问处。 -/
 theorem Cut.interval_fault (cut : Cut x i r) (chain : TailChain x a time tail)
     (first : AtContext x time tail a 0 f) (old : AtContext x time tail a k p)
     (last : FinalChange i time tail k) :
@@ -46,8 +46,8 @@ theorem Cut.interval_fault (cut : Cut x i r) (chain : TailChain x a time tail)
   have := high _ (List.getElem_mem idx)
   omega
 
-/-- A low tip anywhere in the interval must be reached strictly
-after the entire gap has been paid for in newly settled columns. -/
+/-- 区间中任何位置的低尖端都必须严格在整段间隙已由新稳定的
+列付清之后才被到达。 -/
 theorem Consecutive.low_delay (pair : Consecutive i time tail m l)
     (cut : Cut x i r) (chain : TailChain x a time tail)
     (after : time m < h) (before : h < time (m+1)) (low : tip (x h) = a+2) :
@@ -68,9 +68,9 @@ theorem IntervalFault.high (event : IntervalFault x i r time tail p u a m l h j 
   have := event.fits
   omega
 
-/-- Arbitrarily late, consecutive permanent positions are arbitrarily
-far apart. A real read between the earlier visit and the very next
-visit witnesses the gap, even when there are temporary edits. -/
+/-- 任意晚的连续永久位置之间相隔任意远。在较早的访问与紧接着的
+下一次访问之间的真实读取为该间隙作见证，即使存在临时的
+编辑也是如此。 -/
 theorem Cut.long_record_gaps (cut : Cut x i r) (chain : TailChain x a time tail) (b : ℕ) :
     ∃ m ≥ b, ∃ l h j q d row p u,
       IntervalFault x i r time tail p u a m l h j q d row ∧ b < j ∧

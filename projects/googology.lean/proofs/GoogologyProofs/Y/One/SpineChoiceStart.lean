@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a k l m n b : ℕ} {p q u s : Word}
 
-/-- A valid projected prefix of the very next visit cannot already
-contain the digit at the next rejected permanent position. -/
+/-- 下一次访问的合法投影前缀，不可能已经包含下一个被拒绝的永久位置
+上的数字。 -/
 theorem Consecutive.short (pair : Consecutive i time tail k l)
     (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a)
@@ -30,8 +30,8 @@ theorem Consecutive.short (pair : Consecutive i time tail k l)
     have part : p ++ (a :: v) ++ [d] <+: p ++ a :: s := ⟨rest,by simp [← eq]⟩
     exact bad ⟨v,len,pre,Fan.lower_to (prefix_standard ok part) (by omega) (cap.trans bound)⟩
 
-/-- Compute the exact state just after the copying instruction using
-the context of the next visit, rather than a chosen number of copies. -/
+/-- 用下一次访问的上下文，而不是选定的副本个数，来计算复制指令
+刚结束后的确切状态。 -/
 theorem AtContext.outgoing (ctx : AtContext x time tail a (k+1) q)
     (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (last : FinalChange i time tail k) :

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Graft
 open BM4
 variable {k j n r : ℕ} {s t : Tape}
 
-/-- Outside the distinguished root, column addresses are translated by
-a constant. A root represented by a whole block is checked separately. -/
+/-- 在区分出的根之外，列地址都按一个
+常量平移。以整块表示的根则单独检查。 -/
 structure Layout (k : ℕ) (f : ℕ → ℕ) : Prop where
   mono : StrictMono f
   pos : ∀ i, 0 < i → f i = k+i

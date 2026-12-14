@@ -6,7 +6,7 @@ open Ordinal
 
 variable {P : Presentation} {a : O}
 
-/-- A finite support is bounded in a proper initial segment at a limit. -/
+/-- 在极限处的真初始段中，有限支撑是有界的。 -/
 theorem bounded (l : Order.IsSuccLimit a) (x : Slice P a) :
     ∃ b, b < a ∧ Below P b x.val := by
   obtain ⟨n,e⟩ := x.property.1

@@ -5,9 +5,9 @@ open Prime (copies)
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {p s v z : Word} {l k j m t b : ℕ}
 
-/-- Failure data for an actual visit with marker three. The index is
-measured in the original trace. The comparison at equality uses the
-short machine's current bound. -/
+/-- 标记为三的一次实际访问的失败数据。
+该下标在原始轨迹中度量。在相等处的比较使用短机器
+当前的界。 -/
 structure LiftPass (x : ℕ → Word) (i r : ℕ → ℕ) (p s : Word) (l k j : ℕ) : Prop where
   later : l < k
   index : j = p.length + i l % (s.length+1)

@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a n b k : ℕ} {p u v : Word}
 
-/-- The rejected digit can decrease later. If it eventually becomes valid,
-it must land exactly on the greatest allowed digit, not below it. -/
+/-- 被拒绝的数字之后可能减小。如果它最终变得合法，
+它必须恰好落在所允许的最大数字上，而不是低于它。 -/
 theorem ConeGap.maximum (g : ConeGap p tail n) (fall : StrictAnti tail) (nk : n ≤ k)
     (pre : u ++ [b] <+: tail k) (bad : ¬Standard (p ++ u ++ [b]))
     (pos : 0 < b) {d : ℕ} (good : Standard (p ++ u ++ [d]))
@@ -30,8 +30,8 @@ theorem ConeGap.maximum (g : ConeGap p tail n) (fall : StrictAnti tail) (nk : n 
     exact le_of_lt (List.Lex.append_left (· < ·) (fall lt) p)
   exact high.not_ge (g _ (nk.trans (le_max_right _ _)) _ sy (low.le.trans bound))
 
-/-- An overflow goes from a fixed earlier context to a larger actual
-digit. The earlier context realizes the exact limiting digit. -/
+/-- 一次溢出从固定的较早上下文走向一个更大的实际数字。
+较早的上下文实现了精确的极限数字。 -/
 structure Overflow (p : Word) (tail : ℕ → Word) (k : ℕ) (u : Word) (b d : ℕ) : Prop where
   actual : u ++ [b] <+: tail k
   settles : StablePrefix tail (u ++ [d])

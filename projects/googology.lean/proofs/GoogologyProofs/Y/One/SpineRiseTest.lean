@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ}
 
-/-- One sequence of consecutive visits must meet the restrictions
-on all its stable prefixes and on every possible following stream. -/
+/-- 一个由连续访问组成的序列必须满足对其所有稳定前缀的
+限制，以及对每条可能的后续流的限制。 -/
 def RiseCandidate (x : ℕ → Word) (i r : ℕ → ℕ) : Prop :=
   TransferCandidate x i r ∧
     ∀ a time tail, TailChain x a time tail →

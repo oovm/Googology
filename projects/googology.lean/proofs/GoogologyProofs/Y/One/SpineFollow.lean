@@ -4,7 +4,7 @@ namespace Googology.Y.One.Spine
 
 variable {w v p s : Word} {b c j y : ℕ}
 
-/-- A path of actual instructions whose outputs stay above the floor. -/
+/-- 一条由实际指令构成的路径，其输出始终保持在底层之上。 -/
 def AboveSteps (y : ℕ) :=
   Relation.TransGen (fun v w => machine.Step v w ∧ y < tip v)
 
@@ -13,8 +13,8 @@ theorem AboveSteps.steps (h : AboveSteps y v w) : machine.Steps v w := by
   | single e => exact .single e.1
   | tail _ e ih => exact ih.tail e.1
 
-/-- At a nonmaximal digit d choose d+1, which settles d on the next
-instruction. A maximal digit just advances the current read clock. -/
+/-- 在非极大的数字 d 处选择 d+1，这会在下一条指令中确定 d。
+极大的数字则只是推进当前的读取时钟。 -/
 theorem Node.follow (g : Node w) (pos : 0 < j) (lo : 1 < y) (big : y < c)
     (high : ∀ d ∈ s, y ≤ d) (std : Standard (read w j ++ s ++ [c])) :
     AboveSteps y (read w j ++ s ++ [c]) w := by
@@ -45,7 +45,7 @@ theorem Node.of_steps (g : Node w) (path : machine.Steps v w) : Node v := by
   | single e => exact g.child e
   | tail _ e ih => exact ih (g.child e)
 
-/-- Exact endpoint criterion in a fixed history. -/
+/-- 固定历史中的精确端点判据。 -/
 theorem Node.follow_iff (g : Node (p ++ [b+1])) (lo : 1 < y) (big : y < c)
     (high : ∀ d ∈ s, y ≤ d) :
     AboveSteps y (p ++ (b :: s) ++ [c]) (p ++ [b+1]) ↔ Standard (p ++ (b :: s) ++ [c]) := by

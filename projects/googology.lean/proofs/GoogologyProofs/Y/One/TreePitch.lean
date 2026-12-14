@@ -4,14 +4,14 @@ import GoogologyProofs.Y.One.PitchStep
 namespace Googology.Y.One.Pitch
 open Spine
 
-/-- Read the caller's arguments, omitting the implicit left sentinel. -/
+/-- 读取调用者的参数，略去隐式左哨兵。 -/
 def decode (w : Word) : Word :=
   (List.range (w.length-1)).map fun i => (initial w).next.value (1+i)
 
 variable {x y : Word} {j l q δ d n i : ℕ}
 
-/-- The parent is determined by its value and the cells that the
-backwards search must skip. -/
+/-- 父节点由它的值以及向后搜索必须
+跳过的那些单元共同决定。 -/
 private theorem locate (lt : j < i) (pos : 0 < (initial y).value j)
     (small : (initial y).value j < (initial y).value i)
     (skip : ∀ k, j < k → k < i → (initial y).value i ≤ (initial y).value k) :
@@ -29,8 +29,8 @@ private theorem locate (lt : j < i) (pos : 0 < (initial y).value j)
     · rw [ite_eq_right (fun t => (skip a h right).not_gt t.2)]
       exact ih h (by omega)
 
-/-- Translate a parent and all skipped cells together. The child can
-lose one on a return, provided the parent is still strictly smaller. -/
+/-- 把父节点和所有被跳过的单元一起平移。子节点在一次返回时
+可以少一个，只要父节点仍然严格更小。 -/
 private theorem transfer {p offset shift loss : ℕ}
     (anc : Anchored (initial x) n) (endAt : i ≤ n)
     (e : (initial x).parent i = some p)

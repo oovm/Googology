@@ -35,8 +35,8 @@ theorem full_of_game {r env S k x} (h : holds env S (C.game (r+1) k x)) :
   have g := agree_of_neither (by omega) e.1 e.2.1
   exact fun i l => (g i l).1.mpr (complete e.2.2 i (by omega))
 
-/-- A single numerical implication, universally closed below. It relates
-    two finite tables and their readings. No predicate X occurs. -/
+/-- 单个数值蕴含式，在下方作全称封闭。它把
+    两张有限表及其读取联系起来。其中不出现谓词 X。 -/
 def forceF :=
   imp (C.game (Trial.depth p+1) (.succ (.succ (v 3))) (v 1))
     (imp (neg (wins C.u (.succ (v 3)) (v 1) (v 2)))

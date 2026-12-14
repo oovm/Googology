@@ -5,8 +5,8 @@ noncomputable section
 namespace Googology.Z.Trial
 open Z2 Arithmetic Uniform Ordinal
 
-/-- A comparison can be re-certified in a larger language. This statement
-    concerns the certificate, not strict growth of the sequence of ordinals. -/
+/-- 一个比较可以在更大的语言中重新验证。该陈述
+    关于的是凭证，而不是序数序列的严格增长。 -/
 theorem full_ticket {c : Ticket} {k n : Nat} (g : c.rows = some k) (l : k ≤ n+1) :
     ∃ d : Ticket, d.code = c.code ∧ d.rows = some (n+1) := by
   obtain ⟨a,e,q⟩ := c.correct g
@@ -46,7 +46,7 @@ theorem same_code {c d : Ticket} {k l} (h : c.rows = some k) (g : d.rows = some 
     (machine p).ordinalRank w a = (machine q).ordinalRank v a from by
       rintro _ _ rfl _ _; rfl) _ _ e _ _
 
-/-- All lower ordinals occur with the row budget met exactly. -/
+/-- 所有更小的序数都会出现，且行预算恰好被满足。 -/
 theorem full_point (n : Nat) {α : O} (l : α < Sorts.pto n) :
     ∃ (c : Ticket) (a : Point), c.rows = some (n+1) ∧ program.Steps (.inr (c,a)) (.inl (.finite (n+1))) ∧
       rank (.inr (c,a)) = α := by

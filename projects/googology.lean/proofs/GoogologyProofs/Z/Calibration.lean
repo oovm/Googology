@@ -5,7 +5,7 @@ noncomputable section
 namespace Googology.Z.Uniform
 open Ordinal
 
-/-- Comparison presentations live independently of the machine. -/
+/-- 比较表示独立于机器而存在。 -/
 structure Theory where
   Entry : Nat → Type
   rel : ∀ {n}, Entry n → Nat → Nat → Prop
@@ -77,8 +77,8 @@ theorem sequence_limit :
 
 end Theory
 
-/-- A fixed-theory control: repeating identical permissions on every row
-    does not create a stronger machine. -/
+/-- 一个固定理论对照：在每一行重复相同的许可
+    并不会造出更强的机器。 -/
 def constantTwo : Theory where
   Entry _ := Z2.Presentation
   rel P := P.earlier

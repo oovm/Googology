@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u w s v z : Word} {a b c y q n r : ℕ}
 
-/-- When the two steps have the same suffix, a successful step cannot
-use the first mismatching digit except as its final choice. -/
+/-- 当两个步骤具有相同的后缀时，成功的一步不能使用第一个
+不匹配的数字，除非把它用作最后的选择。 -/
 theorem NearAnchor.replay_limit (anc : NearAnchor p a)
     (g : Node (p ++ a :: v)) (l : Node (p ++ u ++ a :: v))
     (left : q < p.length) (hit : RowScan.root (p ++ u ++ a :: v) = some q)

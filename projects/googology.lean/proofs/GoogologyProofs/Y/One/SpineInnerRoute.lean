@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b c k l h : ℕ} {u w p q s v : Word}
 
-/-- From any raised stable digit at or beyond the floor, any longer
-admitted raised prefix is reachable without returning to that floor. -/
+/-- 从位于底层处或其之后的任何被提升的稳定数字出发，任何更长的
+被容许的提升前缀都可在不返回该底层的情况下到达。 -/
 theorem StableFloor.connect (floor : StableFloor tail b c) (lo : 1 < b)
     (past : c ≤ u.length) (st : StablePrefix tail (u ++ [b]))
     (g : Node (p ++ (a :: u) ++ [b+1])) {d : ℕ} (big : 0 < d)
@@ -22,9 +22,9 @@ theorem StableFloor.connect (floor : StableFloor tail b c) (lo : 1 < b)
   rw [form] at std ⊢
   exact (g.follow_iff lo (by omega) hi).mpr std
 
-/-- The path ends at the next raised choice in the old history.
-The next history admits that endpoint as a critical state, but
-permanently excludes the source of the path. -/
+/-- 该路径在旧历史中下一个被提升的选择处结束。
+下一个历史把该端点作为关键状态接纳，
+但永久排除该路径的来源。 -/
 theorem Consecutive.inner_route (pair : Consecutive i time tail k l)
     (cut : Cut x i r) (chain : TailChain x a time tail) (floor : StableFloor tail b c)
     (old : AtContext x time tail a (k+1) p) (new : AtContext x time tail a (l+1) q)

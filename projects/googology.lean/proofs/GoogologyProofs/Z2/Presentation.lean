@@ -8,9 +8,9 @@ open Formula Ordinal
 def rel (p : Formula) (x y : Nat) :=
   p.holds (push x (push y (fun _ => 0))) (fun _ _ => False)
 
-/-- A nonempty set has a least element, in contrapositive form:
-if excluding all predecessors suffices to exclude x, the set is empty.
-Inside the inner universal, variable 0 is the predecessor and 1 is x. -/
+/-- 非空集合有最小元，以逆否形式表述：
+如果排除所有前驱就足以排除 x，则该集合为空。
+在内层全称量词中，变元 0 是前驱，1 是 x。 -/
 def excluded := neg (.mem (.var 0) 0)
 def smaller (p : Formula) := all (imp p excluded)
 def progressive (p : Formula) := all (imp (smaller p) excluded)
@@ -46,8 +46,8 @@ theorem least_element {p} (a : arithmetic 2 p) (proof : Proves (least p))
       exact ih y l h
     · exact ⟨x,hx,fun y l h => pred ⟨y,l,h⟩⟩
 
-/-- The data contain a finite derivation, not a semantic well-order
-certificate. The comparison algorithm need only be total recursive. -/
+/-- 数据中包含有限推导，而不是语义良序凭证。
+比较算法只需是全递归的。 -/
 structure Presentation where
   code : Formula
   arith : arithmetic 2 code

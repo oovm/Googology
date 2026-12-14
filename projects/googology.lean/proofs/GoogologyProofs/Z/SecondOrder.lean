@@ -122,8 +122,8 @@ theorem second_order (p : Formula) : Provable 2 (include₂ p) ↔ Z2.Proves p :
   rintro ⟨d,l⟩
   simpa using d.project l
 
-/-- The open predicate parameter is available already in first-order
-    induction. Binding it requires one more sort. -/
+/-- 开放谓词参数在一阶归纳中就已经可用。
+    绑定它需要再一个类型。 -/
 def inductionOn (p : Formula) := Formula.imp (Z2.progressive p) (Formula.all Z2.excluded)
 
 theorem rename_arith {p : Formula} {n} (a : Formula.arithmetic n p) (f : Nat → Nat) :

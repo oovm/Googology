@@ -4,7 +4,7 @@ noncomputable section
 namespace Googology.Y.One.Scope
 open Nest Ribbon Batch Tower Ordinal
 
-/-- A single index works for every action base and every shift. -/
+/-- 单个下标对每个作用基和每次平移都有效。 -/
 def Ranked (v : Word) : Prop := ∃ α, ∀ B, Holds B v α
 
 def bind (w : Word) : Word := [1] ++ up 2 w

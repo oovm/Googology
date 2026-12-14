@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {s v u : Word} {a index choice span : ℕ}
 
-/-- Every prefix shared by the two tails stops strictly before the
-one-based residue. The selected old digit cannot survive unchanged. -/
+/-- 两个尾部共享的每个前缀都严格停在以 1 为基的余数之前。
+所选的旧数字无法保持不变。 -/
 theorem Pivot.shared (h : Pivot s v a index choice span) (left : u <+: s) (right : u <+: v) :
     u.length < index % (s.length+1) := by
   obtain ⟨p,z,y,pre,le,rem,rfl,_,_,cases⟩ := h.witness
@@ -35,8 +35,8 @@ theorem Pivot.prefix (h : Pivot s v a index choice span) :
 
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word} {n : ℕ}
 
-/-- This is about the position *inside* a copy, independent of how
-many whole blocks the machine has just emitted. -/
+/-- 这里讨论的是副本*内部*的位置，与机器刚产生了多少个
+完整块无关。 -/
 def Residues (i time : ℕ → ℕ) (tail : ℕ → Word) :=
   ∀ b, ∃ m, ∀ k ≥ m, b < i (time k) % ((tail k).length+1)
 

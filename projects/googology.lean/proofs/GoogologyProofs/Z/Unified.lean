@@ -4,8 +4,8 @@ noncomputable section
 namespace Googology.Z.Trial
 open Arithmetic Uniform Ordinal
 
-/-- The arithmetical comparison is unchanged in the translation from
-    the row budget to a proof in the specified language. -/
+/-- 在从行预算到所择语言中证明的翻译过程中，
+    算术比较保持不变。 -/
 theorem appears_sorted (n : Nat) (p : Z2.Formula) :
     Appears (.finite (n+1)) p ↔ Z2.Formula.arithmetic 2 p ∧ Sorts.accepts n p := by
   rw [appears_iff]
@@ -28,9 +28,9 @@ theorem lower_segment (b : Bound) (α : O) :
     ∃ x, N.vm.Steps x (N.write (.inl b)) ∧ N.vm.ordinalRank N.terminates x = α := by
   rw [N.data_spectrum,N.spectrum]
 
-/-- Even a malformed word or an arbitrary ungenerated list of checks
-    cannot raise the supremum. Here we include the root, so use rank
-    itself, not its successor. -/
+/-- 即使是一个不合式的词或任意未生成出来的检查列表，
+    也无法抬高上确界。这里我们把根包含在内，所以使用秩
+    本身，而不是它的后继。 -/
 theorem all_ranks : (⨆ x, N.vm.ordinalRank N.terminates x) = Sorts.omega := by
   rw [Sorts.exact_omega,← limit_exact]
   apply le_antisymm
@@ -78,8 +78,8 @@ theorem all_data : (⨆ x : {x // N.Data .omega x},
 
 end Notation
 
-/-- The limit is attained at the root. Among data words the realized
-    ranks form precisely its open initial segment. -/
+/-- 该极限在根处被取到。在数据词之中，所实现的
+    秩恰好构成它的开放初始段。 -/
 theorem sequence_limit :
     (⨆ w, zssRank w) = Sorts.omega ∧
     (⨆ w : {w // zss.Data .omega w}, Order.succ (zssRank w.val)) = Sorts.omega ∧

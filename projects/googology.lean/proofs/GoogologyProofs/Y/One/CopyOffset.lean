@@ -21,8 +21,8 @@ theorem copied {c b x y : Column} (hl : Moved k c b) (hr : Moved k x y)
   · exact hr.par _ (by omega)
   · exact hl.par _ (by omega)
 
-/-- A copy acts locally on each pair of columns. The final column
-must agree on every active row, but the root may have extra links. -/
+/-- 一份复制局部地作用于每一对列。最终列
+必须在每个活跃行上保持一致，但根可以有多余的链接。 -/
 structure CopyLaw (k : ℕ) (R : Column → Column → Prop) : Prop where
   active : ∀ {c b : Column}, R c b → 0 < c.height → Moved k c b
   relocate : ∀ {c b : Column}, R c b → ∀ j w, R (shift j w c) (shift (k+j) w b)

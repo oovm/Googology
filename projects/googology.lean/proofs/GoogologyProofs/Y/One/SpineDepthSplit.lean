@@ -58,8 +58,8 @@ theorem Profile.neighbour_roof (g : Sequence.Legal w) (h : Profile w j d r)
     exact lt_of_lt_of_le (by omega) charge
   · contradiction
 
-/-- At distance two the first difference at the root separates the
-only two nonperiodic profiles. The input need only be legal. -/
+/-- 在距离为二时，根处的第一处差异区分了仅有的两个非周期剖面。
+输入只需是合法的。 -/
 theorem Profile.adjacent_two (legal : Sequence.Legal w) (h : Profile w j d r)
     (live : j+1 < w.length) (two : (initial w).value (j+1) = (initial w).value j + 2)
     (positive : 0 < d+r) :

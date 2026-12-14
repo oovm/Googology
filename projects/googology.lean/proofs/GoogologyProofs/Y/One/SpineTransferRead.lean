@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u v s w : Word} {a b j n : ℕ}
 
-/-- The last n entries of the old prefix and all inserted columns
-are at least a. A crossing root must start before these n entries. -/
+/-- 旧前缀的最后 n 个条目以及所有插入的列都至少为 a。
+穿越的根必须在这 n 个条目之前开始。 -/
 structure Runway (p u : Word) (a n : ℕ) : Prop where
   floor : 1 < a
   single : Prime.Single p
@@ -42,8 +42,8 @@ theorem Runway.digit_eq (h : Runway p u a n) (hi : ∀ y ∈ s, a ≤ y)
   have right := (List.cons.inj (List.append_cancel_left d)).2
   exact List.singleton_inj.mp (List.append_cancel_left (left.trans right.symm))
 
-/-- A restart uses the digit immediately above the chosen value.
-Its first read is the desired prefix on both sides. -/
+/-- 一次重启使用恰好在所选值之上的数字。
+它的首次读取在两边都是所期望的前缀。 -/
 structure PairedRead (p u : Word) (a : ℕ) (s : Word) (j : ℕ) : Prop where
   source : ∃ v : Word, v ≠ [] ∧ (∀ y ∈ v, a ≤ y) ∧
     Node (p ++ a :: v) ∧ Node (p ++ u ++ a :: v) ∧

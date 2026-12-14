@@ -23,9 +23,9 @@ theorem raise_le_of_not_prefix (le : u ++ [b] ≤ v) (no : ¬u ++ [b] <+: v) :
       | cons h => cases h
     exact no ⟨s,by rw [show b = c by omega];simp⟩
 
-/-- Position J = |u|+1 was last touched at visit k. In an earlier
-history a legal raise is accessible. In history k+1 it is legal
-exactly at a genuine critical instruction. It is forbidden thereafter. -/
+/-- 位置 J = |u|+1 最后一次在访问 k 处被触及。在更早的
+历史中合法的提升是可达到的。在历史 k+1 中，它恰好在真正的
+临界指令处合法。此后它被禁止。 -/
 theorem Cut.raised_position (cut : Cut x i r) (chain : TailChain x a time tail)
     (st : StablePrefix tail (u ++ [b])) (le : offset i time tail k ≤ u.length+1)
     (last : ∀ l > k, u.length+1 < offset i time tail l)

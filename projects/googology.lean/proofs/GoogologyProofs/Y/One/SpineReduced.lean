@@ -4,7 +4,7 @@ namespace Googology.Y.One.Spine
 
 variable {w v : Word} {x : ℕ → Word} {i b : ℕ → ℕ} {n : ℕ}
 
-/-- At most one chosen 3 can survive this filter on a path. -/
+/-- 在一条路径上，至多只有一个被选中的 3 能在此过滤器中存活。 -/
 def reduced : VM Word (ℕ × ℕ) where
   exec w i y := machine.exec w i y ∧ (i.2 = 3 → 2 ∉ y.dropLast)
 

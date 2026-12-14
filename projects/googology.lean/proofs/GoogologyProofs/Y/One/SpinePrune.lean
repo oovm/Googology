@@ -2,8 +2,8 @@ import GoogologyProofs.Y.One.SpineErase
 
 namespace Googology.Y.One.Spine
 
-/-- A certificate contains only finite words and a generation proof.
-It requires no information about which states terminate. -/
+/-- 证书只包含有限词以及一个生成证明。
+它不需要关于哪些状态终止的信息。 -/
 def Erasable (w : Word) : Prop :=
   ∃ (p u s : Word) (a : ℕ), w = p ++ u ++ a :: s ∧ Chain p a ∧
     (∀ x ∈ u, a ≤ x) ∧ (∀ y ∈ s, a < y) ∧ p ++ a :: s < w ∧ Standard (p ++ a :: s)
@@ -67,7 +67,7 @@ theorem pruned_four : Acc program.Step (One.seed 2) ↔ Acc pruned.Step [1,4] :=
         | succ m => exact le_of_lt (List.Lex.cons (.rel (by omega)))
       exact bad ((ready_iff (One.seed 2).property).mp (ready_le low (seed_node 1).std le))
 
-/-- The raw trace test does not mention Critical, Ready, or a rank. -/
+/-- 原始轨迹测试不提及 Critical、Ready 或秩。 -/
 theorem pruned_criterion : program.Terminates ↔
     ¬ ∃ n : ℕ, ∃ x i r, x 0 = [1,n+3] ∧ Trace x i r ∧
       (∀ k, frontier (x (k+1)).dropLast < r k) ∧ (∀ k, ¬Erasable (x k)) := by

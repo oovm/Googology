@@ -43,8 +43,8 @@ theorem cofinal (x : Term) : ∃ y, WordLt x (raise y) := by
   rw [raise_seed]
   exact lt_trans l (sound (a := One.seed n) (b := One.seed (n+1)) (seed_step n))
 
-/-- At a unit-ending word only the positive copy counts can escape
-the image of the simulated instruction. -/
+/-- 在以单元结尾的词处，只有正的复制计数能够逃出
+被模拟指令的像。 -/
 def Extra (x : Term) : Prop :=
   ∀ d : ℕ, 0 < d → ∀ y, program.exec (raise x) d y → Acc program.Step y
 

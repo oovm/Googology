@@ -4,8 +4,8 @@ import Googology.VM.Descent
 namespace Googology.VM
 variable {S I T : Type} {M : VM S I} {r : T → T → Prop}
 
-/-- Each current witness must simulate each instruction. Taking the least
-witness once per state then gives a strict embedding of the path order. -/
+/-- 每个当前见证都必须模拟每条指令。每个状态取一次最小
+见证，即得到路径序的严格嵌入。 -/
 theorem realized_iff [IsWellOrder S M.Steps] [IsWellOrder T r] :
     Nonempty (M.Steps ↪r r) ↔ ∃ D : M.Descent r, ∀ x, ∃ t, D.holds x t := by
   constructor

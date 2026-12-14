@@ -13,8 +13,8 @@ theorem edge (n b : ℕ) (l : b+3 ≤ digit w (n+1)) :
     machine.Step (read w (n+1) ++ [b+3]) w :=
   ⟨(n+1,b+3),Nat.succ_pos _,by change 2 < b+3;omega,l,rfl⟩
 
-/-- The first slot pays for appending 2. Subsequent slots use the
-ordered child intervals, in increasing order of the appended value. -/
+/-- 第一个槽位为追加 2 付出代价。随后的槽位使用有序子区间，
+按被追加值的递增顺序。 -/
 def slots (f : Children w) (n : ℕ) : ℕ → O
   | 0 => 1
   | b+1 => slots f n b + if l : b+3 ≤ digit w (n+1) then f _ (edge n b l) else 0
@@ -32,8 +32,8 @@ theorem cost_eq (a : Acc machine.Step w) : cost a = ⨆ n, total (costs a) n := 
   cases a
   rfl
 
-/-- Relational form avoids assigning an arbitrary exponent to an
-inaccessible word or a word with several blocks. -/
+/-- 关系形式避免给不可访问的词或多个块的词
+指派任意的指数。 -/
 def Indexed (w : Word) (α : O) :=
   ∃ x : Prime.State, x.val.val = w ∧ ∃ a : Acc program.Step x.val, Prime.index x a = α
 

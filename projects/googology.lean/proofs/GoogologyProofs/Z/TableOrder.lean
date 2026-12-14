@@ -22,8 +22,8 @@ theorem ok_write {p f k} (h : Pass p f k) : ok p (write f k) := by
   rw [ok,len_write]
   exact h.initial (fun j l => (data_write f k j l).symm) le_rfl
 
-/-- An absent entry is greater than any natural digit. The raw number
-    breaks ties, including the single equivalence class of invalid codes. -/
+/-- 缺失的项大于任何自然数数字。原始数用于打破平局，
+    包括无效编码所构成的那个唯一等价类。 -/
 def Has (p : Formula) (x i : Nat) := ok p x ∧ i < len x
 def near (p : Formula) (x y i : Nat) :=
   Has p x i ∧ (¬Has p y i ∨ data x i < data y i)

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a m : ℕ}
 
-/-- The ordered failures have to occur on the same trace as the
-fixed barriers, including for the closest supported missing level. -/
+/-- 有序的失败必须与固定的屏障出现在同一条轨迹上，
+对于最接近的受支持缺失层级也是如此。 -/
 theorem Cut.nearest_passage (c : Cut x i r) (missing : Missing x a m)
     (lo : 2 < a) (many : Often (Settles x (a+1))) :
     ∃ time tail, m ≤ time 0 ∧ TailChain x (a+1) time tail ∧

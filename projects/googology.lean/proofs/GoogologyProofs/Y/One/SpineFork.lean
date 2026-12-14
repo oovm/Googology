@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u s v w : Word} {a b j n c : ℕ}
 
-/-- A common restart no earlier than c, with the first unequal
-next-digit bounds at a proper prefix of the word under test. -/
+/-- 一个不早于 c 的公共重启，其首个不等的下一数字落在
+被测词的一个真前缀处。 -/
 def Fork (p u : Word) (a c : ℕ) (w : Word) : Prop :=
   ∃ v s : Word, ∃ j, v ≠ [] ∧ (∀ y ∈ v, a ≤ y) ∧
     Node (p ++ a :: v) ∧ Node (p ++ u ++ a :: v) ∧

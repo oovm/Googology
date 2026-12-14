@@ -4,7 +4,7 @@ import GoogologyProofs.Z.TableBound
 namespace Googology.Z.Table
 open Z2 Formula Extend
 
-/-- The first argument packs a length and a table. -/
+/-- 第一个参数打包了一个长度和一张表。 -/
 def Beats (p : Formula) (a y : Nat) :=
   ∃ i < a.unpair.1, Match p y a.unpair.2 i ∧ near p y a.unpair.2 i
 
@@ -25,8 +25,8 @@ theorem prim_reads : PrimrecRel Reads := by
   exact Primrec.eq.comp (Primrec.fst.comp (Primrec.unpair.comp
     (prim_data (Primrec.snd.comp f) _ (Primrec.fst.comp f)))) Primrec.snd
 
-/-- Predicates u and w are closed arithmetic comparisons. The only
-    set variable used by this formula is X, in slot zero. -/
+/-- 谓词 u 和 w 是封闭的算术比较。该公式所使用的唯一
+    集合变元是槽位 0 处的 X。 -/
 def bestF (u : Formula) (k x : Term) :=
   both (mem x 0) (someN (both (Product.addr (v 0) k.shift x.shift)
     (all (imp (mem (v 0) 0) (neg (pair u (v 1) (v 0)))))))

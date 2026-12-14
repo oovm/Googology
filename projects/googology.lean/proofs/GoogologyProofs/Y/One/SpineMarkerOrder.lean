@@ -5,9 +5,9 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a n b c h : ℕ} {p s v : Word}
 
-/-- Cut the stable tail at repeated occurrences of a lower bound b.
-Every high continuation after the second marker is bounded by the
-preceding block, even when several copies came from one instruction. -/
+/-- 在某个下界 b 的重复出现处切分稳定尾部。
+第二个标记之后的每个高延续都受前一个块界定，
+即使多个副本来自同一条指令。 -/
 theorem TailChain.marker_order (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a)
     (st : StablePrefix tail (p ++ (b :: s) ++ b :: v))
@@ -55,7 +55,7 @@ theorem TailChain.marker_order (chain : TailChain x a time tail) (t : Trace x i 
     exact le_of_lt (List.Lex.append_left (· < ·) lt f)
   exact t.marker_cap seed clk before clear after upper old above
 
-/-- No global lower bound is needed before position c. -/
+/-- 在位置 c 之前不需要任何全局下界。 -/
 theorem TailChain.eventual_order (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (c : ℕ) :
     ∃ N ≥ c, ∀ p s v : Word, ∀ b : ℕ, N ≤ p.length →

@@ -5,8 +5,8 @@ open Prime (copies copies_succ)
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {n h l d b : ℕ} {v w p s z W : Word}
 
-/-- A prefix of a possible expansion that still bounds a later settled
-word from below must already be covered by the actual instruction. -/
+/-- 一个可能展开的前缀，若仍然从下方界定后一个已定的词，
+则它必须已被实际指令所覆盖。 -/
 theorem Trace.cover_read (t : Trace x i r) (seed : x 0 = [1,n+3]) (hl : h < l)
     (out : instruction (x h) d = some w) (pre : v <+: w) (le : v ≤ (x l).dropLast) :
     v <+: (x (h+1)).dropLast := by
@@ -32,8 +32,8 @@ theorem Trace.cover_read (t : Trace x i r) (seed : x 0 = [1,n+3]) (hl : h < l)
     rw [length g.std g.active] at sm ⊢;omega)
   exact ((t.prefix_strict seed hl).not_ge (upper.trans ((prefix_le short).trans le))).elim
 
-/-- The full native expansion continues through the old block and
-the next marker, even if the given marker starts a later copy. -/
+/-- 完整的原生展开会延续穿过旧块和下一个标记，
+即使给定的标记开启的是一个更晚的副本。 -/
 theorem Node.marker_stream (g : Node w) (step : machine.Step W w)
     (before : w.dropLast ++ z = p ++ b :: s)
     (after : p ++ (b :: s) ++ [b] <+: W.dropLast)

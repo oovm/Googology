@@ -29,8 +29,8 @@ theorem Insert.replay_step (pos : 0 < a) (high : ∀ x ∈ s, a ≤ x) (ins : �
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {m : ℕ}
 
-/-- An infinite continuation in the same band must eventually use a root
-strictly before the insertion. The protected entries may equal the floor. -/
+/-- 同一带内的无限延续最终必须使用严格位于插入之前的根。
+受保护的条目可以等于底层。 -/
 theorem Trace.escape (t : Trace x i r) (seed : x 0 = [1,n+3])
     (pos : 0 < a) (ins : ∀ y ∈ u, a ≤ y)
     (g : Node (p ++ a :: s)) (ready : Ready (p ++ a :: s))

@@ -3,8 +3,8 @@ import GoogologyProofs.Z2.Syntax
 namespace Googology.Z2
 open Formula
 
-/-- The formula may itself contain set quantifiers. The new set variable
-does not occur free on the right hand side of the biconditional. -/
+/-- 该公式本身可以含有集合量词。新的集合变元
+不在双条件式右侧自由出现。 -/
 def comprehension (p : Formula) :=
   someS (all (iffF (.mem (.var 0) 0) p.shiftSet))
 
@@ -12,8 +12,8 @@ def inductionF (p : Formula) :=
   imp (p.inst .zero) (imp (all (imp p (p.sub (push (.succ (.var 0)) (fun i => .var (i+1))))))
     (all p))
 
-/-- Classical Hilbert calculus over the two-sorted arithmetic language.
-Free variables in a theorem are parameters, never hypotheses. -/
+/-- 两类算术语言上的经典 Hilbert 演算。
+定理中的自由变元是参数，绝不是假设。 -/
 inductive Proves : Formula → Prop where
   | k (p q) : Proves (imp p (imp q p))
   | s (p q r) : Proves (imp (imp p (imp q r)) (imp (imp p q) (imp p r)))

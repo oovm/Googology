@@ -3,7 +3,7 @@ import GoogologyProofs.Z.Grid
 namespace Googology.Z.Trial
 open Z2 Arithmetic Uniform Ordinal
 
-/-- Serial order: comparison, position, then the pending jobs. -/
+/-- 串行顺序：先比较，再位置，最后是待处理任务。 -/
 def row (c : Ticket) (a : Point) : List Nat :=
   (Encodable.encode c + 1) :: a.pos :: a.pending.map Encodable.encode
 

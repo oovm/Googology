@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine.Batch
 
 variable {z : Word} {y : ℕ}
 
-/-- Take the first distinct upper bound on the longer input. The
-very next choice returns to the same marker, with no low tail digits. -/
+/-- 在较长的输入上取第一个不同的上界。紧接着的选择返回到
+同一个标记，且没有低的尾部数字。 -/
 theorem seven_return (g : Node ([1] ++ block z 7)) (l : Node ([1] ++ block z y ++ block z 7))
     (hi : ∀ a ∈ z, 9 ≤ a) (le : 9 ≤ y) :
     ∃ t : Word, ∃ c : ℕ, t.length = z.length+1 ∧ (∀ a ∈ t, 12 ≤ a) ∧ 9 ≤ c ∧
@@ -51,8 +51,8 @@ theorem seven_return (g : Node ([1] ++ block z 7)) (l : Node ([1] ++ block z y +
   rw [next l.std l.active,right]
   simp [c,W,p]
 
-/-- Arbitrary common length e. The first return has offset e+1.
-The new tail has length 2(e+1)+1 and already fails in the old context. -/
+/-- 任意的共同长度 e。首次回归的偏移为 e+1。
+新的尾部长度为 2(e+1)+1，并且已经在旧上下文中失败。 -/
 theorem high_sharp_window (e : ℕ) :
     ∃ z : Word, ∃ y : ℕ, ∃ t : Word, ∃ c : ℕ, z.length = e ∧ (∀ a ∈ z, 9 ≤ a) ∧ 9 ≤ y ∧
       t.length = e+1 ∧ (∀ a ∈ t, 12 ≤ a) ∧ 9 ≤ c ∧

@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {p u v w z f : Word} {a b q d row : ℕ}
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 
-/-- Legal input suffices: zero-copy and one-copy lengths already
-determine the root when the tip closes a block by a unit drop. -/
+/-- 合法的输入就已足够：当尖端以一个单位的下降关闭一个块时，
+零副本长度与单副本长度已经确定了根。 -/
 theorem unit_root (pos : 0 < b) (high : ∀ y ∈ v, b < y)
     (leg : Sequence.Legal (p ++ (b :: v) ++ [b+1]))
     (hit : RowScan.root (p ++ (b :: v) ++ [b+1]) = some q) : q = p.length := by
@@ -23,8 +23,8 @@ theorem unit_root (pos : 0 < b) (high : ∀ y ∈ v, b < y)
   simp only [n,Prime.copies,List.length_append,List.length_cons,one_mul] at sz lt
   omega
 
-/-- The earlier b may be separated from the tip by other copies of b.
-If none of the intervening digits is lower, the root cannot cross it. -/
+/-- 较早的 b 可能与尖端之间隔着 b 的其他副本。
+如果其间没有任何数字更低，根就不能越过它。 -/
 theorem restart_descent (pos : 0 < b)
     (leg : Sequence.Legal (p ++ (b :: v) ++ [b+1]))
     (hit : RowScan.root (p ++ (b :: v) ++ [b+1]) = some q) (before : q < p.length) :
@@ -41,9 +41,9 @@ theorem restart_descent (pos : 0 < b)
   rw [List.length_append] at id
   omega
 
-/-- In the stable tail, two occurrences of a lowered digit b, the
-second coming from a search to the left of the marker, enclose a
-digit strictly between the forbidden successor and b. -/
+/-- 在稳定尾部中，被降低的数字 b 的两次出现（其中第二次来自
+标记左侧的搜索）之间夹着一个严格位于被禁止的后继与 b
+之间的数字。 -/
 theorem Cut.restart_between (cut : Cut x i r) (chain : TailChain x a time tail)
     (early : StablePrefix tail (u ++ [b])) (late : StablePrefix tail (z ++ [b]))
     (later : u.length < z.length) (left : q < p.length)

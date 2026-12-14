@@ -3,8 +3,8 @@ import GoogologyProofs.Y.Native
 namespace Googology.Y.Zero.Native
 open BM4 Ordinal
 
-/-- An exact schedule, including its empty case and failed continuation
-from a terminal state. -/
+/-- 一个精确的调度，包括其空情形以及从终止状态
+出发失败的续跑。 -/
 def Route {α : Type} (M : VM α ℕ) (x : α) : List ℕ → α → Prop
   | [], y => y = x
   | d :: ds, y => ∃ z, M.exec x d z ∧ Route M z ds y

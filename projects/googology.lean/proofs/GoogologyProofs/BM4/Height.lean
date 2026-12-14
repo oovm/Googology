@@ -91,7 +91,7 @@ theorem below_seed_iff (x : State) (h : ℕ) :
     · exact lt
     · exact (bad (bounded_path gt b)).elim
 
-/-- Only active parents carry information. -/
+/-- 只有活跃的父节点携带信息。 -/
 def At (s : Tape) (i h : ℕ) (p : ℕ → ℕ) : Prop :=
   (cell s i).height = h ∧ ∀ k, k < h → (cell s i).parent k = p k
 

@@ -10,8 +10,8 @@ def candidate (s : Tape) (i : ℕ) : ℕ → ℕ
   | 0 => i - 1
   | r+1 => par s i r
 
-/-- Comparison certificate for the search stack. To get from a to a
-sibling of i, skip zero or more parents and compare the next differences. -/
+/-- 搜索栈的比较凭证。要从 a 走到 i 的一个兄弟，需要
+跳过零个或多个父节点，并比较接下来的差分。 -/
 inductive Above (s : Tape) : ℕ → ℕ → ℕ → Prop where
   | top {r i a} : ht s i ≤ r → Above s r i a
   | peer {r i a} : r < ht s i → r < ht s a → par s i r = par s a r →
@@ -88,8 +88,8 @@ theorem Stacked.below {f} (m : Marked s f) (h : Stacked s) {k}
   | self => exact .single ⟨u,rfl⟩
   | of_succ _ _ ih => exact h.lower m ih hi
 
-/-- Transfer a stack certificate when the source and target columns agree
-above a given row. Only active fields on the right are observed. -/
+/-- 当源列与目标列在给定行之上一致时，转移一个栈凭证。
+右侧只有活跃字段会被观察。 -/
 theorem Above.transfer {f} (m : Marked s f) (v : Above s r i a) {i' a' : ℕ}
     (ha : a < s.length)
     (left : ∀ l, r ≤ l → (l < ht s i ↔ l < ht t i') ∧

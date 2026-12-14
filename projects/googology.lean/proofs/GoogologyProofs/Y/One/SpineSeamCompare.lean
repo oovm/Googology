@@ -9,8 +9,8 @@ private theorem before_tip (h : u ++ [lo] <+: p ++ [b]) :
   have len : u.length ≤ p.length := by simpa using h.length_le
   exact shorter_prefix ((show u <+: u ++ [lo] from ⟨_,rfl⟩).trans h) ⟨_,rfl⟩ len
 
-/-- Two direct searches with the same root and lowered tip translate
-the first unequal pair by the same amount, including at the copy boundary. -/
+/-- 两个具有相同根和降低尖端的直接搜索把第一对不相等的值
+平移相同的量，包括在副本边界处。 -/
 theorem Node.compare_lowered (g : Node w) (l : Node z)
     (form : w = p ++ [b+1]) (long : z = v ++ [b+1])
     (plan : Profile w q 0 1) (other : Profile z q 0 1)

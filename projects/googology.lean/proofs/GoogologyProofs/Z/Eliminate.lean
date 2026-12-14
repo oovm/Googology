@@ -5,8 +5,8 @@ namespace Googology.Z.First.Omega
 open Ordinal Expr
 open scoped Ordinal
 
-/-- Choose the disjunctive side for recursion. At rank zero, the only
-    difficult initial sequent is a pair of complementary literals. -/
+/-- 为递归选择析取的那一侧。在秩零处，唯一
+    困难的初始相继式是一对互补的文字。 -/
 inductive Side (n : Nat) : Expr → Prop where
   | no : Side n (.const false)
   | atom {i x b} : Side n (.lit i x b)
@@ -83,7 +83,7 @@ theorem cost_join {γ : Height} (l : β < α) (r : γ < α) :
         zero_le.trans_lt (lt_add_one α))
   exact p (p (cost_lt l) u) (cost_lt r)
 
-/-- One reduction removes all cuts of maximum rank at once. -/
+/-- 一次归约就把所有最大秩的切同时消去。 -/
 theorem lower (d : Der (n+1) α Γ) : Der n (cost α) Γ := by
   induction d with
   | truth m => exact .truth m

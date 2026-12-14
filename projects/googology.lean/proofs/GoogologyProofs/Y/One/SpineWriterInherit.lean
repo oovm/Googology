@@ -28,8 +28,8 @@ theorem StablePrefix.first_entry (st : StablePrefix S v) (anti : Antitone S)
     rw [eq] at first
     exact ⟨k,by omega,first,Nat.find_min ex (show k < Nat.find ex by omega)⟩
 
-/-- The same native trace supplies the writers of the limit of the high
-blocks. No claim of an independent critical trace for the blocks is needed. -/
+/-- 同一条原生轨迹提供了高的块之极限的写者。
+无需为这些块断言存在一条独立的临界轨迹。 -/
 theorem WrittenLimit.inherit_blocks (law : WrittenLimit x T A)
     (t : Trace x i r) (seed : x 0 = [1,n+3]) (floor : StableFloor T b c)
     (blocks : MarkerBlocks T b N P S) (anti : Antitone S) (full : FullLimit S) :

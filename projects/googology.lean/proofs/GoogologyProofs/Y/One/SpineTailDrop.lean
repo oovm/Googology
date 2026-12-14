@@ -5,7 +5,7 @@ open Prime (copies)
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a n m l : ℕ} {p s v : Word}
 
-/-- At a floor visit, keep the word after its last settled occurrence. -/
+/-- 在一次底访问处，保留其最后一次已稳定出现之后的词。 -/
 def AtFloor (w : Word) (a : ℕ) (s : Word) : Prop :=
   ∃ p : Word, w = p ++ (a :: s) ++ [a+1] ∧ ∀ y ∈ s, a < y
 
@@ -32,8 +32,8 @@ theorem Trace.prefix_strict (t : Trace x i r) (z : x 0 = [1,n+3]) (le : m ≤ l)
   · exact strict
   · exact strict.trans (t.lt_later z lt)
 
-/-- The upper bound persists through every intervening root change.
-After the first step even a later tip increase cannot undo it. -/
+/-- 该上界在每一次中间的根变化中持续存在。
+在第一步之后，即使之后尖端上升也无法撤销它。 -/
 theorem Trace.copy_bound (t : Trace x i r) (z : x 0 = [1,n+3]) (pos : 0 < a)
     (start : x m = p ++ (a :: s) ++ [a+1]) (high : ∀ y ∈ s, a < y)
     (big : a < tip (x (m+1))) :
@@ -52,8 +52,8 @@ theorem Trace.copy_bound (t : Trace x i r) (z : x 0 = [1,n+3]) (pos : 0 < a)
   have small := tail_strict (p ++ copies (a :: s) d) lt
   exact lt_of_lt_of_le (tail_strict [a] small) (tail_cancel [a] (tail_cancel p le))
 
-/-- Between consecutive visits, no newly settled block contains a.
-The next suffix is therefore strictly smaller than the previous one. -/
+/-- 在连续的访问之间，没有任何新稳定的块包含 a。
+因此下一个后缀严格小于前一个。 -/
 theorem Trace.next_floor (t : Trace x i r) (z : x 0 = [1,n+3]) (pos : 0 < a)
     (start : AtFloor (x m) a s) (lt : m < l) (last : tip (x l) = a+1)
     (above : ∀ k, m < k → k < l → a+1 < tip (x k)) :

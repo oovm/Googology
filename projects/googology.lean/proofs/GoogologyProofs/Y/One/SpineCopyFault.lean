@@ -5,8 +5,8 @@ open Prime (copies)
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a l k m j q d row : ℕ} {p s : Word}
 
-/-- The block is the one actually emitted at time l, and k is the
-first failure of the shortened run starting at time l+1. -/
+/-- 该块就是在时刻 l 实际产生的块，而 k 是从时刻 l+1 开始的
+缩短运行的首个失败。 -/
 def CopyFault (x : ℕ → Word) (i r : ℕ → ℕ) (p s : Word) (a l k j q d row : ℕ) : Prop :=
   ∃ h : ℕ, let u := copies (a :: s) h;
     (∃ v : Word, x (l+1) = p ++ u ++ a :: v) ∧
@@ -30,8 +30,8 @@ theorem CopyFault.bounds (h : CopyFault x i r p s a l k j q d row) :
   obtain ⟨_,_,_,fault,le⟩ := h
   exact ⟨fault.left,fault.cost.1,fault.cost.2,fault.longPlan,le⟩
 
-/-- Once the floor is permanent, no new column can serve as the
-shared root of a failed replay. -/
+/-- 一旦底层成为永久的，就没有新列能够充当失败重放的
+共享根。 -/
 theorem CopyFault.pinned {u : Word}
     (h : CopyFault x i r (p ++ u) s a l k j q d row) (hi : ∀ y ∈ u, a ≤ y) :
     q < p.length := by

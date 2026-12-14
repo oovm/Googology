@@ -33,8 +33,8 @@ theorem first_lower {w : Word} (small : v ≤ s) (vs : w <+: v) (ss : w <+: s)
     exact lt.ne (List.singleton_inj.mp (List.append_cancel_left e))
   exact ⟨z,b,c,t,rfl,⟨rest,eq⟩,lt,span⟩
 
-/-- The common prefix costs no part of the read window. Only the
-suffix strictly after the first decrease counts against the bound. -/
+/-- 共同前缀不消耗读取窗口的任何部分。只有严格位于第一次
+下降之后的后缀才计入该界。 -/
 theorem Runway.common {w : Word} (h : Runway p u a n) (left : Standard (p ++ a :: s))
     (right : Standard (p ++ u ++ a :: s)) (small : v ≤ s)
     (high : ∀ y ∈ v, a < y) (vs : w <+: v) (ss : w <+: s)
@@ -78,8 +78,8 @@ theorem TailChain.high (chain : TailChain x a time tail) (k : ℕ) :
   obtain ⟨_,_,h⟩ := chain.visits k
   exact h
 
-/-- The marker at the next visit follows exactly the completed copies
-of the old block. No restriction is put on the intervening searches. -/
+/-- 下一次访问处的标记恰好紧跟在旧块的已完成副本之后。
+对中间的搜索不施加任何限制。 -/
 theorem TailChain.blocks (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (old : AtContext x time tail a k p)
     (new : AtContext x time tail a (k+1) v) :

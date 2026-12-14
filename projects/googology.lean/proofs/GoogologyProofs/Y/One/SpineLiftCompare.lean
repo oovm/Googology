@@ -29,7 +29,7 @@ theorem Node.lift_compare (g : Node w) (l : Node v)
   rw [g.lift_digit len h left,l.lift_digit len' h' right.le]
   exact h.change h' bot bot' size head (legal g.std) pw pv pos left right le (Nat.zero_le _)
 
-/-- The last digit is only lowered after its parent has been chosen. -/
+/-- 最后一位数字只在其父节点被选定之后才被降低。 -/
 theorem lowered_at {b y : ℕ} (form : w = v ++ [b+1]) (sub : z ++ [y] <+: v ++ [b]) :
     z <+: w ∧ z.length ≤ v.length ∧
     (initial w).value z.length = y + (if z.length = v.length then 1 else 0) := by

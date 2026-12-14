@@ -4,13 +4,13 @@ noncomputable section
 namespace Googology.BM4.OneRow
 open Ordinal
 
-/-- The parent's address plus one, with zero reserved for roots. -/
+/-- 父节点的地址加一，其中零保留给根。 -/
 def Node (s : Tape) (i p : ℕ) : Prop :=
   match p with
   | 0 => (cell s i).height = 0
   | j+1 => (cell s i).height = 1 ∧ (cell s i).parent 0 = j
 
-/-- Half-open interval [i,n), with the same external parent p for all roots. -/
+/-- 半开区间 [i,n)，对所有根使用同一个外部父节点 p。 -/
 inductive Forest (s : Tape) : ℕ → ℕ → ℕ → Ordinal.{0} → Prop where
   | nil {p i} : Forest s p i i 0
   | tree {p i j n a b} : Forest s p i j a → Node s j p →

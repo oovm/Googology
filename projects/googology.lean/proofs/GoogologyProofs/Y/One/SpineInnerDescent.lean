@@ -40,8 +40,8 @@ theorem MarkerBlocks.drops (blocks : MarkerBlocks tail b N p s)
   exact ⟨j,strictMono_nat_of_lt_succ (fun k => gt (j k)),
     strictAnti_nat_of_succ_lt (fun k => down (j k))⟩
 
-/-- Every recurrent value in the stable tail yields a new, higher
-floor with a lexicographically descending sequence of actual blocks. -/
+/-- 稳定尾部中每个重现的值都给出一个更高的新底层，
+并伴随一列字典序递减的实际块。 -/
 theorem Cut.inner_descent (cut : Cut x i r) (chain : TailChain x a time tail)
     (rep : RecursDigit tail b) :
     ∃ y, a+1 < y ∧ y ≤ b ∧ ∃ c N, c ≤ N ∧ StableFloor tail y c ∧

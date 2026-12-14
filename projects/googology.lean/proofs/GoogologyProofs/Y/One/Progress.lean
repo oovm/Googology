@@ -4,7 +4,7 @@ import Googology.Ordinal.Sequence
 namespace Googology.Y.One
 open BM4
 
-/-- Only units may end an inherited search chain. -/
+/-- 只有单元才能结束一条继承来的搜索链。 -/
 structure Anchored (m : Layer) (n : ℕ) : Prop where
   pos : ∀ i, i ≤ n → 0 < m.value i
   prior : ∀ i, i ≤ n → 1 < m.value i → m.prior i < i

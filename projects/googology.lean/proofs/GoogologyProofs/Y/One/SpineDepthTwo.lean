@@ -5,8 +5,8 @@ open RootSearch
 
 variable {w : Word} {j k d r : ℕ}
 
-/-- The split at distance two is determined by the left context of
-the root. The witnessing right column need not be a search ancestor. -/
+/-- 距离为二时的分裂由根的左侧上下文决定。
+作为见证的右侧列不必是搜索祖先。 -/
 theorem Node.profile_two (g : Node w) (h : Profile w j d r)
     (hard : ¬Plain w) (lo : j < k) (hi : k < w.length)
     (two : (initial w).value k = (initial w).value j + 2) :

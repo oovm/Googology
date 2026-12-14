@@ -4,8 +4,8 @@ noncomputable section
 namespace Googology.Y.One.Batch
 open Prime Graft Triangle Ordinal Double
 
-/-- A block acts on every accessible single prefix for which the
-concatenation is itself a standard single word. -/
+/-- 一个块作用于每个可达的单前缀，只要其
+拼接本身就是一个标准的单字。 -/
 def Factor (v : List ℕ) (α : Ordinal.{0}) : Prop :=
   ∀ {p z : State}, ∀ a : Acc program.Step p.val, word z = word p ++ v →
     ∃ b : Acc program.Step z.val, before b = before a * α

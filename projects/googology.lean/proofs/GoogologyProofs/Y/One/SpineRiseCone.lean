@@ -21,8 +21,8 @@ theorem Runway.flat_cone (h : Runway p u a n) (left : Standard (p ++ a :: s))
 
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word} {k l : ℕ} {q : Word}
 
-/-- The bound concerns only isolated runs above a digit, and the
-prefix v itself can have arbitrary length. -/
+/-- 该界只涉及某个数字之上的孤立段，
+而前缀 v 本身的长度可以是任意的。 -/
 theorem TailChain.flat_project (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (old : AtContext x time tail a k p)
     (pad : Pad p a b) (kl : k ≤ l) (pre : v <+: tail l)

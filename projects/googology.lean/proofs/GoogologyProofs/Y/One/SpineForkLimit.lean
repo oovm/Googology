@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {f p w z : Word} {a b k q d row : ℕ}
 
-/-- Past the end of the word defining a gap, raising a stable
-digit cannot produce any standard word in that old context. -/
+/-- 在定义间隙的词的末尾之后，提升一个稳定数字
+无法在该旧上下文中产生任何标准词。 -/
 theorem ConeGap.forbidden (g : ConeGap p tail k) (fall : StrictAnti tail)
     (st : StablePrefix tail (z ++ [b])) (len : (tail k).length < z.length) :
     ¬Standard (p ++ z ++ [b+1]) := by
@@ -48,7 +48,7 @@ theorem Cut.fixed_restart (cut : Cut x i r) (chain : TailChain x a time tail)
   obtain ⟨m,cm,_,_,restart⟩ := h c
   exact ⟨m,cm,restart⟩
 
-/-- These legal inputs are used only for native root search. -/
+/-- 这些合法输入只用于原生根搜索。 -/
 def ProbePlan (w : Word) (q d row : ℕ) : Prop :=
   Often (fun j => let v := read w j ++ [digit w j + 1]
                   Sequence.Legal v ∧ ¬Standard v ∧ Profile v q d row)

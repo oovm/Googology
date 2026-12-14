@@ -5,9 +5,9 @@ noncomputable section
 namespace Googology.Z.Sorts
 open Z2 Arithmetic Uniform Ordinal
 
-/-- From order two on the least-element sentence is closed over its
-    predicate. Order one uses the open induction schema. Order zero
-    designates the number domain with its usual comparison. -/
+/-- 从二阶起，最小元语句在其谓词上封闭。一阶使用
+    开放的归纳图式。零阶指定带有通常比较的
+    数域。 -/
 def accepts : Nat → Formula → Prop
   | 0,p => p = natural
   | 1,p => First.TI p
@@ -15,8 +15,8 @@ def accepts : Nat → Formula → Prop
 
 def acceptsOmega (p : Formula) := Proves unrestricted (Form.include₂ (least p))
 
-/-- The reference ordinal only uses recursive arithmetic well-orders
-    with a proof of the specified sentence. -/
+/-- 参考序数只使用带有指定语句之证明的递归算术
+    良序。 -/
 structure Line where
   code : Formula
   arith : Formula.arithmetic 2 code

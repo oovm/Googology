@@ -1,7 +1,7 @@
 import Googology.Ordinal.Cantor
 import Mathlib.SetTheory.Ordinal.Veblen
 
-/-! Independent semantic check on the syntactic descent proofs. -/
+/-! 对语法下降证明的独立语义检验。 -/
 noncomputable section
 namespace Googology.Veblen
 open Ordinal

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ}
 
-/-- The minimum recurrent settled digit can be strictly higher than
-the first missing digit plus one. Keep both numbers in the test. -/
+/-- 最小的重现已定数字可能严格高于首个缺失数字加一。
+在检验中同时保留这两个数字。 -/
 def RecurrentFloor (x : ℕ → Word) : Prop :=
   ∃ a m b l, 2 ≤ a ∧ Missing x a m ∧ a < b ∧ AboveFrom x b l ∧
     Often (Settles x b) ∧ (∃ j, Returns x j) ∧

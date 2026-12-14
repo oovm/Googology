@@ -7,8 +7,8 @@ def Layer.col (m : Layer) (i : ℕ) := (m.climb i).tower
 def Layer.roof (m : Layer) (i : ℕ) := (m.climb i).top
 def Layer.diagram (m : Layer) (n : ℕ) := tab (n+1) m.col
 
-/-- At a terminal layer the top value of the pending column is one.
-The upper boundary of the other columns is copied periodically. -/
+/-- 在终止层，挂起列的顶部值为 1。
+其余各列的上边界按周期复制。 -/
 def origin (n j i : ℕ) := if i < n then i else j + (i-n) % (n-j)
 
 structure Output where
@@ -29,15 +29,15 @@ def terminal (m : Layer) (n d : ℕ) : Output :=
   let s := BM4.expand (m.diagram n) d
   ⟨j,fun i => integrate s (fun l => m.roof (origin n j l)) i 0⟩
 
-/-- Follow edges at the reference row only until reaching or passing the root. -/
+/-- 在参考行上沿边前进，直到到达或越过根。 -/
 def ascends (m : Layer) (r j i : ℕ) : Bool :=
   if i ≤ j then decide (i = j)
   else if _h : link m.col r i < i then ascends m r j (link m.col r i)
   else false
 termination_by i
 
-/-- Insert extra references at the indicated level, translating internal
-addresses only. Columns outside the ascending part keep their height. -/
+/-- 在指定层插入额外的引用，只平移内部
+地址。上升部分之外的列保持其高度。 -/
 def stretch (c : Column) (j offset r extra : ℕ) : Column :=
   ⟨c.height + extra,fun l =>
     let src := if l < r then l else max r (l-extra)
@@ -59,8 +59,8 @@ def rebuild (m : Layer) (n d : ℕ) (up : Output) : Output :=
   let s := tab (n+d*(n-up.root)) (lifted m n up.root)
   ⟨up.root,fun i => integrate s up.value i 0⟩
 
-/-- The recursive call is on a smaller last value. An exhausted
-chain is reported separately from a successful expansion. -/
+/-- 递归调用作用在更小的末值上。耗尽的
+链与成功的展开分开报告。 -/
 def resolve (m : Layer) (n d : ℕ) : Option Output :=
   if _h : 0 < (m.col n).height then
     if m.roof n = 1 then some (terminal m n d)

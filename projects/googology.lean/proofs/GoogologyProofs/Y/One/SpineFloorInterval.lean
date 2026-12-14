@@ -5,9 +5,9 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word} {a n m l : ℕ}
 variable {p s v : Word}
 
-/-- The intervening steps never settle another marker. Their entire
-contribution survives in the next tail, including each pending column
-after it is lowered. -/
+/-- 这些介入的步骤从不确定另一个标记。它们的全部贡献
+都保留在下一个尾部中，
+包括每个待定列被降低之后的情形。 -/
 theorem Trace.interval_tail (t : Trace x i r) (z : x 0 = [1,n+3])
     (start : (x m).dropLast = p ++ a :: s)
     (le : m ≤ l) (above : ∀ k, m ≤ k → k < l → a+1 < tip (x k)) :
@@ -37,8 +37,8 @@ theorem Trace.interval_tail (t : Trace x i r) (z : x 0 = [1,n+3])
     rw [List.append_assoc,← eq] at e
     exact ⟨u,List.append_cancel_left e⟩
 
-/-- The remainder minus one is the exact common prefix length: the
-next tail stops there or continues with a strictly smaller digit. -/
+/-- 余数减一恰好是公共前缀的长度：下一个尾部在那里停止，
+或者以一个严格更小的数字继续。 -/
 structure Pivot (s v : Word) (a index choice span : ℕ) : Prop where
   witness : ∃ u z : Word, ∃ y : ℕ,
     u ++ [y] <+: s ∧ choice ≤ y ∧

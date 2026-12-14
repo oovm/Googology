@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a k l n b j : ℕ} {p q u v : Word}
 
-/-- All columns between the first and present marker count, including
-every completed copy, with no estimate on the intervening searches. -/
+/-- 第一个标记与当前标记之间的所有列都计入，包括每一个已完成
+的副本，并且不对中间的搜索作任何估计。 -/
 theorem TailChain.padding (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (first : AtContext x time tail a 0 q)
     (old : AtContext x time tail a k p) :
@@ -30,9 +30,9 @@ theorem TailChain.padding (chain : TailChain x a time tail) (t : Trace x i r)
     rw [List.length_append]
     exact ⟨(pad.append h.inserted).shrink (by omega),by simp at len;omega⟩
 
-/-- One bridge suffices for the entire common prefix: the next context
-has gained at least one full old block, so it can already project the
-requested prefix through any number of later visits. -/
+/-- 一座桥就足以处理整个共同前缀：下一个上下文至少获得
+了一个完整的旧块，因此它已经能把所请求的前缀投影穿过
+任意多次后续访问。 -/
 theorem TailChain.project_common (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (old : AtContext x time tail a k p)
     (pad : Pad p a b) (kl : k ≤ l) (pre : v <+: tail l)
@@ -48,8 +48,8 @@ theorem TailChain.project_common (chain : TailChain x a time tail) (t : Trace x 
   exact h.common (old.head t seed) upper small (fun y hy => chain.high l y (pre.mem hy))
     right left size long
 
-/-- Every disagreement, including transient ones, has to occur after
-a protected interval starting at the first future change. -/
+/-- 每一处分歧（包括暂态的分歧）都必须发生在从第一次未来
+改变开始的一段受保护区间之后。 -/
 theorem TailChain.rejection (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (lo : 1 < a) (old : AtContext x time tail a k p)
     (pad : Pad p a b) (kl : k ≤ l) (pre : v <+: tail l)

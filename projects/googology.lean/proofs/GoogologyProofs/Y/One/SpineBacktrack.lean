@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a k : ℕ} {u : Word}
 
-/-- A successor at position j forces a future edit strictly before j.
-Editing j itself cannot raise its value to the stable minimum a+2. -/
+/-- 位置 j 处的后继会迫使将来出现一次严格早于 j 的编辑。
+修改 j 本身无法把它的取值提到稳定最小值 a+2。 -/
 theorem Cut.successor_backtrack (cut : Cut x i r) (chain : TailChain x a time tail)
     (pre : u ++ [a+1] <+: tail k) : ∃ l ≥ k, offset i time tail l ≤ u.length := by
   obtain ⟨n,seed⟩ := cut.seed
@@ -33,8 +33,8 @@ theorem Cut.successor_backtrack (cut : Cut x i r) (chain : TailChain x a time ta
   rw [← old,← new,List.append_assoc,List.append_assoc] at below
   exact below.not_ge (le_of_lt (at_digit gap))
 
-/-- A low tip reached after growing by D columns forces an edit
-strictly before R+D, even if the read at the low tip is arbitrarily long. -/
+/-- 增长 D 列之后到达的低顶端会迫使出现一次严格早于
+R+D 的编辑，即使在低顶端处的读取任意长。 -/
 theorem Cut.low_backtrack (cut : Cut x i r) (chain : TailChain x a time tail)
     {h : ℕ} (lo : time k < h) (hi : h < time (k+1)) (low : tip (x h) = a+2) :
     ∃ l > k, offset i time tail l <
@@ -82,8 +82,8 @@ theorem Cut.low_backtrack (cut : Cut x i r) (chain : TailChain x a time tail)
   change _ < _ + ((x h).length - (x (m+1)).length)
   omega
 
-/-- In particular the final unit instruction of the finite scripts
-cannot immediately follow a permanent change. -/
+/-- 特别地，有限脚本中的最后一条单元指令
+不能紧接在一次永久变化之后。 -/
 theorem Cut.unit_backtrack (cut : Cut x i r) (chain : TailChain x a time tail)
     (unit : i (time k+1) = 1) (choice : r (time k+1) = a+2) :
     ∃ l > k, offset i time tail l ≤ offset i time tail k := by

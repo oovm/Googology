@@ -52,8 +52,8 @@ theorem sync (eq : code v = 1 :: 2 :: s) (d) :
 
 end Call
 
-/-- The old stack is a separate obligation. Its accessibility is not
-assumed when extracting the suffix from an accessible call. -/
+/-- 旧栈是一项单独的义务。在从一次可达的调用中提取后缀时，
+并不假设它是可达的。 -/
 structure Return (z p : Prime.State) (s : Word) : Prop where
   form : word z = word p ++ [3]
   call : Call (word z) (word p).length

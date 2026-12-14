@@ -6,8 +6,8 @@ noncomputable section
 namespace Googology.Z2.Fragment
 open Ordinal BM4
 
-/-- Restrict only the derivation; the recursive comparison and the VM
-are the very same ones used by the full theory. -/
+/-- 只限制推导；递归比较和 VM
+都是完整理论所使用的那些，完全相同。 -/
 abbrev Certified (n : ℕ) := {P : Presentation // Proof n (least P.code)}
 
 def bound (n : ℕ) : Ordinal.{0} := ⨆ P : Certified n, P.val.height
@@ -61,8 +61,8 @@ theorem columns : (⨆ n, rowType (n+1)) = type Y.Zero.Native.Earlier := by
   · exact Ordinal.iSup_le fun n => (rowType_strict (Nat.lt_succ_self n)).le.trans
       (Ordinal.le_iSup (fun k => rowType (k+1)) n)
 
-/-- A fixed row is covered by cofinally many cuts. A single proof of
-the entire row in that fragment is neither needed nor assumed. -/
+/-- 一个固定的行被共尾多个切所覆盖。既不需要也不假设
+在该片段中有整行的单一证明。 -/
 theorem row_lower : rowType (n+1) ≤ bound n ↔
     ∀ d, ∃ P : Certified n, ∃ x, P.val.machine.ordinalRank P.val.terminates x =
       Cuts.boundary (n+1) d := by

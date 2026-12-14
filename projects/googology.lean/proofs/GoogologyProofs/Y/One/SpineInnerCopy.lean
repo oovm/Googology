@@ -5,9 +5,9 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b c d row j : ℕ} {f : Word}
 
-/-- The real critical state at the recurrent inner minimum copies from
-the preceding occurrence in the stable tail, strictly after the outer
-marker. The location of that inner root is unbounded. -/
+/-- 在重现的内部最小值处，真正的关键状态从稳定尾部中
+前一次出现处复制，且严格位于外层标记之后。
+该内部根的位置是无界的。 -/
 theorem Cut.inner_copy (cut : Cut x i r) (chain : TailChain x a time tail)
     (rep : RecursDigit tail b) (floor : StableFloor tail b c) (N : ℕ) :
     ∃ k ≥ N, ∃ h q p s, time k < h ∧ h < time (k+1) ∧ FinalChange i time tail k ∧
@@ -49,8 +49,8 @@ theorem Cut.inner_copy (cut : Cut x i r) (chain : TailChain x a time tail)
   congr 1
   omega
 
-/-- The bounded-height alternative has both an inner descending
-sequence and actual periodic instructions at the same higher floor. -/
+/-- 有界高度的替代分支同时具有一个内部递减序列
+以及在同一个更高底层处的实际周期指令。 -/
 theorem Cut.nested_restart (cut : Cut x i r) (chain : TailChain x a time tail)
     (left : j < f.length) (many : Often (fun n => RestartAt f a tail j d row n b)) :
     ∃ y, a+1 < y ∧ y < b ∧ RecursDigit tail y ∧

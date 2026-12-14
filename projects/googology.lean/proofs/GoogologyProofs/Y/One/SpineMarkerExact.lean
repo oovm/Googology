@@ -15,8 +15,8 @@ theorem Trace.no_inside (t : Trace x i r) (seed : x 0 = [1,n+3])
   rw [eq,List.dropLast_concat] at start
   exact (lt_irrefl _ start)
 
-/-- Equal adjacent blocks force both closing markers into a single
-instruction, including at the last touch of the third marker. -/
+/-- 相邻块相等会迫使两个闭合标记进入同一条指令，
+包括在第三个标记的最后一次触及处。 -/
 theorem TailChain.equal_markers (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (floor : StableFloor tail b c)
     (st : StablePrefix tail (p ++ (b :: s) ++ (b :: s) ++ [b]))
@@ -49,8 +49,8 @@ theorem TailChain.equal_markers (chain : TailChain x a time tail) (t : Trace x i
     omega
   · simpa using part
 
-/-- For every sufficiently late pair of blocks, the third marker
-is an instruction boundary precisely when the second block dropped. -/
+/-- 对每一对足够晚的块，第三个标记恰好是
+当第二个块发生下降时的指令边界。 -/
 theorem TailChain.marker_iff (chain : TailChain x a time tail) (t : Trace x i r)
     (seed : x 0 = [1,n+3]) (pos : 0 < a) (floor : StableFloor tail b c)
     (blocks : MarkerBlocks tail b N P S) (anti : Antitone S) :

@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.CellReturn
 namespace Googology.Y.One.SumRow
 open BM4
 
-/-- Insert one row below the old diagram and one column on its left.
-The new bottom row reads the immediate predecessor. -/
+/-- 在旧图下方插入一行，并在其左侧插入一列。
+新的底行读取直接前驱。 -/
 structure Over (i : ℕ) (c b : Column) : Prop where
   ht : b.height = c.height+1
   base : b.parent 0 = i

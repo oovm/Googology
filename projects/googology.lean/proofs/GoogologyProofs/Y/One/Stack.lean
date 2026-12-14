@@ -3,15 +3,15 @@ import GoogologyProofs.Y.One.SpineTrace
 namespace Googology.Y.One.Stack
 open Spine
 
-/-- Select a newly pushed cell, retaining its actual left context.
-Index zero selects the first new cell. Popping without a push has no call. -/
+/-- 选择一个新压入的单元，并保留它实际的左侧上下文。
+索引零选择第一个新单元。没有压入的弹栈不产生调用。 -/
 def calls : VM Word ℕ where
   exec w j v := Active w ∧ v = read w (j+1)
 
 variable {w p v : Word} {b d : ℕ}
 
-/-- Every call can be exposed by one expansion followed by zero or
-more pops. In particular this simulation uses a nonempty native path. -/
+/-- 每个调用都可以通过一次展开后跟零次或多次弹栈来暴露。
+特别地，这个模拟使用的是一条非空的原生路径。 -/
 def expose : calls.Descent program.Steps where
   holds w x := w = x.val
   lower := by
@@ -20,7 +20,7 @@ def expose : calls.Descent program.Steps where
     rw [paths]
     exact descends x.property h _
 
-/-- Suspended blocks to the left cannot change the active block's reads. -/
+/-- 左侧被挂起的块无法改变活跃块的读取。 -/
 theorem read_append (g : Standard (p ++ w)) (s : Standard w) (ne : w ≠ []) (j : ℕ) :
     read (p ++ w) j = p ++ read w j := by
   obtain ⟨z,e⟩ := progress (legal s) ne j
@@ -47,8 +47,8 @@ private theorem in_copy (ne : v ≠ []) (pre : v <+: Prime.copies w d) :
     obtain ⟨u,t,e,l,b⟩ := ih z ((List.prefix_append_right_inj w).mp pre)
     exact ⟨w ++ u,t,by rw [e,List.append_assoc],l,b⟩
 
-/-- Project a call to its last single block. A large tip preserves
-one block; a tip of two re-enters a prefix of the block it copies. -/
+/-- 把一个调用投影到它最后的单个块。大的尖端保持一个块；
+尖端为二时会重新进入它所复制块的一个前缀。 -/
 def current : calls.Descent Prime.Earlier where
   holds w x := Standard w ∧ ∃ p, w = p ++ x.val.val
   lower := by
@@ -87,7 +87,7 @@ def current : calls.Descent Prime.Earlier where
       ⟨0,ne,One.zero (legal s) ne⟩)
     exact ⟨⟨⟨_,sg⟩,one⟩,lt_of_le_of_lt (prefix_le sub) lt,std,p ++ u,by rw [eq,List.append_assoc]⟩
 
-/-- Lowering the selected digit is already a sequence of first-cell calls. -/
+/-- 降低所选的数字本身已经是一串首单元调用。 -/
 theorem lower (g : Standard (p ++ [d])) (pos : 0 < b) (lt : b < d) :
     calls.Steps (p ++ [b]) (p ++ [d]) := by
   induction lt with
@@ -107,8 +107,8 @@ private theorem pop (g : Standard w) (ne : w ≠ []) (h : ¬Active w) (d : ℕ) 
   unfold instruction
   exact ite_eq_left unit
 
-/-- Induct on the call tree, then on the finite number of cells pushed
-by this instruction. The old prefix is the continuation of the caller. -/
+/-- 先对调用树归纳，再对该指令压入的有限个单元归纳。
+旧前缀是调用者的延续。 -/
 theorem returns (g : Standard w) (a : Acc calls.Step w) (base : Ready w.dropLast) :
     Ready w := by
   induction a with
@@ -173,7 +173,7 @@ theorem certify {L : Type*} {lt : L → L → Prop} (D : calls.Descent lt)
 noncomputable section
 open Ordinal Triangle
 
-/-- Native initial segment at a word already known to terminate. -/
+/-- 在已知会终止的词处的原生初始段。 -/
 def native (s : Ready w) : O := before ((ready_iff s.choose).mp s)
 
 theorem same (s : Ready w) (t : Ready v) (h : w = v) : native s = native t := by
@@ -191,8 +191,8 @@ theorem height_le (a : Acc calls.Step w) (s : Ready w) : a.rank ≤ native s := 
     exact Order.succ_le_iff.mpr ((ih _ ⟨j,h,rfl⟩ t).trans_lt
       (Offset.rank_lt ((ready_iff t.choose).mp t) ((ready_iff s.choose).mp s) l))
 
-/-- One pending cell of height α costs at most ω^α above its continuation.
-All finite pushes fit strictly inside that bound, in their original order. -/
+/-- 一个高度为 α 的待定单元在其延续之上至多花费 ω^α。
+所有有限的压入都严格落在该界之内，并保持它们原来的顺序。 -/
 theorem native_le (a : Acc calls.Step w) (s : Ready w) (base : Ready w.dropLast) :
     native s ≤ native base + ω ^ a.rank := by
   induction a with
@@ -227,7 +227,7 @@ theorem native_le (a : Acc calls.Step w) (s : Ready w) (base : Ready w.dropLast)
       rw [same out base eq]
       exact lt_add_of_pos_right _ (opow_pos _ omega0_pos)
 
-/-- If a word has principal rank, the call must reach its exponent. -/
+/-- 如果一个词具有主秩，那么该调用必须达到它的指数。 -/
 theorem exponent_le (a : Acc calls.Step w) (s : Ready w) (ne : w ≠ [])
     {α : O} (eq : native s = ω ^ α) : α ≤ a.rank := by
   have base := ((split s.choose).mp s).1
@@ -238,8 +238,8 @@ theorem exponent_le (a : Acc calls.Step w) (s : Ready w) (ne : w ≠ [])
   exact (isPrincipal_add_omega0_opow α lt ((isNormal_opow one_lt_omega0).strictMono bad)).not_ge
     (eq.ge.trans (native_le a s base))
 
-/-- A single block has exactly the exponent of the native rank as
-its call height. No well-foundedness beyond this word is used. -/
+/-- 单个块的调用高度恰好是原生秩的指数。
+不使用这个词之外的良基性。 -/
 theorem single_height (x : Prime.State) (a : Acc program.Step x.val)
     (c : Acc calls.Step x.val.val) : c.rank = Prime.index x a := by
   have upper {w : Word} (u : Acc calls.Step w) (y : Prime.State)
@@ -262,8 +262,8 @@ theorem three_height :
   exact le_antisymm ((height_le _ s).trans_eq eq)
     (exponent_le _ s (by decide) (eq.trans Prime.zero_fixed.symm))
 
-/-- Appending 2 just repeats a complete block. At 3 even the smallest
-crossing already has to dominate the calibrated block below it. -/
+/-- 追加 2 只是重复一个完整的块。在 3 处，即使最小的
+穿越也已经必须支配它下方那个标定过的块。 -/
 theorem jump :
     (∃ a : Acc calls.Step [1,3,2], a.rank = type Zero.Native.Earlier + 1) ∧
     ∀ k : ℕ, 3 ≤ k → Standard [1,3,k] → ∀ a : Acc calls.Step [1,3,k], Fan.height < a.rank := by
@@ -291,13 +291,13 @@ theorem jump :
 theorem nine_height (a : Acc calls.Step [1,3,9]) : Fan.height < a.rank :=
   jump.2 9 (by decide) (.next (One.seed 2).property ⟨2,by decide,seed_instruction 2 2⟩) a
 
-/-- Even noncanonical witnesses must pay for the second child of [1,4]. -/
+/-- 即使非规范的见证也必须为 [1,4] 的第二个子节点付费。 -/
 theorem nine_certificate {L : Type} {lt : L → L → Prop} (D : calls.Descent lt)
     {x : L} (a : Acc lt x) (h : D.holds [1,3,9] x) : Fan.height < a.rank :=
   (nine_height (D.accessible a h)).trans_le (D.rank_le a h)
 
-/-- The supremum of the call heights is the full order type, even
-though an individual call need not have the rank of the whole stack. -/
+/-- 调用高度的上确界就是完整的序型，
+尽管单个调用不必具有整个栈的秩。 -/
 theorem limit (wf : program.Terminates) :
     One.limit wf = ⨆ n, ((at_seed n).mp (wf.apply (One.seed n))).rank := by
   let _ := ordered wf

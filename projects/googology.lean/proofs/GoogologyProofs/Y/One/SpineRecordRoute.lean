@@ -11,9 +11,9 @@ theorem Trace.steps_to (t : Trace x i r) (le : n ≤ h) (last : machine.Step v (
   | self => exact .single last
   | of_succ j _ ih => exact ih.tail (t.step j)
 
-/-- The next permanent choice can be reached before the very next
-outer visit. Only the final instruction differs from the critical run.
-Inserting the intervening history then restores the exact critical state. -/
+/-- 下一个永久选择可以在紧接着的下一次外层访问之前被到达。
+只有最后一条指令与临界运行不同。插入其间的历史之后便
+恢复了精确的临界状态。 -/
 theorem Consecutive.route (pair : Consecutive i time tail k l)
     (cut : Cut x i r) (chain : TailChain x a time tail)
     (old : AtContext x time tail a (k+1) p) (new : AtContext x time tail a (l+1) q) :

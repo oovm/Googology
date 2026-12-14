@@ -4,7 +4,7 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {m a k : ℕ}
 
-/-- A digit occurs somewhere in the block settled at step k. -/
+/-- 某个数字出现在第 k 步稳定下来的块中的某处。 -/
 def Settles (x : ℕ → Word) (a k : ℕ) : Prop :=
   ∃ u : Word, (x k).dropLast ++ u = (x (k+1)).dropLast ∧ a ∈ u
 
@@ -14,8 +14,8 @@ theorem Cut.prefix_ne (c : Cut x i r) (k : ℕ) : (x k).dropLast ≠ [] := by
   rw [z] at pre
   exact fun h => by rw [h] at pre;simp at pre
 
-/-- Once the floor has occurred, lowering a newly settled digit back
-to it requires either a minimal tip or a root in the old prefix. -/
+/-- 一旦下界已经出现，要把新稳定的数字降回它，就需要一个
+极小的尖端，或者旧前缀中的一个根。 -/
 theorem Cut.renewal (c : Cut x i r) (pos : 0 < a) (f : AboveFrom x a m)
     (le : m ≤ k) (seen : ∃ t : Word, (x m).dropLast ++ t = (x k).dropLast ∧ a ∈ t)
     (again : Settles x a k) (big : a+1 < tip (x k)) :

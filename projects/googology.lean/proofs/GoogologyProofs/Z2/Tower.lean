@@ -24,7 +24,7 @@ theorem tower_limit : (⨆ n, (tower n).height) = rowType 1 := by
   · exact Ordinal.iSup_le fun n => (Cuts.increasing 1 (Nat.lt_succ_self n)).le.trans
       (Ordinal.le_iSup (fun i => Cuts.boundary 1 (i+1)) n)
 
-/-- Restrict the same VM to the strict predecessors of a chosen state. -/
+/-- 把同一个 VM 限制到某个选定状态的严格前驱上。 -/
 abbrev Segment (s : State) := {x : State // vm.Steps x s}
 abbrev SegmentLt (s : State) := Subrel vm.Steps (fun x => vm.Steps x s)
 

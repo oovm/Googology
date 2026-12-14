@@ -10,8 +10,8 @@ theorem block_size (s : Word) (d : ℕ) : (copies s d).length = s.length + d*s.l
   | zero => simp [copies]
   | succ d ih => rw [copies_succ,List.length_append,ih,Nat.succ_mul,Nat.add_assoc]
 
-/-- The index counts additional settled columns, excluding the old block.
-Its remainder selects a non-marker in a fresh copy. -/
+/-- 该索引计数额外的已定列，不含旧块。
+它的余数在一个新副本中选出一个非标记。 -/
 theorem floor_offset (pos : 0 < a) (hi : ∀ y ∈ s, a < y)
     (g : Node (p ++ (a :: s) ++ [a+1]))
     (run : machine.exec (p ++ (a :: s) ++ [a+1]) (n,b) v) (large : a < b) :

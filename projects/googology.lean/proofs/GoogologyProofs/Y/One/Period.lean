@@ -5,8 +5,8 @@ open BM4
 
 variable {m : Layer} {n j : ℕ}
 
-/-- For a terminal copy at row zero, addresses wrap around the original
-block. A parent before the root must remain an absolute address. -/
+/-- 对第零行的终止副本，地址在原来的
+块上环绕。根之前的父节点必须保持为绝对地址。 -/
 theorem wrap (l : j < n) {i : ℕ} (h : j ≤ i) :
     origin n j (i + (n-j)) = origin n j i := by
   let w := n-j

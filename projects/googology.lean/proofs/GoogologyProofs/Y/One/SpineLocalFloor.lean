@@ -4,9 +4,9 @@ namespace Googology.Y.One.Spine
 
 variable {m : Layer} {j n i d : ℕ} {o : Output}
 
-/-- A local root suffices: the mark need not have unit first difference.
-At a terminal layer the only exceptional splice would copy the mark
-at row zero, forcing the pending value to be exactly its successor. -/
+/-- 一个局部的根就足够了：该标记不必具有单位的第一处差异。
+在终端层，唯一例外的拼接会在第零行复制该标记，
+从而迫使待定值恰好等于它的后继。 -/
 theorem Bottom.output (g : Bottom m j n) (anc : Anchored m n) (lt : j < n)
     (big : m.value j + 1 < m.value n) (e : resolve m n d = some o)
     (localRoot : j ≤ o.root) (low : j < i) (hi : i < n+d*(n-o.root)) :
@@ -61,8 +61,8 @@ theorem Node.local_output (g : Node w) (lt : j < w.length-1)
   simp only [initial,emit,List.getElem?_map,List.getElem?_range hi,Option.map_some,Option.getD_some]
   exact bot.output anc lt big f bound lo hi
 
-/-- Every newly settled digit, including those between selected positions,
-stays strictly above the last minimum when the root does not cross it. -/
+/-- 当根不越过最后的最小值时，每个新确定的数字，
+包括位于所选位置之间的那些，都严格高于该最小值。 -/
 theorem Node.local_floor (g : Node w) (form : w.dropLast = p ++ a :: s)
     (high : ∀ y ∈ s, a < y) (big : a+1 < tip w)
     (root : ∀ q, RowScan.root w = some q → p.length ≤ q)

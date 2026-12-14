@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {a b j k l h n : ℕ} {p w u : Word}
 
-/-- Every head in a stream followed by this chain has a gap of two
-to all later digits. This is not asserted for arbitrary nodes. -/
+/-- 在此链之后的流中，每个头部与之后的所有数字都相隔二。
+这一断言并不对任意的节点成立。 -/
 theorem ShieldLaw.head_gap (law : ShieldLaw a tail) (chain : TailChain x a time tail)
     (f : FollowsStream p tail w) (len : p.length < w.length)
     (g : Node w) (hard : ¬Plain w) (root : RowScan.root w = some j)
@@ -52,8 +52,8 @@ theorem ShieldLaw.choice_lower (law : ShieldLaw a tail) (chain : TailChain x a t
   have low := law.tail_lower chain f len g hard root (h := h) st (by omega)
   omega
 
-/-- A width and a single source are attached to the specified old
-context, independently of the late position or chosen offset. -/
+/-- 一个宽度和单一来源与指定的旧上下文绑定在一起，
+与较晚的位置或所选的偏移无关。 -/
 def SpacedStream (p : Word) (i r time : ℕ → ℕ) (tail : ℕ → Word) : Prop :=
   ∃ w : Word, ∃ j, Node w ∧ ¬Plain w ∧ RowScan.root w = some j ∧ j < w.length-1 ∧
     p <+: w ∧ p.length < w.length ∧ FollowsStream p tail w ∧

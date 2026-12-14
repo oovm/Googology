@@ -1,7 +1,7 @@
 import GoogologyProofs.Framework
 
--- The small example is checked in the core package. Here we use the
--- generic interface so this proof works for every implementation.
+-- 小例子已在核心包中检查过。这里我们使用
+-- 泛型接口，使该证明对每个实现都成立。
 open Googology Ordinal
 
 example {I : Type} (M : VM Nat I) (wf : M.Terminates)

@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail : ℕ → Word}
 variable {f p u s v : Word} {a n c j k q d row : ℕ}
 
-/-- Read length and starting position both refer to the same limiting
-tail. The two lengths are measured before and after the lowered tip. -/
+/-- 读取长度与起始位置都指向同一个极限尾部。
+这两个长度分别在尖端被降低之前和之后测量。 -/
 def StableRestart (f : Word) (a : ℕ) (tail : ℕ → Word) (c q d row : ℕ) : Prop :=
   ∃ z : Word, ∃ b : ℕ, ∃ t : Word, c ≤ z.length ∧ c ≤ t.length ∧
     StablePrefix tail (z ++ b :: t) ∧ (∀ y ∈ t, b < y) ∧

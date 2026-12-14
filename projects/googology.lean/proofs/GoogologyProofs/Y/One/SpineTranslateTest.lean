@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {a m : ℕ}
 
-/-- The fixed rejections, translations and excursions all belong
-to the same chain of consecutive visits. -/
+/-- 固定的拒绝、平移和游走都属于同一条连续访问的
+链。 -/
 theorem Cut.nearest_echo (cut : Cut x i r) (missing : Missing x a m)
     (lo : 2 < a) (many : Often (Settles x (a+1))) :
     ∃ time tail, m ≤ time 0 ∧ TailChain x (a+1) time tail ∧

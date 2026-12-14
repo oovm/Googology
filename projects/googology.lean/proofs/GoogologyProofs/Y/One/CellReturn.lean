@@ -3,15 +3,15 @@ import GoogologyProofs.Y.One.CellRow
 namespace Googology.Y.One.Cell
 open Triangle Spine
 
-/-- The cumulative-sum description of the first instruction cannot be
-iterated as a same-index simulation. A trailing unit becomes a copy. -/
+/-- 第一条指令的累积和描述不能作为同下标模拟
+来迭代。末尾的单元会变成一份副本。 -/
 theorem copy (d : ℕ) :
     instruction [1,3,1] d = some [1,3] ∧
     Suffix.machine.exec [5,6] d (Prime.copies [5] d) := by
   refine ⟨rfl,.inr ⟨by decide,?_⟩⟩
   exact plain_output (a := 5) (t := []) (by decide) (by simp) [1,2] d
 
-/-- Only a return to an accessible base is at issue. -/
+/-- 有问题的只是能否回到一个可达的基。 -/
 def Returns (w : Term) : Prop :=
   Acc program.Step (raise w) → Acc program.Step (raise (successor w))
 
@@ -62,8 +62,8 @@ theorem failure (w : Term) : ¬Returns w ↔
   · rintro ⟨a,d,_,y,e,b⟩ f
     exact b ((f a).inv ⟨d,e⟩)
 
-/-- Two different source words cannot both straddle the end of the
-accessible initial segment. -/
+/-- 两个不同的源词不可能都跨过
+可达初始段的末端。 -/
 theorem unique_failure {w z : Term} (a : ¬Returns w) (b : ¬Returns z) : w = z := by
   have no {u v : Term} (f : ¬Returns u) (g : ¬Returns v) (l : WordLt u v) : False := by
     have av := (not_imp.mp g).1

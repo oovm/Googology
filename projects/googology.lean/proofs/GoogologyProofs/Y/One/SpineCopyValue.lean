@@ -65,8 +65,8 @@ theorem Bottom.copy_cases (g : Bottom m o.root n) (anc : Anchored m n)
 
 variable {w : Word}
 
-/-- In every nonperiodic output, each copy head is strictly smaller
-than every later column, even those far beyond the end of that copy. -/
+/-- 在每个非周期输出中，每个复制头部都严格小于其后所有列，
+甚至包括远在该副本末尾之后的列。 -/
 theorem Node.copy_strict (g : Node w) (len : w.length = n+1)
     (e : resolve (initial w) n d = some o) (hard : ¬Plain w)
     (lo : n+h*(n-o.root) < i) (hi : i < n+d*(n-o.root)) :

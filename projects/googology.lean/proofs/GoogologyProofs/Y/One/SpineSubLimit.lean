@@ -27,8 +27,8 @@ theorem full_of_drops (anti : Antitone S)
   obtain ⟨w,len,m,fix⟩ := stable_length down L
   exact ⟨w,len,(show StablePrefix (S ∘ j) w from ⟨m,fix⟩).of_subsequence anti mono⟩
 
-/-- One layer of the limiting sequence, with the actual enclosing
-blocks. No independent accessibility or transition rule is postulated. -/
+/-- 极限序列的一层，连同实际包围它的各个块。
+不假设任何独立于它的可达性或转移规则。 -/
 structure SubLimit (T S : ℕ → Word) (b : ℕ) : Prop where
   recurrence : RecursDigit T b
   blocks : ∃ c N P, c ≤ N ∧ StableFloor T b c ∧ MarkerBlocks T b N P S
@@ -47,8 +47,8 @@ theorem SubLimit.occurs (sub : SubLimit T S b) (st : StablePrefix S v) :
   obtain ⟨w,eq⟩ := fix m le_rfl
   exact ⟨P m,(blocks.whole m).sub ⟨w,by simp [← eq]⟩⟩
 
-/-- Construct a complete next layer and its writers using only the
-present layer and the original trace. -/
+/-- 仅使用当前层和原始轨迹，构造出完整的下一层
+及其写者。 -/
 theorem WrittenLimit.descend (law : WrittenLimit x T A) (full : FullLimit T)
     (t : Trace x i r) (seed : x 0 = [1,n+3])
     (rep : RecursDigit T b) (floor : StableFloor T b c) :

@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u v w s : Word} {a b j n c : ℕ}
 
-/-- A block beginning after c entries, followed by at least n entries
-strictly above its first digit. The later entries need not be ordered. -/
+/-- 一个在 c 个条目之后开始的块，其后面至少有 n 个严格大于
+其第一个数字的条目。后面的条目不必有序。 -/
 def RiseBlock (v : Word) (c n : ℕ) : Prop :=
   ∃ z : Word, ∃ d : ℕ, ∃ t : Word, z ++ d :: t <+: v ∧ c ≤ z.length ∧
     n ≤ t.length ∧ ∀ y ∈ t, d < y

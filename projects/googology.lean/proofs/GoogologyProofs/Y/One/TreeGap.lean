@@ -48,8 +48,8 @@ theorem kept (k : Input y m) (pre : x.dropLast <+: y) (b : i < n) :
     rw [k.add r f,h.add b.le e,prefix_value_eq pre l,prefix_value_eq (List.dropLast_prefix x) l,
       ih _ (Layer.hit e).1 ((Layer.hit e).1.trans b)]
 
-/-- A unit gap changes the parent of the newly written cell. For larger
-gaps this says only that the first cell agrees, not that all copies do. -/
+/-- 单位间隔会改变新写入单元的父节点。对于更大的
+间隔，这里只说明第一个单元一致，而不是所有副本都一致。 -/
 theorem gap (hi : 2 < (initial x).value n) (old : (initial x).parent n = some p)
     (a : 0 < d) (e : instruction x d = some y) (f : instruction (code x) d = some z) :
     (initial z).value (1+n) = (initial (code y)).value (1+n) +

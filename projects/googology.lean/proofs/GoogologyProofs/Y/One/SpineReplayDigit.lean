@@ -5,8 +5,8 @@ open Prime (copies)
 
 variable {p s u v w : Word} {a b q j y c d row h : ℕ}
 
-/-- The low digit is the earlier choice minus one. It can be the
-lowered tip itself or a column that was settled long ago. -/
+/-- 低数字是较早的选择减一。它可以是降低的尖端本身，
+也可以是早已稳定下来的一个列。 -/
 theorem NearAnchor.compare_replay (anc : NearAnchor p a)
     (g : Node (p ++ a :: v)) (l : Node (p ++ u ++ a :: v))
     (left : q < p.length) (plan : Profile (p ++ a :: v) q d row)

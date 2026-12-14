@@ -3,8 +3,8 @@ import GoogologyProofs.Y.One.Native
 namespace Googology.Y.One
 open BM4 Sequence
 
-/-- More copies preserve every earlier reconstructed entry, even when the
-top boundary came from a recursive expansion. -/
+/-- 更多的副本会保留每个先前重建出的条目，即使
+顶边界来自一次递归展开。 -/
 private theorem integrate_agree {s t : Tape} {f g : ℕ → ℕ} {n}
     (cols : ∀ a, a < n → cell s a = cell t a)
     (top : ∀ a, a < n → f a = g a) {i} (hi : i < n) (r) :

@@ -7,7 +7,7 @@ open Nest (up)
 
 variable {s : Word} {n : ℕ} {α ξ : O}
 
-/-- The least fixed point of exponentiation above the starting price. -/
+/-- 起始价格之上的取幂的最小不动点。 -/
 theorem nest_least (α : O) :
     let r := ⨆ d, nest α d
     α < r ∧ ω ^ r = r ∧ ∀ β : O, α < β → ω ^ β = β → r ≤ β := by

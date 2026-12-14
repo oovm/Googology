@@ -43,7 +43,7 @@ theorem limit (k n) (a : Acc program.Step (Ray.node k (n+1))) :
       (Ordinal.le_iSup (fun j => before (a.inv ⟨j+1,step k n (j+1)⟩)) d)
   · exact Ordinal.iSup_le fun d => (Offset.rank_lt _ a (One.sound ⟨d+1,step k n (d+1)⟩)).le
 
-/-- Already the zero-th children at increasing depths are cofinal. -/
+/-- 随深度递增的第零代子节点就已经是共尾的。 -/
 theorem interleave (k) : (Cross.child k).val < (Ray.node (k+1) 0).val := by
   change Cross.branch k < Ray.branch (k+1) 0
   rw [Ray.zero]

@@ -2,7 +2,7 @@ import GoogologyProofs.Y.One.Extra
 
 namespace Googology.Y.One
 
-/-- At the end of any path a longer continuation is still available. -/
+/-- 在任何路径的末端，仍然存在更长的延续。 -/
 theorem extends_standard {w : List ℕ} (h : Standard w) :
     ∃ v : List ℕ, Standard v ∧ w <+: v ∧ w.length < v.length := by
   have helper {x y : List ℕ} (g : Standard x) (e : raw.Step y x) :

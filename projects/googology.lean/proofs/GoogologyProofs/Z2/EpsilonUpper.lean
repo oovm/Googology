@@ -5,8 +5,8 @@ namespace Googology.Z2.EpsilonOrder
 open Ordinal Digits
 open Seeded (Base)
 
-/-- A marker contributes one copy of itself. Ordinary coefficients are
-doubled so the first use of a marker is already strictly above it. -/
+/-- 一个标记贡献它的一个副本。普通系数被加倍，
+    使得标记的首次使用已经严格在其之上。 -/
 def vector (x i : ℕ) := if Base x then (if i = x then 1 else 0) else 2 * digit x i
 
 theorem vector_support (x) : FiniteDigits (vector x) := by

@@ -45,7 +45,7 @@ theorem column (k n d) (tail : Word) :
   obtain ⟨b,c,_⟩ := climb (j := startAt k n d) rfl prev (last k n d tail)
   exact ⟨b,c⟩
 
-/-- The top row of this seed is the old first positive difference, not necessarily one. -/
+/-- 该种子的顶行是原来第一个正的差值，不一定为 1。 -/
 def seedAt (d r : ℕ) := Cascade.entry (r+1) (d+1)
 
 theorem cascade_shape (k n d) (l : 0 < k+n) :

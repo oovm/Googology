@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {time : ℕ → ℕ} {tail : ℕ → Word}
 variable {i r : ℕ → ℕ} {a n k l b d : ℕ} {p u w : Word}
 
-/-- Search for the first digit that an old context cannot generate.
-Both digits in the inequality are native VM reads. -/
+/-- 搜索旧上下文无法生成的第一个数字。
+不等式中的两个数字都是原生的虚拟机读取。 -/
 def Cross (w v u : Word) (p : Word) (a b : ℕ) : Prop :=
   ∃ j > 0, read w j = p ++ u ∧ read v (u.length+1) = v.dropLast ++ a :: u ∧
     digit w j < b ∧ digit v (u.length+1) = b
@@ -37,8 +37,8 @@ theorem Overflow.exact_digit (o : Overflow p tail l u b d)
   rw [← e,← next g active]
   exact standard g active _
 
-/-- The first disagreement either stays in the same place forever or
-moves past every finite position along a single, fixed native stream. -/
+/-- 第一次不一致要么永远停留在同一处，要么沿着单一条固定的
+原生流越过每一个有限位置。 -/
 def Crossing (x : ℕ → Word) (time : ℕ → ℕ) (tail : ℕ → Word) (p : Word) (a : ℕ) : Prop :=
   ∃ w : Word, Standard w ∧ Active w ∧
     ((∃ u b m, Barrier p tail u b m ∧ ∀ l ≥ m, Cross w (x (time l)) u p a b) ∨

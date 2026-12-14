@@ -56,8 +56,8 @@ theorem Writer.copy (g : Writer x T A (p ++ (b :: s) ++ [b]) f h l)
   obtain ⟨d,w,out,sub⟩ := (t.node seed h).marker_stream (t.step h) eq part hi old
   exact ⟨d,w,out,by simpa using sub⟩
 
-/-- From the second marker through the common part of the next
-copy, no new instruction starts, even at its closing marker. -/
+/-- 从第二个标记起，穿过下一个副本的共同部分，没有新的指令
+开始，即使在其闭合标记处也是如此。 -/
 theorem Writer.no_start (g : Writer x T A (p ++ (b :: s) ++ [b]) f h l)
     (t : Trace x i r) (seed : x 0 = [1,n+3]) (floor : StableFloor T b c)
     (late : f.length + c ≤ (x h).dropLast.length) (old : ∀ y ∈ s, b < y)

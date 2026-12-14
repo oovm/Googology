@@ -5,9 +5,9 @@ namespace Googology.Y.One.Spine
 variable {x : ℕ → Word} {i r time : ℕ → ℕ} {tail P S : ℕ → Word}
 variable {a b c N : ℕ} {w : Word}
 
-/-- Arbitrarily late actual crossings in the inner blocks must start
-after any fixed common prefix. The whole approach from the last b to
-the crossing avoids b+1, even outside that prefix. -/
+/-- 内部块中任意晚的实际跨越都必须起始于任意固定的公共前缀之后。
+从最后一个 b 到该跨越的整个逼近过程都避开 b+1，
+即使在该前缀之外也是如此。 -/
 theorem Cut.inner_cross (cut : Cut x i r) (chain : TailChain x a time tail)
     (floor : StableFloor tail b c) (blocks : MarkerBlocks tail b N P S)
     (fixed : StablePrefix S w) (B : ℕ) :
@@ -52,8 +52,8 @@ theorem Cut.inner_cross (cut : Cut x i r) (chain : TailChain x a time tail)
   exact lt_of_le_of_ne (high y hy) (fun eq =>
     cross.no_shield gt ⟨a :: P (j+1),v,rfl,eq.symm ▸ hy,high⟩)
 
-/-- The stable limit of the inner high blocks omits the successor
-of their marker, without assuming an inner critical trace. -/
+/-- 内部高块的稳定极限省略其标记的后继，
+且无需假设存在内部关键轨迹。 -/
 theorem Cut.inner_gap (cut : Cut x i r) (chain : TailChain x a time tail)
     (floor : StableFloor tail b c) (blocks : MarkerBlocks tail b N P S)
     (fixed : StablePrefix S w) : ∀ y ∈ w, b+1 < y := by
@@ -67,8 +67,8 @@ theorem StablePrefix.of_subsequence {j : ℕ → ℕ} (st : StablePrefix (S ∘ 
   exact (prefix_le (fix (max m l) (le_max_left _ _))).trans
     (anti ((le_max_right _ _).trans (mono.id_le _)))
 
-/-- An infinite second limiting word, with witnesses for every finite
-length and height at least two above its own recurrent minimum. -/
+/-- 一个无限的第二个极限词，对每个有限长度都有见证，
+且高度至少比其自身的重现最小值高出两个。 -/
 theorem Cut.second_limit (cut : Cut x i r) (chain : TailChain x a time tail)
     (rep : RecursDigit tail b) :
     ∃ y, a+1 < y ∧ y ≤ b ∧ ∃ c N, c ≤ N ∧ StableFloor tail y c ∧

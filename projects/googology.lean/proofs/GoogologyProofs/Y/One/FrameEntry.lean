@@ -36,8 +36,8 @@ theorem append_after (hp : Above (n+1) p) (hs : Above (n+2) s)
   obtain ⟨c,e⟩ := price g b p hp left
   exact ⟨c,by rw [e,r]⟩
 
-/-- The first n+4 can require an unbounded family of children. Once
-it is accessible, adding any finite number of copies is free for Acc. -/
+/-- 首个 n+4 可能需要一个无界的子节点族。一旦它
+可达，对 Acc 而言添加任意有限份副本都是免费的。 -/
 theorem repeat_iff (h : Above (n+1) s) (k : ℕ) :
     Acc (vm (n+1)).Step (s ++ List.replicate (k+1) (n+4)) ↔
       Acc (vm (n+1)).Step (s ++ [n+4]) := by

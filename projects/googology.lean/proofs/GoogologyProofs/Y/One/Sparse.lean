@@ -3,7 +3,7 @@ import GoogologyProofs.Y.Native
 namespace Googology.Y.One
 open BM4
 
-/-- A missing entry is zero. A self pointer ends a chain. -/
+/-- 缺失的条目为零。自指针结束一条链。 -/
 structure Layer where
   value : ℕ → ℕ
   prior : ℕ → ℕ
@@ -55,7 +55,7 @@ theorem decreases {m : Layer} {a p} (e : m.parent a = some p) :
   simp only [next,e]
   omega
 
-/-- The top value need not be one: it can be the input to another extraction. -/
+/-- 顶部值不必为 1：它可以是另一次提取的输入。 -/
 structure Summit where
   tower : Column
   top : ℕ
@@ -95,7 +95,7 @@ termination_by m.value a
 
 end Layer
 
-/-- An edge at row r is absent at and above the peak. -/
+/-- 第 r 行的边在峰处及其以上是不存在的。 -/
 def link (c : ℕ → Column) (r i : ℕ) :=
   if r < (c i).height then (c i).parent r else i
 

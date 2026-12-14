@@ -2,8 +2,8 @@ import GoogologyProofs.BM4
 
 namespace Googology.BM4
 
-/-- The old columns are a suffix of the new tape. On their active
-rows links agree after translation. Higher rows are unconstrained. -/
+/-- 旧的列是新纸带的后缀。在其活跃的
+行上，链接在平移后保持一致。更高的行不受约束。 -/
 structure Pads (s t : Tape) (o : ℕ) : Prop where
   len : t.length = o+s.length
   high : ∀ i, i < s.length → (cell s i).height ≤ (cell t (o+i)).height

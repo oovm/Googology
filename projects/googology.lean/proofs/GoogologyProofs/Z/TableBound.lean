@@ -7,8 +7,8 @@ namespace Googology.Z.Table
 open Z2 Arithmetic Uniform Ordinal
 open scoped Ordinal
 
-/-- A single primitive recursive well-order bounds every position for p,
-    even when p itself is neither recursive nor linear. -/
+/-- 一个原始递归良序给出 p 的每个位置的界，
+    即使 p 本身既不递归也不线性。 -/
 theorem external {p : Formula} (a : Formula.arithmetic 2 p) (w : WellFounded (rel p)) :
     ∃ q, Formula.arithmetic 2 q ∧ rel q = Before p ∧ PrimrecRel (rel q) ∧
       ∃ h : IsWellOrder Nat (rel q), ∀ x,
@@ -27,8 +27,8 @@ theorem vm_ceiling {c : Trial.Ticket} {k} (r : c.rows = some k) :
   exact (Trial.point_upper (e.wf a) t).trans_lt
     (add_lt_add_of_le_of_lt le_rfl (rank_below a _ t.pos))
 
-/-- Only the proof of induction must be provided internally. All tests
-    for the arithmetic presentation and its rank are discharged here. -/
+/-- 只有归纳的证明必须在内部提供。算术表示及其秩的
+    所有测试都在这里被解除。 -/
 def Internal (n : Nat) (p : Formula) : Prop :=
   ∃ q, Formula.arithmetic 2 q ∧ rel q = Before p ∧
     Provable n (Form.include₂ (Arithmetic.inductionOn q))

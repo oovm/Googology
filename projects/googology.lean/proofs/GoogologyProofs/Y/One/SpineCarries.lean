@@ -5,7 +5,7 @@ open Prime (copies copies_succ)
 
 variable {p u s : Word} {a : ℕ}
 
-/-- The lower-level obligation must hold after every admissible insertion. -/
+/-- 较低层级的义务在每次可容许插入之后都必须成立。 -/
 def Closes (p : Word) (a : ℕ) := ∀ u : Word, (∀ x ∈ u, a ≤ x) →
   Ready (p ++ u) → Standard (p ++ u ++ [a]) → Ready (p ++ u ++ [a])
 

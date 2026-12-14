@@ -48,8 +48,8 @@ theorem loop (h : Above (n+1) s) (f : Adds n ((n+2) :: s) α) :
   rw [e,← cofinal,Ordinal.mul_iSup,Ordinal.add_iSup]
   exact iSup_congr cost
 
-/-- One suspended frame costs exactly one power of omega, irrespective
-of which accessible caller is waiting for it. -/
+/-- 一个挂起的帧恰好花费 omega 的一次幂，不论
+是哪个可达的调用者在等待它。 -/
 theorem price (h : Above (n+1) s) (b : Acc (vm (n+1)).Step s) :
     Adds n ((n+2) :: s) (ω ^ b.rank) := by
   induction b with

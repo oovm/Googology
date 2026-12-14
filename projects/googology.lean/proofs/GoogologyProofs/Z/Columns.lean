@@ -3,8 +3,8 @@ import GoogologyProofs.Z.Table
 namespace Googology.Z.Table
 open Z2
 
-/-- One column contributes a new position and one cell of a previously
-    opened comparison. Cell (i,j) is strictly to the right of position i. -/
+/-- 一列贡献一个新的位置，以及此前开启的某个比较的一个单元。
+    单元 (i,j) 严格位于位置 i 的右侧。 -/
 def pos (f : Stream) (i : Nat) := (f i).unpair.1
 def cell (f : Stream) (i j : Nat) := (f (Nat.pair i j + 1)).unpair.2
 def args (f : Stream) (i : Nat) := push (pos f (i+1)) (push (pos f i) (fun _ => 0))
@@ -48,8 +48,8 @@ theorem no_branch {p} (a : Formula.arithmetic 2 p) (w : WellFounded (rel p))
     (f : Stream) : ¬∀ k, Pass p f k := fun h =>
   (wellFounded_iff_isEmpty_descending_chain.mp w).false ⟨pos f,branch_descends a h⟩
 
-/-- A proof witness is a stream only in the completeness argument.
-    The numerical comparison reads finite columns. -/
+/-- 证明见证只有在完备性论证中才是一个流。
+    数值比较只读取有限个列。 -/
 def Settled (p : Formula) (f : Stream) (i : Nat) := ∀ j < i, ∀ n, edge p f j n
 
 theorem Settled.pass {p f i} (h : Settled p f i) : Pass p f (i+1) := by

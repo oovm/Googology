@@ -4,7 +4,7 @@ namespace Googology.Y.One.Spine
 
 variable {x : ℕ → Word} {i r : ℕ → ℕ} {w p v : Word} {a k : ℕ}
 
-/-- A word between adjacent final digits must extend the lower endpoint. -/
+/-- 位于相邻最终数字之间的词必须延长下端点。 -/
 theorem between_digits (l : p ++ [a] < v) (h : v < p ++ [a+1]) :
     (p ++ [a]).length < v.length := by
   induction p generalizing v with

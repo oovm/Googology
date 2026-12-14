@@ -111,8 +111,8 @@ theorem run (h : Tail s) (big : 2 < (src s).value (endAt s))
     rw [ite_eq_right ne,ey,Option.map_some] at step
     exact ⟨_,step,back h lo lt matchUp (base _ step)⟩
 
-/-- Rebase the actual numeric program. The hypothesis about the tip is
-needed here because the numeric instruction also acts on the prefix. -/
+/-- 重定基实际的数值程序。这里需要关于顶端的
+假设，因为数值指令也会作用于前缀。 -/
 theorem instruction_up (h : Tail s) (big : 2 < tip (1 :: 2 :: s))
     (e : instruction (1 :: 2 :: s) d = some v) :
     instruction (Period.push [1] (1 :: 2 :: s)) d = some (Period.push [1] v) := by

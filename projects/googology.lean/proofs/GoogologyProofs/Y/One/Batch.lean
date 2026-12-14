@@ -3,7 +3,7 @@ import GoogologyProofs.Y.One.CrossRank
 namespace Googology.Y.One.Batch
 open Prime
 
-/-- The first letter is the unique minimum in this block. -/
+/-- 第一个字母是该块中唯一的最小值。 -/
 def Rooted (v : List ℕ) (k : ℕ) : Prop :=
   0 < k ∧ v.head? = some k ∧ ∀ i, 0 < i → i < v.length → k < v[i]?.getD 1
 

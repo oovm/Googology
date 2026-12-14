@@ -4,8 +4,8 @@ namespace Googology.Y.One.Spine
 
 variable {p u s v w : Word} {a b j : ℕ}
 
-/-- A continuation admitted by either side gives the same read clock
-on both sides, including all restarts caused by nonmaximal choices. -/
+/-- 由任一方允许的延续都会在两边给出相同的读取时钟，
+包括由非极大选择引起的所有重启。 -/
 theorem PairedRead.synchronize (h : Runway p u a b) (src : PairedRead p u a s j)
     (pos : 0 < j) (early : w.length+j ≤ s.length) (high : ∀ y ∈ s, a < y)
     (hi : ∀ y ∈ v, a < y) (pre : w <+: s) (old : a :: w <+: u)

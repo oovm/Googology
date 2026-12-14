@@ -20,7 +20,7 @@ theorem fork_dual (a b : Expr) :
 @[simp] theorem dual_arrow (a b : Expr) : (arrow a b).dual = conj (fork a b.dual) := by
   simp [arrow,dual,fork_dual]
 
-/-- Closed numerical atoms are evaluated; predicate arguments stay visible. -/
+/-- 封闭的数值原子被求值；谓词参数保持可见。 -/
 def read (v : Env) : Formula → Expr
   | .bot => .const false
   | .eq x y => .const (decide (x.eval v = y.eval v))

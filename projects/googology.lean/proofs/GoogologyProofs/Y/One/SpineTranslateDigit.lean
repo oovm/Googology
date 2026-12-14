@@ -5,8 +5,8 @@ namespace Googology.Y.One.Spine
 
 variable {w p z : Word} {q j i a b : ℕ}
 
-/-- At a unit root the first terminal row translates the entire first
-copy by the difference between its new and old starting values. -/
+/-- 在单位根处，第一个终止行把整个第一个副本平移
+它新旧起始值之间的差。 -/
 theorem Node.translated_digit (g : Node w) (plan : Profile w q 0 1)
     (unit : (initial w).next.value q = 1) (inside : i < w.length-1-q) :
     digit w i + (initial w).value q = (initial w).value (q+i) + (tip w-1) := by

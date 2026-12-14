@@ -14,8 +14,8 @@ theorem decode : Pitch.decode (code x) = x := by
   rw [List.getElem_map,List.getElem_range,h.diff (by rw [h.len] at hi;omega)]
   simp [initial,List.getElem?_eq_getElem hi]
 
-/-- Both rows use the original parent address. Its argument, rather
-than its accumulated value, is the stride of the physical copies. -/
+/-- 两行都使用原始的父地址。构成物理副本步长的是它的参数，
+而不是它累积后的值。 -/
 theorem unit_frame (old : (initial x).parent n = some j)
     (gap : (initial x).value n = (initial x).value j + 1) :
     Pitch.Frame (initial (code x)) (1+j) (n-j) 0 ((initial x).value j) := by
@@ -54,8 +54,8 @@ theorem visible (old : (initial x).parent n = some j)
   have := seek_floor (show k < n by omega) ((anchored h.legal h.len).pos k (by omega)) (by omega) old
   omega
 
-/-- Decoding, unlike re-encoding, commutes with the complete step.
-There is no restriction on the block length or the branch index. -/
+/-- 与重新编码不同，解码与完整步骤可交换。
+对块长度和分支索引都没有任何限制。 -/
 theorem unit_step (old : (initial x).parent n = some j)
     (gap : (initial x).value n = (initial x).value j + 1)
     (run : instruction (code x) d = some y) :

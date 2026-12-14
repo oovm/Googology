@@ -81,8 +81,8 @@ theorem below_gamma (t : Term) : denote t < Γ₀ := by
     rw [hx] at add
     exact add ha hb
 
--- To construct a principal normal form we must compare its argument
--- with the new principal *before* we know that the principal is normal.
+-- 为构造主范式，我们必须在知道主项是规范的 *之前*
+-- 就将其参数与新的主项作比较。
 private theorem belowNew {t i a : Term} (ht : Normal t) (hi : Normal i) (ha : Normal a)
     (h : denote t < denote (.phi i a)) : Less t (.phi i a) := by
   induction ht with

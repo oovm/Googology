@@ -17,8 +17,8 @@ theorem first_rejection (std : Standard p) (no : ¬Standard (p ++ v)) :
       exact ⟨d :: u,b,⟨w,by simp [← eq]⟩,by simpa using ok,by simpa using bad⟩
     · exact ⟨[],d,⟨v,rfl⟩,by simpa using std,by simpa using s⟩
 
-/-- The rejected entry and its whole left context remain fixed.
-All standard digits in that context must be strictly smaller. -/
+/-- 被拒绝的条目及其整个左侧上下文保持不变。
+该上下文中的所有标准数字都必须严格更小。 -/
 structure Barrier (p : Word) (tail : ℕ → Word) (u : Word) (b k : ℕ) : Prop where
   valid : Standard (p ++ u)
   ceiling : ∀ d, Standard (p ++ u ++ [d]) → d < b

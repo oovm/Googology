@@ -4,8 +4,8 @@ noncomputable section
 namespace Googology.Y.One.Double
 open Prime Graft Triangle Ordinal
 
-/-- For a branching single block the direct children are strictly
-increasing, so their ranks already give the supremum without successors. -/
+/-- 对分叉的单块而言，其直接子节点严格
+递增，因此它们的秩已经给出上确界，无需后继。 -/
 theorem evaluate {z : State} {n : ℕ} (len : (word z).length = n+1)
     (h : 2 < (initial (word z)).value n) (f : ℕ → Ordinal.{0})
     (branches : ∀ d, ∃ y : State, program.exec z.val d y.val ∧

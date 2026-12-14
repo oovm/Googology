@@ -2,8 +2,8 @@ import GoogologyProofs.Y.One.Value
 
 namespace Googology.Y.One.Diagonal
 
-/-- At height r+1 move through the parent one row lower. Stop at a gap
-or a peak; only an edge above the new position continues the walk. -/
+/-- 在高度 r+1 处经由低一行的父节点移动。在空隙
+或峰处停止；只有位于新位置之上的边才继续这段游走。 -/
 def walk (m : Layer) (r i : ℕ) : ℕ :=
   if _h : r < (m.col i).height then
     let p := (m.col i).parent r
@@ -57,8 +57,8 @@ private theorem ground {m : Layer} {r j : ℕ} (pos : 0 < (m.atRow r).value j) :
     | none => simp [Layer.next,e] at p
     | some a => exact (Layer.hit e).2.1.trans (Layer.hit e).2.2
 
-/-- A stop above a gap is already the compressed address. A stop on a
-peak can be skipped for this threshold, and has the same compressed address. -/
+/-- 停在空隙之上时就已经是压缩后的地址。停在一个
+峰上时，对本阈值可以跳过，且具有相同的压缩地址。 -/
 theorem walk_spec {m : Layer} {i r z : ℕ} (edge : r < (m.col i).height)
     (miss : (m.atRow (r+1)).seek i z = none) :
     let p := walk m r i

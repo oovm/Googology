@@ -6,11 +6,11 @@ open Nest Prime Graft Tower Batch
 
 variable {w v : Word} {x : State} {n : ℕ}
 
-/-- Only preservation is needed here. Numeric ranks are extracted at the native base. -/
+/-- 这里只需要保持性。数值秩在原生基处提取。 -/
 def Preserve (n : ℕ) (v : Word) : Prop :=
   ∀ w, Rooted w 1 → Stable n w → Stable n (w ++ v)
 
-/-- Only these two rules of the prefix predicate are used by the action base. -/
+/-- 作用基只用到前缀谓词的这两条规则。 -/
 structure Closure (S : Word → Prop) : Prop where
   lim : ∀ {w} {g : ℕ → Word}, Rooted w 1 →
     (∀ s p, Sequence.Legal (p ++ up (s+1) w) → ∀ d,

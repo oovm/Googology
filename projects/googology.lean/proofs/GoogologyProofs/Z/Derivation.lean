@@ -7,8 +7,8 @@ def inductionF (p : Form) :=
   imp (p.inst .zero) (imp (all (imp p (p.sub (push (.succ (.var 0)) (fun i => .var (i+1))))))
     (all p))
 
-/-- At sort k+1, collect the objects of sort k satisfying p.
-    The new predicate is fresh; p already has its argument in slot zero. -/
+/-- 在类型 k+1 处，收集类型 k 中满足 p 的对象。
+    新谓词是全新的；p 的参数已经位于第零个槽位。 -/
 def collect : Nat → Form → Form
   | 0,p => existsS 0 (all (iffF (mem (.var 0) 0) (p.liftAt 0)))
   | k+1,p => existsS (k+1) (sets k (iffF (member k 0 0) (p.liftAt (k+1))))
@@ -117,8 +117,8 @@ theorem Rule.sound (a : Rule) (v E) : holds v E a.out := by
       rwa [e] at h
   | comprehension k p => exact collect_true k p v E
 
-/-- A finite tree of applications. In particular, a cut cannot hide the
-    sorts used by either premise. -/
+/-- 应用的一棵有限树。特别地，切（cut）不能隐藏
+    任一前提所使用的类型。 -/
 inductive Deriv : Form → Type where
   | ax (a : Rule) : Deriv a.out
   | mp {p q} : Deriv (imp p q) → Deriv p → Deriv q
