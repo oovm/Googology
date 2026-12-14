@@ -58,3 +58,59 @@ jobs:
           console.log("native addon", addon.version());'
       - name: Test the SDK against the real addon
         run: pnpm --filter @sxo/googology run test
+
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - name: Build the addon and the SDK
+        run: |
+          pnpm run build:napi
+          pnpm run build:ts
+      - name: Pack the SDK and the platform addon
+        run: |
+          mkdir -p "$RUNNER_TEMP/artifacts"
+          pnpm --filter @sxo/googology pack --pack-destination "$RUNNER_TEMP/artifacts"
+          pnpm --filter @sxo/googology-linux-x64 pack --pack-destination "$RUNNER_TEMP/artifacts"
+      - name: Install the artifacts in an empty project
+        run: |
+          mkdir -p "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y > /dev/null
+          npm pkg set type=module
+          npm install --no-audit --no-fund --ignore-scripts "$RUNNER_TEMP"/artifacts/*.tgz
+          cat > check.mjs <<'EOF'
+          import assert from 'node:assert/strict';
+
+          const order = process.env.ORDER;
+          const first = order === 'notation-first';
+          const notation = await import(first ? '@sxo/googology/notation' : '@sxo/googology/operations');
+          const operations = await import(first ? '@sxo/googology/operations' : '@sxo/googology/notation');
+          const { nat, cnf } = first ? notation : operations;
+          const { hardy, run } = first ? operations : notation;
+
+          const value = hardy(nat.parse('0'), 9007199254740993n);
+          assert.equal(value.status, 'evaluated');
+          assert.equal(typeof value.value, 'bigint');
+          assert.equal(value.value, 9007199254740993n);
+
+          const drive = run(cnf.parse('ω'), { op: 'fs', indices: [0n] });
+          assert.equal(drive.advanced, 1);
+          assert.deepEqual(drive.plan, { op: 'fs', indices: [0n] });
+          console.log(order, 'ok', value.value.toString());
+          EOF
+      - name: Run the installed package in both import orders
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          ORDER=notation-first node check.mjs
+          ORDER=operations-first node check.mjs
