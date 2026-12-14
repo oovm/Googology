@@ -803,8 +803,25 @@ test('goodstein batches keep the base annotation', needsNative, () => {
     assert.equal(rest?.steps.at(-1)?.text, 'g[5](0)');
 });
 
-test('a budget-stopped sample keeps its entries and stop', needsNative, () => {
-    const sampling = cnf.parse('ω^2').fundamentalSequence().sample({ take: 4, budget: 2 });
+test('cancellation and zero budgets stop before any work', needsNative, () => {
+    const controller = new AbortController();
+    controller.abort();
+    const cancelled = cnf.parse('ω').fundamentalSequence({ signal: controller.signal });
+    assert.throws(
+        () => cancelled.take(1),
+        (error: unknown) => isGoogologyError(error) && error.code === 'operation/aborted',
+    );
+    assert.throws(
+        () => cnf.parse('ω').fundamentalSequence().at(0n, { budget: 0 }),
+        (error: unknown) => isGoogologyError(error) && error.code === 'budget/exhausted',
+    );
+    const trace = cnf.parse('ω^2').reduction({ take: 1, budget: 0 });
+    assert.equal(trace.steps.length, 1);
+    assert.equal(trace.steps[0]?.status, 'budget-exhausted');
+    assert.equal(trace.steps[0]?.result, undefined);
+});
+
+test('a budget-stopped sample keeps its entries and stop', needsNative, () => {    const sampling = cnf.parse('ω^2').fundamentalSequence().sample({ take: 4, budget: 2 });
     assert.equal(sampling.entries.length, 1);
     assert.equal(sampling.entries[0]?.index, 0n);
     assert.equal(sampling.stop?.code, 'budget/exhausted');
