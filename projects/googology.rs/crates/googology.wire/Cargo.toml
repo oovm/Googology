@@ -1,0 +1,11 @@
+[package]
+name = "googology-wire"
+version.workspace = true
+edition = "2021"
+publish = false
+description = "Node-API 与 WebAssembly 共享的请求结构与字段路径谓词"
+license = "MPL-2.0"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

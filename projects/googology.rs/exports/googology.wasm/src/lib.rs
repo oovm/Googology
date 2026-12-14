@@ -24,6 +24,7 @@ use googology::{
         system::{ComparisonKind, SystemId},
     },
 };
+use googology_wire::{DriveRequest, FsRequest, GrowthRequest, GrowthResumeRequest, MathFields, StepRequest, drive_math, fs_math, growth_math, no_math, reasoning_math};
 
 fn argument_error(message: impl Into<String>) -> JsValue {
     JsValue::from_str(&format!("wasm/argument-invalid: {}", message.into()))
@@ -33,33 +34,19 @@ fn parse_request(value: JsValue) -> Result<Value, JsValue> {
     serde_wasm_bindgen::from_value(value).map_err(|error| argument_error(format!("expected a request object: {error}")))
 }
 
-/// 一份报告中数学整数的字段路径谓词。
-type MathFields = fn(&str) -> bool;
-
-/// 该值中没有任何字段是数学整数。
-fn no_math(_path: &str) -> bool {
-    false
+fn typed_request<T: serde::de::DeserializeOwned>(value: JsValue, name: &str) -> Result<T, JsValue> {
+    serde_wasm_bindgen::from_value(value).map_err(|error| argument_error(format!("{name} request: {error}")))
 }
 
-fn reasoning_math(path: &str) -> bool {
-    path.strip_prefix("reasoning[].params.")
-        .is_some_and(|name| matches!(name, "index" | "value" | "copies" | "repetitions" | "remaining"))
+fn request_system(raw: &str) -> Result<SystemId, JsValue> {
+    SystemId::parse(raw).ok_or_else(|| argument_error(format!("unknown system `{raw}`")))
 }
 
-fn fs_math(path: &str) -> bool {
-    matches!(path, "index" | "bms.copies") || reasoning_math(path)
-}
-
-fn growth_math(path: &str) -> bool {
-    matches!(path, "index" | "value" | "state.index" | "state.value")
-        || path
-            .strip_prefix("state.stack[].")
-            .is_some_and(|name| matches!(name, "index" | "remaining"))
-        || reasoning_math(path)
-}
-
-fn drive_math(path: &str) -> bool {
-    matches!(path, "steps[].event.index" | "steps[].event.copies" | "steps[].event.bms.copies") || reasoning_math(path)
+fn frame_limit(steps: u64) -> Result<Option<usize>, JsValue> {
+    match steps {
+        0 => Ok(None),
+        value => usize::try_from(value).map(Some).map_err(|_| argument_error("`steps` is too large")),
+    }
 }
 
 fn respond<T: Serialize + ?Sized>(value: &T, math: MathFields) -> Result<JsValue, JsValue> {
@@ -141,59 +128,6 @@ fn optional_kind(request: &Value) -> Result<Option<ComparisonKind>, JsValue> {
     }
 }
 
-fn optional_u64(request: &Value, name: &str, fallback: u64) -> Result<u64, JsValue> {
-    match request.get(name) {
-        None | Some(Value::Null) => Ok(fallback),
-        Some(value) => match value.as_u64() {
-            Some(number) => Ok(number),
-            None => value
-                .as_str()
-                .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
-                .and_then(|text| text.parse().ok())
-                .ok_or_else(|| argument_error(format!("`{name}` must be a non-negative integer or decimal string"))),
-        },
-    }
-}
-
-fn optional_hierarchy(request: &Value) -> Result<Hierarchy, JsValue> {
-    match request.get("hierarchy").and_then(Value::as_str) {
-        None => Ok(Hierarchy::Fast),
-        Some(raw) => {
-            Hierarchy::parse(raw).ok_or_else(|| argument_error(format!("unknown hierarchy `{raw}`; use fgh or hardy")))
-        }
-    }
-}
-
-fn optional_basis(request: &Value) -> Result<Option<Basis>, JsValue> {
-    match request.get("basis") {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::String(raw)) => Basis::parse(raw)
-            .map(Some)
-            .ok_or_else(|| argument_error(format!("unknown basis `{raw}`; use native, cnf, veblen, bocf or mocf"))),
-        Some(_) => Err(argument_error("`basis` must be a string or null")),
-    }
-}
-
-fn index_list(request: &Value, name: &str) -> Result<Vec<u64>, JsValue> {
-    match request.get(name) {
-        None | Some(Value::Null) => Ok(Vec::new()),
-        Some(Value::Array(items)) => items
-            .iter()
-            .map(|value| {
-                if let Some(number) = value.as_u64() {
-                    return Ok(number);
-                }
-                value
-                    .as_str()
-                    .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
-                    .and_then(|text| text.parse().ok())
-                    .ok_or_else(|| argument_error(format!("`{name}` must contain only non-negative integers")))
-            })
-            .collect(),
-        Some(_) => Err(argument_error(format!("`{name}` must be an array"))),
-    }
-}
-
 /// 浏览器绑定的版本，形式为 JSON 字符串。
 #[wasm_bindgen]
 pub fn version() -> String {
@@ -257,28 +191,37 @@ pub fn rank(request: JsValue) -> Result<JsValue, JsValue> {
 /// 观察一个基本列步。
 #[wasm_bindgen]
 pub fn fs(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    let index = optional_u64(&request, "index", 0)?;
-    let budget = optional_u64(&request, "budget", 8192)?;
-    Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&report, fs_math))
+    let request: FsRequest = typed_request(request, "fs")?;
+    let system = request_system(&request.system)?;
+    Engine
+        .fs(system, &request.term, request.index_or_zero(), request.budget_or_default())
+        .map_err(fail)
+        .and_then(|report| respond(&report, fs_math))
 }
 
 /// 在一个操作数上求值一个推导层级。
 #[wasm_bindgen]
 pub fn growth(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    let hierarchy = optional_hierarchy(&request)?;
-    let basis = optional_basis(&request)?;
-    let index = optional_u64(&request, "index", 0)?;
-    let budget = optional_u64(&request, "budget", 8192)?;
-    let steps = optional_u64(&request, "steps", 0)?;
-    let max_frames = (steps > 0).then_some(usize::try_from(steps).map_err(|_| argument_error("`steps` is too large"))?);
+    let request: GrowthRequest = typed_request(request, "growth")?;
+    let system = request_system(&request.system)?;
+    let index = request.index_or_zero();
+    let budget = request.budget_or_default();
+    let steps = request.steps_or_zero();
+    let hierarchy = match request.hierarchy.as_deref() {
+        None => Hierarchy::Fast,
+        Some(raw) => {
+            Hierarchy::parse(raw).ok_or_else(|| argument_error(format!("unknown hierarchy `{raw}`; use fgh or hardy")))?
+        }
+    };
+    let basis = match request.basis.as_deref() {
+        None => None,
+        Some(raw) => Some(
+            Basis::parse(raw)
+                .ok_or_else(|| argument_error(format!("unknown basis `{raw}`; use native, cnf, veblen, bocf or mocf")))?,
+        ),
+    };
     Engine
-        .growth_bounded(Operand::new(system, term), hierarchy, index, budget, basis, max_frames)
+        .growth_bounded(Operand::new(system, request.term), hierarchy, index, budget, basis, frame_limit(steps)?)
         .map_err(fail)
         .and_then(|report| respond(&report, growth_math))
 }
@@ -286,29 +229,26 @@ pub fn growth(request: JsValue) -> Result<JsValue, JsValue> {
 /// 从其记录的状态续跑一次增长求值。
 #[wasm_bindgen]
 pub fn growth_resume(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let state = request
-        .get("state")
-        .cloned()
-        .ok_or_else(|| argument_error("`state` is required"))
-        .and_then(|value| {
-            serde_json::from_value::<GrowthStateRecord>(value)
-                .map_err(|error| argument_error(format!("invalid `state`: {error}")))
-        })?;
-    let budget = optional_u64(&request, "budget", 8192)?;
-    let steps = optional_u64(&request, "steps", 0)?;
-    let max_frames = (steps > 0).then_some(usize::try_from(steps).map_err(|_| argument_error("`steps` is too large"))?);
-    Engine.growth_resume(state, budget, max_frames).map_err(fail).and_then(|report| respond(&report, growth_math))
+    let request: GrowthResumeRequest = typed_request(request, "growth_resume")?;
+    let budget = request.budget_or_default();
+    let steps = request.steps_or_zero();
+    let state = serde_json::from_value::<GrowthStateRecord>(request.state)
+        .map_err(|error| argument_error(format!("invalid `state`: {error}")))?;
+    Engine
+        .growth_resume(state, budget, frame_limit(steps)?)
+        .map_err(fail)
+        .and_then(|report| respond(&report, growth_math))
 }
 
 /// 执行一个确定性的推导步。
 #[wasm_bindgen]
 pub fn step(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    let copies = optional_u64(&request, "copies", 1)?;
-    Engine.step(system, &term, copies).map_err(fail).and_then(|report| respond(&report, reasoning_math))
+    let request: StepRequest = typed_request(request, "step")?;
+    let system = request_system(&request.system)?;
+    Engine
+        .step(system, &request.term, request.copies_or_default())
+        .map_err(fail)
+        .and_then(|report| respond(&report, reasoning_math))
 }
 
 /// 将一个操作数转换到目标系统。
@@ -329,29 +269,31 @@ pub fn convert(request: JsValue) -> Result<JsValue, JsValue> {
 /// 通过统一执行器驱动一个请求。
 #[wasm_bindgen]
 pub fn drive(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = parse_request(request)?;
-    let system = system_field(&request, "system")?;
-    let term = term_field(&request)?;
-    let budget = optional_u64(&request, "budget", 8192)?;
-    let op = request.get("op").and_then(Value::as_str).ok_or_else(|| argument_error("`op` must be `fs`, `step` or `chop`"))?;
-    let report = match op {
-        "fs" => {
-            let indices = index_list(&request, "indices")?;
-            match request.get("mode").and_then(Value::as_str).unwrap_or("sample") {
+    let request: DriveRequest = typed_request(request, "drive")?;
+    let system = request_system(&request.system)?;
+    let budget = request.budget_or_default();
+    let index = request.index_or_zero();
+    let DriveRequest { term, op, mode, indices, copies, count, .. } = request;
+    let indices = indices.unwrap_or_default();
+    let copies = copies.unwrap_or_default();
+    let report = match op.as_str() {
+        "fs" => match count {
+            Some(count) => {
+                let count = usize::try_from(count).map_err(|_| argument_error("`count` does not fit this platform"))?;
+                Engine.reduction(system, &term, index, count, budget)
+            }
+            None => match mode.as_deref().unwrap_or("sample") {
                 "sample" => Engine.sample(system, &term, &indices, budget),
                 "run" => Engine.run(system, &term, &indices, budget),
                 other => return Err(argument_error(format!("unknown drive mode `{other}`; use sample or run"))),
-            }
-        }
+            },
+        },
         "step" => {
-            let count = usize::try_from(optional_u64(&request, "count", 1)?)
+            let count = usize::try_from(count.unwrap_or(1))
                 .map_err(|_| argument_error("`count` does not fit this platform"))?;
             Engine.run_steps(system, &term, count, budget)
         }
-        "chop" => {
-            let copies = index_list(&request, "copies")?;
-            Engine.chop(system, &term, &copies, budget)
-        }
+        "chop" => Engine.chop(system, &term, &copies, budget),
         other => return Err(argument_error(format!("unknown drive op `{other}`; use fs, step or chop"))),
     };
     report.map_err(fail).and_then(|report| respond(&report, drive_math))

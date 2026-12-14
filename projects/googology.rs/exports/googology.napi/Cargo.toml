@@ -11,6 +11,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 googology = { path = "../../crates/googology" }
+googology-wire = { path = "../../crates/googology.wire" }
 libloading = "0.9"
 serde = { workspace = true }
 serde_json = { workspace = true }
