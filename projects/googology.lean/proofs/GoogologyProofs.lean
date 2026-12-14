@@ -50,5 +50,10 @@ import GoogologyProofs.Z2.OmegaMatch
 import GoogologyProofs.Z2.FragmentZeta
 import GoogologyProofs.Madore
 import GoogologyProofs.Calibration
+import GoogologyProofs.Z.Digits
+import GoogologyProofs.Z.Admission
+import GoogologyProofs.Z.Absorption
+import GoogologyProofs.Z.Unified
+import GoogologyProofs.Z.Occupied
 import GoogologyProofs.CallBounds
 import GoogologyProofs.MadoreBounds

@@ -2,6 +2,50 @@
 
 下列本地声明均相对于 `Googology` 命名空间。按[构建指南](README.md)选择包。各项结论只针对相应的 Lean 状态域和关系；产品支持范围见[规则表](../rules.md)。
 
+## ZMS 与 ZSS
+
+[统一候选](../../projects/googology.lean/proofs/GoogologyProofs/Z/Digits.lean)在证明包中，入口是 `Z.Trial.zms.expand` 和 `Z.Trial.zss.expand`。两者读同一串自然数指令；`none` 表示本次输入无效，不能据此判断是否还有别的指令。这里的秩是全部成功指令的最小下降排名，不假设状态间线性可比。
+
+**选初态。** 有限种子写作 `[1,n+1]`，极限种子写作 `[1]`。指令 `[0,c,x]` 给出比较公式、有限证明的合并编码 c 和起点 x。[检查器](../../projects/googology.lean/proofs/GoogologyProofs/Z/Check.lean)自底向上计算结论和证明用到的最高阶 k。公式须为只含两个自由数位的算术比较，证明须给出该比较的归纳原理。自然数小于关系自带第 0 层资格。有限种子要求 k ≤ n；极限种子接受任意有限 k。
+
+**走一步。** 指令 `[1,y,…]` 把 y 与当前位置 x 比较。对新断言和每项未决断言各给一个选择，按[同一规则](../../projects/googology.lean/proofs/GoogologyProofs/Z/Jobs.lean)展开一层：原子当场核实；肯定蕴涵选否定前件或肯定后件；否定蕴涵须同时保留肯定前件与否定后件；肯定全称逐次检查 0、1、…；否定全称须给一个反例。某个选择失败，整步拒绝。无限运行会让每个保留的全称实例都得到核对，故每步比较都为真，与归纳证明矛盾。
+
+**分行执行。** [矩阵](../../projects/googology.lean/proofs/GoogologyProofs/Z/Grid.lean)把待查项依次分给 k+1 行。剩余 M 项、r 行时，下一行取 ⌈M/r⌉ 项。每行写成 `[c+1,x,有效项数,待查项编码…,补零…]`，按最长行补齐。数列 `[0,k,c+1,x,待查项编码…]` 按相同顺序串行执行。新比较先消耗一个选择，随后各行只取本行需要的选择，把余下部分交给下一行；最后若有多余选择，整步拒绝。各行结果顺次合并，在下一步重新分行。数码是内部表示，未固定跨版本格式。
+
+[分行定理](../../projects/googology.lean/proofs/GoogologyProofs/Z/Batches.lean) `sweepRows_eq` 对任意分段及任意选择串成立，`runMatrix_eq`、`Notation.step`、`same_rank` 给出逐步对应与秩相等。[Example.all_rows](../../projects/googology.lean/proofs/GoogologyProofs/Z/Occupied.lean) 证明每个 m ≥ 2 都有从种子可达、全部 m 行均有待查项的矩阵。该例用全称公式表示普通小于关系，只验证各行可参与运算。行数对强度的限制来自准入的证明阶数。
+
+**行数与可达域。** [Reach](../../projects/googology.lean/proofs/GoogologyProofs/Z/Reach.lean) 中的路径至少执行一步。`matrix_cut`：从 n+1 行种子可达的矩阵，恰为从 ω 种子可达且行数至多 n+1 的矩阵。`word_cut` 给出同一判据：数列 `[0,k,…]` 从 `[1]` 可达，且 k ≤ n。第一步选定证明，其后每一步保留它，因此同一段运行可以在任何容得下它的种子下重放。`appears_iff` 将这个限制还原到证明阶数；`appears_three` 证明三行可出现的比较恰为本仓二阶演算能证明归纳原理的二元算术公式。`Notation.generated` 证明 ω 的可达域恰为所有正有限行可达域之并。
+
+| 行数 | [统一执行器的秩](../../projects/googology.lean/proofs/GoogologyProofs/Z/Unified.lean) | 适用范围 |
+| --- | --- | --- |
+| 1 | 执行秩恰为 ω | 第 0 层取自然数次序是本项目的约定 |
+| 2 | [Trial.two_epsilon](../../projects/googology.lean/proofs/GoogologyProofs/Z/Epsilon.lean) 给出两行和 `[1,2]` 的秩均为 ε₀ | 一阶数归纳允许自由谓词参数 |
+| 3 | `Trial.three`：矩阵和 `[1,3]` 的执行秩均等于 `Z2.pto` | 本仓二阶演算，有双向翻译 |
+| m ≥ 1 | `Trial.finite_orders` 给出矩阵和 `[1,m]` 的秩均为 `Sorts.pto (m-1)` | 只取恰好 m 行的可达矩阵也覆盖界下全部秩 |
+| ω | `Trial.omega_order` 给出矩阵和 `[1]` 的秩均为 `Sorts.omega` | `Trial.sequence_limit` 覆盖全部数列，`Trial.limit_by_rows` 给出有限行上确界 |
+
+**算术的定义。** [Sorts](../../projects/googology.lean/proofs/GoogologyProofs/Z/Sorts.lean) 用允许量化的类型定义演算。第 0 型为自然数，第 k+1 型为第 k 型对象上的谓词。二阶及以上允许本语言中的任意公式作数归纳与概括，量词最高到阶数减一的类型。ω 阶允许每个有限类型，证明仍有限。[双向翻译](../../projects/googology.lean/proofs/GoogologyProofs/Z/Translate.lean)把这些推导与证书检查对齐。[Orders](../../projects/googology.lean/proofs/GoogologyProofs/Z/Orders.lean) 对有相应证明的递归算术良序取序型上确界，逐条比较证明与 `finitePTO`、`omegaPTO` 相等。
+
+**状态覆盖。** [exact_rows 与 exact_words](../../projects/googology.lean/proofs/GoogologyProofs/Z/FullRows.lean) 证明，恰好 m 行的可达矩阵和标有 m−1 的可达数列分别实现区间 [0, |Zₘ₋₁|) 中每一个秩。允许同一比较在更高阶语言中重证。这个操作本身不推出相邻阶严格分离。
+
+[Spectrum](../../projects/googology.lean/proofs/GoogologyProofs/Z/Spectrum.lean) 对任意良基 VM 证明，从秩为 α 的状态走非空路径，所得秩恰遍历 [0, α)。去掉额外待查项可以模拟原有执行，所以未必可达但证书有效的数据也不会越界。全部数据状态取秩的后继的上确界，或连同种子在所有数列上取秩的上确界，都得到 |Zω|。极限种子本身达到该界，不能把它的后继也计入。这里没有断言路径构成线序。
+
+[算术标尺](../../projects/googology.lean/proofs/GoogologyProofs/Z/Arithmetic.lean)独立地对自然数上的递归算术线序取序型上确界。二阶双向翻译见 [SecondOrder](../../projects/googology.lean/proofs/GoogologyProofs/Z/SecondOrder.lean)。`Arithmetic.three` 和 `Arithmetic.limit` 是带语义准入的对照 VM 的等式；[admission_not_re](../../projects/googology.lean/proofs/GoogologyProofs/Z/Admission.lean)排除了直接枚举其全部合法程序编号。可执行候选允许比较暂未核实的有限分支，不能由对照等式推出其精确上界。
+
+[错误分支界](../../projects/googology.lean/proofs/GoogologyProofs/Z/ErrorBound.lean)：若一次成功指令声称的比较为假，结果状态的秩严格小于 ω²。用 ω 乘公式深度，再加到一个反例的距离，得到下降量。对任意获准关系 R，在无待查项的位置 x 有 ρ_R(x) ≤ ρ_VM(x) ≤ ω² + ρ_R(x)，加法顺序不可交换。
+
+[上界归约](../../projects/googology.lean/proofs/GoogologyProofs/Z/Absorption.lean)：从两行起目标吸收左端的 ω²。`Trial.bounded_first` 和 `Trial.bounded_higher` 证明每个同阶可证良基算术关系的逐点秩严格低于相应递归线序标尺，即使关系本身不递归或不线性。`Trial.finite_exact` 给出所有正有限行的等式，取上确界即得 `Trial.limit_exact`。
+
+**同阶上界。** [TableBound](../../projects/googology.lean/proofs/GoogologyProofs/Z/TableBound.lean) 把位置和各次比较的见证按列排成有限表，按首个不同数字比较，缺位大于所有数字。所得原始递归良序覆盖原关系的全部逐点秩。若表序有一个无最小元的非空集合，依次取各长度的最小前缀，读出的原位置也非空，且每个都有更小点。前缀存在和取像非空分别由 [all_lengths](../../projects/googology.lean/proofs/GoogologyProofs/Z/Prefixes.lean) 和 [inhabited](../../projects/googology.lean/proofs/GoogologyProofs/Z/Inhabited.lean) 在演算内证明。
+
+**相邻位置为何真的下降。** [force_test](../../projects/googology.lean/proofs/GoogologyProofs/Z/Challenge.lean) 证明，对深度 d 的比较，能应对 d+1 轮任意有限延伸要求就足够。每轮允许根据上一轮的数字选择新的长度，轮数不限制表长。[play](../../projects/googology.lean/proofs/GoogologyProofs/Z/Response.lean) 在演算里给出任意有限轮应答。[checkF](../../projects/googology.lean/proofs/GoogologyProofs/Z/FiniteLaw.lean) 只量化自然数；Lean 独立证明它恒真，故与原比较合取后表示同一递归关系。由此 [prove_adjacent](../../projects/googology.lean/proofs/GoogologyProofs/Z/Certified.lean) 在演算内证明相邻读数满足原比较。二阶及以上用 `Table.internal_of_induction` 将原归纳证明转到同阶表序。
+
+**两行的归纳。** [First.induction_iff](../../projects/googology.lean/proofs/GoogologyProofs/Z/First.lean) 对齐成本 ≤ 1 的推导和只量化自然数的推导。[First.instantiate](../../projects/googology.lean/proofs/GoogologyProofs/Z/Substitute.lean) 对整份推导替换自由谓词，`Chart.internal_first` 将它用于最小前缀的取像。末尾添最大元、字典序积和 α ↦ ω^α 保留一阶推导。[First.first_fixed](../../projects/googology.lean/proofs/GoogologyProofs/Z/FirstBound.lean) 因而给出 ε₀ 下界。
+
+**两行的上界。** [embed](../../projects/googology.lean/proofs/GoogologyProofs/Z/Embed.lean) 将数归纳展开为每个自然数一个分支的证明树。每消去一层中间公式，[eliminate](../../projects/googology.lean/proofs/GoogologyProofs/Z/Eliminate.lean) 将树高 α 控制在 ω^(α+1)，有限次后仍低于 ε₀。[readback](../../projects/googology.lean/proofs/GoogologyProofs/Z/Readback.lean) 对各分支分别选择阈值区间，从消去后的树高 β 推出原良序的序型至多 ω^β。每份表示都严格低于 ε₀，故其上确界至多是 ε₀。
+
+在证明包执行 `lake env lean Examples/Z.lean` 可复验[算例](../../projects/googology.lean/proofs/Examples/Z.lean)。
+
 ## 核心包
 
 | 导入模块 | 主要声明 | 适用范围 |
