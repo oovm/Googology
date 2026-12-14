@@ -27,7 +27,6 @@ import type {
     BridgeInfo,
     CompareOptions,
     CompareResult,
-    ComparisonKind,
     GrowthOptions,
     GrowthResult,
     Hierarchy,
@@ -140,13 +139,6 @@ function assertTermOf(system: SystemId, term: AnyTerm): AnyTerm {
     return term;
 }
 
-function mapOrder(relation: 'lt' | 'eq' | 'gt' | undefined): Order | undefined {
-    if (relation === 'lt') return 'less';
-    if (relation === 'eq') return 'equal';
-    if (relation === 'gt') return 'greater';
-    return undefined;
-}
-
 function assertInstalled(term: AnyTerm): void {
     const expected = `${term.system}@${systemInfo(term.system).version}`;
     if (term.ruleset !== expected) {
@@ -166,12 +158,6 @@ function compareSame(system: SystemId, left: AnyTerm, right: AnyTerm): Order {
         });
     }
     return report.order;
-}
-
-function nativeKind(system: SystemId): ComparisonKind {
-    if (system === 'nat') return 'finite-size';
-    if (system === 'pss') return 'notation-order';
-    return 'ordinal-order';
 }
 
 /** Finite-integer surface. */

@@ -57,6 +57,8 @@ test('operations decide only where a rule applies', needsNative, () => {
     assert.equal(run.status, 'not-applicable');
     assert.equal(run.advanced, 2);
     assert.equal(run.offset, 2);
+    assert.equal(run.ruleset, 'cnf@1');
+    assert.deepEqual(run.plan, { op: 'fs', indices: [0n, 1n, 2n] });
     assert.equal(run.current.toString(), '2');
 
     const rest = operations.run(run.current as notation.CnfTerm, { op: 'fs', indices: [] });

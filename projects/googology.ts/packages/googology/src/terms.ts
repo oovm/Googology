@@ -583,6 +583,10 @@ export type RunStatus = 'completed' | 'halted' | 'not-applicable' | 'budget-exha
 export interface RunResult {
     readonly status: RunStatus;
     readonly op: RunPlan['op'];
+    /** Ruleset that executed the plan, written as `system@version`. */
+    readonly ruleset: string;
+    /** The plan that was driven, kept for replay. */
+    readonly plan: RunPlan;
     readonly source: AnyTerm;
     readonly current: AnyTerm;
     readonly advanced: number;
@@ -808,6 +812,8 @@ export function runPlan(
     return {
         status: report.status as RunStatus,
         op: plan.op,
+        ruleset: `${source.system}@${report.version}`,
+        plan,
         source,
         current: makeTerm(source.system, source.ruleset, report.current),
         advanced: report.advanced,
