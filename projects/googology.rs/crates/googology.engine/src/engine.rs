@@ -612,7 +612,14 @@ impl Engine {
             ));
         }
 
-        let mut selected = None;
+        struct Attempt {
+            path: Vec<&'static BridgeMeta>,
+            converted_left: Option<String>,
+            converted_right: Option<String>,
+            compared_in: SystemId,
+            ordering: Ordering,
+        }
+        let mut applicable: Vec<Attempt> = Vec::new();
         let mut last_error = None;
         for (path, convert_left) in attempts {
             let Some(last) = path.last() else {
@@ -621,26 +628,33 @@ impl Engine {
             let Some(target) = SystemId::parse(last.to) else {
                 continue;
             };
-            let attempt = if convert_left {
-                convert_path(&left.value, left.system, &path).map(|converted| {
+            let result = if convert_left {
+                convert_path(&left.value, left.system, &path).and_then(|converted| {
                     let text = value_display(&converted);
-                    (converted, right.value.clone(), Some(text), None)
+                    let ordering = compare_values(&converted, &right.value)?;
+                    Ok((converted, right.value.clone(), Some(text), None, ordering))
                 })
             } else {
-                convert_path(&right.value, right.system, &path).map(|converted| {
+                convert_path(&right.value, right.system, &path).and_then(|converted| {
                     let text = value_display(&converted);
-                    (left.value.clone(), converted, None, Some(text))
+                    let ordering = compare_values(&left.value, &converted)?;
+                    Ok((left.value.clone(), converted, None, Some(text), ordering))
                 })
             };
-            match attempt {
-                Ok(values) => {
-                    selected = Some((path, values, target));
-                    break;
+            match result {
+                Ok((_left_value, _right_value, converted_left, converted_right, ordering)) => {
+                    applicable.push(Attempt {
+                        path,
+                        converted_left,
+                        converted_right,
+                        compared_in: target,
+                        ordering,
+                    });
                 }
                 Err(error) => last_error = Some(error),
             }
         }
-        let Some((path, (left_value, right_value, converted_left, converted_right), compared_in)) = selected else {
+        if applicable.is_empty() {
             return Ok(undecided_compare(
                 "ordinal-order",
                 left_report,
@@ -657,9 +671,30 @@ impl Engine {
                     ),
                 ),
             ));
-        };
-
-        let ordering = compare_values(&left_value, &right_value)?;
+        }
+        if applicable.iter().any(|attempt| attempt.ordering != applicable[0].ordering) {
+            let paths: Vec<String> = applicable
+                .iter()
+                .map(|attempt| attempt.path.iter().map(|edge| edge.id).collect::<Vec<_>>().join(" -> "))
+                .collect();
+            return Ok(undecided_compare(
+                "ordinal-order",
+                left_report,
+                right_report,
+                rules,
+                reasoning,
+                Reason {
+                    code: "bridge/conflict".to_string(),
+                    message: format!(
+                        "order-preserving paths between `{}` and `{}` disagree, so no single ordinal relation is registered",
+                        left.system.as_str(),
+                        right.system.as_str()
+                    ),
+                    params: Some(serde_json::json!({ "paths": paths })),
+                },
+            ));
+        }
+        let Attempt { path, converted_left, converted_right, compared_in, ordering } = applicable.remove(0);
         let mut bridges = Vec::new();
         for edge in &path {
             let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
@@ -1482,61 +1517,98 @@ impl Engine {
             });
         }
 
+        struct Converted {
+            path: Vec<&'static BridgeMeta>,
+            converted: Value,
+            executed: Vec<(&'static BridgeMeta, String, String)>,
+        }
+        let mut applicable: Vec<Converted> = Vec::new();
         let mut last_error = None;
         for path in paths {
             match convert_path_edges(&parsed.value, parsed.system, &path) {
-                Ok((converted, executed)) => {
-                    let relation =
-                        if executed.iter().all(|(edge, _, _)| bridge::preserves_order(edge)) { "ordinal" } else { "image" };
-                    let result = OperandReport {
-                        system: to.as_str().to_string(),
-                        input: parsed.input.clone(),
-                        normalized: value_display(&converted),
-                    };
-                    let mut bridges = Vec::new();
-                    for (edge, input, output) in executed {
-                        let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
-                        push_rule(&mut rules, &bridge_id);
-                        reasoning.push(ReasoningStep::new(
-                            bridge_id,
-                            StepKind::Convert,
-                            serde_json::json!({
-                                "from": edge.from,
-                                "to": edge.to,
-                                "preserves": edge.preserves,
-                                "domain": edge.domain,
-                                "input": input.clone(),
-                                "output": output.clone(),
-                            }),
-                        ));
-                        bridges.push(edge.reference());
-                        steps.push(ConvertEdge {
-                            bridge: edge.reference(),
-                            from: edge.from.to_string(),
-                            to: edge.to.to_string(),
-                            input,
-                            output,
-                        });
-                    }
-                    return Ok(ConvertReport {
-                        status: "converted",
-                        from,
-                        to_system: to.as_str().to_string(),
-                        result: Some(result),
-                        relation: Some(relation),
-                        steps,
-                        bridge: (path.len() == 1).then(|| path[0].reference()),
-                        bridges,
-                        rules,
-                        reasoning,
-                        reason: None,
-                    });
-                }
+                Ok((converted, executed)) => applicable.push(Converted { path, converted, executed }),
                 Err(error) => last_error = Some(error),
             }
         }
-        Err(last_error
-            .unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no registered bridge accepted this input")))
+        if applicable.is_empty() {
+            return Err(last_error.unwrap_or_else(|| {
+                GogError::new(ErrorCode::BridgeUnregistered, "no registered bridge accepted this input")
+            }));
+        }
+        let first_text = value_display(&applicable[0].converted);
+        if applicable.iter().any(|candidate| value_display(&candidate.converted) != first_text) {
+            let paths: Vec<String> = applicable
+                .iter()
+                .map(|candidate| candidate.path.iter().map(|edge| edge.id).collect::<Vec<_>>().join(" -> "))
+                .collect();
+            return Ok(ConvertReport {
+                status: "undecided",
+                from,
+                to_system: to.as_str().to_string(),
+                result: None,
+                relation: None,
+                steps: Vec::new(),
+                bridge: None,
+                bridges: Vec::new(),
+                rules,
+                reasoning,
+                reason: Some(Reason {
+                    code: "bridge/conflict".to_string(),
+                    message: format!(
+                        "registered paths from `{}` to `{}` produce different target terms, so no single conversion is registered",
+                        parsed.system.as_str(),
+                        to.as_str()
+                    ),
+                    params: Some(serde_json::json!({ "paths": paths })),
+                }),
+            });
+        }
+        let Converted { path, converted, executed } = applicable.remove(0);
+        let relation =
+            if executed.iter().all(|(edge, _, _)| bridge::preserves_order(edge)) { "ordinal" } else { "image" };
+        let result = OperandReport {
+            system: to.as_str().to_string(),
+            input: parsed.input.clone(),
+            normalized: value_display(&converted),
+        };
+        let mut bridges = Vec::new();
+        for (edge, input, output) in executed {
+            let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
+            push_rule(&mut rules, &bridge_id);
+            reasoning.push(ReasoningStep::new(
+                bridge_id,
+                StepKind::Convert,
+                serde_json::json!({
+                    "from": edge.from,
+                    "to": edge.to,
+                    "preserves": edge.preserves,
+                    "domain": edge.domain,
+                    "input": input.clone(),
+                    "output": output.clone(),
+                }),
+            ));
+            bridges.push(edge.reference());
+            steps.push(ConvertEdge {
+                bridge: edge.reference(),
+                from: edge.from.to_string(),
+                to: edge.to.to_string(),
+                input,
+                output,
+            });
+        }
+        Ok(ConvertReport {
+            status: "converted",
+            from,
+            to_system: to.as_str().to_string(),
+            result: Some(result),
+            relation: Some(relation),
+            steps,
+            bridge: (path.len() == 1).then(|| path[0].reference()),
+            bridges,
+            rules,
+            reasoning,
+            reason: None,
+        })
     }
 
     /// Evaluates a derivation hierarchy on one operand.
@@ -1762,41 +1834,66 @@ fn convert_for_growth(
             ),
         ));
     }
+    struct Converted {
+        path: Vec<&'static BridgeMeta>,
+        converted: Value,
+        executed: Vec<(&'static BridgeMeta, String, String)>,
+    }
+    let mut applicable: Vec<Converted> = Vec::new();
     let mut last_error = None;
     for path in paths {
         match convert_path_edges(value, system, &path) {
-            Ok((converted, executed)) => {
-                let mut steps = Vec::new();
-                for (edge, input, output) in executed {
-                    let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
-                    push_rule(rules, &bridge_id);
-                    reasoning.push(ReasoningStep::new(
-                        bridge_id,
-                        StepKind::Convert,
-                        serde_json::json!({
-                            "from": edge.from,
-                            "to": edge.to,
-                            "preserves": edge.preserves,
-                            "domain": edge.domain,
-                            "input": input.clone(),
-                            "output": output.clone(),
-                        }),
-                    ));
-                    steps.push(ConvertEdge {
-                        bridge: edge.reference(),
-                        from: edge.from.to_string(),
-                        to: edge.to.to_string(),
-                        input,
-                        output,
-                    });
-                }
-                return Ok((converted, steps));
-            }
+            Ok((converted, executed)) => applicable.push(Converted { path, converted, executed }),
             Err(error) => last_error = Some(error),
         }
     }
-    let error = last_error.unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no bridge accepted this input"));
-    Err(Reason::from_error(&error))
+    if applicable.is_empty() {
+        let error =
+            last_error.unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no bridge accepted this input"));
+        return Err(Reason::from_error(&error));
+    }
+    let first_text = value_display(&applicable[0].converted);
+    if applicable.iter().any(|candidate| value_display(&candidate.converted) != first_text) {
+        let paths: Vec<String> = applicable
+            .iter()
+            .map(|candidate| candidate.path.iter().map(|edge| edge.id).collect::<Vec<_>>().join(" -> "))
+            .collect();
+        return Err(Reason {
+            code: "bridge/conflict".to_string(),
+            message: format!(
+                "order-preserving paths from `{}` to `{}` disagree, so no single growth input is registered",
+                system.as_str(),
+                target.as_str()
+            ),
+            params: Some(serde_json::json!({ "paths": paths })),
+        });
+    }
+    let Converted { converted, executed, .. } = applicable.remove(0);
+    let mut steps = Vec::new();
+    for (edge, input, output) in executed {
+        let bridge_id = format!("bridge/{}@{}", edge.id, edge.version);
+        push_rule(rules, &bridge_id);
+        reasoning.push(ReasoningStep::new(
+            bridge_id,
+            StepKind::Convert,
+            serde_json::json!({
+                "from": edge.from,
+                "to": edge.to,
+                "preserves": edge.preserves,
+                "domain": edge.domain,
+                "input": input.clone(),
+                "output": output.clone(),
+            }),
+        ));
+        steps.push(ConvertEdge {
+            bridge: edge.reference(),
+            from: edge.from.to_string(),
+            to: edge.to.to_string(),
+            input,
+            output,
+        });
+    }
+    Ok((converted, steps))
 }
 
 impl vm::State for Value {
