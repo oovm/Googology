@@ -1,4 +1,4 @@
-//! The facade composes the rule sets owned by each capability crate.
+//! 门面组合各能力 crate 所拥有的规则集。
 
 use googology_types::reasoning::{RuleMeta, RuleReference};
 

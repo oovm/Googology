@@ -1,8 +1,8 @@
-//! System dispatcher and capability aggregation for OpenGoogology.
+//! OpenGoogology 的系统调度与能力聚合。
 //!
-//! The engine routes one `SystemId` to the capability crate that owns the
-//! notation, selects eligible bridges and assembles cross-system reports. It
-//! does not own a notation AST, a mathematical rule or localized prose.
+//! 引擎把一个 `SystemId` 路由到拥有该记法的能力 crate，
+//! 挑选可用的桥并组装跨系统报告。它
+//! 不拥有记法 AST、数学规则或本地化文案。
 
 #![deny(missing_docs)]
 

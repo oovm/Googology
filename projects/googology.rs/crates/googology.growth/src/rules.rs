@@ -1,8 +1,8 @@
-//! Published rule metadata owned by this crate.
+//! 本 crate 拥有的已发布规则元数据。
 
 use googology_types::reasoning::RuleMeta;
 
-/// All declared rules owned by this crate.
+/// 本 crate 拥有的全部已声明规则。
 pub const RULES: &[RuleMeta] = &[
     RuleMeta {
         id: "fgh/definition@1",

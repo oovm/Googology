@@ -1,7 +1,7 @@
-//! Dispatcher: budgets, comparison kinds, bridges and reasoning records.
+//! 调度器：预算、比较类型、桥与推导记录。
 //!
-//! The engine routes to systems, but it does not flatten their terms into one
-//! AST. A `Value` is an enum of opaque system values, used only for dispatch.
+//! 引擎只做系统路由，不把各系统的项压平成单一的
+//! AST。`Value` 是不透明系统值的枚举，仅用于调度。
 
 use std::cmp::Ordering;
 
@@ -19,17 +19,17 @@ use googology_types::{
     system::{ComparisonKind, SystemId, SystemInfo},
 };
 
-/// One system-qualified term.
+/// 一个带系统限定的项。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Operand {
-    /// Notation system.
+    /// 记法系统。
     pub system: SystemId,
-    /// Surface text.
+    /// 表层文本。
     pub term: String,
 }
 
 impl Operand {
-    /// Creates an operand.
+    /// 创建操作数。
     pub fn new(system: SystemId, term: impl Into<String>) -> Self {
         Self { system, term: term.into() }
     }
@@ -87,280 +87,280 @@ impl Parsed {
     }
 }
 
-/// One operand after parsing.
+/// 解析之后的一个操作数。
 #[derive(Debug, Clone, Serialize)]
 pub struct OperandReport {
-    /// Notation system.
+    /// 记法系统。
     pub system: String,
-    /// Surface text as supplied.
+    /// 按提供原样保存的表层文本。
     pub input: String,
-    /// Canonical text in the same system.
+    /// 同一系统中的规范文本。
     pub normalized: String,
 }
 
-/// Parse result carrying the system and its rule version.
+/// 携带系统及其规则版本的解析结果。
 #[derive(Debug, Clone, Serialize)]
 pub struct ParseReport {
-    /// Notation system.
+    /// 记法系统。
     pub system: String,
-    /// Implemented rule version of that system.
+    /// 该系统已实现的规则版本。
     pub version: String,
-    /// Surface text as supplied.
+    /// 按提供原样保存的表层文本。
     pub input: String,
-    /// Canonical text in the same system.
+    /// 同一系统中的规范文本。
     pub normalized: String,
-    /// Rules used by parsing and normalization.
+    /// 解析与规范化所使用的规则。
     pub rules: Vec<RuleReference>,
 }
 
-/// Comparison report.
+/// 比较报告。
 #[derive(Debug, Clone, Serialize)]
 pub struct CompareReport {
-    /// `decided` or `undecided`.
+    /// `decided` 或 `undecided`。
     pub status: &'static str,
-    /// Comparison kind that was requested or applied.
+    /// 被请求或被应用的比较类型。
     pub kind: &'static str,
-    /// Left operand.
+    /// 左操作数。
     pub left: OperandReport,
-    /// Right operand.
+    /// 右操作数。
     pub right: OperandReport,
-    /// `lt`, `eq` or `gt`.
+    /// `lt`、`eq` 或 `gt`。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub relation: Option<&'static str>,
-    /// System in which the decisive comparison ran.
+    /// 决定性比较在其上运行的系统。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub compared_in: Option<String>,
-    /// Bridge-normalized left text, when a bridge was used.
+    /// 使用桥规范化后的左侧文本，仅当使用了桥时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub converted_left: Option<String>,
-    /// Bridge-normalized right text, when a bridge was used.
+    /// 使用桥规范化后的右侧文本，仅当使用了桥时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub converted_right: Option<String>,
-    /// Bridge that licensed the comparison when exactly one edge was used.
+    /// 当恰好使用了一条边时，为该比较提供依据的桥。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bridge: Option<BridgeReference>,
-    /// Full chain of bridges, shortest path first, when a multi-edge path was used.
+    /// 当使用多边路径时，按最短路径优先给出的完整桥链。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub bridges: Vec<BridgeReference>,
-    /// Rules used by this conclusion.
+    /// 该结论所使用的规则。
     pub rules: Vec<RuleReference>,
-    /// Ordered derivation.
+    /// 有序推导。
     pub reasoning: Vec<ReasoningStep>,
-    /// Present when the judgement is undecided.
+    /// 当判定未定时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
 }
 
-/// One justified bound.
+/// 一个有依据的界。
 #[derive(Debug, Clone, Serialize)]
 pub struct Bound {
-    /// Bound value.
+    /// 界的值。
     pub value: String,
-    /// Rule that justifies this bound.
+    /// 为该界提供依据的规则。
     pub rule: RuleReference,
 }
 
-/// Rank report.
+/// 评级报告。
 #[derive(Debug, Clone, Serialize)]
 pub struct RankReport {
-    /// `exact`, `interval` or `undecided`.
+    /// `exact`、`interval` 或 `undecided`。
     pub status: &'static str,
-    /// Requested or native kind.
+    /// 被请求的类型或原生类型。
     pub kind: &'static str,
-    /// Notation system.
+    /// 记法系统。
     pub system: String,
-    /// Surface text as supplied.
+    /// 按提供原样保存的表层文本。
     pub input: String,
-    /// Canonical text.
+    /// 规范文本。
     pub normalized: String,
-    /// Exact value when the status is `exact`.
+    /// 当状态为 `exact` 时的精确值。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,
-    /// Lower bound when the status is `interval`.
+    /// 当状态为 `interval` 时的下界。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lower: Option<Bound>,
-    /// Upper bound when the status is `interval`.
+    /// 当状态为 `interval` 时的上界。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub upper: Option<Bound>,
-    /// Rules used by this conclusion.
+    /// 该结论所使用的规则。
     pub rules: Vec<RuleReference>,
-    /// Ordered derivation.
+    /// 有序推导。
     pub reasoning: Vec<ReasoningStep>,
-    /// Present when the judgement is undecided.
+    /// 当判定未定时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
 }
 
-/// One fundamental-sequence observation.
+/// 一次基本列观察。
 #[derive(Debug, Clone, Serialize)]
 pub struct FsReport {
-    /// `expanded`, `not-applicable` or `budget-exhausted`.
+    /// `expanded`、`not-applicable` 或 `budget-exhausted`。
     pub status: &'static str,
-    /// Notation system.
+    /// 记法系统。
     pub system: String,
-    /// Surface text as supplied.
+    /// 按提供原样保存的表层文本。
     pub input: String,
-    /// Canonical text.
+    /// 规范文本。
     pub normalized: String,
-    /// Requested observation index, written as a decimal string so a full
-    /// `u64` survives JSON without floating-point rounding.
+    /// 请求的观察指标，写成十进制字符串，使完整的
+    /// `u64` 不经浮点舍入即可通过 JSON。
     #[serde(serialize_with = "serialize_u64")]
     pub index: u64,
-    /// Expanded term when the status is `expanded`.
+    /// 当状态为 `expanded` 时的展开项。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,
-    /// Budget snapshot.
+    /// 预算快照。
     pub budget: BudgetReport,
-    /// Rules used by this observation.
+    /// 该次观察所使用的规则。
     pub rules: Vec<RuleReference>,
-    /// Ordered derivation.
+    /// 有序推导。
     pub reasoning: Vec<ReasoningStep>,
-    /// Present when no expansion happened.
+    /// 当没有发生展开时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
-    /// Structured BM4 split when the system is `bms`.
+    /// 当系统为 `bms` 时的结构化 BM4 切分。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bms: Option<bms::ExpansionRecord>,
 }
 
-/// One deterministic derivation step.
+/// 一个确定性的推导步。
 #[derive(Debug, Clone, Serialize)]
 pub struct StepReport {
-    /// `stepped`, `finished` or `not-applicable`.
+    /// `stepped`、`finished` 或 `not-applicable`。
     pub status: &'static str,
-    /// Notation system.
+    /// 记法系统。
     pub system: String,
-    /// Surface text as supplied.
+    /// 按提供原样保存的表层文本。
     pub input: String,
-    /// Canonical text.
+    /// 规范文本。
     pub normalized: String,
-    /// Next term when the status is `stepped`.
+    /// 当状态为 `stepped` 时的下一项。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,
-    /// Ordinal rank before the step.
+    /// 该步之前的序数评级。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ordinal_before: Option<String>,
-    /// Ordinal rank after the step.
+    /// 该步之后的序数评级。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ordinal_after: Option<String>,
-    /// Rules used by this step.
+    /// 该步所使用的规则。
     pub rules: Vec<RuleReference>,
-    /// Ordered derivation.
+    /// 有序推导。
     pub reasoning: Vec<ReasoningStep>,
-    /// Present when no step happened.
+    /// 当没有发生步时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
 }
 
-/// One executed bridge edge with the intermediate terms it actually saw.
+/// 一条已执行的桥边，以及它实际见到的中间项。
 #[derive(Debug, Clone, Serialize)]
 pub struct ConvertEdge {
-    /// Bridge that was applied.
+    /// 被应用的桥。
     pub bridge: BridgeReference,
-    /// Source system of the edge.
+    /// 该边的源系统。
     pub from: String,
-    /// Target system of the edge.
+    /// 该边的目标系统。
     pub to: String,
-    /// Term supplied to this edge.
+    /// 提供给该边的项。
     pub input: String,
-    /// Term produced by this edge.
+    /// 该边产生的项。
     pub output: String,
 }
 
-/// Conversion report.
+/// 转换报告。
 #[derive(Debug, Clone, Serialize)]
 pub struct ConvertReport {
-    /// `converted` or `undecided`.
+    /// `converted` 或 `undecided`。
     pub status: &'static str,
-    /// Source operand.
+    /// 源操作数。
     pub from: OperandReport,
-    /// Target system.
+    /// 目标系统。
     pub to_system: String,
-    /// Converted operand when the status is `converted`.
+    /// 当状态为 `converted` 时的转换结果操作数。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<OperandReport>,
-    /// Weakest preservation claim of the executed path.
+    /// 所执行路径上最弱的保持声明。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub relation: Option<&'static str>,
-    /// Execution record of every bridge edge, input and output included.
+    /// 每条桥边的执行记录，包含输入与输出。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<ConvertEdge>,
-    /// Bridge that licensed the conversion when exactly one edge was used.
+    /// 当恰好使用了一条边时为该转换提供依据的桥。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bridge: Option<BridgeReference>,
-    /// Full chain of bridges, shortest path first, when a multi-edge path was used.
+    /// 当使用多边路径时，按最短路径优先给出的完整桥链。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub bridges: Vec<BridgeReference>,
-    /// Rules used by this conclusion.
+    /// 该结论所使用的规则。
     pub rules: Vec<RuleReference>,
-    /// Ordered derivation.
+    /// 有序推导。
     pub reasoning: Vec<ReasoningStep>,
-    /// Present when no registered conversion applies.
+    /// 当没有适用的已注册转换时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
 }
 
-/// One fast-growing hierarchy evaluation.
+/// 一次快速增长层级求值。
 #[derive(Debug, Clone, Serialize)]
 pub struct GrowthReport {
-    /// `evaluated`, `undecided` or `budget-exhausted`.
+    /// `evaluated`、`undecided` 或 `budget-exhausted`。
     pub status: &'static str,
-    /// Hierarchy that was evaluated: `fgh` or `hardy`.
+    /// 被求值的层级：`fgh` 或 `hardy`。
     pub hierarchy: String,
-    /// Notation system.
+    /// 记法系统。
     pub system: String,
-    /// Surface text as supplied.
+    /// 按提供原样保存的表层文本。
     pub input: String,
-    /// Canonical text.
+    /// 规范文本。
     pub normalized: String,
-    /// Ordinal used by the hierarchy, as Cantor normal form.
+    /// 该层级使用的序数，以 Cantor 标准形表示。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ordinal: Option<String>,
-    /// Ordinal representation whose rules actually ran.
+    /// 实际运行了其规则的序数表示。
     pub basis: String,
-    /// Observation index, written as a decimal string so a full `u64`
-    /// survives JSON without floating-point rounding.
+    /// 观察指标，写成十进制字符串，使完整的 `u64`
+    /// 不经浮点舍入即可通过 JSON。
     #[serde(serialize_with = "serialize_u64")]
     pub index: u64,
-    /// Evaluated value when the status is `evaluated`.
+    /// 当状态为 `evaluated` 时的求值结果。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,
-    /// Bridge that produced the CNF ordinal when exactly one edge was used.
+    /// 当恰好使用了一条边时产生该 CNF 序数的桥。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bridge: Option<BridgeReference>,
-    /// Full chain of bridges used to reach the CNF ordinal.
+    /// 用于到达该 CNF 序数的完整桥链。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub bridges: Vec<BridgeReference>,
-    /// Execution record of every bridge edge used to reach the ordinal.
+    /// 用于到达该序数的每条桥边的执行记录。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<ConvertEdge>,
-    /// Budget snapshot.
+    /// 预算快照。
     pub budget: BudgetReport,
-    /// Rules used by this evaluation.
+    /// 该次求值所使用的规则。
     pub rules: Vec<RuleReference>,
-    /// Ordered derivation.
+    /// 有序推导。
     pub reasoning: Vec<ReasoningStep>,
-    /// Resumable control state when the evaluation stopped before its value.
+    /// 当求值在得到值之前停止时可续跑的控制状态。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub state: Option<growth::GrowthStateRecord>,
-    /// Present when no value was produced.
+    /// 当没有产生值时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
 }
 
-/// Action of one unified driven request.
+/// 一次统一驱动请求的动作。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DriveOp {
-    /// Fundamental-sequence observation.
+    /// 基本列观察。
     Fs,
-    /// Deterministic derivation step such as the Goodstein bump.
+    /// 确定性推导步，例如 Goodstein 增基。
     Step,
-    /// Hydra chop with an explicit copy count.
+    /// 带显式复制次数的 Hydra 砍头。
     Chop,
 }
 
 impl DriveOp {
-    /// Parses the documented wire spelling.
+    /// 解析文档化的线路拼写。
     pub fn parse(raw: &str) -> Option<Self> {
         match raw {
             "fs" => Some(DriveOp::Fs),
@@ -370,7 +370,7 @@ impl DriveOp {
         }
     }
 
-    /// Canonical wire spelling.
+    /// 规范的线路拼写。
     pub const fn as_str(self) -> &'static str {
         match self {
             DriveOp::Fs => "fs",
@@ -380,61 +380,61 @@ impl DriveOp {
     }
 }
 
-/// Result of one unified driven request.
+/// 一次统一驱动请求的结果。
 #[derive(Debug, Clone, Serialize)]
 pub struct DriveReport {
-    /// `completed`, `halted`, `not-applicable`, `budget-exhausted` or `cancelled`.
+    /// `completed`、`halted`、`not-applicable`、`budget-exhausted` 或 `cancelled`。
     pub status: &'static str,
-    /// Action that was driven.
+    /// 被驱动的动作。
     pub op: &'static str,
-    /// Notation system.
+    /// 记法系统。
     pub system: String,
-    /// Rule version.
+    /// 规则版本。
     pub version: String,
-    /// Source term text.
+    /// 源项文本。
     pub source: String,
-    /// Term after the last committed step.
+    /// 最后一条已提交步之后的项。
     pub current: String,
-    /// Number of committed steps.
+    /// 已提交步的数量。
     pub advanced: usize,
-    /// Position of the first attempt that did not commit.
+    /// 第一个未提交的尝试的位置。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<usize>,
-    /// Committed steps with their actual instructions.
+    /// 携带其实际指令的已提交步。
     pub steps: Vec<vm::Edge>,
-    /// Rules used by this request.
+    /// 该请求所使用的规则。
     pub rules: Vec<RuleReference>,
-    /// Shared budget snapshot.
+    /// 共享的预算快照。
     pub budget: BudgetReport,
-    /// Present when the request stopped before consuming every instruction.
+    /// 当请求在消耗完所有指令之前停止时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
 }
 
-/// Stateless dispatcher.
+/// 无状态调度器。
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Engine;
 
-/// Hard limit on the number of committed steps of one driven request.
+/// 一次被驱动请求的已提交步数量的硬上限。
 const MAX_DRIVE_STEPS: usize = 10_000;
 
 impl Engine {
-    /// Capability matrix.
+    /// 能力矩阵。
     pub fn systems(&self) -> Vec<SystemInfo> {
         systems::systems()
     }
 
-    /// All rules.
+    /// 所有规则。
     pub fn rules(&self) -> Vec<&'static RuleMeta> {
         rules::all().collect()
     }
 
-    /// All bridges.
+    /// 所有桥。
     pub fn bridges(&self) -> &'static [BridgeMeta] {
         bridge::BRIDGES
     }
 
-    /// Parses and normalizes one operand.
+    /// 解析并规范化一个操作数。
     pub fn parse(&self, operand: Operand) -> Result<ParseReport> {
         let parsed = parse_operand(&operand)?;
         let mut rules = Vec::new();
@@ -448,10 +448,10 @@ impl Engine {
         })
     }
 
-    /// Parses a notation that keeps a literal written form.
+    /// 解析保留字面书写形式的记法。
     ///
-    /// A hydra chop acts on the written tree, while comparison, ranking and
-    /// fundamental sequences read the canonical tree of the same ordinal.
+    /// Hydra 砍头作用于书写的树，而比较、评级与
+    /// 基本列读取同一序数的规范树。
     pub fn parse_tree(&self, operand: Operand) -> Result<ParseReport> {
         if operand.system != SystemId::Hydra {
             return Err(GogError::new(
@@ -471,7 +471,7 @@ impl Engine {
         })
     }
 
-    /// Compares two operands, optionally under an explicit comparison kind.
+    /// 比较两个操作数，可选地在显式比较类型下进行。
     pub fn compare(&self, left: Operand, right: Operand, kind: Option<ComparisonKind>) -> Result<CompareReport> {
         let left = parse_operand(&left)?;
         let right = parse_operand(&right)?;
@@ -743,11 +743,11 @@ impl Engine {
         })
     }
 
-    /// Derives an exact rank or reports that no rule can decide it.
+    /// 推导精确评级，或报告没有规则能判定它。
     ///
-    /// A rank request without an explicit kind asks for the ordinal reading.
-    /// The native kind only decides same-system `compare`; a notation order
-    /// such as the PSS lexicographic order is not an ordinal rank.
+    /// 不带显式类型的评级请求要求序数读法。
+    /// 原生类型只决定同系统的 `compare`；像 PSS 字典序
+    /// 那样的记法序并不是序数评级。
     pub fn rank(&self, operand: Operand, kind: Option<ComparisonKind>) -> Result<RankReport> {
         let parsed = parse_operand(&operand)?;
         let effective = kind.unwrap_or(ComparisonKind::OrdinalOrder);
@@ -879,7 +879,7 @@ impl Engine {
         }
     }
 
-    /// Observes one fundamental-sequence step.
+    /// 观察一个基本列步。
     pub fn fs(&self, system: SystemId, term: &str, index: u64, budget_limit: u64) -> Result<FsReport> {
         let parsed = parse_operand(&Operand::new(system, term))?;
         let mut rules = Vec::new();
@@ -1293,7 +1293,7 @@ impl Engine {
         }
     }
 
-    /// Performs one deterministic derivation step.
+    /// 执行一个确定性的推导步。
     pub fn step(&self, system: SystemId, term: &str, copies: u64) -> Result<StepReport> {
         if system == SystemId::Hydra {
             return self.step_hydra(term, copies);
@@ -1362,7 +1362,7 @@ impl Engine {
         }
     }
 
-    /// Chops one head of a literal hydra tree.
+    /// 砍掉字面 Hydra 树的一个头。
     fn step_hydra(&self, term: &str, copies: u64) -> Result<StepReport> {
         let value = hydra::parse_raw(term)?;
         let mut rules = Vec::new();
@@ -1410,27 +1410,27 @@ impl Engine {
         }
     }
 
-    /// Samples fundamental-sequence observations from one fixed state.
+    /// 从一个固定状态取样基本列观察。
     pub fn sample(&self, system: SystemId, term: &str, indices: &[u64], budget_limit: u64) -> Result<DriveReport> {
         self.drive_fs(system, term, indices, Mode::Sample, budget_limit)
     }
 
-    /// Runs one continuous fundamental-sequence path.
+    /// 运行一条连续的基本列路径。
     pub fn run(&self, system: SystemId, term: &str, indices: &[u64], budget_limit: u64) -> Result<DriveReport> {
         self.drive_fs(system, term, indices, Mode::Run, budget_limit)
     }
 
-    /// Repeats one fundamental-sequence instruction `count` times.
+    /// 把一条基本列指令重复 `count` 次。
     ///
-    /// The driver caps its planned inputs at the output limit, so a large
-    /// `count` never allocates one entry per requested step.
+    /// 驱动器把计划输入截断在输出上限，因此很大的
+    /// `count` 绝不会为每个请求的步分配一个条目。
     pub fn reduction(&self, system: SystemId, term: &str, index: u64, count: usize, budget_limit: u64) -> Result<DriveReport> {
         let parsed = parse_operand(&Operand::new(system, term))?;
         let driven = vm::reduce(&FsProgram, &parsed.value, index, count, budget_limit, MAX_DRIVE_STEPS)?;
         Ok(self.finish_drive(system, &parsed, "fs", driven))
     }
 
-    /// Runs deterministic derivation steps such as the Goodstein bump.
+    /// 运行确定性推导步，例如 Goodstein 增基。
     pub fn run_steps(&self, system: SystemId, term: &str, count: usize, budget_limit: u64) -> Result<DriveReport> {
         if system != SystemId::Goodstein {
             return Err(GogError::new(
@@ -1447,7 +1447,7 @@ impl Engine {
         Ok(self.finish_drive(system, &parsed, "step", driven))
     }
 
-    /// Runs hydra chop steps with explicit copy counts.
+    /// 以显式复制次数运行 Hydra 砍头步。
     pub fn chop(&self, system: SystemId, term: &str, copies: &[u64], budget_limit: u64) -> Result<DriveReport> {
         if system != SystemId::Hydra {
             return Err(GogError::new(
@@ -1489,16 +1489,16 @@ impl Engine {
         }
     }
 
-    /// Executes a registered conversion with the default ordinal requirement.
+    /// 以默认的序数要求执行一次已注册的转换。
     pub fn convert(&self, operand: Operand, to: SystemId) -> Result<ConvertReport> {
         self.convert_with(operand, to, bridge::Preservation::Ordinal)
     }
 
-    /// Executes a registered conversion under an explicit preservation claim.
+    /// 在显式的保持声明下执行一次已注册的转换。
     ///
-    /// An ordinal request only follows edges that declare an ordinal
-    /// preservation claim. An image request also accepts construction images
-    /// and reports the weakest relation of the path.
+    /// 序数请求只跟随声明了序数保序声明的边。镜像
+    /// 请求也接受构造镜像，并报告
+    /// 该路径上最弱的关系。
     pub fn convert_with(&self, operand: Operand, to: SystemId, require: bridge::Preservation) -> Result<ConvertReport> {
         let parsed = parse_operand(&operand)?;
         let from = operand_report(&parsed);
@@ -1677,12 +1677,12 @@ impl Engine {
         })
     }
 
-    /// Evaluates a derivation hierarchy on one operand.
+    /// 在一个操作数上求值一个推导层级。
     ///
-    /// The term is first converted to standard Buchholz form through registered
-    /// order-preserving bridges; the hierarchy then runs on that term. A system
-    /// without such a path, including `pss`, reports `undecided` instead of a
-    /// guessed value.
+    /// 该项先经已注册的保序桥转换为标准 Buchholz 形式；
+    /// 随后层级在该项上运行。没有这种路径的系统，
+    /// 包括 `pss`，会报告 `undecided` 而不是一个
+    /// 猜测的值。
     pub fn growth(
         &self,
         operand: Operand,
@@ -1693,11 +1693,11 @@ impl Engine {
         self.growth_with(operand, hierarchy, index, budget_limit, None)
     }
 
-    /// Evaluates a hierarchy under an explicit ordinal basis or the default order.
+    /// 在显式序数基底或默认顺序下求值一个层级。
     ///
-    /// `None` keeps the established preference for Cantor normal form. A named
-    /// basis either keeps the input representation (`native`) or converts to the
-    /// requested system first, and the report names the basis that actually ran.
+    /// `None` 保留既有的对 Cantor 标准形的偏好。命名的
+    /// 基底要么保留输入的表示（`native`），要么先转换到
+    /// 请求的系统，报告会给出实际运行的基底。
     pub fn growth_with(
         &self,
         operand: Operand,
@@ -1709,11 +1709,11 @@ impl Engine {
         self.growth_bounded(operand, hierarchy, index, budget_limit, basis, None)
     }
 
-    /// Evaluates a hierarchy with an optional frame limit.
+    /// 在可选的帧数上限下求值一个层级。
     ///
-    /// When the limit is reached the report status is `running` and carries the
-    /// resumable control state. A budget stop also carries the state, so another
-    /// request can continue instead of evaluating from the beginning.
+    /// 当达到该上限时，报告状态为 `running` 并携带
+    /// 可续跑的控制状态。预算停止也会携带该状态，因此另一个
+    /// 请求可以继续，而不必从头开始求值。
     pub fn growth_bounded(
         &self,
         operand: Operand,
@@ -1787,7 +1787,7 @@ impl Engine {
         })
     }
 
-    /// Continues a growth evaluation from its recorded control state.
+    /// 从其记录的控制状态续跑一次增长求值。
     pub fn growth_resume(
         &self,
         state: growth::GrowthStateRecord,
@@ -1829,7 +1829,7 @@ impl Engine {
     }
 }
 
-/// Advances a growth session and classifies its stop condition.
+/// 推进一次增长会话并对其停止条件分类。
 fn drive_growth_session(
     session: &mut growth::GrowthSession,
     budget: &mut Budget,
@@ -1854,11 +1854,11 @@ fn drive_growth_session(
     }
 }
 
-/// Converts an operand value for the growth layer.
+/// 为增长层转换一个操作数值。
 ///
-/// CNF is preferred whenever the term has a CNF image, so the established
-/// observation-index convention below epsilon-zero stays stable. Terms beyond
-/// that fragment fall back to their Buchholz, Madore or Veblen representation.
+/// 只要该项有 CNF 镜像就优先使用 CNF，因此既有的
+/// ε₀ 以下的观察指标约定保持稳定。超出该片段的
+/// 项回退到它们的 Buchholz、Madore 或 Veblen 表示。
 fn growth_ordinal_with(
     value: &Value,
     system: SystemId,
@@ -1904,8 +1904,8 @@ fn growth_ordinal_with(
     if let Ok((Value::Cnf(term), steps)) = convert_for_growth(value, system, SystemId::Cnf, rules, reasoning) {
         return Ok((growth::Ordinal::Cnf(term), steps, "cnf"));
     }
-    // A native Madore term keeps rule versions 4/5/10/11 even when a new
-    // ordinal bridge to another collapsing notation exists.
+    // 原生 Madore 项保留规则版本 4/5/10/11，即使
+    // 存在通往另一种塌缩记法的新序数桥。
     if system == SystemId::Mocf {
         let Value::Mocf(term) = value else {
             return Err(Reason::new("internal", "the parsed Madore system carried another value"));
@@ -2312,7 +2312,7 @@ fn convert_path(value: &Value, from: SystemId, path: &[&'static BridgeMeta]) -> 
     convert_path_edges(value, from, path).map(|(converted, _)| converted)
 }
 
-/// Applies every edge and records the term that entered and left it.
+/// 应用每一条边，并记录进入与离开它的项。
 fn convert_path_edges(
     value: &Value,
     from: SystemId,

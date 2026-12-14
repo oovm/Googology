@@ -1,20 +1,20 @@
-//! Fast-growing, Hardy and slow-growing hierarchies over the ordinal systems.
+//! 序数系统上的快速增长、Hardy 与缓慢增长层级。
 //!
-//! The hierarchies are a derivation layer, not a notation: they consume the
-//! standard CNF, Buchholz, Madore or Veblen terms and the fundamental
-//! sequences that this build already implements. All use the same limit rule
+//! 这些层级是推导层而不是记法：它们消费标准的 CNF、
+//! Buchholz、Madore 或 Veblen 项，以及本次构建已经实现的
+//! 基本列。它们都使用同一条极限规则
 //!
 //! * `A_λ(n) = A_{λ[n]}(n)`
 //!
-//! where `λ[n]` is the observation at index `n` of the term's own system. They
-//! differ on zero and successor:
+//! 其中 `λ[n]` 是该项自身系统在索引 `n` 处的观察。它们在零与后继上
+//! 有所不同：
 //!
-//! * fast-growing: `F_0(n) = n + 1`, `F_{α+1}(n) = F_α^{n+1}(n)`;
-//! * Hardy: `H_0(n) = n`, `H_{α+1}(n) = H_α(n + 1)`;
-//! * slow-growing: `G_0(n) = 0`, `G_{α+1}(n) = G_α(n) + 1`.
+//! * 快速增长：`F_0(n) = n + 1`, `F_{α+1}(n) = F_α^{n+1}(n)`;
+//! * Hardy：`H_0(n) = n`, `H_{α+1}(n) = H_α(n + 1)`;
+//! * 缓慢增长：`G_0(n) = 0`, `G_{α+1}(n) = G_α(n) + 1`.
 //!
-//! Values are `u64`; overflow, excessive recursion depth and budget exhaustion
-//! are reported instead of being truncated.
+//! 值为 `u64`；溢出、过深的递归深度与预算耗尽会被报告，
+//! 而不是被截断。
 
 #![deny(missing_docs)]
 
@@ -77,29 +77,29 @@ use googology_types::{
     reasoning::{ReasoningStep, StepKind},
 };
 
-/// Maximum recursion depth of one evaluation.
+/// 单次求值的最大递归深度。
 ///
-/// The bound protects the native stack. Reaching it reports
-/// `growth/too-deep`; it is not a claim about the hierarchy.
+/// 该上界保护原生栈。达到该上界会报告
+/// `growth/too-deep`；它并不是关于该层级的断言。
 pub const MAX_DEPTH: u64 = 512;
 
-/// Ordinal representation whose fundamental sequences feed one evaluation.
+/// 序数表示，其基本列为一次求值提供输入。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Basis {
-    /// Keep the input term's own representation.
+    /// 保留输入项自身的表示。
     Native,
-    /// Standard Cantor normal form.
+    /// 标准 Cantor 范式。
     Cnf,
-    /// Binary Veblen normal form.
+    /// 二元 Veblen 范式。
     Veblen,
-    /// Buchholz ψ normal form.
+    /// Buchholz ψ 范式。
     Bocf,
-    /// Madore ψ normal form.
+    /// Madore ψ 范式。
     Mocf,
 }
 
 impl Basis {
-    /// Stable identifier used in reports and requests.
+    /// 用于报告与请求的稳定标识符。
     pub fn as_str(self) -> &'static str {
         match self {
             Basis::Native => "native",
@@ -110,7 +110,7 @@ impl Basis {
         }
     }
 
-    /// Parses the stable identifier.
+    /// 解析该稳定标识符。
     pub fn parse(text: &str) -> Option<Self> {
         match text {
             "native" => Some(Basis::Native),
@@ -123,19 +123,19 @@ impl Basis {
     }
 }
 
-/// Hierarchy evaluated by the growth layer.
+/// 由增长层求值的层级。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hierarchy {
-    /// Fast-growing hierarchy `F_α`.
+    /// 快速增长层级 `F_α`。
     Fast,
-    /// Hardy hierarchy `H_α`.
+    /// Hardy 层级 `H_α`。
     Hardy,
-    /// Slow-growing hierarchy `G_α`.
+    /// 缓慢增长层级 `G_α`。
     Slow,
 }
 
 impl Hierarchy {
-    /// Stable identifier used in reports and requests.
+    /// 用于报告与请求的稳定标识符。
     pub fn as_str(self) -> &'static str {
         match self {
             Hierarchy::Fast => "fgh",
@@ -144,7 +144,7 @@ impl Hierarchy {
         }
     }
 
-    /// Parses the stable identifier.
+    /// 解析该稳定标识符。
     pub fn parse(text: &str) -> Option<Self> {
         match text {
             "fgh" => Some(Hierarchy::Fast),
@@ -154,7 +154,7 @@ impl Hierarchy {
         }
     }
 
-    /// Rule that defines this hierarchy.
+    /// 定义该层级的规则。
     pub fn rule_id(self) -> &'static str {
         match self {
             Hierarchy::Fast => "fgh/definition@1",
@@ -163,7 +163,7 @@ impl Hierarchy {
         }
     }
 
-    /// Function symbol used in reasoning details.
+    /// 推导详情中使用的函数符号。
     fn symbol(self) -> &'static str {
         match self {
             Hierarchy::Fast => "F",
@@ -173,21 +173,21 @@ impl Hierarchy {
     }
 }
 
-/// Standard ordinal representation consumed by the derivation layer.
+/// 由推导层消费的标准序数表示。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ordinal {
-    /// Cantor normal form, used below epsilon-zero.
+    /// Cantor 范式，在 epsilon-zero 以下使用。
     Cnf(Cnf),
-    /// Buchholz normal form, used beyond epsilon-zero.
+    /// Buchholz 范式，在 epsilon-zero 以上使用。
     Bocf(Bocf),
-    /// Madore psi normal form, used beyond epsilon-zero.
+    /// Madore psi 范式，在 epsilon-zero 以上使用。
     Mocf(Mocf),
-    /// Binary Veblen normal form.
+    /// 二元 Veblen 范式。
     Veblen(Veblen),
 }
 
 impl Ordinal {
-    /// Parses a term of the named ordinal system.
+    /// 解析指定序数系统的一个项。
     pub fn parse(system: &str, text: &str) -> Result<Self> {
         match system {
             "cnf" => cnf::parse(text).map(Ordinal::Cnf).map_err(GogError::from),
@@ -201,7 +201,7 @@ impl Ordinal {
         }
     }
 
-    /// Canonical id of the representation.
+    /// 该表示的规范 id。
     pub const fn system(&self) -> &'static str {
         match self {
             Ordinal::Cnf(_) => "cnf",
@@ -229,7 +229,7 @@ impl Ordinal {
         }
     }
 
-    /// Canonical text of the underlying ordinal term.
+    /// 底层序数项的规范文本。
     pub fn display(&self) -> String {
         match self {
             Ordinal::Cnf(term) => term.display(),
@@ -260,7 +260,7 @@ impl Ordinal {
         }
     }
 
-    /// Returns the Buchholz representation when the value uses that layer.
+    /// 当值使用 Buchholz 这一层时返回其表示。
     pub fn as_bocf(&self) -> Option<&Bocf> {
         match self {
             Ordinal::Cnf(_) | Ordinal::Mocf(_) | Ordinal::Veblen(_) => None,
@@ -274,50 +274,50 @@ enum ExpandOutcome {
     NotApplicable(String),
 }
 
-/// Failure while evaluating one hierarchy.
+/// 求值一个层级时发生的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体拥有自己的稳定传输代码与结构化参数；
+/// 过渡性的 [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "growth")]
 pub enum GrowthError {
-    /// A hierarchy value left the `u64` range.
+    /// 层级值离开了 `u64` 范围。
     #[diagnostic(code = "value-overflow")]
     ValueOverflow {
-        /// Hierarchy symbol: `F`, `H` or `G`.
+        /// 层级符号：`F`、`H` 或 `G`。
         hierarchy: String,
-        /// Rule that overflowed: `zero` or `successor`.
+        /// 发生溢出的规则：`zero` 或 `successor`。
         rule: String,
-        /// Term being evaluated, when the rule is about a successor.
+        /// 正在求值的项，当规则涉及后继时。
         term: Option<String>,
-        /// Index passed to the hierarchy.
+        /// 传给该层级的索引。
         index: u64,
     },
-    /// The evaluation exceeded the recursion depth limit.
+    /// 求值超过了递归深度限制。
     #[diagnostic(code = "too-deep")]
     TooDeep {
-        /// Highest accepted recursion depth.
+        /// 可接受的最高递归深度。
         limit: u64,
-        /// Depth reached.
+        /// 实际达到的深度。
         depth: u64,
     },
-    /// A limit term has no fundamental sequence at this index.
+    /// 极限项在该索引处没有基本列。
     #[diagnostic(code = "no-fundamental-sequence")]
     NoFundamentalSequence {
-        /// Term text.
+        /// 项文本。
         term: String,
-        /// Index requested.
+        /// 请求的索引。
         index: u64,
-        /// Detail reported by the notation.
+        /// 记法报告的详情。
         reason: String,
     },
-    /// An underlying capability failed the evaluation.
+    /// 某项底层能力使求值失败。
     #[diagnostic(transparent)]
     Other(GogError),
 }
 
 impl GrowthError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性 [`GogError`] 边界携带的旧代码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::ValueOverflow { .. } => ErrorCode::GrowthValueOverflow,
@@ -346,10 +346,10 @@ impl From<GogError> for GrowthError {
     }
 }
 
-/// Hard limit on the explicit evaluation stack.
+/// 显式求值栈的硬性上限。
 pub const MAX_STACK: usize = 100_000;
 
-/// One resumable evaluation frame.
+/// 一个可续跑的求值帧。
 #[derive(Debug, Clone)]
 enum Frame {
     Eval {
@@ -365,76 +365,76 @@ enum Frame {
     },
 }
 
-/// One serialized frame of a resumable evaluation.
+/// 可续跑求值的一个已序列化帧。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum FrameRecord {
-    /// Evaluate a term at an index.
+    /// 在某个索引处求值一个项。
     Eval {
-        /// Ordinal representation.
+        /// 序数表示。
         system: String,
-        /// Canonical term text.
+        /// 规范项文本。
         text: String,
-        /// Index of this evaluation.
+        /// 本次求值的索引。
         #[serde(with = "wire_u64")]
         index: u64,
-        /// Nesting depth of this evaluation.
+        /// 本次求值的嵌套深度。
         depth: u64,
     },
-    /// Add one to the pending value.
+    /// 给待定值加一。
     AddOne,
-    /// Repeat one evaluation a fixed number of times.
+    /// 将一次求值重复固定次数。
     Repeat {
-        /// Ordinal representation.
+        /// 序数表示。
         system: String,
-        /// Canonical term text.
+        /// 规范项文本。
         text: String,
-        /// Evaluations still to run.
+        /// 仍需运行的求值次数。
         #[serde(with = "wire_u64")]
         remaining: u64,
-        /// Nesting depth of each evaluation.
+        /// 每次求值的嵌套深度。
         next_depth: u64,
     },
 }
 
-/// Serialized state of a growth evaluation that stopped before its value.
+/// 一次增长求值的序列化状态，该求值在得到值之前停止。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GrowthStateRecord {
-    /// Hierarchy id.
+    /// 层级 id。
     pub hierarchy: String,
-    /// Representation of the original input.
+    /// 原始输入的表示。
     pub system: String,
-    /// Original input text.
+    /// 原始输入文本。
     pub input: String,
-    /// Original observation index.
+    /// 原始观察索引。
     #[serde(with = "wire_u64")]
     pub index: u64,
-    /// Ordinal basis that ran.
+    /// 实际运行的序数基底。
     pub basis: String,
-    /// Pending value, when a continuation waits for it.
+    /// 待定值，当有续跑在等待它时。
     #[serde(default, with = "wire_option_u64", skip_serializing_if = "Option::is_none")]
     pub value: Option<u64>,
-    /// Frames in stack order, bottom first.
+    /// 按栈顺序排列的帧，栈底在前。
     pub stack: Vec<FrameRecord>,
 }
 
 impl GrowthStateRecord {
-    /// Whether this record still names work to do.
+    /// 该记录是否仍指明有待完成的工作。
     pub fn is_empty(&self) -> bool {
         self.stack.is_empty() && self.value.is_none()
     }
 }
 
-/// Outcome of one bounded advance.
+/// 一次有界推进的结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SessionOutcome {
-    /// Work remains and the state can be advanced again.
+    /// 仍有剩余工作，状态可以再次推进。
     Running,
-    /// The hierarchy value is final.
+    /// 层级值已最终确定。
     Done(u64),
 }
 
-/// A resumable hierarchy evaluation with an explicit stack.
+/// 带显式栈的可续跑层级求值。
 #[derive(Debug, Clone)]
 pub struct GrowthSession {
     hierarchy: Hierarchy,
@@ -447,7 +447,7 @@ pub struct GrowthSession {
 }
 
 impl GrowthSession {
-    /// Starts an evaluation and records its metadata for a later resume.
+    /// 启动一次求值，并记录其元数据以供之后续跑。
     pub fn new(hierarchy: Hierarchy, term: &Ordinal, index: u64) -> Self {
         Self {
             hierarchy,
@@ -460,7 +460,7 @@ impl GrowthSession {
         }
     }
 
-    /// Restores a session from its serialized state.
+    /// 从序列化状态恢复一个会话。
     pub fn from_record(record: &GrowthStateRecord) -> std::result::Result<Self, GrowthError> {
         let hierarchy = Hierarchy::parse(&record.hierarchy).ok_or_else(|| {
             GrowthError::Other(GogError::new(
@@ -495,7 +495,7 @@ impl GrowthSession {
         })
     }
 
-    /// Serializes the current state for another request.
+    /// 为另一次请求序列化当前状态。
     pub fn record(&self) -> GrowthStateRecord {
         GrowthStateRecord {
             hierarchy: self.hierarchy.as_str().to_string(),
@@ -526,10 +526,10 @@ impl GrowthSession {
         }
     }
 
-    /// Runs at most `max_frames` frames.
+    /// 最多运行 `max_frames` 个帧。
     ///
-    /// A budget failure leaves the current frame in place so the same state can
-    /// be retried with another budget.
+    /// 预算失败会保留当前帧不动，因此同一状态可以用
+    /// 另一个预算重试。
     pub fn advance(
         &mut self,
         budget: &mut Budget,
@@ -740,7 +740,7 @@ impl GrowthSession {
     }
 }
 
-/// Evaluates `hierarchy` at a CNF `term` and `index`.
+/// 在 CNF `term` 与 `index` 处求值 `hierarchy`。
 pub fn evaluate(
     hierarchy: Hierarchy,
     term: &Cnf,
@@ -751,7 +751,7 @@ pub fn evaluate(
     evaluate_ordinal(hierarchy, &Ordinal::Cnf(term.clone()), index, budget, trace)
 }
 
-/// Evaluates `hierarchy` at a standard Buchholz `term` and `index`.
+/// 在标准 Buchholz `term` 与 `index` 处求值 `hierarchy`。
 pub fn evaluate_bocf(
     hierarchy: Hierarchy,
     term: &Bocf,
@@ -762,7 +762,7 @@ pub fn evaluate_bocf(
     evaluate_ordinal(hierarchy, &Ordinal::Bocf(term.clone()), index, budget, trace)
 }
 
-/// Evaluates `hierarchy` at a standard Madore `term` and `index`.
+/// 在标准 Madore `term` 与 `index` 处求值 `hierarchy`。
 pub fn evaluate_mocf(
     hierarchy: Hierarchy,
     term: &Mocf,
@@ -773,7 +773,7 @@ pub fn evaluate_mocf(
     evaluate_ordinal(hierarchy, &Ordinal::Mocf(term.clone()), index, budget, trace)
 }
 
-/// Evaluates `hierarchy` at a standard Veblen `term` and `index`.
+/// 在标准 Veblen `term` 与 `index` 处求值 `hierarchy`。
 pub fn evaluate_veblen(
     hierarchy: Hierarchy,
     term: &Veblen,
@@ -784,7 +784,7 @@ pub fn evaluate_veblen(
     evaluate_ordinal(hierarchy, &Ordinal::Veblen(term.clone()), index, budget, trace)
 }
 
-/// Evaluates `hierarchy` at an [`Ordinal`] term and `index`.
+/// 在 [`Ordinal`] 项与 `index` 处求值 `hierarchy`。
 pub fn evaluate_ordinal(
     hierarchy: Hierarchy,
     term: &Ordinal,
@@ -888,9 +888,9 @@ mod tests {
 
     #[test]
     fn buchholz_omega_uses_its_own_observation_convention() {
-        // The Buchholz rules give omega[0] = 0 and omega[1] = 1. The engine
-        // prefers a CNF image below epsilon-zero, so this direct Buchholz path
-        // is only used for terms without a CNF image.
+        // Buchholz 规则给出 omega[0] = 0 与 omega[1] = 1。引擎
+        // 在 epsilon-zero 以下优先采用 CNF 像，因此这条直接 Buchholz 路径
+        // 仅用于没有 CNF 像的项。
         assert_eq!(bocf_value(Hierarchy::Fast, "ψ_0(1)", 0), 1);
         assert_eq!(bocf_value(Hierarchy::Fast, "ψ_0(1)", 1), 3);
         assert_eq!(bocf_value(Hierarchy::Hardy, "ψ_0(1)", 1), 2);
@@ -899,7 +899,7 @@ mod tests {
 
     #[test]
     fn buchholz_epsilon_zero_is_evaluated_beyond_cnf() {
-        // epsilon-zero[0] = omega and omega[0] = 0 in the Buchholz rules.
+        // 在 Buchholz 规则中，epsilon-zero[0] = omega 且 omega[0] = 0。
         assert_eq!(bocf_value(Hierarchy::Fast, "ψ_0(ψ_1(0))", 0), 1);
         assert_eq!(bocf_value(Hierarchy::Hardy, "ψ_0(ψ_1(0))", 0), 0);
         assert_eq!(bocf_value(Hierarchy::Slow, "ψ_0(ψ_1(0))", 0), 0);
@@ -914,11 +914,11 @@ mod tests {
 
     #[test]
     fn madore_epsilon_zero_and_higher_limits_are_evaluated() {
-        // ψ(0) = epsilon-zero and ψ(0)[0] = 1 under rule 4.
+        // 在规则 4 下，ψ(0) = epsilon-zero 且 ψ(0)[0] = 1。
         assert_eq!(mocf_value(Hierarchy::Fast, "ψ(0)", 0), 1);
         assert_eq!(mocf_value(Hierarchy::Hardy, "ψ(0)", 0), 1);
         assert_eq!(mocf_value(Hierarchy::Slow, "ψ(0)", 0), 1);
-        // ψ(Ω)[0] = 1 under rule 11.
+        // 在规则 11 下，ψ(Ω)[0] = 1。
         assert_eq!(mocf_value(Hierarchy::Fast, "ψ(Ω)", 0), 1);
     }
 
@@ -931,11 +931,11 @@ mod tests {
 
     #[test]
     fn veblen_fixed_points_are_evaluated_directly() {
-        // φ(1,0) = epsilon-zero and φ(1,0)[0] = 1.
+        // φ(1,0) = epsilon-zero 且 φ(1,0)[0] = 1。
         assert_eq!(veblen_value(Hierarchy::Fast, "φ(1,0)", 0), 1);
         assert_eq!(veblen_value(Hierarchy::Hardy, "φ(1,0)", 0), 1);
         assert_eq!(veblen_value(Hierarchy::Slow, "φ(1,0)", 0), 1);
-        // φ(2,0) = zeta-zero and φ(2,0)[0] = φ(1,0).
+        // φ(2,0) = zeta-zero 且 φ(2,0)[0] = φ(1,0)。
         assert_eq!(veblen_value(Hierarchy::Fast, "φ(2,0)", 0), 1);
     }
 
@@ -947,29 +947,29 @@ mod tests {
 
     #[test]
     fn fast_first_finite_levels_match_the_hand_computation() {
-        // F_1(n) = F_0^{n+1}(n) = 2n + 1.
+        // F_1(n) = F_0^{n+1}(n) = 2n + 1。
         assert_eq!(value(Hierarchy::Fast, "1", 0), 1);
         assert_eq!(value(Hierarchy::Fast, "1", 1), 3);
         assert_eq!(value(Hierarchy::Fast, "1", 2), 5);
-        // F_2(2) = F_1(F_1(F_1(2))) = F_1(F_1(5)) = F_1(11) = 23.
+        // F_2(2) = F_1(F_1(F_1(2))) = F_1(F_1(5)) = F_1(11) = 23。
         assert_eq!(value(Hierarchy::Fast, "2", 2), 23);
-        // F_3(1) = F_2(F_2(1)) = F_2(7) = F_1^8(7) = 2047.
+        // F_3(1) = F_2(F_2(1)) = F_2(7) = F_1^8(7) = 2047。
         assert_eq!(value(Hierarchy::Fast, "3", 1), 2047);
     }
 
     #[test]
     fn fast_limit_rule_uses_the_cnf_observation_index() {
-        // omega[0] = 1 and omega[1] = 2 under the documented convention.
+        // 按文档约定，omega[0] = 1 且 omega[1] = 2。
         assert_eq!(value(Hierarchy::Fast, "ω", 0), value(Hierarchy::Fast, "1", 0));
         assert_eq!(value(Hierarchy::Fast, "ω", 1), value(Hierarchy::Fast, "2", 1));
-        // F_omega(0) = F_1(0) = 1 and F_omega(1) = F_2(1) = 7.
+        // F_omega(0) = F_1(0) = 1 且 F_omega(1) = F_2(1) = 7。
         assert_eq!(value(Hierarchy::Fast, "ω", 0), 1);
         assert_eq!(value(Hierarchy::Fast, "ω", 1), 7);
     }
 
     #[test]
     fn hardy_successor_adds_one_without_iteration() {
-        // H_0(n) = n and H_m(n) = n + m for finite m.
+        // 对有限 m，H_0(n) = n 且 H_m(n) = n + m。
         assert_eq!(value(Hierarchy::Hardy, "0", 5), 5);
         assert_eq!(value(Hierarchy::Hardy, "1", 5), 6);
         assert_eq!(value(Hierarchy::Hardy, "2", 5), 7);
@@ -978,11 +978,11 @@ mod tests {
 
     #[test]
     fn hardy_limit_rule_uses_the_cnf_observation_index() {
-        // H_omega(n) = H_{n+1}(n) = 2n + 1 under the documented convention.
+        // 按文档约定，H_omega(n) = H_{n+1}(n) = 2n + 1。
         assert_eq!(value(Hierarchy::Hardy, "ω", 0), 1);
         assert_eq!(value(Hierarchy::Hardy, "ω", 1), 3);
         assert_eq!(value(Hierarchy::Hardy, "ω", 2), 5);
-        // H_{omega+1}(0) = H_omega(1) = 3.
+        // H_{omega+1}(0) = H_omega(1) = 3。
         assert_eq!(value(Hierarchy::Hardy, "ω+1", 0), 3);
     }
 
@@ -996,7 +996,7 @@ mod tests {
 
     #[test]
     fn slow_limit_rule_uses_the_cnf_observation_index() {
-        // G_omega(n) = G_{n+1}(n) = n + 1 under the documented convention.
+        // 按文档约定，G_omega(n) = G_{n+1}(n) = n + 1。
         assert_eq!(value(Hierarchy::Slow, "ω", 0), 1);
         assert_eq!(value(Hierarchy::Slow, "ω", 1), 2);
         assert_eq!(value(Hierarchy::Slow, "ω", 2), 3);

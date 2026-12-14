@@ -1,9 +1,9 @@
-//! One driver for state transitions.
+//! 状态转移的单一驱动器。
 //!
-//! A program owns its state, instruction and one-step rule. The driver only
-//! decides where the next state and the next instruction come from, commits a
-//! state after a successful step and records the path. Sampling, continuous
-//! execution and fixed-instruction reduction differ in those two choices only.
+//! 程序拥有自己的状态、指令与单步规则。驱动器只
+//! 决定下一个状态与下一条指令从何而来，在一次成功
+//! 的步之后提交状态并记录路径。取样、连续
+//! 执行与固定指令归约仅在这两处选择上不同。
 
 use serde::Serialize;
 
@@ -13,15 +13,15 @@ use googology_types::{
     reasoning::{Reason, ReasoningStep},
 };
 
-/// A state that can be written back into its notation.
+/// 可以写回其记法的状态。
 pub trait State: Clone {
-    /// Canonical text of this state.
+    /// 该状态的规范文本。
     fn render(&self) -> String;
 }
 
-/// One instruction of a program.
+/// 程序的一条指令。
 pub trait Instruction {
-    /// Canonical text of this instruction.
+    /// 该指令的规范文本。
     fn render(&self) -> String;
 }
 
@@ -37,22 +37,22 @@ impl Instruction for () {
     }
 }
 
-/// Result of one program step.
+/// 程序单步的结果。
 pub enum Outcome<S, E> {
-    /// The rule produced the next state and its structured event.
+    /// 规则产生了下一个状态及其结构化事件。
     Advanced {
-        /// State after the step.
+        /// 该步之后的状态。
         next: S,
-        /// Structured record of the step.
+        /// 该步的结构化记录。
         event: E,
     },
-    /// The rule confirms that no further step exists.
+    /// 规则确认不存在进一步的步。
     Halted,
-    /// The rule does not apply to this state and instruction.
+    /// 规则不适用于该状态与指令。
     NotApplicable(Reason),
 }
 
-/// Budget and derivation record shared by every attempt of one request.
+/// 一次请求的每次尝试共享的预算与推导记录。
 pub struct Context<'a> {
     budget: &'a mut Budget,
     reasoning: &'a mut Vec<ReasoningStep>,
@@ -60,111 +60,111 @@ pub struct Context<'a> {
 }
 
 impl<'a> Context<'a> {
-    /// Creates a context over one request budget and derivation record.
+    /// 在一次请求的预算与推导记录之上创建上下文。
     pub fn new(budget: &'a mut Budget, reasoning: &'a mut Vec<ReasoningStep>) -> Self {
         Self { budget, reasoning, cancelled: false }
     }
 
-    /// Borrows the budget and the derivation record together.
+    /// 同时借用预算与推导记录。
     pub fn work(&mut self) -> (&mut Budget, &mut Vec<ReasoningStep>) {
         (self.budget, self.reasoning)
     }
 
-    /// Charges work against the shared budget.
+    /// 向共享预算记账工作量。
     pub fn charge(&mut self, units: u64) -> Result<()> {
         self.budget.spend(units)
     }
 
-    /// Appends one derivation step produced by a program.
+    /// 追加程序产生的一条推导步。
     pub fn trace(&mut self, step: ReasoningStep) {
         self.reasoning.push(step);
     }
 
-    /// Whether the caller asked the driver to stop before the next attempt.
+    /// 调用方是否要求驱动器在下次尝试之前停止。
     pub fn cancelled(&self) -> bool {
         self.cancelled
     }
 
-    /// Marks the request as cancelled.
+    /// 将该请求标记为已取消。
     pub fn cancel(&mut self) {
         self.cancelled = true;
     }
 }
 
-/// A static program over one state type.
+/// 针对一种状态类型的静态程序。
 pub trait Program {
-    /// Native state.
+    /// 原生状态。
     type State: State;
-    /// One instruction.
+    /// 一条指令。
     type Input: Instruction;
-    /// Structured event of a successful step.
+    /// 一次成功步的结构化事件。
     type Event: Serialize;
 
-    /// Rule id of the step this program performs on `state`.
+    /// 该程序对 `state` 执行的步所属的规则 id。
     fn rule(&self, state: &Self::State) -> &'static str;
 
-    /// Performs one step.
+    /// 执行一步。
     fn exec(&self, state: &Self::State, input: &Self::Input, cx: &mut Context<'_>)
     -> Result<Outcome<Self::State, Self::Event>>;
 }
 
-/// Where the next state and instruction come from.
+/// 下一个状态与下一条指令的来源。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
-    /// Every attempt starts from the source state.
+    /// 每次尝试都从源状态开始。
     Sample,
-    /// A successful attempt becomes the state of the next attempt.
+    /// 一次成功的尝试成为下次尝试的状态。
     Run,
 }
 
-/// One committed step of a driven path.
+/// 被驱动路径中一条已提交的步。
 #[derive(Debug, Clone, Serialize)]
 pub struct Edge {
-    /// Zero-based position in the request.
+    /// 在请求中从零开始的位置。
     pub offset: usize,
-    /// Instruction text as supplied.
+    /// 按提供原样保存的指令文本。
     pub input: String,
-    /// State before the step.
+    /// 该步之前的状态。
     pub from: String,
-    /// State after the step.
+    /// 该步之后的状态。
     pub to: String,
-    /// Rule that produced this step.
+    /// 产生该步的规则。
     pub rule: String,
-    /// Structured event emitted by the step.
+    /// 该步发出的结构化事件。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub event: Option<serde_json::Value>,
 }
 
-/// Outcome of one driven request.
+/// 一次被驱动请求的结果。
 #[derive(Debug, Clone, Serialize)]
 pub struct Report {
-    /// `completed`, `halted`, `not-applicable`, `budget-exhausted` or `cancelled`.
+    /// `completed`、`halted`、`not-applicable`、`budget-exhausted` 或 `cancelled`。
     pub status: &'static str,
-    /// Source state text.
+    /// 源状态文本。
     pub source: String,
-    /// State after the last committed step.
+    /// 最后一条已提交步之后的状态。
     pub current: String,
-    /// Number of committed steps.
+    /// 已提交步的数量。
     pub advanced: usize,
-    /// Position of the first attempt that did not commit.
+    /// 第一个未提交的尝试的位置。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<usize>,
-    /// Committed steps.
+    /// 已提交的步。
     pub steps: Vec<Edge>,
-    /// Rule ids used by committed steps, in first-use order.
+    /// 已提交步使用的规则 id，按首次使用顺序排列。
     pub rules: Vec<String>,
-    /// Budget snapshot.
+    /// 预算快照。
     pub budget: BudgetReport,
-    /// Present when the request stopped before consuming every instruction.
+    /// 当请求在消耗完所有指令之前停止时存在。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<Reason>,
 }
 
-/// Drives one program over a list of instructions.
+/// 在一个指令列表上驱动一个程序。
 ///
-/// Attempts are charged one unit before execution. Only a successful step
-/// commits a state and an edge. Exhausting the input list completes the
-/// request even when the list is empty.
+/// 每次尝试在执行前记入一个单位。只有成功的步
+/// 才提交状态与边。耗尽输入列表也会完成
+/// 请求，即使该列表为空。
 pub fn drive<P: Program>(
     program: &P,
     source: &P::State,
@@ -258,7 +258,7 @@ pub fn drive<P: Program>(
     })
 }
 
-/// Drives a program with one repeated instruction `count` times.
+/// 用一条重复指令把程序驱动 `count` 次。
 pub fn reduce<P: Program>(
     program: &P,
     source: &P::State,

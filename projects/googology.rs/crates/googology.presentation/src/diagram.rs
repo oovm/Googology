@@ -1,14 +1,14 @@
-//! Deterministic figures over the rules the engine already owns.
+//! 基于引擎已有规则的确定性图形。
 //!
-//! Every node, edge, label and highlight here is decided by a rule fact:
-//! the column entry and parent reference for a mountain, or the index and
-//! result record of an expansion. Layout is a project-local adapter. Boost
-//! Plotter only supplies the primitives and the SVG writer, and it never sees
-//! notation values.
+//! 这里的每个节点、边、标签与高亮都由一条规则事实决定：
+//! 山图的列条目与父引用，或一次展开的索引与结果
+//! 记录。布局是项目本地的适配器。Boost Plotter
+//! 只提供图元与 SVG 写出器，它从不接触
+//! 记法值。
 //!
-//! Height in a mountain figure is the declared BMS column entry, not an
-//! ordinal magnitude or a growth-strength claim. A missing rule is a stop
-//! marker on the figure, not an invented edge.
+//! 山图中的高度是所声明的 BMS 列条目，而不是序数
+//! 大小或增长强度的断言。缺失的规则在图上是停止
+//! 标记，而不是杜撰的边。
 
 use serde::{Deserialize, Serialize};
 
@@ -25,46 +25,46 @@ use googology_types::{
     system::SystemId,
 };
 
-/// Failure while building a figure.
+/// 构建图形时发生的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体拥有自己的稳定传输代码与结构化参数；
+/// 过渡性的 [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "diagram")]
 pub enum DiagramError {
-    /// The notation has no rule that this figure family can draw.
+    /// 该记法没有此图族可以绘制的规则。
     #[diagnostic(code = "unsupported")]
     Unsupported {
-        /// Notation system.
+        /// 记法系统。
         system: String,
-        /// What the figure family requires.
+        /// 该图族所要求的内容。
         reason: String,
     },
-    /// A figure option is outside its declared range.
+    /// 某个图选项超出其声明范围。
     #[diagnostic(code = "invalid-option")]
     InvalidOption {
-        /// Option or record field that was rejected.
+        /// 被拒绝的选项或记录字段。
         option: String,
-        /// What the figure requires.
+        /// 该图所要求的内容。
         reason: String,
     },
-    /// An underlying capability failed while building the figure.
+    /// 构建图形时某项底层能力失败。
     #[diagnostic(transparent)]
     Other(GogError),
 }
 
 impl DiagramError {
-    /// Creates an unsupported-figure failure.
+    /// 构造一个图不受支持的失败。
     pub fn unsupported(system: impl Into<String>, reason: impl Into<String>) -> Self {
         Self::Unsupported { system: system.into(), reason: reason.into() }
     }
 
-    /// Creates an invalid-option failure.
+    /// 构造一个选项无效的失败。
     pub fn invalid_option(option: impl Into<String>, reason: impl Into<String>) -> Self {
         Self::InvalidOption { option: option.into(), reason: reason.into() }
     }
 
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性 [`GogError`] 边界携带的旧代码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Unsupported { .. } => ErrorCode::DiagramUnsupported,
@@ -105,112 +105,112 @@ const WASH: Color = Color::rgb(241, 245, 249);
 const NODE_WASH: Color = Color::rgb(239, 246, 255);
 const STOP_WASH: Color = Color::rgb(254, 242, 242);
 
-/// Maximum columns drawn in one mountain figure.
+/// 单个山图中绘制的最大列数。
 const MAX_MOUNTAIN_COLUMNS: usize = 32;
-/// Maximum samples drawn in one fundamental-sequence figure.
+/// 单个基本列图中绘制的最大取样数。
 const MAX_EXPANSION_SAMPLES: u32 = 8;
-/// Maximum steps drawn in one continuous-expansion figure.
+/// 单个连续展开图中绘制的最大步数。
 const MAX_CONTINUOUS_STEPS: u32 = 6;
 
-/// Inclusive range of observations actually drawn.
+/// 实际绘制的观察闭区间。
 #[derive(Debug, Clone, Serialize)]
 pub struct DiagramRange {
-    /// First drawn observation.
+    /// 首个绘制的观察。
     pub from: u64,
-    /// Last drawn observation.
+    /// 最后一个绘制的观察。
     pub to: u64,
-    /// Number of drawn observations.
+    /// 已绘制的观察数量。
     pub count: u32,
 }
 
-/// Why a figure stopped before the requested range.
+/// 图形在请求范围之前停止的原因。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiagramStop {
-    /// Stable code, such as `rule/not-applicable` or `budget/exhausted`.
+    /// 稳定代码，例如 `rule/not-applicable` 或 `budget/exhausted`。
     pub code: String,
-    /// Technical explanation.
+    /// 技术性说明。
     pub message: String,
-    /// Observation index that could not be drawn.
+    /// 无法绘制的观察索引。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at_index: Option<u64>,
 }
 
-/// One expansion record behind an edge.
+/// 一条边背后的一条展开记录。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiagramStep {
-    /// Observation index used by the rule.
+    /// 该规则使用的观察索引。
     pub index: u64,
-    /// Input text of this step.
+    /// 该步的输入文本。
     pub from: String,
-    /// Result text, when the rule expanded the input.
+    /// 结果文本，当规则展开了输入时。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,
-    /// Rule that produced the result.
+    /// 产生该结果的规则。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rule: Option<String>,
-    /// `expanded`, `not-applicable` or `budget-exhausted`.
+    /// `expanded`、`not-applicable` 或 `budget-exhausted`。
     pub status: String,
 }
 
-/// Machine-readable description of one rendered figure.
+/// 一张已渲染图形的机器可读描述。
 #[derive(Debug, Clone, Serialize)]
 pub struct DiagramSummary {
-    /// Figure family.
+    /// 图族。
     pub kind: &'static str,
-    /// Expansion reading, when the figure is an expansion.
+    /// 展开读数，当该图形是一次展开时。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode: Option<&'static str>,
-    /// Notation system.
+    /// 记法系统。
     pub system: String,
-    /// Pinned ruleset, written `${system}@${version}`.
+    /// 固定的规则集，写作 `${system}@${version}`。
     pub ruleset: String,
-    /// Surface text as supplied.
+    /// 按传入原样保留的表面文本。
     pub input: String,
-    /// Canonical text in the same system.
+    /// 同一系统中的规范文本。
     pub normalized: String,
-    /// Drawn nodes.
+    /// 已绘制的节点数。
     pub nodes: usize,
-    /// Drawn edges.
+    /// 已绘制的边数。
     pub edges: usize,
-    /// Observations actually drawn.
+    /// 实际绘制的观察。
     pub drawn: DiagramRange,
-    /// Whether the requested range was cut to the figure limit.
+    /// 请求范围是否被裁到图形的限制。
     pub truncated: bool,
-    /// Why the figure stopped early.
+    /// 图形提前停止的原因。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stop: Option<DiagramStop>,
-    /// Rules used by the figure.
+    /// 该图形使用的规则。
     pub rules: Vec<RuleReference>,
-    /// Column entries, indexed by column, for a mountain figure.
+    /// 山图的列条目，按列索引。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub levels: Vec<u32>,
-    /// Parent references, indexed by column, for a mountain figure.
+    /// 山图的父引用，按列索引。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parents: Vec<Option<usize>>,
-    /// Expansion records, when the figure is an expansion.
+    /// 展开记录，当该图形是一次展开时。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<DiagramStep>,
 }
 
-/// Rendered figure and its machine-readable summary.
+/// 已渲染的图形及其机器可读摘要。
 #[derive(Debug, Clone, Serialize)]
 pub struct DiagramReport {
-    /// Deterministic SVG document.
+    /// 确定性的 SVG 文档。
     pub svg: String,
-    /// Summary of what the figure draws.
+    /// 该图形绘制内容的摘要。
     pub summary: DiagramSummary,
 }
 
-/// Renders the mountain view of a BM4 height-one matrix.
+/// 渲染 BM4 高度一矩阵的山图视图。
 ///
-/// The parent references and column entries come from the declared BMS rules.
+/// 父引用与列条目来自所声明的 BMS 规则。
 pub fn mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
     mountain_figure(term)
 }
 
-/// Renders already-computed fundamental-sequence samples.
+/// 渲染已计算好的基本列取样。
 ///
-/// The samples are drawn as recorded; this function never runs an expansion.
+/// 取样按记录原样绘制；该函数从不运行展开。
 pub fn samples(
     system: SystemId,
     version: &str,
@@ -227,9 +227,9 @@ pub fn samples(
     samples_figure(system, version, source, samples, stop)
 }
 
-/// Renders already-recorded continuous expansion steps.
+/// 渲染已记录好的连续展开步。
 ///
-/// Stop records become stop markers. This function never runs an expansion.
+/// 停止记录会变成停止标记。该函数从不运行展开。
 pub fn reduction(
     system: SystemId,
     version: &str,
@@ -240,7 +240,7 @@ pub fn reduction(
 }
 
 // -------------------------------------------------------------------------
-// Mountain
+// 山图
 // -------------------------------------------------------------------------
 
 fn mountain_figure(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
@@ -460,7 +460,7 @@ fn mountain_figure(term: &str) -> std::result::Result<DiagramReport, DiagramErro
 }
 
 // -------------------------------------------------------------------------
-// Expansion
+// 展开
 // -------------------------------------------------------------------------
 
 enum Sample {
@@ -1026,7 +1026,7 @@ fn notation_rule(id: &str) -> RuleReference {
 }
 
 // -------------------------------------------------------------------------
-// Scene helpers
+// 场景辅助函数
 // -------------------------------------------------------------------------
 
 fn render(scene: DisplayScene, summary: DiagramSummary) -> std::result::Result<DiagramReport, DiagramError> {

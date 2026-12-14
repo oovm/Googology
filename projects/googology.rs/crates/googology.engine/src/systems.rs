@@ -1,4 +1,4 @@
-//! Capability registration for the executable systems.
+//! 可执行系统的能力注册。
 
 use googology_types::{
     reasoning::RuleReference,
@@ -7,7 +7,7 @@ use googology_types::{
 
 use crate::rules::reference;
 
-/// Version of a registered ruleset.
+/// 已注册规则集的版本。
 pub const fn version(system: SystemId) -> &'static str {
     match system {
         SystemId::Nat => googology_ordinal::nat::VERSION,
@@ -23,7 +23,7 @@ pub const fn version(system: SystemId) -> &'static str {
     }
 }
 
-/// Declared subdomain.
+/// 声明的子域。
 pub(crate) const fn domain(system: SystemId) -> &'static str {
     match system {
         SystemId::Nat => "non-negative finite integers written in decimal",
@@ -45,7 +45,7 @@ pub(crate) const fn domain(system: SystemId) -> &'static str {
     }
 }
 
-/// Native comparison kind of the system.
+/// 系统的原生比较类型。
 pub(crate) const fn native_kind(system: SystemId) -> ComparisonKind {
     match system {
         SystemId::Nat => ComparisonKind::FiniteSize,
@@ -61,7 +61,7 @@ pub(crate) const fn native_kind(system: SystemId) -> ComparisonKind {
     }
 }
 
-/// Ordinal-value support: exact, partial on a declared subfragment, or unavailable.
+/// 序数值支持：精确、在声明的子片段上部分可用，或不可用。
 pub(crate) const fn ordinal_value(system: SystemId) -> &'static str {
     match system {
         SystemId::Nat
@@ -77,7 +77,7 @@ pub(crate) const fn ordinal_value(system: SystemId) -> &'static str {
     }
 }
 
-/// Rule ids owned by the system.
+/// 该系统拥有的规则 id。
 fn rules(system: SystemId) -> Vec<RuleReference> {
     let ids: &[&str] = match system {
         SystemId::Nat => &["nat/decimal@1", "nat/size-order@1", "nat/finite-ordinal@1", "nat/normalize@1"],
@@ -126,7 +126,7 @@ fn rules(system: SystemId) -> Vec<RuleReference> {
     ids.iter().map(|id| reference(id)).collect()
 }
 
-/// Capability matrix of this build.
+/// 本次构建的能力矩阵。
 pub fn systems() -> Vec<SystemInfo> {
     vec![
         SystemInfo {

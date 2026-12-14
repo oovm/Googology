@@ -1,4 +1,4 @@
-//! TeX rendering and Boost Plotter figures for the implemented notations.
+//! 为已实现的记法提供 TeX 渲染与 Boost Plotter 图形。
 
 #![deny(missing_docs)]
 

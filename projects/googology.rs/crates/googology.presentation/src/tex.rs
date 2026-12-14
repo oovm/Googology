@@ -1,14 +1,14 @@
-//! TeX rendering of parsed terms.
+//! 已解析项的 TeX 渲染。
 //!
-//! The output is a mathematical fragment without `$...$` or `\[...\]`, so the
-//! host chooses KaTeX, MathJax or another renderer. Parsing and normalization
-//! still run through the same system rules as the rest of the core.
+//! 输出是不含 `$...$` 或 `\[...\]` 的数学片段，因此
+//! 由宿主选择 KaTeX、MathJax 或其他渲染器。解析与规范化
+//! 仍与核心其余部分一样经由相同的系统规则运行。
 
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
 use googology_rewrite::{bms, goodstein, hydra, pss, y};
 use googology_types::{error::Result, system::SystemId};
 
-/// Renders one parsed term as a TeX fragment.
+/// 将一个已解析项渲染为 TeX 片段。
 pub fn render(system: SystemId, term: &str) -> Result<String> {
     match system {
         SystemId::Nat => Ok(nat::NatTerm::parse(term)?.display()),
@@ -144,7 +144,7 @@ fn veblen_principal_tex(term: &veblen::Principal) -> String {
     format!("\\varphi_{{{}}}({})", veblen_tex(&term.index), veblen_tex(&term.arg))
 }
 
-/// Renders a Cantor normal form term.
+/// 渲染一个 Cantor 范式项。
 fn cnf_tex(term: &cnf::Cnf) -> String {
     if term.terms.is_empty() {
         return "0".to_string();
@@ -160,7 +160,7 @@ fn cnf_term_tex(term: &cnf::Term) -> String {
     if term.coeff == 1 { base } else { format!("{base} \\cdot {}", term.coeff) }
 }
 
-/// Renders a matrix as a one-row `pmatrix`; zero-height matrices stay literal.
+/// 将矩阵渲染为单行 `pmatrix`；零高度矩阵保持字面形式。
 fn bms_tex(matrix: &bms::Matrix) -> String {
     if matrix.columns.is_empty() {
         return "0".to_string();
