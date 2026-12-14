@@ -1,22 +1,22 @@
 export interface WasmBinding {
     version(): string;
-    systems(): string;
-    rules(): string;
-    bridges(): string;
-    parse(requestJson: string): string;
-    parse_tree(requestJson: string): string;
-    compare(requestJson: string): string;
-    rank(requestJson: string): string;
-    fs(requestJson: string): string;
-    growth(requestJson: string): string;
-    growth_resume(requestJson: string): string;
-    step(requestJson: string): string;
-    drive(requestJson: string): string;
-    convert(requestJson: string): string;
-    tex(requestJson: string): string;
-    diagram_mountain(requestJson: string): string;
-    diagram_expansion(requestJson: string): string;
-    diagram_reduction(requestJson: string): string;
+    systems(): unknown;
+    rules(): unknown;
+    bridges(): unknown;
+    parse(request: unknown): unknown;
+    parse_tree(request: unknown): unknown;
+    compare(request: unknown): unknown;
+    rank(request: unknown): unknown;
+    fs(request: unknown): unknown;
+    growth(request: unknown): unknown;
+    growth_resume(request: unknown): unknown;
+    step(request: unknown): unknown;
+    drive(request: unknown): unknown;
+    convert(request: unknown): unknown;
+    tex(request: unknown): string;
+    diagram_mountain(request: unknown): unknown;
+    diagram_expansion(request: unknown): unknown;
+    diagram_reduction(request: unknown): unknown;
 }
 
 export function loadGoogologyWasm(input?: { readonly module_or_path?: unknown } | unknown): Promise<WasmBinding>;

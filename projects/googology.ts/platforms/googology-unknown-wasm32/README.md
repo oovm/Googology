@@ -9,14 +9,15 @@ pnpm --filter @sxo/googology-unknown-wasm32 build
 ```
 
 The build writes the wasm-bindgen output to `pkg/` (ignored by git). The
-hand-written facade in `src/index.js` initializes the module once and parses the
-JSON strings returned by the Rust exports.
+hand-written facade in `src/index.js` initializes the module once and passes
+typed JS objects straight to the Rust exports. Mathematical integers cross the
+boundary as `bigint`.
 
 ```ts
 import { parse, fs, tex, diagramMountain } from '@sxo/googology-unknown-wasm32';
 
 const term = await parse({ operand: { system: 'cnf', term: 'omega^2 + omega' } });
-const step = await fs({ system: 'cnf', term: 'omega^2 + omega', index: 0 });
+const step = await fs({ system: 'cnf', term: 'omega^2 + omega', index: 0n });
 const formula = await tex({ system: 'cnf', term: 'omega^2 + omega' });
 const figure = await diagramMountain({ term: '(0)(1)(2)' });
 ```

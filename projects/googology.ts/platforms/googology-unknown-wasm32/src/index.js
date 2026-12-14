@@ -4,8 +4,8 @@
  * Build the package before importing it:
  *   pnpm --filter @sxo/googology-unknown-wasm32 build
  *
- * The facade only parses JSON strings and initializes the module. Notation
- * rules remain in the Rust core.
+ * Requests and results are typed JS objects. Mathematical integers cross the
+ * boundary as bigint; notation rules remain in the Rust core.
  */
 
 import init, * as wasm from '../pkg/gog_wasm.js';
@@ -26,10 +26,6 @@ export function loadGoogologyWasm(input) {
     return ready;
 }
 
-function decode(text) {
-    return JSON.parse(text);
-}
-
 /** Returns the core version. */
 export async function version() {
     const api = await loadGoogologyWasm();
@@ -39,101 +35,101 @@ export async function version() {
 /** Returns the system capability matrix. */
 export async function systems() {
     const api = await loadGoogologyWasm();
-    return decode(api.systems());
+    return api.systems();
 }
 
 /** Returns the rule registry. */
 export async function rules() {
     const api = await loadGoogologyWasm();
-    return decode(api.rules());
+    return api.rules();
 }
 
 /** Returns the bridge registry. */
 export async function bridges() {
     const api = await loadGoogologyWasm();
-    return decode(api.bridges());
+    return api.bridges();
 }
 
 /** Parses one operand. */
 export async function parse(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.parse(JSON.stringify(request)));
+    return api.parse(request);
 }
 
 /** Parses a notation that keeps its literal written form. */
 export async function parseTree(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.parse_tree(JSON.stringify(request)));
+    return api.parse_tree(request);
 }
 
 /** Compares two operands. */
 export async function compare(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.compare(JSON.stringify(request)));
+    return api.compare(request);
 }
 
 /** Ranks one operand. */
 export async function rank(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.rank(JSON.stringify(request)));
+    return api.rank(request);
 }
 
 /** Observes one fundamental-sequence step. */
 export async function fs(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.fs(JSON.stringify(request)));
+    return api.fs(request);
 }
 
 /** Evaluates one derivation hierarchy. */
 export async function growth(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.growth(JSON.stringify(request)));
+    return api.growth(request);
 }
 
 /** Continues one growth evaluation from its recorded state. */
 export async function growthResume(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.growth_resume(JSON.stringify(request)));
+    return api.growth_resume(request);
 }
 
 /** Performs one deterministic derivation step. */
 export async function step(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.step(JSON.stringify(request)));
+    return api.step(request);
 }
 
 /** Drives one sample, run or chop request through the unified executor. */
 export async function drive(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.drive(JSON.stringify(request)));
+    return api.drive(request);
 }
 
 /** Converts one operand to another system. */
 export async function convert(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.convert(JSON.stringify(request)));
+    return api.convert(request);
 }
 
 /** Renders a TeX fragment. The native export already returns the raw string. */
 export async function tex(request) {
     const api = await loadGoogologyWasm();
-    return api.tex(JSON.stringify(request));
+    return api.tex(request);
 }
 
 /** Renders a mountain figure. */
 export async function diagramMountain(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.diagram_mountain(JSON.stringify(request)));
+    return api.diagram_mountain(request);
 }
 
 /** Renders already-computed expansion samples. */
 export async function diagramExpansion(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.diagram_expansion(JSON.stringify(request)));
+    return api.diagram_expansion(request);
 }
 
 /** Renders already-recorded reduction steps. */
 export async function diagramReduction(request) {
     const api = await loadGoogologyWasm();
-    return decode(api.diagram_reduction(JSON.stringify(request)));
+    return api.diagram_reduction(request);
 }
