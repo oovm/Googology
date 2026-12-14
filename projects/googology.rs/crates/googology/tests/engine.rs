@@ -801,6 +801,17 @@ fn the_driver_chops_the_written_tree() {
 }
 
 #[test]
+fn native_execution_never_requires_a_bridge() {
+    for (system, term) in [("cnf", "ω^2"), ("bms", "(0)(1)(2)"), ("hydra", "((()))")] {
+        let report = engine().run(SystemId::parse(system).unwrap(), term, &[0, 1], 100).unwrap();
+        assert!(report.rules.iter().all(|rule| !rule.id.starts_with("bridge/")), "{system} named a bridge rule");
+        assert!(!report.steps.is_empty(), "{system} produced no native steps");
+    }
+    let report = engine().run_steps(SystemId::Goodstein, "g[2](ω)", 1, 100).unwrap();
+    assert!(report.rules.iter().all(|rule| !rule.id.starts_with("bridge/")));
+}
+
+#[test]
 fn the_driver_shares_one_budget() {
     let report = engine().run(SystemId::Cnf, "ω^2", &[0, 1, 2], 0).unwrap();
     assert_eq!(report.status, "budget-exhausted");

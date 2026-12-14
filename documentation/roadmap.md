@@ -16,7 +16,7 @@
 - CNF 与其他序数项：`bridge/cnf-to-veblen@1`、`bridge/veblen-to-cnf@1`、`bridge/cnf-to-bocf@1`、`bridge/bocf-to-cnf@1`、`bridge/cnf-to-mocf@1`、`bridge/mocf-to-cnf@1`。
 - Veblen 直连：`bridge/veblen-to-bocf@1`、`bridge/bocf-to-veblen@1`、`bridge/veblen-to-mocf@1` 和 `bridge/mocf-to-veblen@1`。早期六个体系的每个无序对都有可执行路径。Madore 直连还覆盖 `φ_1` 和部分有限高下标的 Veblen 不动点，超出仅依赖 ε₀ 以下 CNF 的范围。
 - 树与遗传进位表示：`bridge/cnf-to-hydra@1`、`bridge/hydra-to-cnf@1`、`bridge/cnf-to-goodstein@1` 和 `bridge/goodstein-to-cnf@1`。两者接入已有矩阵，无须改变原规则。
-- `bridge/pss-to-bocf@1` 只执行转换，单列验收，不声明保序。
+- `bridge/pss-to-bocf@1` 只执行转换，单列验收，不声明保序。转换请求默认要求序数保持，因此该桥只在显式要求 `image` 时执行。
 
 跨体系 `cmp` 和 `conv` 支持多步路径，报告须保留完整桥接链。未注册路径时以 `bridge/unregistered` 报告无法判定；已有路径但输入超出适用域时报告 `bridge/out-of-domain`。
 
@@ -38,7 +38,7 @@
 
 `pss` 支持约化的二行二元序列，声明 `pss/syntax@1`、`pss/order@1`、`pss/fundamental-sequence@1`、`pss/normalize@1` 及相应能力。`pss_reduce` 实现来源第 6.5 节的 `Red`。`pss_trans.rs` 实现第 7.3 节的 `Trans` 和 `Mark`，含非约化项的第 5 条：在保护条件下重复应用 `Red`，直至进入约化域。
 
-`pss-to-bocf@1` 仅支持转换。更广的约化域尚未证明保序，因此跨体系 `compare` 和推导层报告 `bridge/out-of-domain`。尚未注册序数值，保序子域仍待确定。
+`pss-to-bocf@1` 仅支持转换。更广的约化域尚未证明保序，跨体系 `compare` 和推导层报告 `bridge/out-of-domain`。默认 `conv` 请求也因此报告 `bridge/image-only`，只有显式要求 `image` 关系时才返回转换像。尚未注册序数值，保序子域仍待确定。
 
 ### 增长层级求值
 

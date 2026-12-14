@@ -16,7 +16,7 @@
 | `rank` | `service.rank` → `mapRank` → `renderRank` | `nat` 默认取 `finite-size`，其余默认取 `ordinal-order`。核心的 `undecided` 映射为 `undetermined`；区间的上下界分别附依据。 |
 | `fs` | `service.fs` → `mapFs` → `fsExit` | 对同一输入递增指标，逐次传递剩余预算。保留第一条停止报告，随即结束。 |
 | `fgh`、`hardy`、`sgh` | 同名 SDK 函数 → `renderGrowth` | 分别计算快增长、Hardy、慢增长层级的一个值。保留层级、指标、序数和桥接依据。单点求值不能判定增长率的最终支配关系。 |
-| `conv` | `service.convert` → `mapConvert` → `renderConvert` | `--to` 必须指向已注册体系。成功时使用目标体系和正规化结果，保留 `bridge` 与 `bridges`；未转换的报告映射为 `undetermined`。 |
+| `conv` | `service.convert` → `mapConvert` → `renderConvert` | `--to` 必须指向已注册体系。默认要求序数保持，`--require image` 接受构造像。成功时使用目标体系和正规化结果，保留 `bridge` 与 `bridges`；未转换的报告映射为 `undetermined`。 |
 
 `kindOption` 负责把 `size`、`ordinal`、`growth`、`notation` 和 `lexicographic` 等别名映射为比较种类。修改比较种类时，核对[适用域和桥接条件](rules.md)。支持转换并不自动意味着保序。
 

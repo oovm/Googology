@@ -53,6 +53,18 @@ Rust、Node-API、WASM 和 CLI 使用完全相同的小写连字符系统 ID。�
 
 预算耗尽是正常的停止原因。预算限制不能代替终止性证明。
 
+## 统一执行器
+
+`googology.engine::vm` 只负责状态转移的调用方式。程序声明状态、指令、一步规则和事件，驱动器决定下一步从哪里读状态、下一条指令从哪里取：
+
+| 模式 | 状态来源 | 指令来源 |
+| --- | --- | --- |
+| 取样 `sample` | 每次从源项出发 | 请求中的指标表 |
+| 连续执行 `run` | 上一步的结果 | 请求中的指标表 |
+| 固定指标归约 `reduction` | 上一步的结果 | 同一指标重复 |
+
+每次尝试先计一单位预算，失败不提交半个状态或半条成功边。只有成功一步才更新当前项并写入路径。输入表用完即 `completed`，规则确认终态才 `halted`。基本列、Goodstein 单步和 Hydra 斩首都走同一循环。取样、运行与归约在 N-API 和 WASM 中各只跨绑定一次。
+
 ## 诊断协议
 
 各功能模块用具名枚举变体表示错误。枚举统一声明稳定前缀，`Diagnostic` 派生宏从变体名生成错误码，并把具名字段序列化为参数对象：
@@ -101,7 +113,9 @@ SDK 暴露 `fgh`、`hardy`、`sgh`，CLI 对应 `gog fgh`、`gog hardy`、`gog s
 
 ## 已解析的项
 
-`cnf.parse`、`bms.parse`、`veblen.parse`、`bocf.parse`、`mocf.parse`、`hydra.parse`、`goodstein.parse`、`pss.parse` 和 `nat.parse` 返回带体系类型的不可变项。持久化只需保存 `system`、`ruleset` 和正规化后的 `text`，其中规则集写作 `system@version`。加载时按原规则集重新解析，没有其他隐藏状态。
+TypeScript 包提供两个互不铺平的公开入口。`@sxo/googology/notation` 只导出带版本的读取器和项类，`@sxo/googology/operations` 只导出接受已解析项的运算。项本身带 `compare`、`rank` 和 `convert`，因此只导入 `notation` 也能继续计算；`run`、增长函数和规则目录只在 `operations` 中出现。两个入口共用同一份内部实现，未在任一侧解析字符串猜体系。
+
+`cnf.parse`、`bms.parse`、`veblen.parse`、`bocf.parse`、`mocf.parse`、`hydra.parse`、`goodstein.parse`、`pss.parse` 和 `nat.parse` 返回带体系类型的不可变项。持久化只需保存 `system`、`ruleset` 和 `text`，其中规则集写作 `system@version`。加载时用 `termFromRecord` 按原规则集重新解析，普通 JSON 对象不再被当作可执行项。Hydra 的 `text` 保留写出的树形，比较、排名和基本列读取同一棵树的规范形。
 
 `parse` 接受显式 `{ version }`。版本不匹配时返回 `rule/unavailable`，提供 `params.expected` 和 `params.actual`。同体系方法受静态类型约束，例如 `cnf.compare` 不接受 `BmsTerm`。跨体系比较统一使用 `compare(a, b)`，只通过已注册的桥判定。
 
