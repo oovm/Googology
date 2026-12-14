@@ -1,25 +1,25 @@
-//! 0-Y numeric expansion over BM4 tapes.
+//! 基于 BM4 纸带的 0-Y 数值展开。
 //!
-//! The term is a word of positive integers that starts with 1. Expansion
-//! rebuilds the tape from the word, applies the block-copy instruction
-//! `index` times and reads the tape back without the pending last column.
-//! This is the rule of `Googology/Y/Zero.lean`: `mountain` reconstructs the
-//! tape, `grow` inserts one copy and `word` reads it back.
+//! 该项是以 1 开始的正整数词。展开
+//! 从词重建纸带，应用块复制指令
+//! `index` 次，并在读回纸带时丢弃待定的最后一列。
+//! 这是 `Googology/Y/Zero.lean` 中的规则：`mountain` 重建
+//! 纸带，`grow` 插入一份副本，`word` 将其读回。
 //!
-//! The declared domain is the written word itself. The cited formalization
-//! generates a subset of these words from the seeds `[1,h+1]`; membership in
-//! that generated subset is not decided here and no ordinal value is claimed.
+//! 所声明的域就是写出的词本身。所引用的形式化
+//! 从种子 `[1,h+1]` 生成这些词的一个子集；属于
+//! 该生成子集与否在此不判定，也不声明任何序数值。
 
 use std::cmp::Ordering;
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
-/// Longest accepted word.
+/// 接受的最长词。
 const MAX_WORD: usize = 4_096;
-/// Largest accepted tape, counted in column rows.
+/// 接受的最大纸带，按列的行数计。
 const MAX_CELLS: usize = 100_000;
-/// Largest accepted number of tape columns.
+/// 接受的最大纸带列数。
 const MAX_COLUMNS: usize = 100_000;
 
 use serde::Serialize;
@@ -32,7 +32,7 @@ use googology_types::{
     reasoning::{Reason, ReasoningStep, StepKind},
 };
 
-/// One tape column: the absolute parent of every row below its height.
+/// 一个纸带列：其高度以下每一行的绝对父列。
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Column {
     parents: Vec<usize>,
@@ -44,25 +44,25 @@ impl Column {
     }
 }
 
-/// A parsed 0-Y word. The empty word denotes zero.
+/// 已解析的 0-Y 词。空词表示零。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ZeroY {
-    /// Positive entries in order, starting with 1.
+    /// 按顺序排列的正条目，以 1 开始。
     pub entries: Vec<u64>,
 }
 
 impl ZeroY {
-    /// Whether this word denotes zero.
+    /// 该词是否表示零。
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
 
-    /// Compares two words lexicographically; a proper prefix is smaller.
+    /// 按字典序比较两个词；真前缀更小。
     pub fn compare(&self, other: &Self) -> Ordering {
         self.entries.cmp(&other.entries)
     }
 
-    /// Canonical text. Zero prints as `0`.
+    /// 规范文本。零打印为 `0`。
     pub fn display(&self) -> String {
         if self.entries.is_empty() {
             return "0".to_string();
@@ -71,59 +71,59 @@ impl ZeroY {
     }
 }
 
-/// Why a parsed word lies outside the declared domain.
+/// 已解析的词为何落在所声明的域之外。
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ZeroYDomainReason {
-    /// The first entry must be 1.
+    /// 首个条目必须是 1。
     LeadingOne {
-        /// The entry written first.
+        /// 最先写出的条目。
         found: u64,
     },
-    /// Every entry must be positive.
+    /// 每个条目都必须是正的。
     PositiveEntry {
-        /// Zero-based position of the rejected entry.
+        /// 被拒绝条目的从零开始的位置。
         position: usize,
-        /// The entry written at that position.
+        /// 在该位置写出的条目。
         found: u64,
     },
 }
 
-/// Failure while parsing a 0-Y word.
+/// 解析 0-Y 词时的失败。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "0y")]
 pub enum ZeroYParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// A character does not fit the expected syntax.
+    /// 某字符不符合预期语法。
     InvalidTerm {
-        /// One-based character position, or zero when the whole input is meant.
+        /// 从 1 开始的字符位置，若指整个输入则为零。
         position: usize,
-        /// What the parser expected.
+        /// 解析器所期望的内容。
         expected: String,
     },
-    /// A numeric entry does not fit the representation.
+    /// 某个数值条目不符合表示。
     ValueOutOfRange {
-        /// The rejected entry.
+        /// 被拒绝的条目。
         entry: String,
     },
-    /// The word has too many entries.
+    /// 该词的条目过多。
     TooLarge {
-        /// Number of entries written.
+        /// 写出的条目数量。
         entries: usize,
-        /// Largest accepted number of entries.
+        /// 接受的最大条目数量。
         limit: usize,
     },
-    /// The word is outside the declared domain.
+    /// 该词在所声明的域之外。
     OutOfDomain {
-        /// Machine-readable reason.
+        /// 机器可读的原因。
         reason: ZeroYDomainReason,
     },
 }
 
 impl ZeroYParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性 [`GogError`] 边界携带的旧版代码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -144,10 +144,10 @@ impl From<ZeroYParseError> for GogError {
     }
 }
 
-/// Parses a comma- or whitespace-separated word of positive integers.
+/// 解析以逗号或空白分隔的正整数词。
 ///
-/// The single literal `0` is the empty word. Any other word must start with 1,
-/// because a word that starts higher is not the reading of any tape column 0.
+/// 单独的 `0` 字面量即空词。任何其他词必须以 1 开始，
+/// 因为起始值更高的词不是任何纸带第 0 列的读回。
 pub fn parse(text: &str) -> std::result::Result<ZeroY, ZeroYParseError> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -207,12 +207,12 @@ pub fn parse(text: &str) -> std::result::Result<ZeroY, ZeroYParseError> {
     Ok(ZeroY { entries })
 }
 
-/// Result of one 0-Y expansion.
+/// 一次 0-Y 展开的结果。
 #[derive(Debug, Clone)]
 pub enum FsOutcome {
-    /// The instruction produced a lexicographically smaller word.
+    /// 该指令产生了一个字典序更小的词。
     Expanded(ZeroY),
-    /// The word denotes zero, so no instruction applies.
+    /// 该词表示零，因此没有指令适用。
     NotApplicable(Reason),
 }
 
@@ -220,7 +220,7 @@ fn too_large(message: impl Into<String>) -> GogError {
     GogError::new(ErrorCode::ZeroYTooLarge, message)
 }
 
-/// Rebuilds the tape that reads as `word`, charging one unit per built row.
+/// 重建读回为 `word` 的纸带，每构建一行扣一个单位。
 fn mountain(word: &[u64], budget: &mut Budget) -> Result<Vec<Column>> {
     let count = word.len();
     let mut columns: Vec<Column> = vec![Column { parents: Vec::new() }; count];
@@ -266,7 +266,7 @@ fn mountain(word: &[u64], budget: &mut Budget) -> Result<Vec<Column>> {
     }
 }
 
-/// Nearest earlier value below `values[index]`, following the previous links.
+/// 沿前驱链接找到低于 `values[index]` 的最近的先前值。
 fn row_parents(values: &[u64], previous: &[usize]) -> Vec<Option<usize>> {
     (0..values.len())
         .map(|index| {
@@ -286,7 +286,7 @@ fn row_parents(values: &[u64], previous: &[usize]) -> Vec<Option<usize>> {
         .collect()
 }
 
-/// Inserts one copy of the block selected by the last active row.
+/// 插入由最后一个活动行所选块的一份副本。
 fn grow(tape: &[Column], budget: &mut Budget) -> Result<Vec<Column>> {
     let Some(last) = tape.len().checked_sub(1)
     else {
@@ -315,19 +315,19 @@ fn grow(tape: &[Column], budget: &mut Budget) -> Result<Vec<Column>> {
     Ok(next)
 }
 
-/// Copies the lower rows from the tip and the upper rows from the block root.
+/// 从顶端复制较低的行，从块根复制较高的行。
 fn splice(row: usize, root: &Column, tip: &Column) -> Column {
     let mut parents = tip.parents[..row].to_vec();
     parents.extend_from_slice(root.parents.get(row..).unwrap_or(&[]));
     Column { parents }
 }
 
-/// Moves every parent address at or after `root` by `width`.
+/// 将位于 `root` 及其之后的每个父地址移动 `width`。
 fn shift(root: usize, width: usize, column: &Column) -> Column {
     Column { parents: column.parents.iter().map(|parent| if *parent < root { *parent } else { parent + width }).collect() }
 }
 
-/// Reads one word back from a tape.
+/// 从纸带读回一个词。
 fn read(tape: &[Column]) -> Result<ZeroY> {
     let count = tape.len();
     let tallest = tape.iter().map(Column::height).max().unwrap_or(0);
@@ -335,7 +335,7 @@ fn read(tape: &[Column]) -> Result<ZeroY> {
     for (index, column) in tape.iter().enumerate() {
         by_height[column.height()].push(index);
     }
-    // `row` holds R(i, level + 1) while descending from the tallest row.
+    // 在从最高行下降时，`row` 保存 R(i, level + 1)。
     let mut row = vec![1u64; count];
     let mut active: Vec<usize> = Vec::new();
     for level in (0..tallest).rev() {
@@ -353,7 +353,7 @@ fn read(tape: &[Column]) -> Result<ZeroY> {
     Ok(ZeroY { entries: row })
 }
 
-/// Applies the 0-Y instruction `index` times and drops the pending last column.
+/// 应用 0-Y 指令 `index` 次，并丢弃待定的最后一列。
 pub fn expand(word: &ZeroY, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
     if word.is_empty() {

@@ -1,31 +1,31 @@
-//! Structural maps of the two-row pair-sequence formalization.
+//! 两行配对序列形式化的结构映射。
 //!
-//! The definitions follow sections 6.2–6.4 of "ペア数列の停止性" by
-//! p進大好きbot (2024): the zero, monomial and multi-term classification,
-//! `Pred`, `Derp`, `IncrFirst`, the `P` decomposition, `IdxSum`, `TrMax`,
-//! `Br`, `FirstNodes` and `Joints`.
+//! 定义遵循 p進大好きbot (2024) 的 "ペア数列の停止性" 第 6.2–6.4 节：
+//! 零项、单单项与多单项的分类、
+//! `Pred`、`Derp`、`IncrFirst`、`P` 分解、`IdxSum`、`TrMax`、
+//! `Br`、`FirstNodes` 与 `Joints`。
 //!
-//! These maps are purely structural: none of them assigns an ordinal. They are
-//! defined on all pair sequences, including the non-reduced slices that occur
-//! inside reduced terms. `TrMax`, `Br`, `FirstNodes` and `Joints` are defined
-//! only on monomial pair sequences and report `pss/out-of-domain` otherwise.
+//! 这些映射纯粹是结构性的：它们都不分配序数。它们
+//! 对所有配对序列都有定义，包括出现在归约项
+//! 内部的非归约切片。`TrMax`、`Br`、`FirstNodes` 与 `Joints`
+//! 只在单单项配对序列上有定义，否则报告 `pss/out-of-domain`。
 
 use googology_types::error::{ErrorCode, GogError, Result};
 
 use crate::pss::{Pss, le0};
 
-/// The three shapes of section 6.2.
+/// 第 6.2 节的三种形态。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shape {
-    /// A zero term: one column whose row-1 entry is zero.
+    /// 零项：第 1 行条目为零的单列。
     Zero,
-    /// A monomial term: not zero, with `(0,0) <=_M (0, j1)`.
+    /// 单单项：非零，且 `(0,0) <=_M (0, j1)`。
     Monomial,
-    /// A multi-term: not zero and not monomial.
+    /// 多单项：非零且非单单项。
     Multiterm,
 }
 
-/// Classifies a pair sequence by the shape definitions of section 6.2.
+/// 按第 6.2 节的形态定义对配对序列分类。
 pub fn shape(term: &Pss) -> Shape {
     if is_zero_term(term) {
         Shape::Zero
@@ -36,16 +36,16 @@ pub fn shape(term: &Pss) -> Shape {
     }
 }
 
-/// Whether `term` is a zero term: a single column with row-1 entry zero.
+/// `term` 是否为零项：单列且第 1 行条目为零。
 pub fn is_zero_term(term: &Pss) -> bool {
     term.columns.len() == 1 && term.columns[0][1] == 0
 }
 
-/// Whether `term` is a monomial term.
+/// `term` 是否为单单项。
 ///
-/// A term is monomial when it is not zero and `(0,0) <=_M (0, j1)`; for a
-/// single non-zero column the chain is the one-element chain, so the condition
-/// holds trivially.
+/// 当项非零且 `(0,0) <=_M (0, j1)` 时它是单单项；对于
+/// 单个非零列，链是单元素链，因此该条件
+/// 平凡成立。
 pub fn is_monomial(term: &Pss) -> bool {
     let Some(&first) = term.columns.first() else {
         return false;
@@ -59,13 +59,13 @@ pub fn is_monomial(term: &Pss) -> bool {
     le0(&term.columns, 0, term.columns.len() - 1)
 }
 
-/// Whether `term` is a multi-term.
+/// `term` 是否为多单项。
 pub fn is_multiterm(term: &Pss) -> bool {
     !is_zero_term(term) && !is_monomial(term)
 }
 
-/// `Pred(M)`: the term with its last column removed, or the term itself when it
-/// has one column (section 5.2).
+/// `Pred(M)`：移除最后一列后的项，或当项只有
+/// 一列时的项本身（第 5.2 节）。
 pub fn pred(term: &Pss) -> Pss {
     let length = term.columns.len();
     if length <= 1 {
@@ -74,8 +74,8 @@ pub fn pred(term: &Pss) -> Pss {
     Pss { columns: term.columns[..length - 1].to_vec() }
 }
 
-/// `Derp(M)`: the term with its first column removed; empty for a one-column
-/// term (section 5.2).
+/// `Derp(M)`：移除首列后的项；对单列项
+/// 为空（第 5.2 节）。
 pub fn derp(term: &Pss) -> Vec<[u32; 2]> {
     if term.columns.len() <= 1 {
         return Vec::new();
@@ -83,10 +83,10 @@ pub fn derp(term: &Pss) -> Vec<[u32; 2]> {
     term.columns[1..].to_vec()
 }
 
-/// `IncrFirst(M)`: increments every row-0 entry by one (section 6.1).
+/// `IncrFirst(M)`：将每个第 0 行条目递增一（第 6.1 节）。
 ///
-/// The source works over `N`; an entry at `u32::MAX` is reported as
-/// `pss/too-large` because this representation cannot hold the successor.
+/// 来源在 `N` 上工作；位于 `u32::MAX` 的条目会报告为
+/// `pss/too-large`，因为此表示无法容纳后继。
 pub fn incr_first(term: &Pss) -> Result<Pss> {
     let mut columns = Vec::with_capacity(term.columns.len());
     for column in &term.columns {
@@ -98,11 +98,11 @@ pub fn incr_first(term: &Pss) -> Result<Pss> {
     Ok(Pss { columns })
 }
 
-/// `P(M)`: the decomposition into zero or monomial components (section 6.2).
+/// `P(M)`：分解为零或单单项分量（第 6.2 节）。
 ///
-/// The result is never empty. For a zero or monomial term it is the term
-/// itself; for a multi-term the split column is the least `j` with
-/// `0 < j <= j1` and `(0,j) <=_M (0,j1)`.
+/// 结果永不为空。对于零项或单单项，它就是该项
+/// 本身；对于多单项，拆分列是满足
+/// `0 < j <= j1` 且 `(0,j) <=_M (0,j1)` 的最小 `j`。
 pub fn p_components(term: &Pss) -> Result<Vec<Pss>> {
     let end = last_index(term)?;
     if is_zero_term(term) || is_monomial(term) {
@@ -121,7 +121,7 @@ pub fn p_components(term: &Pss) -> Result<Vec<Pss>> {
     Ok(components)
 }
 
-/// `IdxSum(Q)`: the `len(Q) + 1` cumulative column counts of a component list.
+/// `IdxSum(Q)`：分量列表的 `len(Q) + 1` 个累积列计数。
 pub fn idx_sum(components: &[Pss]) -> Vec<usize> {
     let mut starts = Vec::with_capacity(components.len() + 1);
     let mut offset = 0usize;
@@ -133,10 +133,10 @@ pub fn idx_sum(components: &[Pss]) -> Vec<usize> {
     starts
 }
 
-/// Row-0 `<Next_M` of section 5.1.
+/// 第 5.1 节的第 0 行 `<Next_M`。
 ///
-/// The unique predecessor of `(0, later)` among columns before it: a strictly
-/// smaller entry with no strictly smaller entry in between.
+/// 在 `(0, later)` 之前的列中它唯一的前驱：条目严格
+/// 更小，且两者之间没有严格更小的条目。
 pub fn next0(term: &Pss, earlier: usize, later: usize) -> bool {
     let columns = &term.columns;
     if earlier >= later || later >= columns.len() {
@@ -153,10 +153,10 @@ pub fn next0(term: &Pss, earlier: usize, later: usize) -> bool {
     true
 }
 
-/// Row-1 `<Next_M` of section 5.1.
+/// 第 5.1 节的第 1 行 `<Next_M`。
 ///
-/// The leader must be a row-0 ancestor of the target, and no later row-0
-/// ancestor may carry a smaller row-1 entry.
+/// 主导者必须是目标的第 0 行祖先，且其后的第 0 行
+/// 祖先不得携带更小的第 1 行条目。
 pub fn next1(term: &Pss, earlier: usize, later: usize) -> bool {
     let columns = &term.columns;
     if earlier >= later || later >= columns.len() {
@@ -176,8 +176,8 @@ pub fn next1(term: &Pss, earlier: usize, later: usize) -> bool {
     true
 }
 
-/// Section 6.3: `j` is non-`M`-admissible when it lies behind the length or
-/// strictly between two consecutive row-1 `<Next_M` links.
+/// 第 6.3 节：当 `j` 位于长度之后或严格处于两个连续的
+/// 第 1 行 `<Next_M` 链接之间时，它非 `M` 可容许。
 pub fn admissible(term: &Pss, index: usize) -> bool {
     if index > term.columns.len() {
         return false;
@@ -187,16 +187,16 @@ pub fn admissible(term: &Pss, index: usize) -> bool {
     !(left && right)
 }
 
-/// `Adm_M(j)`: the greatest `M`-admissible index at or below `j` (section 6.3).
+/// `Adm_M(j)`：不超过 `j` 的最大 `M` 可容许索引（第 6.3 节）。
 pub fn adm(term: &Pss, index: usize) -> usize {
     if admissible(term, index) { index } else { (0..index).rev().find(|&j| admissible(term, j)).unwrap_or(0) }
 }
 
-/// `TrMax(M)`: the length of the initial run of row-1 `<Next_M` links.
+/// `TrMax(M)`：第 1 行 `<Next_M` 链接起始连续段的长度。
 ///
-/// The source writes this as the maximum `j` such that every `j' < j` satisfies
-/// `(1,j') <Next_M (1,j'+1)`; the condition is a prefix property, so the maximum
-/// is the number of consecutive links.
+/// 来源将其写作满足“每个 `j' < j` 都有
+/// `(1,j') <Next_M (1,j'+1)`”的最大 `j`；该条件是一个前缀性质，因此该最大值
+/// 就是连续链接的数量。
 pub fn tr_max(term: &Pss) -> Result<usize> {
     require_monomial(term)?;
     let mut trunk = 0usize;
@@ -206,7 +206,7 @@ pub fn tr_max(term: &Pss) -> Result<usize> {
     Ok(trunk)
 }
 
-/// `Br(M)`: the `P` decomposition of the columns after the trunk (section 6.4).
+/// `Br(M)`：主干之后各列的 `P` 分解（第 6.4 节）。
 pub fn br(term: &Pss) -> Result<Vec<Pss>> {
     let trunk = tr_max(term)?;
     let end = last_index(term)?;
@@ -216,14 +216,14 @@ pub fn br(term: &Pss) -> Result<Vec<Pss>> {
     p_components(&Pss { columns: term.columns[trunk + 1..].to_vec() })
 }
 
-/// `FirstNodes(M)`: the first column of each branch, plus the term length.
+/// `FirstNodes(M)`：每个分支的首列，加上项长度。
 pub fn first_nodes(term: &Pss) -> Result<Vec<usize>> {
     let trunk = tr_max(term)?;
     let starts = idx_sum(&br(term)?);
     Ok(starts.into_iter().map(|start| trunk + 1 + start).collect())
 }
 
-/// `Joints(M)`: the row-0 `<Next_M` predecessor of each `FirstNodes` column.
+/// `Joints(M)`：每个 `FirstNodes` 列的第 0 行 `<Next_M` 前驱。
 pub fn joints(term: &Pss) -> Result<Vec<usize>> {
     let branches = br(term)?;
     let nodes = first_nodes(term)?;
@@ -455,10 +455,10 @@ mod tests {
                     sample.display()
                 );
                 for row in 0..2 {
-                    // The source states this clause with a strict inequality,
-                    // but the joint indices can coincide for degenerate terms
-                    // such as `(0,0)(1,0)(1,0)`. Only the non-increasing form
-                    // holds, and only that form is used by the later maps.
+                    // 来源用严格不等式陈述该子句，
+                    // 但对于退化项（如 `(0,0)(1,0)(1,0)`），
+                    // 接合索引可能重合。只有非递增形式
+                    // 成立，且后续映射只使用该形式。
                     assert!(
                         sample.columns[joints[index]][row] >= sample.columns[joints[index + 1]][row],
                         "row {row} entries at Joints are not monotone on `{}`",

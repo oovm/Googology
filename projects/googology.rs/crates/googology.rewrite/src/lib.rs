@@ -1,4 +1,4 @@
-//! Matrix, sequence and ordinal-driven rewriting systems.
+//! 矩阵、序列与序数驱动的重写系统。
 
 #![deny(missing_docs)]
 

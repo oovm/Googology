@@ -1,17 +1,17 @@
-//! Translation of pair sequences into Buchholz terms.
+//! 将配对序列翻译为 Buchholz 项。
 //!
-//! `Trans` and `Mark` follow section 7.3 of "ペア数列の停止性" by
-//! p進大好きbot (2024). The recursive clauses are implemented as stated,
-//! including the `Pred`, `P`, `Adm` and `<Next` structure of sections 5.1–7.1.
+//! `Trans` 与 `Mark` 遵循 p進大好きbot（2024）的
+//! 《ペア数列の停止性》第 7.3 节。递归子句按原文实现，
+//! 包括第 5.1–7.1 节的 `Pred`、`P`、`Adm` 与 `<Next` 结构。
 //!
-//! Clause 5 of section 7.3 defines `Trans(M) := Trans(Red(M))` for a term that
-//! is not reduced. This module applies `Red` until the reduced fragment is
-//! reached, with a guard. The source states that `Red` is idempotent and its
-//! image lies in `RTPS`; both claims fail on degenerate terms under the literal
-//! recursion, so a non-reduced fixed point or a run longer than the guard is
-//! reported as out of domain instead of being approximated. Likewise, the
-//! result must be a standard Buchholz term; a reduced image can still land
-//! outside `OT`, and that image has no registered ordinal value here.
+//! 第 7.3 节的第 5 条对未归约的项定义 `Trans(M) := Trans(Red(M))`。
+//! 本模块带守卫地反复应用 `Red`，直至到达归约片段。
+//! 原文声称 `Red` 幂等且其像落在 `RTPS` 中；
+//! 在字面递归下，这两个断言在退化项上都不成立，
+//! 因此非归约的不动点或超出守卫的连续运行
+//! 会被报告为域外，而不是被近似。同样，
+//! 结果必须是标准 Buchholz 项；归约后的像仍可能落在
+//! `OT` 之外，而那种像在这里没有已注册的序数值。
 
 use std::cmp::Ordering;
 
@@ -23,11 +23,11 @@ use googology_types::error::{ErrorCode, GogError};
 
 use crate::BridgeError;
 
-/// Translates a reduced pair sequence into a Buchholz term.
+/// 将一个归约后的配对序列翻译为 Buchholz 项。
 ///
-/// The result is checked against the standard-form condition of the Buchholz
-/// term layer, because only standard terms carry the ordinal order used by the
-/// comparison engine.
+/// 结果会按 Buchholz 项层的标准形式条件进行检查，
+/// 因为只有标准项才携带着比较引擎所使用的
+/// 序数序。
 pub fn trans(term: &Pss) -> std::result::Result<Bocf, BridgeError> {
     let result = trans_term(term)?;
     if !result.is_standard() {
@@ -97,8 +97,8 @@ fn mark_term(term: &Pss, m: usize) -> std::result::Result<Bocf, BridgeError> {
         }
         let (c2, c1) = monomial_replacement(term)?;
         let c0 = mark_term(&previous, m)?;
-        // Footnote 43 records the fallback branch; it is unreachable for the
-        // fragment accepted here, but the source defines it explicitly.
+        // 脚注 43 记录了这个回退分支；它对这里接受的
+        // 片段不可达，但原文明确给出了定义。
         return Ok(replace_on_spine(&c0, &c1, &c2).unwrap_or_else(|_| d(columns[j1][1], zero())));
     }
 
@@ -114,7 +114,7 @@ fn mark_term(term: &Pss, m: usize) -> std::result::Result<Bocf, BridgeError> {
     mark_term(last, m - j0)
 }
 
-/// The pair `(c2, c1)` used by the monomial clause, excluding the replacement.
+/// 单项式子句所用的二元组 `(c2, c1)`，不含替换。
 fn monomial_replacement(term: &Pss) -> std::result::Result<(Bocf, Bocf), BridgeError> {
     let columns = &term.columns;
     let j1 = columns.len() - 1;
@@ -185,7 +185,7 @@ fn zero() -> Bocf {
     Bocf::zero()
 }
 
-/// Buchholz ordinal addition on terms in normal form.
+/// 在范式项上进行的 Buchholz 序数加法。
 fn ordinal_add(left: &Bocf, right: &Bocf) -> Bocf {
     if left.is_zero() {
         return right.clone();
@@ -209,10 +209,10 @@ fn compare_principals(left: &Principal, right: &Principal) -> Ordering {
     Bocf { terms: vec![left.clone()] }.compare(&Bocf { terms: vec![right.clone()] })
 }
 
-/// Replaces `target` inside the right spine of `term`.
+/// 在 `term` 的右脊内部替换 `target`。
 ///
-/// A `scb` decomposition writes `term = s c b` with `c` a principal on the
-/// right spine, which is exactly the shape visited here.
+/// `scb` 分解把 `term` 写成 `s c b`，其中 `c` 是右脊上的一个主项，
+/// 这正好是此处遍历的形状。
 fn replace_on_spine(term: &Bocf, target: &Bocf, replacement: &Bocf) -> std::result::Result<Bocf, BridgeError> {
     if term == target {
         return Ok(replacement.clone());
@@ -236,14 +236,14 @@ fn replace_on_spine(term: &Bocf, target: &Bocf, replacement: &Bocf) -> std::resu
     Err(internal("the marked principal does not occur on the right spine"))
 }
 
-/// Maximum number of `Red` applications used to reach the reduced fragment.
+/// 为到达归约片段所允许的 `Red` 最大应用次数。
 ///
-/// The source claims one application suffices; the literal recursion does not
-/// establish that on degenerate terms, so the extension stays total by
-/// reporting a guarded failure instead of recursing forever.
+/// 原文声称一次应用就足够；字面递归在退化项上
+/// 并不能确立这一点，因此该扩展通过
+/// 报告受守卫的失败而非无限递归来保持全定义。
 const RED_GUARD: usize = 64;
 
-/// Applies section 7.3 clause 5 until the term is reduced.
+/// 反复应用第 7.3 节第 5 条，直至该项被归约。
 fn reduced_form(term: &Pss) -> std::result::Result<Pss, BridgeError> {
     let mut current = term.clone();
     for _ in 0..RED_GUARD {
@@ -299,9 +299,9 @@ mod tests {
 
     #[test]
     fn non_reduced_terms_reach_a_result_or_a_guarded_failure() {
-        // The guard keeps clause 5 total even where the source idempotence
-        // claim fails; every outcome must be a standard image or a declared
-        // bridge-domain failure, never a hang or an internal error.
+        // 即使在原文的幂等断言不成立之处，守卫也保持第 5 条全定义；
+        // 每个结果都必须是标准像或已声明的桥域失败，
+        // 绝不会是挂起或内部错误。
         let mut translated = 0usize;
         for source in all_terms(3, 3).iter().filter(|source| !source.is_reduced()) {
             match trans(source) {
@@ -380,9 +380,9 @@ mod tests {
 
     #[test]
     fn sampled_translation_is_monotonic_on_the_declared_order() {
-        // A regression sample only. The bridge is a translation; the source
-        // does not prove that this lexicographic order is reflected on all of
-        // RTPS, so `compare` does not use this bridge.
+        // 仅作为回归取样。该桥是一个翻译；原文
+        // 并未证明这种词典序在整个
+        // RTPS 上被反映，因此 `compare` 不使用该桥。
         let texts = ["(0,0)", "(0,0)(0,0)", "(0,0)(1,0)", "(0,0)(1,0)(0,0)", "(0,0)(1,0)(1,0)", "(0,0)(1,1)"];
         let values: Vec<(Pss, Bocf)> = texts.iter().map(|text| (parse(text), image(text))).collect();
         for (left, left_image) in &values {

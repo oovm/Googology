@@ -1,23 +1,23 @@
-//! Kirby–Paris hydra notation.
+//! Kirby–Paris 九头蛇记法。
 //!
-//! The source definition is
-//! <https://wiki.googology.top/index.php/Kirby-Paris_Hydra>. A hydra is a
-//! finite ordered rooted tree written with parentheses: the text `()` is the
-//! bare root, and `(F)` is a root whose child forest is `F`, where a forest is
-//! a concatenation of trees.
+//! 来源定义是
+//! <https://wiki.googology.top/index.php/Kirby-Paris_Hydra>。九头蛇是一棵
+//! 用括号写出的有限有序有根树：文本 `()` 是
+//! 裸根，而 `(F)` 是以 `F` 为孩子森林的根，其中森林是
+//! 若干树的连接。
 //!
-//! The ordinal assignment is the source's `o`: a node whose child forest is
-//! `F` denotes `Σ_{c ∈ F} ω^{o(c)}`. Every hydra denotes an ordinal below
-//! ε₀. Distinct trees can share an ordinal, because `ω^0 + ω^1 = ω^1`; this
-//! build therefore canonicalizes a hydra through its Cantor normal form, so
-//! the displayed tree is the unique tree produced by the inverse map.
+//! 序数分配是来源的 `o`：孩子森林为
+//! `F` 的节点表示 `Σ_{c ∈ F} ω^{o(c)}`。每棵九头蛇都表示一个低于
+//! ε₀ 的序数。不同的树可以共享同一序数，因为 `ω^0 + ω^1 = ω^1`；本
+//! 构建会通过 Cantor 范式对九头蛇规范化，从而
+//! 显示出的树是逆映射所产生的唯一树。
 //!
-//! Comparison and ranking use the exact Cantor normal form value (both bridges
-//! are total on the ordinals below ε₀). Fundamental sequences are those of the
-//! ordinal, converted back to the canonical tree; the chop game is not an
-//! ω-indexed fundamental sequence and is not exposed as one.
+//! 比较与排序使用精确的 Cantor 范式值（两个
+//! 桥在低于 ε₀ 的序数上都全定义）。基本列是
+//! 该序数的基本列，转换回规范树；砍伐游戏不是
+//! ω 索引的基本列，也不会作为基本列暴露。
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
 use std::cmp::Ordering;
@@ -31,80 +31,80 @@ use googology_types::{
     reasoning::{Reason, ReasoningStep, StepKind},
 };
 
-/// Hard representation limit for a materialized tree.
+/// 实际生成的树的硬性表示上限。
 pub const MAX_NODES: usize = 100_000;
 
-/// Hard nesting limit, chosen so that the recursive ordinal map stays inside a
-/// normal stack.
+/// 硬性嵌套上限，其选取使递归序数映射保持在
+/// 常规栈之内。
 pub const MAX_DEPTH: usize = 4096;
 
-/// Largest number of copies one chop step may attach.
+/// 单次砍伐步最多可附着的副本数量。
 pub const MAX_COPIES: u64 = 100_000;
 
-/// One node of a Kirby–Paris hydra.
+/// Kirby–Paris 九头蛇的一个节点。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Node {
-    /// Child forest, in written order.
+    /// 按书写顺序排列的孩子森林。
     pub children: Vec<Node>,
 }
 
-/// A Kirby–Paris hydra: the root node and its child forest.
+/// 一棵 Kirby–Paris 九头蛇：根节点及其孩子森林。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hydra {
-    /// Root node. Its children are the top-level forest of the surface text.
+    /// 根节点。它的孩子是表层文本的顶层森林。
     pub root: Node,
 }
 
-/// Result of one fundamental-sequence observation.
+/// 一次基本列观察的结果。
 #[derive(Debug, Clone)]
 pub enum FsOutcome {
-    /// The rule produced a strictly smaller hydra.
+    /// 该规则产生了一棵严格更小的九头蛇。
     Expanded(Hydra),
-    /// The rule does not apply at this hydra.
+    /// 该规则不适用于此九头蛇。
     NotApplicable(Reason),
 }
 
-/// Result of one chop step.
+/// 一次砍伐步的结果。
 #[derive(Debug, Clone)]
 pub enum ChopOutcome {
-    /// The rule produced the next literal tree.
+    /// 该规则产生了下一个字面树。
     Chopped(Hydra),
-    /// The hydra is already the bare root.
+    /// 该九头蛇已经是裸根。
     Finished,
 }
 
-/// Failure while parsing a hydra expression.
+/// 解析九头蛇表达式时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体都拥有自己稳定的线路码与结构化参数；过渡性的
+/// [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "hydra")]
 pub enum HydraParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// A token does not fit the grammar.
+    /// 某个词元不符合文法。
     InvalidTerm {
-        /// One-based character position, or the input length at end of input.
+        /// 从 1 开始的字符位置，或在输入结束时为输入长度。
         position: usize,
-        /// What the parser expected at that position.
+        /// 解析器在该位置所期望的内容。
         expected: String,
-        /// The character actually found, when one was read.
+        /// 实际读到的字符（若读到一个）。
         found: Option<String>,
     },
-    /// The tree exceeds a representation limit.
+    /// 该树超出某项表示上限。
     TooLarge {
-        /// `nodes` or `nesting`.
+        /// `nodes` 或 `nesting`。
         dimension: String,
-        /// Highest accepted count.
+        /// 接受的最大计数。
         limit: usize,
-        /// Count written in the term.
+        /// 项中写出的计数。
         found: usize,
     },
 }
 
 impl HydraParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性 [`GogError`] 边界携带的旧版代码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -124,44 +124,44 @@ impl From<HydraParseError> for GogError {
 }
 
 impl Hydra {
-    /// The bare root, whose ordinal is zero.
+    /// 裸根，其序数为零。
     pub fn zero() -> Self {
         Self { root: Node { children: Vec::new() } }
     }
 
-    /// The ordinal value of this hydra.
+    /// 此九头蛇的序数值。
     ///
-    /// The result is bounded by the node limit enforced at construction, so the
-    /// coefficient additions never overflow.
+    /// 结果受构造时施加的节点上限约束，因此
+    /// 系数相加永不溢出。
     pub fn to_cnf(&self) -> Cnf {
         node_to_cnf(&self.root)
     }
 
-    /// The canonical hydra for an ordinal below ε₀.
+    /// 低于 ε₀ 的序数所对应的规范九头蛇。
     pub fn from_cnf(value: &Cnf) -> Result<Self> {
         let (root, _) = node_from_cnf(value, 0)?;
         Ok(Self { root })
     }
 
-    /// Compares two hydras by ordinal value.
+    /// 按序数值比较两棵九头蛇。
     pub fn compare(&self, other: &Self) -> Ordering {
         self.to_cnf().compare(&other.to_cnf())
     }
 
-    /// Canonical parenthesized text.
+    /// 规范的括号文本。
     pub fn display(&self) -> String {
         let mut text = String::new();
         display_node(&self.root, &mut text);
         text
     }
 
-    /// Chops the rightmost head and copies the parent subtree `copies` times.
+    /// 砍掉最右侧的头，并将父子树复制 `copies` 次。
     ///
-    /// The rule follows the Kirby–Paris battle: the rightmost leaf is removed;
-    /// when its parent is not the root, the parent subtree after removal is
-    /// copied `copies` times and inserted immediately after the parent. The
-    /// literal tree is preserved, so the next chop acts on the same shape. The
-    /// ordinal value strictly decreases at every step.
+    /// 该规则遵循 Kirby–Paris 战斗：最右侧的叶被移除；
+    /// 当其父节点不是根时，移除后的父子树被
+    /// 复制 `copies` 次并紧接父节点之后插入。字面树
+    /// 被保留，因此下一次砍伐作用于相同形状。每一
+    /// 步的序数值都严格下降。
     pub fn chop(&self, copies: u64) -> Result<ChopOutcome> {
         if self.root.children.is_empty() {
             return Ok(ChopOutcome::Finished);
@@ -227,11 +227,11 @@ fn node_to_cnf(node: &Node) -> Cnf {
     Cnf { terms }
 }
 
-/// Adds one principal `ω^β` to a descending Cantor sum using ordinal addition.
+/// 使用序数加法将一个主项 `ω^β` 加到一个下降的 Cantor 和中。
 ///
-/// The forest is summed in written order, so components of the prefix below
-/// `β` are absorbed (`1 + ω = ω`). The maintained vector stays strictly
-/// descending; equal exponents merge into one coefficient.
+/// 森林按书写顺序求和，因此低于 `β` 的前缀
+/// 分量会被吸收（`1 + ω = ω`）。维护的向量保持严格
+/// 下降；相等的指数会合并为一个系数。
 fn push_principal(terms: &mut Vec<cnf::Term>, beta: Cnf) {
     while let Some(last) = terms.last() {
         match last.exp.compare(&beta) {
@@ -289,10 +289,10 @@ fn display_node(node: &Node, out: &mut String) {
     out.push(')');
 }
 
-/// Parses a hydra and preserves the written tree.
+/// 解析九头蛇并保留写出的树。
 ///
-/// This is the representation used by the chop derivation, which must keep the
-/// literal tree across steps.
+/// 这是砍伐推导所使用的表示，它必须在各步之间保持
+/// 字面树。
 pub fn parse_raw(text: &str) -> std::result::Result<Hydra, HydraParseError> {
     if text.trim().is_empty() {
         return Err(HydraParseError::Empty);
@@ -351,7 +351,7 @@ fn hydra_invalid(chars: &[char], position: usize, expected: impl Into<String>, f
     }
 }
 
-/// Parses a hydra and returns its canonical tree.
+/// 解析九头蛇并返回其规范树。
 pub fn parse(text: &str) -> Result<Hydra> {
     let raw = parse_raw(text)?;
     Hydra::from_cnf(&raw.to_cnf())
@@ -363,7 +363,7 @@ fn skip_space(chars: &[char], position: &mut usize) {
     }
 }
 
-/// Expands the ordinal value at observation index `index` and converts back.
+/// 在观察索引 `index` 处展开序数值并转换回来。
 pub fn expand(value: &Hydra, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     let ordinal = value.to_cnf();
     let mut inner = Vec::new();
@@ -406,9 +406,9 @@ mod tests {
 
     #[test]
     fn canonicalizes_trees_with_the_same_ordinal() {
-        // 1 + ω = ω, so the leaf before the nested child is absorbed.
+        // 1 + ω = ω，因此嵌套孩子之前的叶被吸收。
         assert_eq!(parse("(()(()))").unwrap().display(), "((()))");
-        // The reversed order is the successor ω + 1 and stays distinct.
+        // 相反的顺序是后继 ω + 1，保持为不同项。
         assert_eq!(parse("((())())").unwrap().to_cnf().display(), "ω + 1");
     }
 

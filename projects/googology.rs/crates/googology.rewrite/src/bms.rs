@@ -1,12 +1,12 @@
-//! Bashicu Matrix System, fourth official version (BM4), height-one subdomain.
+//! Bashicu Matrix System，第四官方版本（BM4），高度为一的子域。
 //!
-//! The matrix representation, all-zero bottom-row removal, lexicographic order
-//! and expansion follow Definition 1.1 of the BM4 formalization. Taller arrays
-//! are rejected explicitly instead of being approximated.
+//! 矩阵表示、全零末行移除、字典序
+//! 与展开遵循 BM4 形式化的定义 1.1。更高的数组
+//! 会被明确拒绝，而不是被近似。
 
 use std::cmp::Ordering;
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
 use serde::Serialize;
@@ -19,30 +19,30 @@ use googology_types::{
     reasoning::{Reason, ReasoningStep, StepKind},
 };
 
-/// A matrix term: equal-height columns.
+/// 矩阵项：等高列。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Matrix {
-    /// Columns in order. Every column has the same height.
+    /// 按顺序排列的列。每列高度相同。
     pub columns: Vec<Vec<u32>>,
 }
 
 impl Matrix {
-    /// Zero matrix.
+    /// 零矩阵。
     pub fn zero() -> Self {
         Self::default()
     }
 
-    /// Whether this is the zero matrix.
+    /// 是否为零矩阵。
     pub fn is_zero(&self) -> bool {
         self.columns.is_empty()
     }
 
-    /// Height of the matrix.
+    /// 矩阵的高度。
     pub fn height(&self) -> usize {
         self.columns.first().map_or(0, Vec::len)
     }
 
-    /// Removes all-zero bottom rows.
+    /// 移除全零的末行。
     pub fn normalize(&mut self) {
         loop {
             let Some(height) = self.columns.first().map(Vec::len) else {
@@ -61,12 +61,12 @@ impl Matrix {
         }
     }
 
-    /// Whether this term is a standard height-one form.
+    /// 该项是否为高度为一的标准形式。
     ///
-    /// The declared subdomain is the Primitive Sequence standard form: a
-    /// height-one matrix starts with column 0 and each following entry is at
-    /// most one greater than its predecessor. Height-zero matrices are finite
-    /// ordinal terms produced by expansion and are always standard.
+    /// 所声明的子域是 Primitive Sequence 标准形式：一个
+    /// 高度为一的矩阵以第 0 列开始，其后每个条目
+    /// 至多比前一个条目大一。高度为零的矩阵是由
+    /// 展开产生的有限序数项，且总是标准的。
     pub fn is_standard(&self) -> bool {
         if self.columns.is_empty() {
             return true;
@@ -80,12 +80,12 @@ impl Matrix {
         self.columns.windows(2).all(|pair| pair[1][0] <= pair[0][0].saturating_add(1))
     }
 
-    /// Parent reference of every column under the height-one expansion rule.
+    /// 高度为一展开规则下每一列的父引用。
     ///
-    /// The parent of column `i` is the rightmost earlier column whose single
-    /// entry is smaller. A zero column has the entry zero, so it can parent a
-    /// positive column. The first column and columns with no smaller prefix
-    /// have no parent. The returned vector is indexed by column.
+    /// 列 `i` 的父列是其之前最靠右、且唯一条目
+    /// 更小的列。零列的条目为零，因此它可以作为
+    /// 正列的父列。第一列以及没有更小前缀的列
+    /// 没有父列。返回的向量按列索引。
     pub fn parents(&self) -> Vec<Option<usize>> {
         self.columns
             .iter()
@@ -97,7 +97,7 @@ impl Matrix {
             .collect()
     }
 
-    /// Compares matrices lexicographically, columns compared lexicographically.
+    /// 按字典序比较矩阵，列也按字典序比较。
     pub fn compare(&self, other: &Self) -> Ordering {
         for (left, right) in self.columns.iter().zip(other.columns.iter()) {
             match left.cmp(right) {
@@ -108,7 +108,7 @@ impl Matrix {
         self.columns.len().cmp(&other.columns.len())
     }
 
-    /// Canonical parenthesized text.
+    /// 规范的括号文本。
     pub fn display(&self) -> String {
         if self.columns.is_empty() {
             return "0".to_string();
@@ -128,63 +128,63 @@ impl Matrix {
     }
 }
 
-/// Why a matrix lies outside the declared BM4 fragment.
+/// 矩阵为何落在所声明的 BM4 片段之外。
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum BmsDomainReason {
-    /// The matrix does not start at column 0 or jumps by more than one.
+    /// 矩阵不是从第 0 列开始，或跃升超过一。
     NonStandard,
-    /// The matrix is standard but not the canonical primitive-sequence form.
+    /// 矩阵是标准的，但不是规范的原始序列形式。
     NonCanonical {
-        /// Canonical form of the same row-0 sequence.
+        /// 同一第 0 行序列的规范形式。
         canonical: String,
     },
 }
 
-/// Failure while parsing a BM4 matrix.
+/// 解析 BM4 矩阵时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional `GogError` wrapper is no longer needed on this path.
+/// 每个变体都拥有自己稳定的线路码与结构化参数；在这条路径上
+/// 不再需要过渡性的 `GogError` 包装。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "bms")]
 pub enum BmsParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// A character does not fit the expected syntax.
+    /// 某字符不符合预期语法。
     InvalidTerm {
-        /// One-based character position, or zero when the whole input is meant.
+        /// 从 1 开始的字符位置，若指整个输入则为零。
         position: usize,
-        /// What the parser expected.
+        /// 解析器所期望的内容。
         expected: String,
     },
-    /// A numeric entry does not fit the matrix representation.
+    /// 某个数值条目不符合矩阵表示。
     ValueOutOfRange {
-        /// The rejected entry.
+        /// 被拒绝的条目。
         entry: String,
     },
-    /// Columns of a matrix have different heights.
+    /// 矩阵的各列高度不同。
     HeightMismatch {
-        /// Column heights in input order.
+        /// 按输入顺序排列的列高度。
         heights: Vec<usize>,
     },
-    /// A column declares a height outside the implemented height-one fragment.
+    /// 某列声明的高度超出已实现的高度为一片段。
     #[diagnostic(code = "unsupported-height")]
     UnsupportedHeight {
-        /// Declared column height.
+        /// 声明的列高度。
         actual: usize,
-        /// Implemented column heights.
+        /// 已实现的列高度。
         supported: Vec<usize>,
     },
-    /// The matrix is outside the declared standard or canonical fragment.
+    /// 矩阵超出所声明的标准或规范片段。
     OutOfDomain {
-        /// Machine-readable reason.
+        /// 机器可读的原因。
         reason: BmsDomainReason,
     },
 }
 
 impl BmsParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性 [`GogError`] 边界携带的旧版代码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -205,10 +205,10 @@ impl From<BmsParseError> for GogError {
     }
 }
 
-/// Parses a BM4 height-one matrix.
+/// 解析 BM4 高度为一的矩阵。
 ///
-/// The declared height is checked before normalization so the bindings can
-/// report `bms/unsupported-height` with the actual and supported heights.
+/// 声明的高度在规范化之前检查，以便各绑定
+/// 能报告带有实际高度与受支持高度的 `bms/unsupported-height`。
 pub fn parse(text: &str) -> std::result::Result<Matrix, BmsParseError> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -311,25 +311,25 @@ fn column_text(column: &[u32]) -> String {
     format!("({values})")
 }
 
-/// Structured record of one height-one expansion.
+/// 一次高度为一展开的结构化记录。
 #[derive(Debug, Clone, Serialize)]
 pub struct ExpansionRecord {
-    /// Parent column of the last column.
+    /// 最后一列的父列。
     pub parent: usize,
-    /// Columns before the parent, unchanged.
+    /// 父列之前、保持不变的列。
     pub good: Vec<String>,
-    /// Columns copied by the rule.
+    /// 被规则复制的列。
     pub bad: Vec<String>,
-    /// Number of appended bad-part copies, written as a decimal string so a
-    /// full `u64` survives every JSON boundary.
+    /// 追加的坏部副本数量，写成十进制字符串，
+    /// 使完整的 `u64` 能穿过每一处 JSON 边界。
     pub copies: String,
-    /// Appended columns in order.
+    /// 按顺序追加的列。
     pub added: Vec<String>,
-    /// Canonical result.
+    /// 规范结果。
     pub result: String,
 }
 
-/// Finds the 0-parent of the last column, when the matrix is a limit term.
+/// 当矩阵是极限项时，找到最后一列的 0 父列。
 pub fn find_parent(matrix: &Matrix) -> Option<usize> {
     let last_index = matrix.columns.len().checked_sub(1)?;
     let last = &matrix.columns[last_index];
@@ -339,10 +339,10 @@ pub fn find_parent(matrix: &Matrix) -> Option<usize> {
     (0..last_index).rev().find(|&candidate| column_value(&matrix.columns[candidate]) < last[0])
 }
 
-/// Expands a BM4 height-one matrix at observation index `index`.
+/// 在观察索引 `index` 处展开 BM4 高度为一的矩阵。
 ///
-/// The association is produced by the expansion itself, so the parent, good
-/// part, bad part and appended columns cannot drift from the committed result.
+/// 关联信息由展开本身产生，因此父列、好部、
+/// 坏部与追加的列都不会与已提交的结果脱节。
 pub fn expand_recorded(
     matrix: &Matrix,
     index: u64,
@@ -424,23 +424,23 @@ pub fn expand_recorded(
     Ok((FsOutcome::Expanded(result), Some(record)))
 }
 
-/// Expands a BM4 height-one matrix at observation index `index`.
+/// 在观察索引 `index` 处展开 BM4 高度为一的矩阵。
 pub fn expand(matrix: &Matrix, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     expand_recorded(matrix, index, budget, trace).map(|(outcome, _)| outcome)
 }
 
-/// Result of one BM4 expansion.
+/// 一次 BM4 展开的结果。
 #[derive(Debug, Clone)]
 pub enum FsOutcome {
-    /// The expansion produced a smaller matrix.
+    /// 展开产生了一个更小的矩阵。
     Expanded(Matrix),
-    /// The rule does not apply to this matrix.
+    /// 该规则不适用于此矩阵。
     NotApplicable(Reason),
 }
 
-/// One pass of the standard-form normalization used by Fish's primitive-sequence analyzer.
+/// Fish 的原始序列分析器所用标准形式规范化的一趟过程。
 ///
-/// Source: <https://github.com/kyodaisuu/primseq>, function `stand`.
+/// 来源：<https://github.com/kyodaisuu/primseq>，函数 `stand`。
 fn standardize_once(sequence: &[i64]) -> Vec<i64> {
     let mut standard: Vec<i64> = Vec::new();
     let mut next_offset = sequence[0];
@@ -545,10 +545,10 @@ fn standardize_once(sequence: &[i64]) -> Vec<i64> {
     standard
 }
 
-/// Normalizes a height-one value list to the canonical Primitive Sequence form.
+/// 将高度为一的值列表规范化为规范的 Primitive Sequence 形式。
 ///
-/// The algorithm is Fish's `standard` conversion: redundant zeros and
-/// absorbed sums are rewritten until the length is stable.
+/// 该算法是 Fish 的 `standard` 转换：多余的零与
+/// 被吸收的和会被重写，直到长度稳定。
 pub fn standardize_values(sequence: &[i64]) -> Vec<i64> {
     if sequence.is_empty() {
         return Vec::new();

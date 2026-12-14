@@ -1,14 +1,14 @@
-//! Pair Sequence System (PSS), two-row subdomain.
+//! Pair Sequence System（PSS），两行子域。
 //!
-//! The representation, the parent relation, the predecessor and the
-//! fundamental sequence follow the formalization "ペア数列の停止性" by
-//! p進大好きbot (2024), sections 5.1–5.3. This build accepts exactly the
-//! reduced pair sequences characterized by conditions (A) and (B) of section
-//! 6.6. No ordinal value is registered for this fragment.
+//! 表示、父关系、前驱与
+//! 基本列遵循 p進大好きbot (2024) 的形式化 "ペア数列の停止性"
+//! 第 5.1–5.3 节。本构建恰好接受
+//! 由第 6.6 节的条件 (A) 与 (B) 所刻画的
+//! 归约配对序列。此片段不注册任何序数值。
 
 use std::cmp::Ordering;
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
 use serde::Serialize;
@@ -21,84 +21,84 @@ use googology_types::{
     reasoning::{Reason, ReasoningStep, StepKind},
 };
 
-/// Why a parsed pair sequence lies outside the reduced fragment.
+/// 已解析的配对序列为何落在归约片段之外。
 ///
-/// The variants name the violated condition of section 6.6 and keep the
-/// offending column, parent and entries so callers can localize the detail
-/// without parsing prose.
+/// 各变体命名第 6.6 节中被违反的条件，并保留
+/// 违规的列、父列与条目，使调用方无需解析
+/// 文字说明即可定位细节。
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PssDomainReason {
-    /// Condition (A) in row 0: the entry must be its parent entry plus one.
+    /// 第 0 行中的条件 (A)：条目必须等于其父条目的值加一。
     RowZeroStep {
-        /// Zero-based column index.
+        /// 从零开始的列索引。
         column: usize,
-        /// Zero-based row-0 parent index.
+        /// 从零开始的第 0 行父索引。
         parent: usize,
-        /// Entry required by condition (A).
+        /// 条件 (A) 所要求的条目。
         expected: u64,
-        /// Entry written in the term.
+        /// 项中写出的条目。
         found: u32,
     },
-    /// Condition (B): a column without a row-0 parent needs equal entries.
+    /// 条件 (B)：没有第 0 行父列的列需要相等的条目。
     RowZeroEqual {
-        /// Zero-based column index.
+        /// 从零开始的列索引。
         column: usize,
-        /// Entry in row 0.
+        /// 第 0 行中的条目。
         row_zero: u32,
-        /// Entry in row 1.
+        /// 第 1 行中的条目。
         row_one: u32,
     },
-    /// Condition (A) in row 1: the entry must be its parent entry plus one.
+    /// 第 1 行中的条件 (A)：条目必须等于其父条目的值加一。
     RowOneStep {
-        /// Zero-based column index.
+        /// 从零开始的列索引。
         column: usize,
-        /// Zero-based row-1 parent index.
+        /// 从零开始的第 1 行父索引。
         parent: usize,
-        /// Entry required by condition (A).
+        /// 条件 (A) 所要求的条目。
         expected: u64,
-        /// Entry written in the term.
+        /// 项中写出的条目。
         found: u32,
     },
 }
 
-/// Failure while parsing a pair sequence.
+/// 解析配对序列时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体都拥有自己稳定的线路码与结构化参数；过渡性的
+/// [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "pss")]
 pub enum PssParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// A character does not fit the expected syntax.
+    /// 某字符不符合预期语法。
     InvalidTerm {
-        /// One-based character position, or zero when the whole input is meant.
+        /// 从 1 开始的字符位置，若指整个输入则为零。
         position: usize,
-        /// What the parser expected.
+        /// 解析器所期望的内容。
         expected: String,
     },
-    /// A column does not have exactly two entries.
+    /// 某列不是恰好两个条目。
     #[diagnostic(code = "invalid-term")]
     ColumnArity {
-        /// Number of entries found in the column.
+        /// 该列中找到的条目数量。
         found: usize,
     },
-    /// A numeric entry does not fit the pair representation.
+    /// 某个数值条目不符合配对表示。
     ValueOutOfRange {
-        /// The rejected entry.
+        /// 被拒绝的条目。
         entry: String,
     },
-    /// The term is outside the reduced two-row fragment.
+    /// 该项超出归约的两行片段。
     OutOfDomain {
-        /// Machine-readable reason.
+        /// 机器可读的原因。
         reason: PssDomainReason,
     },
 }
 
 impl PssParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性 [`GogError`] 边界携带的旧版代码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -118,28 +118,28 @@ impl From<PssParseError> for GogError {
     }
 }
 
-/// A pair-sequence term: columns of two natural numbers.
+/// 配对序列项：由两个自然数构成的列。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Pss {
-    /// Columns in order. Each column is `[row 0, row 1]`.
+    /// 按顺序排列的列。每列是 `[row 0, row 1]`。
     pub columns: Vec<[u32; 2]>,
 }
 
 impl Pss {
-    /// The zero term `((0,0))`.
+    /// 零项 `((0,0))`。
     pub fn zero() -> Self {
         Self { columns: vec![[0, 0]] }
     }
 
-    /// Canonical parenthesized text.
+    /// 规范的括号文本。
     pub fn display(&self) -> String {
         self.columns.iter().map(|column| format!("({},{})", column[0], column[1])).collect()
     }
 
-    /// Lexicographic comparison: columns first, then length.
+    /// 字典序比较：先比较列，再比较长度。
     ///
-    /// This is the notation order declared for the reduced fragment; it is not
-    /// an ordinal-value comparison.
+    /// 这是为归约片段声明的记法序；它不是
+    /// 序数值的比较。
     pub fn compare(&self, other: &Self) -> Ordering {
         for (left, right) in self.columns.iter().zip(other.columns.iter()) {
             match left.cmp(right) {
@@ -150,12 +150,12 @@ impl Pss {
         self.columns.len().cmp(&other.columns.len())
     }
 
-    /// Describes the first violation of the reduced-form conditions, if any.
+    /// 描述对归约形式条件的首次违反（若有）。
     ///
-    /// Condition (A): whenever a column has a row parent, its entry is the
-    /// parent entry plus one. Condition (B): a column without a row-0 parent
-    /// has equal entries. Both are the characterization of `RTPS` in section
-    /// 6.6 of the source formalization.
+    /// 条件 (A)：只要某列有行父列，其条目就是
+    /// 父条目加一。条件 (B)：没有第 0 行父列的列
+    /// 具有相等的条目。二者即来源形式化第
+    /// 6.6 节中对 `RTPS` 的刻画。
     pub fn reduced_violation(&self) -> Option<PssDomainReason> {
         for (index, column) in self.columns.iter().enumerate() {
             if let Some(parent) = parent0(&self.columns, index) {
@@ -176,17 +176,17 @@ impl Pss {
         None
     }
 
-    /// Whether the term satisfies the reduced-form conditions (A) and (B).
+    /// 该项是否满足归约形式条件 (A) 与 (B)。
     pub fn is_reduced(&self) -> bool {
         self.reduced_violation().is_none()
     }
 }
 
-/// Parent of a column in row 0.
+/// 某列在第 0 行中的父列。
 ///
-/// The rightmost earlier column with a strictly smaller entry satisfies the
-/// `<Next` condition of section 5.1: every column between the two has an entry
-/// at least as large as the target.
+/// 之前最靠右、且条目严格更小的列满足
+/// 第 5.1 节的 `<Next` 条件：两列之间的每一列
+/// 的条目都至少与目标一样大。
 pub fn parent0(columns: &[[u32; 2]], index: usize) -> Option<usize> {
     if index == 0 {
         return None;
@@ -194,12 +194,12 @@ pub fn parent0(columns: &[[u32; 2]], index: usize) -> Option<usize> {
     (0..index).rev().find(|&candidate| columns[candidate][0] < columns[index][0])
 }
 
-/// Whether `(0, earlier) <=_M (0, later)` holds in row 0.
+/// 第 0 行中 `(0, earlier) <=_M (0, later)` 是否成立。
 ///
-/// `<=_M` is the reflexive chain relation of section 5.1: a one-element chain
-/// gives `(0,j) <=_M (0,j)`, and a longer chain is a sequence of `<Next_M`
-/// links. Row 0 has at most one parent per column, so the chain is the parent
-/// chain.
+/// `<=_M` 是第 5.1 节的自反链关系：单元素链
+/// 给出 `(0,j) <=_M (0,j)`，更长的链则是一串 `<Next_M`
+/// 链接。第 0 行中每列至多有一个父列，因此该链就是父
+/// 链。
 pub fn le0(columns: &[[u32; 2]], earlier: usize, later: usize) -> bool {
     if later >= columns.len() || earlier > later {
         return false;
@@ -217,10 +217,10 @@ pub fn le0(columns: &[[u32; 2]], earlier: usize, later: usize) -> bool {
     current == earlier
 }
 
-/// Parent of a column in row 1.
+/// 某列在第 1 行中的父列。
 ///
-/// The rightmost candidate that is smaller, related to the target through
-/// `<=_M` in row 0, and separated from it by no smaller related entry.
+/// 满足以下条件的最靠右候选：更小、在第 0 行中通过
+/// `<=_M` 与目标相关，且与目标之间没有更小的相关条目。
 pub fn parent1(columns: &[[u32; 2]], index: usize) -> Option<usize> {
     if index == 0 {
         return None;
@@ -228,10 +228,10 @@ pub fn parent1(columns: &[[u32; 2]], index: usize) -> Option<usize> {
     (0..index).rev().find(|&candidate| columns[candidate][1] < columns[index][1] && le0(columns, candidate, index))
 }
 
-/// Parses a pair sequence.
+/// 解析配对序列。
 ///
-/// The declared reduced-form conditions are checked after the syntax, so the
-/// bindings can report `pss/out-of-domain` with the offending column.
+/// 所声明的归约形式条件在语法检查之后检查，因此各
+/// 绑定能报告带有违规列的 `pss/out-of-domain`。
 pub fn parse(text: &str) -> std::result::Result<Pss, PssParseError> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -306,26 +306,26 @@ pub fn parse(text: &str) -> std::result::Result<Pss, PssParseError> {
     Ok(term)
 }
 
-/// Structured record of one fundamental-sequence expansion.
+/// 一次基本列展开的结构化记录。
 #[derive(Debug, Clone, Serialize)]
 pub struct ExpansionRecord {
-    /// Highest positive row of the last column.
+    /// 最后一列中最高的正行。
     pub row: usize,
-    /// Parent column used by the rule.
+    /// 规则所使用的父列。
     pub parent: usize,
-    /// Columns before the parent, unchanged.
+    /// 父列之前、保持不变的列。
     pub good: Vec<String>,
-    /// Columns copied by the rule.
+    /// 被规则复制的列。
     pub bad: Vec<String>,
-    /// Number of appended bad-part copies.
+    /// 追加的坏部副本数量。
     pub copies: u64,
-    /// Appended columns in order.
+    /// 按顺序追加的列。
     pub added: Vec<String>,
-    /// Canonical result.
+    /// 规范结果。
     pub result: String,
 }
 
-/// Describes the good part, bad part, copies and added columns of one expansion.
+/// 描述一次展开的好部、坏部、副本数与追加的列。
 pub fn expansion_record(term: &Pss, index: u64, result: &Pss) -> Option<ExpansionRecord> {
     let last_index = term.columns.len().checked_sub(1)?;
     let last = term.columns[last_index];
@@ -342,19 +342,19 @@ pub fn expansion_record(term: &Pss, index: u64, result: &Pss) -> Option<Expansio
     Some(ExpansionRecord { row, parent, good, bad, copies, added, result: result.display() })
 }
 
-/// Result of one PSS expansion.
+/// 一次 PSS 展开的结果。
 #[derive(Debug, Clone)]
 pub enum FsOutcome {
-    /// The expansion produced a proper predecessor.
+    /// 展开产生了一个真前驱。
     Expanded(Pss),
-    /// The rule does not apply to this term.
+    /// 该规则不适用于此项。
     NotApplicable(Reason),
 }
 
-/// Expands a reduced pair sequence at observation index `index` (zero based).
+/// 在观察索引 `index`（从零开始）处展开归约配对序列。
 ///
-/// This is the recursive rule of section 5.3, with the one-based `n` written
-/// as `index + 1`.
+/// 这是第 5.3 节的递归规则，其中从 1 开始的 `n` 写作
+/// `index + 1`。
 pub fn expand(term: &Pss, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
     let last_index = term

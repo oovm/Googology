@@ -1,23 +1,23 @@
-//! Goodstein hereditary base notation.
+//! Goodstein 遗传进制记法。
 //!
-//! The source definition is Goodstein's 1944 hereditary base representation:
-//! a natural number is written in base `b` with every exponent also written in
-//! base `b`, recursively. The text `g[b](E)` pairs a base `b >= 2` with a
-//! Cantor normal form `E` whose coefficients are all below `b`; reading `ω` as
-//! `b` evaluates `E` to the represented natural number, and the ordinal rank is
-//! `E` itself (replace `b` by `ω`).
+//! 来源定义是 Goodstein 1944 年的遗传进制表示：
+//! 自然数以进制 `b` 写出，其中每个指数也以
+//! 进制 `b` 递归写出。文本 `g[b](E)` 将进制 `b >= 2` 与一个
+//! 系数都低于 `b` 的 Cantor 范式 `E` 配对；将 `ω` 读作
+//! `b` 可将 `E` 求值为所表示的自然数，而其序数秩
+//! 就是 `E` 本身（把 `b` 替换为 `ω`）。
 //!
-//! Distinct base annotations can share an ordinal rank, so comparison is by
-//! exact ordinal value, not by the natural number alone. The Goodstein step
-//! bumps the base to `b + 1`, evaluates `E` at `b + 1`, subtracts one, and
-//! rewrites the result in hereditary base `b + 1`. The ordinal rank of the next
-//! term is strictly below the rank of the current term.
+//! 不同的进制标注可以共享同一序数秩，因此比较依据
+//! 精确的序数值，而不只是自然数。Goodstein 步
+//! 将进制升至 `b + 1`，在 `b + 1` 处求值 `E`，再减一，然后
+//! 将结果重写为遗传进制 `b + 1`。下一项的序数秩
+//! 严格低于当前项的秩。
 //!
-//! Source: <https://en.wikipedia.org/wiki/Goodstein%27s_theorem>.
+//! 来源：<https://en.wikipedia.org/wiki/Goodstein%27s_theorem>。
 
 use std::cmp::Ordering;
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
 use googology_ordinal::cnf::{self, Cnf};
@@ -27,80 +27,80 @@ use googology_types::{
     error::{ErrorCode, GogError, Result},
 };
 
-/// Smallest legal base.
+/// 最小合法进制。
 pub const MIN_BASE: u64 = 2;
 
-/// Largest base this build materializes.
+/// 本构建可实际生成的最大进制。
 pub const MAX_BASE: u64 = 1_000_000;
 
-/// A hereditary base representation.
+/// 遗传进制表示。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Goodstein {
-    /// Base of the hereditary representation.
+    /// 遗传表示的进制。
     pub base: u64,
-    /// Ordinal rank, whose coefficients are all below `base`.
+    /// 序数秩，其系数都低于 `base`。
     pub value: Cnf,
 }
 
-/// Result of one Goodstein step.
+/// 一次 Goodstein 步的结果。
 #[derive(Debug, Clone)]
 pub enum StepOutcome {
-    /// The step produced the next hereditary representation.
+    /// 该步产生了下一个遗传表示。
     Stepped(Goodstein),
-    /// The term already denotes zero, so the sequence has ended.
+    /// 该项已表示零，因此序列已结束。
     Finished,
 }
 
-/// Failure while parsing a hereditary base expression.
+/// 解析遗传进制表达式时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体都拥有自己稳定的线路码与结构化参数；过渡性的
+/// [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "goodstein")]
 pub enum GoodsteinParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// A token does not fit the grammar.
+    /// 某个词元不符合文法。
     InvalidTerm {
-        /// One-based character position, or the input length at end of input.
+        /// 从 1 开始的字符位置，或在输入结束时为输入长度。
         position: usize,
-        /// What the parser expected at that position.
+        /// 解析器在该位置所期望的内容。
         expected: String,
-        /// The character actually found, when one was read.
+        /// 实际读到的字符（若读到一个）。
         found: Option<String>,
     },
-    /// The base is not a decimal integer that fits `u64`.
+    /// 进制不是能放进 `u64` 的十进制整数。
     #[diagnostic(code = "invalid-term")]
     BaseInvalid {
-        /// The rejected base text.
+        /// 被拒绝的进制文本。
         text: String,
     },
-    /// The base is outside the materialized range.
+    /// 进制超出可实际生成的范围。
     #[diagnostic(code = "invalid-term")]
     BaseOutOfRange {
-        /// Base written in the term.
+        /// 项中写出的进制。
         base: u64,
-        /// Smallest accepted base.
+        /// 接受的最小进制。
         min: u64,
-        /// Largest accepted base.
+        /// 接受的最大进制。
         max: u64,
     },
-    /// A hereditary coefficient is not below the base.
+    /// 某个遗传系数不低于进制。
     #[diagnostic(code = "invalid-term")]
     DigitNotBelowBase {
-        /// Base written in the term.
+        /// 项中写出的进制。
         base: u64,
-        /// First coefficient that violates the invariant.
+        /// 第一个违反不变量的系数。
         coefficient: u64,
     },
-    /// The inner Cantor normal form failed to parse.
+    /// 内部 Cantor 范式解析失败。
     #[diagnostic(transparent)]
     Cnf(GogError),
 }
 
 impl GoodsteinParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性 [`GogError`] 边界携带的旧版代码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -126,7 +126,7 @@ impl From<GoodsteinParseError> for GogError {
 }
 
 impl Goodstein {
-    /// Builds a term after checking the hereditary digit invariant.
+    /// 在检查遗传数位不变量之后构建一个项。
     pub fn new(base: u64, value: Cnf) -> Result<Self> {
         if !(MIN_BASE..=MAX_BASE).contains(&base) {
             return Err(GogError::new(
@@ -143,27 +143,27 @@ impl Goodstein {
         Ok(Self { base, value })
     }
 
-    /// The ordinal rank of this term.
+    /// 该项的序数秩。
     pub fn to_cnf(&self) -> Cnf {
         self.value.clone()
     }
 
-    /// Compares two terms by ordinal rank.
+    /// 按序数秩比较两个项。
     pub fn compare(&self, other: &Self) -> Ordering {
         self.value.compare(&other.value)
     }
 
-    /// Canonical text.
+    /// 规范文本。
     pub fn display(&self) -> String {
         format!("g[{}]({})", self.base, self.value.display())
     }
 
-    /// Evaluates the hereditary representation at its own base.
+    /// 在其自身进制处求值遗传表示。
     pub fn evaluate(&self) -> Result<u128> {
         eval(&self.value, self.base)
     }
 
-    /// Performs one Goodstein step.
+    /// 执行一次 Goodstein 步。
     pub fn step(&self) -> Result<StepOutcome> {
         if self.value.is_zero() {
             return Ok(StepOutcome::Finished);
@@ -185,9 +185,9 @@ impl Goodstein {
     }
 }
 
-/// The least base that accepts every coefficient of `value`.
+/// 接受 `value` 每个系数的最小进制。
 ///
-/// Returns `None` when the required base exceeds [`MAX_BASE`].
+/// 当所需进制超过 [`MAX_BASE`] 时返回 `None`。
 pub fn least_base(value: &Cnf) -> Option<u64> {
     let maximum = max_coefficient(value)?;
     let base = maximum.saturating_add(1).max(MIN_BASE);
@@ -233,7 +233,7 @@ fn eval(value: &Cnf, base: u64) -> Result<u128> {
     Ok(total)
 }
 
-/// Writes `value` in hereditary base `base`.
+/// 将 `value` 写成遗传进制 `base`。
 fn to_hereditary(value: u128, base: u64) -> Result<Cnf> {
     if value == 0 {
         return Ok(Cnf::zero());
@@ -257,7 +257,7 @@ fn to_hereditary(value: u128, base: u64) -> Result<Cnf> {
     Ok(Cnf { terms: digits })
 }
 
-/// Parses `g[base](expression)`.
+/// 解析 `g[base](expression)`。
 pub fn parse(text: &str) -> std::result::Result<Goodstein, GoodsteinParseError> {
     if text.trim().is_empty() {
         return Err(GoodsteinParseError::Empty);

@@ -1,37 +1,37 @@
-//! The reduction map `Red` of section 6.5.
+//! 第 6.5 节的归约映射 `Red`。
 //!
-//! `Red` normalizes an arbitrary pair sequence of `TPS` into the reduced
-//! fragment characterized by conditions (A) and (B) of section 6.6. The
-//! recursive clauses below follow the source definition: the zero term, the
-//! monomial cases split by the first column, and the multi-term case built from
-//! the `P` decomposition. The auxiliary maps `TrMax`, `Br`, `FirstNodes`,
-//! `Joints`, `P`, `Derp` and the iterated `IncrFirst` come from section 6.2 to
-//! 6.4.
+//! `Red` 将 `TPS` 的任意配对序列规范化为
+//! 由第 6.6 节条件 (A) 与 (B) 所刻画的归约片段。
+//! 下面的递归子句遵循来源定义：零项、
+//! 按首列划分的单单项情形，以及由
+//! `P` 分解构造的多单项情形。辅助映射 `TrMax`、`Br`、`FirstNodes`、
+//! `Joints`、`P`、`Derp` 以及迭代的 `IncrFirst` 来自第 6.2 至
+//! 6.4 节。
 //!
-//! The map is total on `TPS`, preserves the length and zero-ness of a term, is
-//! invariant under `IncrFirst`, and commutes with `Pred`. On the reduced
-//! fragment it is the identity; equivalently its fixed points are exactly the
-//! terms satisfying conditions (A) and (B) of section 6.6.
+//! 该映射在 `TPS` 上全定义，保持项的零性与长度，
+//! 在 `IncrFirst` 下不变，并与 `Pred` 交换。在归约
+//! 片段上它是恒等映射；等价地，它的不动点恰好是
+//! 满足第 6.6 节条件 (A) 与 (B) 的项。
 //!
-//! The source also states that `Red` is idempotent and that its image is
-//! exactly the reduced terms for every `M` in `TPS`. The literal recursion
-//! does not satisfy those two claims on degenerate terms: see
-//! [`tests::the_source_idempotence_claim_fails_on_a_degenerate_term`]. The
-//! reference implementation published with the paper reproduces the same
-//! behaviour, so this module implements the recursion as stated rather than
-//! silently strengthening it.
+//! 来源还声明 `Red` 是幂等的，并且它的像
+//! 对 `TPS` 中每个 `M` 都恰好是归约项。字面递归
+//! 在退化项上并不满足这两条断言：参见
+//! [`tests::the_source_idempotence_claim_fails_on_a_degenerate_term`]。随论文
+//! 发布的参考实现重现了相同的
+//! 行为，因此本模块按所述实现该递归，而不是
+//! 悄悄加强它。
 
 use googology_types::error::{ErrorCode, GogError, Result};
 
 use crate::pss::{Pss, parent1};
 use crate::pss_structure::{br, derp, first_nodes, is_monomial, is_zero_term, joints, p_components, tr_max};
 
-/// `Red: TPS -> TPS`: the reduction of a pair sequence (section 6.5).
+/// `Red: TPS -> TPS`：配对序列的归约（第 6.5 节）。
 ///
-/// The map is defined for every nonempty pair sequence and preserves the
-/// length. It is the identity on reduced terms; on non-standard terms the
-/// result need not satisfy the reduced-form conditions (see the module
-/// documentation).
+/// 该映射对每个非空配对序列都有定义，并保持
+/// 长度。它在归约项上是恒等映射；在非标准项上，
+/// 结果不必满足归约形式条件（参见模块
+/// 文档）。
 pub fn red(term: &Pss) -> Result<Pss> {
     if term.columns.is_empty() {
         return Err(GogError::new(ErrorCode::PssOutOfDomain, "the reduction map is defined on nonempty pair sequences"));
@@ -47,7 +47,7 @@ fn reduce(term: &Pss) -> Result<Pss> {
         return reduce_monomial(term);
     }
 
-    // Multi-term: reduce every component of the P decomposition and join them.
+    // 多单项：归约 P 分解的每个分量并把它们连接起来。
     let mut components = Vec::new();
     for component in p_components(term)? {
         components.extend(reduce(&component)?.columns);
@@ -65,11 +65,11 @@ fn reduce_monomial(term: &Pss) -> Result<Pss> {
 
     let trunk = tr_max(term)?;
     if trunk == last {
-        // Red(M) := ((j, j))_{j = M_{1,0}}^{M_{1,0} + j1}; here M_{1,0} = 0.
+        // Red(M) := ((j, j))_{j = M_{1,0}}^{M_{1,0} + j1}；这里 M_{1,0} = 0。
         return diagonal(u64::from(columns[0][1]), last);
     }
 
-    // Red(M) := ((j, j))_{j=0}^{TrMax} followed by the reduced branches.
+    // Red(M) := ((j, j))_{j=0}^{TrMax}，其后接归约后的分支。
     let branches = br(term)?;
     let nodes = first_nodes(term)?;
     let joints = joints(term)?;
@@ -79,8 +79,8 @@ fn reduce_monomial(term: &Pss) -> Result<Pss> {
             return Err(internal("the branch decomposition is inconsistent with FirstNodes and Joints"));
         }
         let target = nodes[index];
-        // n_J is -1 when the branch starts with a zero row-1 entry; otherwise it
-        // is the unique row-1 `<Next_M` predecessor of the branch head.
+        // 当分支以第 1 行的零条目开始时，n_J 为 -1；否则它是
+        // 分支头在第 1 行中唯一的 `<Next_M` 前驱。
         let n = if branch.columns[0][1] == 0 {
             None
         } else {
@@ -95,7 +95,7 @@ fn reduce_monomial(term: &Pss) -> Result<Pss> {
             return Err(internal("Joints(M)_J is smaller than n_J, so IncrFirst is not defined"));
         }
 
-        // N_J starts with (M_{0,0} + Joints(M)_J + 1, M_{1,0} + n_J + 1).
+        // N_J 以 (M_{0,0} + Joints(M)_J + 1, M_{1,0} + n_J + 1) 开始。
         let row1 = n.map_or(0u64, |value| value as u64 + 1);
         let head = [add(columns[0][0], joints[index] as u64 + 1)?, add(columns[0][1], row1)?];
         let mut nj = Vec::with_capacity(branch.columns.len());
@@ -110,14 +110,14 @@ fn reduce_monomial(term: &Pss) -> Result<Pss> {
 fn reduce_shifted_monomial(term: &Pss) -> Result<Pss> {
     let columns = &term.columns;
     if columns[0][1] == 0 {
-        // M_{1,0} = 0: shift every row-0 entry down by M_{0,0}.
+        // M_{1,0} = 0：将每个第 0 行条目减去 M_{0,0}。
         let offset = u64::from(columns[0][0]);
         let shifted = columns.iter().map(|column| Ok([sub(column[0], offset)?, column[1]])).collect::<Result<Vec<_>>>()?;
         return reduce(&Pss { columns: shifted });
     }
 
-    // M_{1,0} > 0: prepend the diagonal below the first row-1 entry, increment
-    // the whole term, reduce, then inspect the suffix from index M_{1,0}.
+    // M_{1,0} > 0：在第一个第 1 行条目之下前置对角块，将整项
+    // 递增，归约，然后从索引 M_{1,0} 开始检查后缀。
     let shift = u64::from(columns[0][1]);
     let mut prefixed = diagonal(0, (shift - 1) as usize)?.columns;
     prefixed.extend(incr_first_power(term, shift)?.columns);
@@ -127,13 +127,13 @@ fn reduce_shifted_monomial(term: &Pss) -> Result<Pss> {
     };
     let start = shift as usize;
     if start > last_reduced {
-        // Clause 2.3.2.2.3: the suffix is empty, so Red(M) := M.
+        // 子句 2.3.2.2.3：后缀为空，因此 Red(M) := M。
         return Ok(term.clone());
     }
 
     let suffix = Pss { columns: reduced.columns[start..].to_vec() };
     if !is_monomial(&suffix) {
-        // Clause 2.3.2.2.2: the suffix is not monomial, so Red(M) := M.
+        // 子句 2.3.2.2.2：后缀不是单单项，因此 Red(M) := M。
         return Ok(term.clone());
     }
 
@@ -149,7 +149,7 @@ fn reduce_shifted_monomial(term: &Pss) -> Result<Pss> {
     Ok(Pss { columns: result })
 }
 
-/// `IncrFirst^k`: applies the row-0 increment `k` times.
+/// `IncrFirst^k`：对第 0 行递增应用 `k` 次。
 fn incr_first_power(term: &Pss, power: u64) -> Result<Pss> {
     let mut columns = Vec::with_capacity(term.columns.len());
     for column in &term.columns {
@@ -158,7 +158,7 @@ fn incr_first_power(term: &Pss, power: u64) -> Result<Pss> {
     Ok(Pss { columns })
 }
 
-/// `((j, j))_{j=start}^{end}`: a diagonal block, empty when `start > end`.
+/// `((j, j))_{j=start}^{end}`：对角块，当 `start > end` 时为空。
 fn diagonal(start: u64, end: usize) -> Result<Pss> {
     let end = end as u64;
     if start > end {
@@ -211,7 +211,7 @@ mod tests {
         crate::pss::parse(text).expect("the sample must be a reduced pair sequence")
     }
 
-    /// Every pair sequence of length `1..=max_len` with entries in `0..=max_entry`.
+    /// 长度为 `1..=max_len`、条目在 `0..=max_entry` 内的每一个配对序列。
     fn all_terms(max_len: usize, max_entry: u32) -> Vec<Pss> {
         let alphabet: Vec<[u32; 2]> = (0..=max_entry).flat_map(|row0| (0..=max_entry).map(move |row1| [row0, row1])).collect();
         let mut terms = Vec::new();
@@ -258,10 +258,10 @@ mod tests {
 
     #[test]
     fn the_source_idempotence_claim_fails_on_a_degenerate_term() {
-        // Section 6.5 states Red^2 = Red and Im(Red) = RTPS for every term of
-        // TPS. The literal recursion does not achieve that on terms whose new
-        // root column cannot be reached from the previous root: the first pass
-        // keeps the row-0 jump, so the result is not reduced.
+        // 第 6.5 节声明对 TPS 的每个项都有 Red^2 = Red 且 Im(Red) = RTPS。
+        // 字面递归在那些新的根列无法从先前的根到达的项上
+        // 无法做到这一点：第一趟保留了第 0 行的跃升，
+        // 因此结果不是归约的。
         let sample = term(&[[0, 0], [0, 2]]);
         let once = red(&sample).expect("Red is total");
         assert_eq!(once, term(&[[0, 0], [2, 2]]));
@@ -299,9 +299,9 @@ mod tests {
                 reduced.display()
             );
 
-            // On the sampled domain one further application always reaches a
-            // reduced fixed point. This is a finite observation, not a source
-            // theorem: the idempotence claim above already fails in general.
+            // 在取样域上，再应用一次总能到达
+            // 一个归约不动点。这是一个有限观察，而不是来源
+            // 定理：上面的幂等性断言一般情形下已经失败。
             let mut current = original.clone();
             let mut steps = 0usize;
             while !current.is_reduced() {

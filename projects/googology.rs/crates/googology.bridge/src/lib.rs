@@ -1,8 +1,8 @@
-//! Cross-system bridges.
+//! 跨系统桥。
 //!
-//! A bridge is maintained independently from the systems it connects. It names
-//! its version, declared domain and the relation it preserves. Parsing or
-//! expanding a notation never registers a bridge implicitly.
+//! 桥独立于它所连接的系统进行维护。它会声明
+//! 其版本、声明的域以及它所保持的关系。解析或
+//! 展开一个记法从不会隐式注册一个桥。
 
 #![deny(missing_docs)]
 
@@ -20,46 +20,46 @@ use googology_types::{
     system::SystemId,
 };
 
-/// Failure while applying a registered bridge.
+/// 应用已注册桥时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体都拥有其稳定的传输代码与结构化参数；
+/// 过渡性的 [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "bridge")]
 pub enum BridgeError {
-    /// The input is valid for its source system but outside this bridge domain.
+    /// 输入对其源系统有效，但超出了本桥的域。
     #[diagnostic(code = "out-of-domain")]
     OutOfDomain {
-        /// What the bridge requires from its input.
+        /// 桥对其输入的要求。
         reason: String,
-        /// Canonical text of the rejected term, when the failure concerns one.
+        /// 被拒绝项的规范文本，若该失败涉及某一项的话。
         term: Option<String>,
     },
-    /// No registered bridge connects the two systems.
+    /// 没有已注册的桥连接这两个系统。
     #[diagnostic(code = "unregistered")]
     Unregistered {
-        /// Source system.
+        /// 源系统。
         from: String,
-        /// Target system.
+        /// 目标系统。
         to: String,
     },
-    /// An underlying capability failed while applying the bridge.
+    /// 应用桥时某个底层能力失败。
     #[diagnostic(transparent)]
     Other(GogError),
 }
 
 impl BridgeError {
-    /// Creates an out-of-domain failure that does not name a term.
+    /// 创建一个不指定任何项的域外失败。
     pub fn out_of_domain(reason: impl Into<String>) -> Self {
         Self::OutOfDomain { reason: reason.into(), term: None }
     }
 
-    /// Creates an out-of-domain failure about one rejected term.
+    /// 创建一个针对某个被拒绝项的域外失败。
     pub fn term_out_of_domain(term: impl Into<String>, reason: impl Into<String>) -> Self {
         Self::OutOfDomain { reason: reason.into(), term: Some(term.into()) }
     }
 
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性 [`GogError`] 边界携带的旧版代码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::OutOfDomain { .. } => ErrorCode::BridgeOutOfDomain,
@@ -87,37 +87,37 @@ impl From<GogError> for BridgeError {
     }
 }
 
-/// Serializable bridge reference embedded in reports.
+/// 嵌入报告中的可序列化桥引用。
 #[derive(Debug, Clone, Serialize)]
 pub struct BridgeReference {
-    /// Stable bridge id.
+    /// 稳定的桥 id。
     pub id: String,
-    /// Bridge version.
+    /// 桥版本。
     pub version: String,
-    /// Source system.
+    /// 源系统。
     pub from: String,
-    /// Target system.
+    /// 目标系统。
     pub to: String,
-    /// Declared applicability domain.
+    /// 声明的适用范围域。
     pub domain: String,
-    /// Preserved relation or value.
+    /// 所保持的关系或值。
     pub preserves: String,
-    /// Machine-readable preservation claim.
+    /// 机器可读的保持性声明。
     pub relation: String,
 }
 
-/// Machine-readable preservation claim of one bridge.
+/// 单个桥的机器可读保持性声明。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Preservation {
-    /// The bridge preserves the ordinal value and its order on its domain.
+    /// 该桥在其域上保持序数值及其序。
     Ordinal,
-    /// The bridge produces a construction image without an order claim.
+    /// 该桥产生一个构造像，但不作序的断言。
     Image,
 }
 
 impl Preservation {
-    /// Parses the documented wire spelling.
+    /// 解析文档中定义的传输拼写。
     pub fn parse(raw: &str) -> Option<Self> {
         match raw {
             "ordinal" => Some(Preservation::Ordinal),
@@ -126,7 +126,7 @@ impl Preservation {
         }
     }
 
-    /// Canonical wire spelling.
+    /// 规范传输拼写。
     pub const fn as_str(self) -> &'static str {
         match self {
             Preservation::Ordinal => "ordinal",
@@ -135,10 +135,10 @@ impl Preservation {
     }
 }
 
-/// Declared preservation of one registered bridge.
+/// 某个已注册桥的声明保持性。
 ///
-/// A bridge without a declaration grants no ordinal claim. Every entry below
-/// is an explicit decision, not a default.
+/// 没有声明的桥不授予任何序数断言。下面每一项都是
+/// 一个明确的决定，而非默认值。
 pub fn preservation(id: &str) -> Option<Preservation> {
     match id {
         "nat-to-cnf" | "cnf-to-nat" | "cnf-to-veblen" | "veblen-to-cnf" | "cnf-to-bocf" | "bocf-to-cnf"
@@ -150,27 +150,27 @@ pub fn preservation(id: &str) -> Option<Preservation> {
     }
 }
 
-/// Static bridge metadata.
+/// 静态桥元数据。
 #[derive(Debug, Clone, Serialize)]
 pub struct BridgeMeta {
-    /// Stable bridge id.
+    /// 稳定的桥 id。
     pub id: &'static str,
-    /// Bridge version.
+    /// 桥版本。
     pub version: &'static str,
-    /// Source system.
+    /// 源系统。
     pub from: &'static str,
-    /// Target system.
+    /// 目标系统。
     pub to: &'static str,
-    /// Declared applicability domain.
+    /// 声明的适用范围域。
     pub domain: &'static str,
-    /// Preserved relation or value.
+    /// 所保持的关系或值。
     pub preserves: &'static str,
-    /// One-sentence description.
+    /// 一句话描述。
     pub description: &'static str,
 }
 
 impl BridgeMeta {
-    /// Converts metadata into a reference embedded in reports.
+    /// 把元数据转换为嵌入报告中的引用。
     pub fn reference(&self) -> BridgeReference {
         BridgeReference {
             id: self.id.to_string(),
@@ -184,7 +184,7 @@ impl BridgeMeta {
     }
 }
 
-/// Bridges implemented by this build.
+/// 本构建所实现的桥。
 pub const BRIDGES: &[BridgeMeta] = &[
     BridgeMeta {
         id: "nat-to-cnf",
@@ -377,26 +377,26 @@ pub const BRIDGES: &[BridgeMeta] = &[
     },
 ];
 
-/// Whether a bridge may be used for an ordinal-order comparison.
+/// 某个桥是否可用于序数序比较。
 ///
-/// `pss-to-bocf` is registered as a translation: the source proves the image is
-/// a Buchholz term and that fundamental sequences descend, but it does not
-/// prove that the native lexicographic order on the wider reduced fragment is
-/// reflected by the image order. The bridge is therefore available to `convert`
-/// but not to `compare` or the CNF-valued derivation layer.
+/// `pss-to-bocf` 被注册为一个翻译：原文证明了其像
+/// 是一个 Buchholz 项，且基本列会下降，但它并未
+/// 证明在更宽的归约片段上的原生词典序会被
+/// 像序所反映。因此该桥可用于 `convert`，
+/// 而不用于 `compare` 或 CNF 值的推导层。
 pub fn preserves_order(bridge: &BridgeMeta) -> bool {
     preservation(bridge.id) == Some(Preservation::Ordinal)
 }
 
-/// Finds a directed bridge.
+/// 查找一个有向桥。
 pub fn find(from: SystemId, to: SystemId) -> Option<&'static BridgeMeta> {
     BRIDGES.iter().find(|bridge| bridge.from == from.as_str() && bridge.to == to.as_str())
 }
 
-/// Finds simple bridge paths from `from` to `to`, shortest first.
+/// 查找从 `from` 到 `to` 的简单桥路径，最短优先。
 ///
-/// A path is only a candidate: each edge still has to accept the value it
-/// receives, so callers must handle `BridgeOutOfDomain` per attempt.
+/// 路径只是候选：每条边仍必须接受它接收到的值，
+/// 因此调用方必须在每次尝试时处理 `BridgeOutOfDomain`。
 pub fn paths(from: SystemId, to: SystemId) -> Vec<Vec<&'static BridgeMeta>> {
     let mut results = Vec::new();
     if from == to {
@@ -427,7 +427,7 @@ pub fn paths(from: SystemId, to: SystemId) -> Vec<Vec<&'static BridgeMeta>> {
     results
 }
 
-/// Converts a finite integer to Cantor normal form.
+/// 将一个有限整数转换为 Cantor 范式。
 pub fn nat_to_cnf(value: &NatTerm) -> std::result::Result<Cnf, BridgeError> {
     let number = value.to_u64().ok_or_else(|| {
         BridgeError::term_out_of_domain(value.as_str(), "the value does not fit the finite Cantor coefficient domain")
@@ -435,7 +435,7 @@ pub fn nat_to_cnf(value: &NatTerm) -> std::result::Result<Cnf, BridgeError> {
     Ok(Cnf::finite(number))
 }
 
-/// Converts a finite Cantor normal form term to a finite integer.
+/// 将一个有限的 Cantor 范式项转换为有限整数。
 pub fn cnf_to_nat(value: &Cnf) -> std::result::Result<NatTerm, BridgeError> {
     if value.terms.iter().any(|term| !term.exp.is_zero()) {
         return Err(BridgeError::term_out_of_domain(
@@ -447,10 +447,10 @@ pub fn cnf_to_nat(value: &Cnf) -> std::result::Result<NatTerm, BridgeError> {
     Ok(NatTerm::parse(&number.to_string()).map_err(GogError::from)?)
 }
 
-/// Largest zero-row matrix accepted when embedding a finite integer into BMS.
+/// 将有限整数嵌入 BMS 时允许的最大零行矩阵。
 pub const MAX_BMS_FINITE_COLUMNS: u64 = 100_000;
 
-/// Exact finite ordinal carried by a zero-row BMS matrix, if there is one.
+/// 零行 BMS 矩阵所承载的精确有限序数，若存在的话。
 pub fn bms_finite_value(value: &bms::Matrix) -> Option<u64> {
     if value.columns.iter().any(|column| !column.is_empty()) {
         return None;
@@ -458,7 +458,7 @@ pub fn bms_finite_value(value: &bms::Matrix) -> Option<u64> {
     u64::try_from(value.columns.len()).ok()
 }
 
-/// Embeds a finite integer as a zero-row BMS matrix with `n` empty columns.
+/// 将有限整数嵌入为带 `n` 个空列的零行 BMS 矩阵。
 pub fn nat_to_bms(value: &NatTerm) -> std::result::Result<bms::Matrix, BridgeError> {
     let number = value.to_u64().ok_or_else(|| {
         BridgeError::term_out_of_domain(value.as_str(), "the value does not fit the finite BMS ordinal domain")
@@ -474,7 +474,7 @@ pub fn nat_to_bms(value: &NatTerm) -> std::result::Result<bms::Matrix, BridgeErr
     Ok(bms::Matrix { columns: vec![Vec::new(); count] })
 }
 
-/// Reads the finite ordinal value of a zero-row BMS matrix.
+/// 读取零行 BMS 矩阵的有限序数值。
 pub fn bms_to_nat(value: &bms::Matrix) -> std::result::Result<NatTerm, BridgeError> {
     let number = bms_finite_value(value).ok_or_else(|| {
         BridgeError::term_out_of_domain(
@@ -485,7 +485,7 @@ pub fn bms_to_nat(value: &bms::Matrix) -> std::result::Result<NatTerm, BridgeErr
     Ok(NatTerm::parse(&number.to_string()).map_err(GogError::from)?)
 }
 
-/// Extracts the height-one column values of a BMS matrix, where an empty column is 0.
+/// 提取 BMS 矩阵的高度为一的列值，其中空列记为 0。
 fn height_one_values(value: &bms::Matrix) -> std::result::Result<Vec<i64>, BridgeError> {
     if value.columns.iter().any(|column| column.len() > 1) {
         return Err(BridgeError::term_out_of_domain(
@@ -496,14 +496,14 @@ fn height_one_values(value: &bms::Matrix) -> std::result::Result<Vec<i64>, Bridg
     Ok(value.columns.iter().map(|column| i64::from(column.first().copied().unwrap_or(0))).collect())
 }
 
-/// Renders a primitive-sequence value list in matrix syntax for diagnostics.
+/// 为诊断目的，用矩阵语法渲染原始序列的值列表。
 fn display_prss(values: &[i64]) -> String {
     values.iter().map(|value| format!("({value})")).collect()
 }
 
-/// Ordinal text for the postfix of `sequence` starting at the split column.
+/// 从分裂列开始的 `sequence` 后缀所对应的序数文本。
 ///
-/// Port of `primseq`/`prim` from <https://github.com/kyodaisuu/primseq>.
+/// 移植自 <https://github.com/kyodaisuu/primseq> 中的 `primseq`/`prim`。
 fn prss_ordinal_text(sequence: &[i64]) -> String {
     let standard = bms::standardize_values(sequence);
     let last = standard.len() - 1;
@@ -552,11 +552,11 @@ fn prss_prim_text(sequence: &[i64], pivot: i64, mut ordinal: String) -> String {
     prss_prim_text(&sequence[..split], sequence[split], ordinal)
 }
 
-/// Converts the canonical height-one form of a primitive sequence to Cantor normal form.
+/// 将原始序列的规范高度一形式转换为 Cantor 范式。
 ///
-/// The ordinal assignment is the PrSS isomorphism of Fish's analyzer: each column
-/// is an omega at the nesting depth of its value. Non-canonical matrices are
-/// rejected instead of collapsed, so the bridge stays strictly order-preserving.
+/// 序数指派采用 Fish 分析器中的 PrSS 同构：每一列
+/// 都是其值嵌套深度处的一个 ω。非规范矩阵会被
+/// 拒绝而非折叠，因此该桥保持严格保序。
 pub fn bms_to_cnf(value: &bms::Matrix) -> std::result::Result<Cnf, BridgeError> {
     let values = height_one_values(value)?;
     if values.is_empty() {
@@ -581,10 +581,10 @@ pub fn bms_to_cnf(value: &bms::Matrix) -> std::result::Result<Cnf, BridgeError> 
     })
 }
 
-/// Longest primitive sequence produced by the inverse bridge.
+/// 逆桥所能产生的最长原始序列。
 pub const MAX_PRSS_COLUMNS: usize = 100_000;
 
-/// Converts a Cantor normal form term below epsilon-zero to its canonical primitive sequence.
+/// 将 ε₀ 以下的 Cantor 范式项转换为其规范原始序列。
 pub fn cnf_to_bms(value: &Cnf) -> std::result::Result<bms::Matrix, BridgeError> {
     let values = cnf_to_prss_values(value)?;
     if values.is_empty() {
@@ -624,7 +624,7 @@ fn cnf_to_prss_values(value: &Cnf) -> std::result::Result<Vec<i64>, BridgeError>
     Ok(values)
 }
 
-/// Embeds a Cantor normal form term below epsilon-zero into Veblen normal form.
+/// 将 ε₀ 以下的 Cantor 范式项嵌入 Veblen 范式。
 pub fn cnf_to_veblen(value: &Cnf) -> std::result::Result<veblen::Veblen, BridgeError> {
     let mut terms = Vec::new();
     for term in &value.terms {
@@ -640,7 +640,7 @@ pub fn cnf_to_veblen(value: &Cnf) -> std::result::Result<veblen::Veblen, BridgeE
     Ok(veblen::Veblen::normalized(terms))
 }
 
-/// Extracts a Cantor normal form term from a phi_0-only Veblen normal form.
+/// 从仅含 phi_0 的 Veblen 范式中提取 Cantor 范式项。
 pub fn veblen_to_cnf(value: &veblen::Veblen) -> std::result::Result<Cnf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
@@ -655,7 +655,7 @@ pub fn veblen_to_cnf(value: &veblen::Veblen) -> std::result::Result<Cnf, BridgeE
     Ok(Cnf::normalized(terms)?)
 }
 
-/// Embeds a Cantor normal form term below epsilon-zero into Buchholz form.
+/// 将 ε₀ 以下的 Cantor 范式项嵌入 Buchholz 形式。
 pub fn cnf_to_bocf(value: &Cnf) -> std::result::Result<bocf::Bocf, BridgeError> {
     let mut terms = Vec::new();
     for term in &value.terms {
@@ -671,10 +671,10 @@ pub fn cnf_to_bocf(value: &Cnf) -> std::result::Result<bocf::Bocf, BridgeError> 
     Ok(bocf::Bocf::normalized(terms))
 }
 
-/// The `Ω^k` principal as a Buchholz term.
+/// 作为 Buchholz 项的 `Ω^k` 主项。
 ///
-/// `Ω^1 = ψ_1(0)` and `Ω^{k+1} = ψ_1(Ω^k)`, the iterated collapsing form used
-/// by the `φ_k(β) = ψ_0(Ω^k(1+β))` identity.
+/// `Ω^1 = ψ_1(0)` 且 `Ω^{k+1} = ψ_1(Ω^k)`，即 `φ_k(β) = ψ_0(Ω^k(1+β))`
+/// 恒等式所使用的迭代塌缩形式。
 fn omega_power(index: u32) -> bocf::Bocf {
     let mut value = bocf::psi(bocf::Subscript::Finite(1), bocf::Bocf::zero());
     for _ in 1..index {
@@ -683,7 +683,7 @@ fn omega_power(index: u32) -> bocf::Bocf {
     value
 }
 
-/// Decodes `ψ_1(ψ_1(...0...))` as a finite `Ω`-power index.
+/// 将 `ψ_1(ψ_1(...0...))` 解码为有限的 `Ω` 幂指数。
 fn omega_power_index(principal: &bocf::Principal) -> Option<u32> {
     let mut index = 0u32;
     let mut current = principal;
@@ -705,13 +705,13 @@ fn omega_power_index(principal: &bocf::Principal) -> Option<u32> {
     }
 }
 
-/// Embeds a Veblen term into Buchholz form.
+/// 将 Veblen 项嵌入 Buchholz 形式。
 ///
-/// The bridge uses `φ_0(β) = ψ_0(β)`, and for a positive finite index `k`,
-/// `φ_k(β) = ψ_0(Ω^k(1+β))`. The indices `0` and `1` accept any `φ_0`-only
-/// second argument `β`, building `Ω·(1+β)` from `ψ_1(γ) = Ω·ω^γ`; indices
-/// `k ≥ 2` require a finite `β`. Terms outside that fragment are rejected
-/// instead of being approximated.
+/// 该桥使用 `φ_0(β) = ψ_0(β)`，并对正有限指数 `k` 使用
+/// `φ_k(β) = ψ_0(Ω^k(1+β))`。指数 `0` 与 `1` 接受任意仅含 `φ_0` 的
+/// 第二参数 `β`，由 `ψ_1(γ) = Ω·ω^γ` 构造 `Ω·(1+β)`；指数
+/// `k ≥ 2` 则要求有限的 `β`。该片段之外的项会被拒绝，
+/// 而不是被近似。
 pub fn veblen_to_bocf(value: &veblen::Veblen) -> std::result::Result<bocf::Bocf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
@@ -743,7 +743,7 @@ pub fn veblen_to_bocf(value: &veblen::Veblen) -> std::result::Result<bocf::Bocf,
                     }
                     bocf::Bocf::normalized(argument_terms)
                 }
-                // 1 + β = β for infinite β, so Ω·β maps each ψ_0(γ) to ψ_1(γ).
+                // 对无穷 β 有 1 + β = β，因此 Ω·β 把每个 ψ_0(γ) 映射为 ψ_1(γ)。
                 None => bocf::Bocf::normalized(
                     beta.terms
                         .iter()
@@ -787,7 +787,7 @@ pub fn veblen_to_bocf(value: &veblen::Veblen) -> std::result::Result<bocf::Bocf,
     Ok(result)
 }
 
-/// Embeds finite-index Veblen principals into Madore ψ form.
+/// 将有限指数的 Veblen 主项嵌入 Madore ψ 形式。
 pub fn veblen_to_mocf(value: &veblen::Veblen) -> std::result::Result<mocf::Mocf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
@@ -796,12 +796,12 @@ pub fn veblen_to_mocf(value: &veblen::Veblen) -> std::result::Result<mocf::Mocf,
             .finite_value()
             .ok_or_else(|| BridgeError::term_out_of_domain(value.display(), "veblen-to-mocf requires a finite Veblen index"))?;
         let psi_argument = if index == 0 {
-            // φ_0(β) = ω^β, so β is the exponent of one Madore ω principal.
+            // φ_0(β) = ω^β，因此 β 是一个 Madore ω 主项的指数。
             let beta = cnf_to_mocf(&veblen_to_cnf(&principal.arg)?)?;
             terms.push(mocf::Principal::OmegaExp(Box::new(beta)));
             continue;
         } else if index == 1 {
-            // φ_1(β) = ε_β = ψ(β) on the declared β < ε₀ fragment.
+            // 在所声明的 β < ε₀ 片段上有 φ_1(β) = ε_β = ψ(β)。
             cnf_to_mocf(&veblen_to_cnf(&principal.arg)?)?
         } else {
             let n = principal.arg.finite_value().ok_or_else(|| {
@@ -842,7 +842,7 @@ pub fn veblen_to_mocf(value: &veblen::Veblen) -> std::result::Result<mocf::Mocf,
     Ok(result)
 }
 
-/// Embeds the supported countable Madore terms into finite-index Veblen form.
+/// 将受支持的可数 Madore 项嵌入有限指数 Veblen 形式。
 pub fn mocf_to_veblen(value: &mocf::Mocf) -> std::result::Result<veblen::Veblen, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
@@ -909,13 +909,13 @@ fn uniform_omega_power_sum(value: &mocf::Mocf) -> Option<(u32, u64)> {
     Some((height.unwrap_or(0), copies))
 }
 
-/// Embeds a `ψ_0` Buchholz term into Veblen form on the declared fragment.
+/// 将 `ψ_0` 的 Buchholz 项嵌入声明片段上的 Veblen 形式。
 ///
-/// An elementary argument maps through CNF as `φ_0(β)`. A non-elementary
-/// argument made of `ψ_1` principals with elementary arguments denotes
-/// `ψ_0(Ω·γ)` and maps to `φ_1(γ)` when `γ` is infinite and to `φ_1(γ-1)`
-/// when `γ` is a finite successor. A uniform finite sum of one `Ω`-power chain
-/// maps as `ψ_0(Ω^k·m) = φ_k(m-1)` for `k ≥ 2`.
+/// 基本参数经 CNF 映射为 `φ_0(β)`。非基本
+/// 参数由带基本参数的 `ψ_1` 主项构成，表示
+/// `ψ_0(Ω·γ)`，当 `γ` 为无穷时映射为 `φ_1(γ)`，当 `γ` 为有限后继时
+/// 映射为 `φ_1(γ-1)`。单条 `Ω` 幂链的一致有限和
+/// 在 `k ≥ 2` 时映射为 `ψ_0(Ω^k·m) = φ_k(m-1)`。
 pub fn bocf_to_veblen(value: &bocf::Bocf) -> std::result::Result<veblen::Veblen, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
@@ -934,7 +934,7 @@ pub fn bocf_to_veblen(value: &bocf::Bocf) -> std::result::Result<veblen::Veblen,
             .iter()
             .all(|principal| principal.nu == bocf::Subscript::Finite(1) && principal.arg.is_elementary())
         {
-            // ψ_0(Ω·γ); recover γ by replacing each ψ_1(γ) with ψ_0(γ).
+            // ψ_0(Ω·γ)；通过把每个 ψ_1(γ) 换成 ψ_0(γ) 还原出 γ。
             let gamma = bocf::Bocf::normalized(
                 argument
                     .terms
@@ -972,7 +972,7 @@ pub fn bocf_to_veblen(value: &bocf::Bocf) -> std::result::Result<veblen::Veblen,
     Ok(veblen::Veblen::normalized(terms))
 }
 
-/// Extracts a Cantor normal form term from a `ψ_0`-only Buchholz term.
+/// 从仅含 `ψ_0` 的 Buchholz 项中提取 Cantor 范式项。
 pub fn bocf_to_cnf(value: &bocf::Bocf) -> std::result::Result<Cnf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
@@ -987,10 +987,10 @@ pub fn bocf_to_cnf(value: &bocf::Bocf) -> std::result::Result<Cnf, BridgeError> 
     Ok(Cnf::normalized(terms)?)
 }
 
-/// Embeds a Cantor normal form term below epsilon-zero into Madore form.
+/// 将 ε₀ 以下的 Cantor 范式项嵌入 Madore 形式。
 ///
-/// Every Cantor principal `ω^β` is already the Madore principal `ω^β`, so the
-/// rewrite is term-by-term and preserves the ordinal.
+/// 每个 Cantor 主项 `ω^β` 本身已是 Madore 主项 `ω^β`，因此
+/// 该重写是逐项进行的，并保持序数。
 pub fn cnf_to_mocf(value: &Cnf) -> std::result::Result<mocf::Mocf, BridgeError> {
     let mut terms = Vec::new();
     for term in &value.terms {
@@ -1013,10 +1013,10 @@ pub fn cnf_to_mocf(value: &Cnf) -> std::result::Result<mocf::Mocf, BridgeError> 
     Ok(result)
 }
 
-/// Extracts a Cantor normal form term from the pure `ω^β` fragment of Madore form.
+/// 从 Madore 形式中纯 `ω^β` 片段里提取 Cantor 范式项。
 ///
-/// The bridge accepts exactly the terms below epsilon-zero: no `Ω`, no finite
-/// `Ω^n` and no `ψ` principal, at any exponent depth.
+/// 该桥恰好接受 ε₀ 以下的项：在任意指数深度都没有 `Ω`、没有有限
+/// `Ω^n` 也没有 `ψ` 主项。
 pub fn mocf_to_cnf(value: &mocf::Mocf) -> std::result::Result<Cnf, BridgeError> {
     let mut terms = Vec::new();
     for principal in &value.terms {
@@ -1034,25 +1034,25 @@ pub fn mocf_to_cnf(value: &mocf::Mocf) -> std::result::Result<Cnf, BridgeError> 
     Ok(Cnf::normalized(terms)?)
 }
 
-/// Converts a Kirby–Paris hydra to its exact Cantor normal form ordinal.
+/// 将 Kirby–Paris Hydra 转换为其精确的 Cantor 范式序数。
 pub fn hydra_to_cnf(value: &hydra::Hydra) -> std::result::Result<Cnf, BridgeError> {
     Ok(value.to_cnf())
 }
 
-/// Converts a Cantor normal form term below epsilon-zero to its canonical hydra.
+/// 将 ε₀ 以下的 Cantor 范式项转换为其规范的 Hydra。
 pub fn cnf_to_hydra(value: &Cnf) -> std::result::Result<hydra::Hydra, BridgeError> {
     Ok(hydra::Hydra::from_cnf(value)?)
 }
 
-/// Converts a hereditary base representation to its ordinal rank.
+/// 将遗传进制表示转换为其序数秩。
 pub fn goodstein_to_cnf(value: &goodstein::Goodstein) -> std::result::Result<Cnf, BridgeError> {
     Ok(value.to_cnf())
 }
 
-/// Converts a Cantor normal form term to a hereditary base representation.
+/// 将 Cantor 范式项转换为遗传进制表示。
 ///
-/// The least base above every coefficient is chosen; terms whose coefficients
-/// do not fit the base limit are rejected.
+/// 选取高于所有系数的最小底数；系数无法适配
+/// 底数上限的项会被拒绝。
 pub fn cnf_to_goodstein(value: &Cnf) -> std::result::Result<goodstein::Goodstein, BridgeError> {
     let base = goodstein::least_base(value).ok_or_else(|| {
         BridgeError::Other(GogError::new(
@@ -1063,11 +1063,11 @@ pub fn cnf_to_goodstein(value: &Cnf) -> std::result::Result<goodstein::Goodstein
     Ok(goodstein::Goodstein::new(base, value.clone())?)
 }
 
-/// Translates a reduced pair sequence into a Buchholz term.
+/// 将一个归约后的配对序列翻译为 Buchholz 项。
 ///
-/// This is `Trans` from section 7.3 without the section 6.5 reduction map.
-/// Terms whose recursive `P` components are not reduced, or whose image is not
-/// a standard Buchholz term, are rejected as out of domain.
+/// 这是第 7.3 节的 `Trans`，不含第 6.5 节的归约映射。
+/// 递归 `P` 分量未归约的项，或其像不是
+/// 标准 Buchholz 项的项，都会被作为域外拒绝。
 pub fn pss_to_bocf(value: &pss::Pss) -> std::result::Result<bocf::Bocf, BridgeError> {
     pss_trans::trans(value)
 }
@@ -1366,7 +1366,7 @@ mod tests {
         for text in ["φ(ω,0)", "φ(2,ω)", "φ(1,φ(0,ω))"] {
             let result = veblen_to_mocf(&veblen::parse(text).unwrap());
             if text == "φ(1,φ(0,ω))" {
-                // This argument is φ_0-only and therefore belongs to index 1.
+                // 该参数仅含 φ_0，因此属于指数 1。
                 assert!(result.is_ok(), "{text} should be accepted");
             } else {
                 assert_eq!(
