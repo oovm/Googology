@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import * as api from '../src/index.js';
-import { bms, cnf, compare, isGoogologyError, nat, veblen } from '../src/index.js';
+import * as notation from '../src/notation.js';
+import * as operations from '../src/operations.js';
+import { bms, bocf, cnf, isGoogologyError, nat, veblen } from '../src/notation.js';
+import { compare } from '../src/operations.js';
 import { expansion, mountain, reduction } from '../src/diagram.js';
 import { nativeBinding } from '../src/native.js';
 import { parseOperand } from '../src/operand.js';
 import { convert } from '../src/service.js';
-import type { BmsTerm, CnfTerm } from '../src/index.js';
+import type { BmsTerm, CnfTerm } from '../src/notation.js';
+
+const api = { ...notation, ...operations };
 
 const needsNative = { skip: nativeBinding() === undefined };
 
@@ -24,10 +28,14 @@ test('operand parsing requires or supplies a system', () => {
     );
 });
 
-test('the author surface exposes no service object', () => {
-    assert.equal('Googology' in api, false);
-    assert.equal('rank' in api, false);
-    assert.equal('convert' in api, false);
+test('the package root exposes no flattened surface', async () => {
+    const root: Record<string, unknown> = await import('../src/index.js');
+    assert.equal('Googology' in root, false);
+    assert.equal('rank' in root, false);
+    assert.equal('convert' in root, false);
+    assert.equal('cnf' in root, false);
+    assert.equal('compare' in root, false);
+    assert.equal(typeof root.version, 'function');
 });
 
 test('parse returns narrowed immutable terms', needsNative, () => {
