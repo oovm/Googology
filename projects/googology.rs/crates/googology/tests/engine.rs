@@ -462,16 +462,20 @@ fn zero_y_words_expand_compare_and_stay_without_a_rank() {
 
 #[test]
 fn growth_reasoning_keeps_full_u64_values() {
-    let report = engine().growth_with(operand("cnf", "0"), Hierarchy::Hardy, 9_007_199_254_740_993, 1000, None).unwrap();
-    assert_eq!(report.index, 9_007_199_254_740_993);
-    assert_eq!(report.value.as_deref(), Some("9007199254740993"));
+    // H_0(n) = n is the independent witness: the value must equal the index.
+    for index in [9_007_199_254_740_991, 9_007_199_254_740_992, 9_007_199_254_740_993] {
+        let written = index.to_string();
+        let report = engine().growth_with(operand("cnf", "0"), Hierarchy::Hardy, index, 1000, None).unwrap();
+        assert_eq!(report.index, index);
+        assert_eq!(report.value.as_deref(), Some(written.as_str()));
 
-    let wire = serde_json::to_value(&report).unwrap();
-    assert_eq!(wire["index"], serde_json::json!("9007199254740993"));
-    assert_eq!(wire["value"], serde_json::json!("9007199254740993"));
-    let last = wire["reasoning"].as_array().unwrap().last().unwrap();
-    assert_eq!(last["params"]["index"], serde_json::json!("9007199254740993"));
-    assert_eq!(last["params"]["value"], serde_json::json!("9007199254740993"));
+        let wire = serde_json::to_value(&report).unwrap();
+        assert_eq!(wire["index"], serde_json::json!(written));
+        assert_eq!(wire["value"], serde_json::json!(written));
+        let last = wire["reasoning"].as_array().unwrap().last().unwrap();
+        assert_eq!(last["params"]["index"], serde_json::json!(written));
+        assert_eq!(last["params"]["value"], serde_json::json!(written));
+    }
 }
 
 #[test]
