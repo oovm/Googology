@@ -631,7 +631,7 @@ impl GrowthSession {
                     "hierarchy": self.hierarchy.symbol(),
                     "rule": "zero",
                     "index": index.to_string(),
-                    "value": value,
+                    "value": value.to_string(),
                 }),
             ));
             self.value = Some(value);
@@ -655,7 +655,7 @@ impl GrowthSession {
                             "term": term.display(),
                             "predecessor": predecessor.display(),
                             "index": index.to_string(),
-                            "repetitions": repetitions,
+                            "repetitions": repetitions.to_string(),
                         }),
                     ));
                     if self.stack.len() + 1 > MAX_STACK {
@@ -679,7 +679,7 @@ impl GrowthSession {
                             "term": term.display(),
                             "predecessor": predecessor.display(),
                             "index": index.to_string(),
-                            "next": next,
+                            "next": next.to_string(),
                         }),
                     ));
                     if self.stack.len() + 1 > MAX_STACK {

@@ -461,6 +461,28 @@ fn zero_y_words_expand_compare_and_stay_without_a_rank() {
 }
 
 #[test]
+fn growth_reasoning_keeps_full_u64_values() {
+    let report = engine().growth_with(operand("cnf", "0"), Hierarchy::Hardy, 9_007_199_254_740_993, 1000, None).unwrap();
+    assert_eq!(report.index, 9_007_199_254_740_993);
+    assert_eq!(report.value.as_deref(), Some("9007199254740993"));
+
+    let wire = serde_json::to_value(&report).unwrap();
+    assert_eq!(wire["index"], serde_json::json!("9007199254740993"));
+    assert_eq!(wire["value"], serde_json::json!("9007199254740993"));
+    let last = wire["reasoning"].as_array().unwrap().last().unwrap();
+    assert_eq!(last["params"]["index"], serde_json::json!("9007199254740993"));
+    assert_eq!(last["params"]["value"], serde_json::json!("9007199254740993"));
+}
+
+#[test]
+fn a_large_reduction_count_does_not_allocate_before_the_budget() {
+    let report = engine().reduction(SystemId::Cnf, "ω", 0, 10_000_000, 0).unwrap();
+    assert_eq!(report.status, "budget-exhausted");
+    assert_eq!(report.advanced, 0);
+    assert_eq!(report.offset, Some(0));
+}
+
+#[test]
 fn hydra_chop_step_preserves_the_tree_and_decreases_the_rank() {
     let report = engine().step(SystemId::Hydra, "((()))", 2).unwrap();
     assert_eq!(report.status, "stepped");

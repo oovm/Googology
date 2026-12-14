@@ -353,4 +353,12 @@ mod tests {
         assert_eq!(report.offset, Some(1));
         assert_eq!(report.current, "0");
     }
+
+    #[test]
+    fn reduce_caps_its_plan_at_the_output_limit() {
+        let report = reduce(&Decrement, &Counter(1_000_000), 1, 1_000_000, 1_000_000, 10).unwrap();
+        assert_eq!(report.status, "resource-limit");
+        assert_eq!(report.advanced, 10);
+        assert_eq!(report.offset, Some(10));
+    }
 }

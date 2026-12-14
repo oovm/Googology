@@ -1,9 +1,9 @@
 //! Thin Node-API surface for OpenGoogology.
 //!
-//! Every export accepts one JSON request or performs one read-only query and
-//! returns a JSON string. Argument parsing, help text, localization and exit
-//! codes belong to the TypeScript layer; every mathematical rule lives in
-//! the Rust capability crates.
+//! Every export accepts one typed JS request object and returns a JS object.
+//! Mathematical integers are transported as `bigint`; argument parsing, help
+//! text, localization and exit codes belong to the TypeScript layer, while
+//! every mathematical rule lives in the Rust capability crates.
 
 #![deny(missing_docs)]
 
@@ -17,28 +17,50 @@ use googology::{
         diagram::{self, DiagramStep, DiagramStop},
     },
     growth::{Basis, GrowthStateRecord, Hierarchy},
-    presentation::tex::render as render_tex,    types::{
+    presentation::tex::render as render_tex,
+    types::{
         error::GogError,
         system::{ComparisonKind, SystemId},
     },
 };
 
+mod bigint;
+mod transport;
+
+use transport::MathFields;
+
 fn argument_error(message: impl Into<String>) -> Error {
     Error::new(format!("native/argument-invalid: {}", message.into()))
 }
 
-fn text(ctx: &CallContext, index: usize) -> Result<String> {
-    ctx.args().get(index).copied().ok_or_else(|| argument_error("a required argument is missing"))?.as_string()
-}
-
 fn request(ctx: &CallContext) -> Result<Value> {
-    let raw = text(ctx, 0)?;
-    serde_json::from_str(&raw).map_err(|error| argument_error(format!("expected a JSON object: {error}")))
+    let value = ctx.args().first().copied().ok_or_else(|| argument_error("a required request object is missing"))?;
+    transport::request(value)
 }
 
-fn respond<T: Serialize + ?Sized>(ctx: &CallContext, value: &T) -> Result<JsValue> {
-    let text = serde_json::to_string(value).map_err(|error| Error::new(format!("internal: {error}")))?;
-    ctx.env().string(&text)
+fn respond<T: Serialize + ?Sized>(ctx: &CallContext, value: &T, math: MathFields) -> Result<JsValue> {
+    transport::respond(value, ctx.env(), math)
+}
+
+fn reasoning_math(path: &str) -> bool {
+    path.strip_prefix("reasoning[].params.")
+        .is_some_and(|name| matches!(name, "index" | "value" | "copies" | "repetitions" | "remaining"))
+}
+
+fn fs_math(path: &str) -> bool {
+    matches!(path, "index" | "bms.copies") || reasoning_math(path)
+}
+
+fn growth_math(path: &str) -> bool {
+    matches!(path, "index" | "value" | "state.index" | "state.value")
+        || path
+            .strip_prefix("state.stack[].")
+            .is_some_and(|name| matches!(name, "index" | "remaining"))
+        || reasoning_math(path)
+}
+
+fn drive_math(path: &str) -> bool {
+    matches!(path, "steps[].event.index" | "steps[].event.copies" | "steps[].event.bms.copies") || reasoning_math(path)
 }
 
 fn fail(error: GogError) -> Error {
@@ -127,28 +149,28 @@ fn index_list(request: &Value, name: &str) -> Result<Vec<u64>> {
     }
 }
 
-/// Version of the native binding as a JSON string.
+/// Version of the native binding.
 #[function]
 fn version(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, env!("CARGO_PKG_VERSION"))
+    ctx.env().string(env!("CARGO_PKG_VERSION"))
 }
 
-/// Capability matrix as a JSON string.
+/// Capability matrix.
 #[function]
 fn systems(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, &Engine.systems())
+    respond(&ctx, &Engine.systems(), transport::no_math)
 }
 
-/// Rule registry as a JSON string.
+/// Rule registry.
 #[function]
 fn rules(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, &Engine.rules())
+    respond(&ctx, &Engine.rules(), transport::no_math)
 }
 
-/// Bridge registry as a JSON string.
+/// Bridge registry.
 #[function]
 fn bridges(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, &Engine.bridges())
+    respond(&ctx, &Engine.bridges(), transport::no_math)
 }
 
 /// Parses and normalizes one operand.
@@ -156,7 +178,7 @@ fn bridges(ctx: CallContext) -> Result<JsValue> {
 fn parse(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
     let operand = operand_field(&request, "operand")?;
-    Engine.parse(operand).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.parse(operand).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
 /// Parses a notation that keeps its literal written form.
@@ -164,7 +186,7 @@ fn parse(ctx: CallContext) -> Result<JsValue> {
 fn parse_tree(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
     let operand = operand_field(&request, "operand")?;
-    Engine.parse_tree(operand).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.parse_tree(operand).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
 /// Compares two operands.
@@ -174,7 +196,7 @@ fn compare(ctx: CallContext) -> Result<JsValue> {
     let left = operand_field(&request, "left")?;
     let right = operand_field(&request, "right")?;
     let kind = optional_kind(&request)?;
-    Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
 /// Ranks one operand.
@@ -184,7 +206,7 @@ fn rank(ctx: CallContext) -> Result<JsValue> {
     let system = system_field(&request, "system")?;
     let operand = Operand::new(system, term_field(&request)?);
     let kind = optional_kind(&request)?;
-    Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
 /// Observes one fundamental-sequence step.
@@ -195,7 +217,7 @@ fn fs(ctx: CallContext) -> Result<JsValue> {
     let term = term_field(&request)?;
     let index = optional_u64(&request, "index", 0)?;
     let budget = optional_u64(&request, "budget", 8192)?;
-    Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.fs(system, &term, index, budget).map_err(fail).and_then(|report| respond(&ctx, &report, fs_math))
 }
 
 /// Evaluates a derivation hierarchy on one operand.
@@ -213,7 +235,7 @@ fn growth(ctx: CallContext) -> Result<JsValue> {
     Engine
         .growth_bounded(Operand::new(system, term), hierarchy, index, budget, basis, max_frames)
         .map_err(fail)
-        .and_then(|report| respond(&ctx, &report))
+        .and_then(|report| respond(&ctx, &report, growth_math))
 }
 
 /// Continues one growth evaluation from its recorded state.
@@ -231,7 +253,7 @@ fn growth_resume(ctx: CallContext) -> Result<JsValue> {
     let budget = optional_u64(&request, "budget", 8192)?;
     let steps = optional_u64(&request, "steps", 0)?;
     let max_frames = (steps > 0).then_some(usize::try_from(steps).map_err(|_| argument_error("`steps` is too large"))?);
-    Engine.growth_resume(state, budget, max_frames).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.growth_resume(state, budget, max_frames).map_err(fail).and_then(|report| respond(&ctx, &report, growth_math))
 }
 
 /// Renders a mountain figure from a BM4 term.
@@ -239,7 +261,7 @@ fn growth_resume(ctx: CallContext) -> Result<JsValue> {
 fn diagram_mountain(ctx: CallContext) -> Result<JsValue> {
     let request = request(&ctx)?;
     let term = term_field(&request)?;
-    diagram::mountain(&term).map_err(fail).and_then(|report| respond(&ctx, &report))
+    diagram::mountain(&term).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
 /// Renders already-computed fundamental-sequence samples.
@@ -263,7 +285,7 @@ fn diagram_expansion(ctx: CallContext) -> Result<JsValue> {
                 .map_err(|error| argument_error(format!("invalid `stop`: {error}")))?,
         ),
     };
-    diagram::samples(system, source, &samples, stop).map_err(fail).and_then(|report| respond(&ctx, &report))
+    diagram::samples(system, source, &samples, stop).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
 /// Renders one parsed term as a TeX fragment.
@@ -273,7 +295,7 @@ fn tex(ctx: CallContext) -> Result<JsValue> {
     let system = system_field(&request, "system")?;
     let term = term_field(&request)?;
     let value = render_tex(system, &term).map_err(fail)?;
-    respond(&ctx, &value)
+    ctx.env().string(&value)
 }
 
 /// Renders already-recorded continuous expansion steps.
@@ -285,7 +307,7 @@ fn diagram_reduction(ctx: CallContext) -> Result<JsValue> {
     let steps = request.get("steps").cloned().ok_or_else(|| argument_error("`steps` is required")).and_then(|value| {
         serde_json::from_value::<Vec<DiagramStep>>(value).map_err(|error| argument_error(format!("invalid `steps`: {error}")))
     })?;
-    diagram::reduction(system, source, &steps).map_err(fail).and_then(|report| respond(&ctx, &report))
+    diagram::reduction(system, source, &steps).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
 /// Performs one deterministic derivation step.
@@ -295,7 +317,7 @@ fn step(ctx: CallContext) -> Result<JsValue> {
     let system = system_field(&request, "system")?;
     let term = term_field(&request)?;
     let copies = optional_u64(&request, "copies", 1)?;
-    Engine.step(system, &term, copies).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.step(system, &term, copies).map_err(fail).and_then(|report| respond(&ctx, &report, reasoning_math as MathFields))
 }
 
 /// Drives one request through the unified executor.
@@ -308,11 +330,18 @@ fn drive(ctx: CallContext) -> Result<JsValue> {
     let op = request.get("op").and_then(Value::as_str).ok_or_else(|| argument_error("`op` must be `fs`, `step` or `chop`"))?;
     let report = match op {
         "fs" => {
-            let indices = index_list(&request, "indices")?;
-            match request.get("mode").and_then(Value::as_str).unwrap_or("sample") {
-                "sample" => Engine.sample(system, &term, &indices, budget),
-                "run" => Engine.run(system, &term, &indices, budget),
-                other => return Err(argument_error(format!("unknown drive mode `{other}`; use sample or run"))),
+            if request.get("count").is_some_and(|value| !value.is_null()) {
+                let count = usize::try_from(optional_u64(&request, "count", 1)?)
+                    .map_err(|_| argument_error("`count` does not fit this platform"))?;
+                let index = optional_u64(&request, "index", 0)?;
+                Engine.reduction(system, &term, index, count, budget)
+            } else {
+                let indices = index_list(&request, "indices")?;
+                match request.get("mode").and_then(Value::as_str).unwrap_or("sample") {
+                    "sample" => Engine.sample(system, &term, &indices, budget),
+                    "run" => Engine.run(system, &term, &indices, budget),
+                    other => return Err(argument_error(format!("unknown drive mode `{other}`; use sample or run"))),
+                }
             }
         }
         "step" => {
@@ -326,7 +355,7 @@ fn drive(ctx: CallContext) -> Result<JsValue> {
         }
         other => return Err(argument_error(format!("unknown drive op `{other}`; use fs, step or chop"))),
     };
-    report.map_err(fail).and_then(|report| respond(&ctx, &report))
+    report.map_err(fail).and_then(|report| respond(&ctx, &report, drive_math))
 }
 
 /// Converts one operand to a target system.
@@ -341,7 +370,7 @@ fn convert(ctx: CallContext) -> Result<JsValue> {
         Some(raw) => googology::bridge::Preservation::parse(raw)
             .ok_or_else(|| argument_error(format!("unknown relation `{raw}`; use ordinal or image")))?,
     };
-    Engine.convert_with(operand, to, require).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.convert_with(operand, to, require).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
 }
 
 register_module![

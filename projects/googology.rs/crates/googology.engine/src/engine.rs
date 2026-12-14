@@ -1421,9 +1421,13 @@ impl Engine {
     }
 
     /// Repeats one fundamental-sequence instruction `count` times.
+    ///
+    /// The driver caps its planned inputs at the output limit, so a large
+    /// `count` never allocates one entry per requested step.
     pub fn reduction(&self, system: SystemId, term: &str, index: u64, count: usize, budget_limit: u64) -> Result<DriveReport> {
-        let inputs = vec![index; count];
-        self.drive_fs(system, term, &inputs, Mode::Run, budget_limit)
+        let parsed = parse_operand(&Operand::new(system, term))?;
+        let driven = vm::reduce(&FsProgram, &parsed.value, index, count, budget_limit, MAX_DRIVE_STEPS)?;
+        Ok(self.finish_drive(system, &parsed, "fs", driven))
     }
 
     /// Runs deterministic derivation steps such as the Goodstein bump.
