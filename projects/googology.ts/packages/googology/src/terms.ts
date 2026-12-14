@@ -139,7 +139,7 @@ export interface BmsExpansion {
     readonly parent: number;
     readonly good: readonly string[];
     readonly bad: readonly string[];
-    readonly copies: number;
+    readonly copies: bigint;
     readonly added: readonly string[];
     readonly result: string;
 }
@@ -833,6 +833,12 @@ export function runPlan(
             checkIndex(index);
         }
     }
+    const replay: RunPlan =
+        plan.op === 'fs'
+            ? Object.freeze({ op: 'fs' as const, indices: Object.freeze([...plan.indices]) })
+            : plan.op === 'chop'
+              ? Object.freeze({ op: 'chop' as const, copies: Object.freeze([...plan.copies]) })
+              : Object.freeze({ op: 'step' as const, count: plan.count });
     const report = service.drive(source.system, source.text, {
         op: plan.op,
         mode: plan.op === 'fs' ? 'run' : undefined,
@@ -853,7 +859,7 @@ export function runPlan(
         status: report.status as RunStatus,
         op: plan.op,
         ruleset: `${source.system}@${report.version}`,
-        plan,
+        plan: replay,
         source,
         current: makeTerm(source.system, source.ruleset, report.current),
         advanced: report.advanced,
@@ -1156,7 +1162,8 @@ function reduce<T extends OrdinalTerm>(
     const report = service.drive(source.system, source.text, {
         op: 'fs',
         mode: 'run',
-        indices: Array.from({ length: take }, () => index),
+        index,
+        count: take,
         budget,
     });
     const steps: ExpansionStep[] = report.steps.map((step) => ({

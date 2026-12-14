@@ -164,6 +164,24 @@ function integerOption(options: ParsedOptions, name: string, fallback: number): 
     return value;
 }
 
+const MAX_U64 = 0xffff_ffff_ffff_ffffn;
+
+function indexOption(options: ParsedOptions, name: string, fallback: bigint): bigint {
+    const raw = optionText(options, name);
+    if (raw === undefined) {
+        return fallback;
+    }
+    const text = raw.trim();
+    if (!/^\d+$/.test(text)) {
+        throw new GoogologyError('cli/invalid-number', `--${name} must be a non-negative integer`);
+    }
+    const value = BigInt(text);
+    if (value > MAX_U64) {
+        throw new GoogologyError('cli/invalid-number', `--${name} is too large`);
+    }
+    return value;
+}
+
 function kindOption(options: ParsedOptions): ComparisonKind | undefined {
     const raw = optionText(options, 'kind');
     if (raw === undefined) {
@@ -241,9 +259,12 @@ function systemOption(options: ParsedOptions): SystemId | undefined {
     return raw;
 }
 
+function exactJson(value: unknown, space?: number): string {
+    return JSON.stringify(value, (_key, item: unknown) => (typeof item === 'bigint' ? item.toString() : item), space);
+}
+
 function printJson(value: unknown): void {
-    const text = JSON.stringify(value, (_key, item: unknown) => (typeof item === 'bigint' ? item.toString() : item), 2);
-    process.stdout.write(`${text}\n`);
+    process.stdout.write(`${exactJson(value, 2)}\n`);
 }
 
 function orderSymbol(order: string | undefined): string {
@@ -538,7 +559,7 @@ cli.command('fs', 'cli.cmd.fs')
         guard(ctx, () => {
             const term = positional(options, 0, ctx, 'gog fs <term> [--system <id>] [--index <n>] [--steps <k>]');
             const parsed = parseInput(term, systemOption(options));
-            const start = integerOption(options, 'index', 0);
+            const start = indexOption(options, 'index', 0n);
             const steps = integerOption(options, 'steps', 1);
             let budget = integerOption(options, 'budget', 8192);
             if (steps < 1) {
@@ -546,7 +567,7 @@ cli.command('fs', 'cli.cmd.fs')
             }
             const reports: FsView[] = [];
             for (let step = 0; step < steps; step += 1) {
-                const report = mapFs(parsed, BigInt(start + step), budget);
+                const report = mapFs(parsed, start + BigInt(step), budget);
                 reports.push(report);
                 budget = Math.max(0, report.budget.remaining);
                 if (!flag(options, 'json')) {
@@ -572,7 +593,7 @@ cli.command('fgh', 'cli.cmd.fgh')
         guard(ctx, () => {
             const term = positional(options, 0, ctx, 'gog fgh <term> [--system <id>] [--index <n>] [--budget <n>] [--basis <basis>]');
             const parsed = parseInput(term, systemOption(options));
-            const index = BigInt(integerOption(options, 'index', 0));
+            const index = indexOption(options, 'index', 0n);
             const budget = integerOption(options, 'budget', 8192);
             const report = fgh(parsed, index, { budget, details: true, basis: basisOption(options) });
             return renderGrowth(report, ctx, flag(options, 'json'));
@@ -588,7 +609,7 @@ cli.command('hardy', 'cli.cmd.hardy')
         guard(ctx, () => {
             const term = positional(options, 0, ctx, 'gog hardy <term> [--system <id>] [--index <n>] [--budget <n>] [--basis <basis>]');
             const parsed = parseInput(term, systemOption(options));
-            const index = BigInt(integerOption(options, 'index', 0));
+            const index = indexOption(options, 'index', 0n);
             const budget = integerOption(options, 'budget', 8192);
             const report = hardy(parsed, index, { budget, details: true, basis: basisOption(options) });
             return renderGrowth(report, ctx, flag(options, 'json'));
@@ -604,7 +625,7 @@ cli.command('sgh', 'cli.cmd.sgh')
         guard(ctx, () => {
             const term = positional(options, 0, ctx, 'gog sgh <term> [--system <id>] [--index <n>] [--budget <n>] [--basis <basis>]');
             const parsed = parseInput(term, systemOption(options));
-            const index = BigInt(integerOption(options, 'index', 0));
+            const index = indexOption(options, 'index', 0n);
             const budget = integerOption(options, 'budget', 8192);
             const report = sgh(parsed, index, { budget, details: true, basis: basisOption(options) });
             return renderGrowth(report, ctx, flag(options, 'json'));
@@ -842,7 +863,7 @@ cli.command('example', 'cli.cmd.example')
             }
             const artifacts = exampleArtifacts(id);
             await mkdir(out, { recursive: true });
-            await writeFile(path.join(out, 'result.json'), `${JSON.stringify(artifacts.result, null, 2)}\n`, 'utf8');
+            await writeFile(path.join(out, 'result.json'), `${exactJson(artifacts.result, 2)}\n`, 'utf8');
             await writeFile(path.join(out, 'formula.tex'), `${artifacts.tex}\n`, 'utf8');
             for (const figure of artifacts.figures) {
                 await writeFile(path.join(out, `${figure.name}.svg`), figure.svg, 'utf8');

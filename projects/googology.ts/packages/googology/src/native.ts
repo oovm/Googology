@@ -10,26 +10,26 @@ import { createRequire } from 'node:module';
 
 const requireNative = createRequire(import.meta.url);
 
-/** Exports of the built addon. Every call returns a JSON string. */
+/** Exports of the built addon. Requests and results are typed JS objects. */
 export interface NativeBinding {
     version(): string;
-    systems(): string;
-    rules(): string;
-    bridges(): string;
-    parse(requestJson: string): string;
-    parse_tree(requestJson: string): string;
-    compare(requestJson: string): string;
-    rank(requestJson: string): string;
-    fs(requestJson: string): string;
-    growth(requestJson: string): string;
-    growth_resume(requestJson: string): string;
-    step(requestJson: string): string;
-    drive(requestJson: string): string;
-    convert(requestJson: string): string;
-    tex(requestJson: string): string;
-    diagram_mountain(requestJson: string): string;
-    diagram_expansion(requestJson: string): string;
-    diagram_reduction(requestJson: string): string;
+    systems(): unknown;
+    rules(): unknown;
+    bridges(): unknown;
+    parse(request: object): unknown;
+    parse_tree(request: object): unknown;
+    compare(request: object): unknown;
+    rank(request: object): unknown;
+    fs(request: object): unknown;
+    growth(request: object): unknown;
+    growth_resume(request: object): unknown;
+    step(request: object): unknown;
+    drive(request: object): unknown;
+    convert(request: object): unknown;
+    tex(request: object): string;
+    diagram_mountain(request: object): unknown;
+    diagram_expansion(request: object): unknown;
+    diagram_reduction(request: object): unknown;
 }
 
 let cached: NativeBinding | null | undefined;

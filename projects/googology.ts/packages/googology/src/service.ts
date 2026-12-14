@@ -21,7 +21,6 @@ import type {
     WireDiagramStep,
     WireDriveReport,
     WireFsReport,
-    WireGrowthFrame,
     WireGrowthReport,
     WireGrowthState,
     WireParseReport,
@@ -46,9 +45,9 @@ function binding(feature: string) {
     return native;
 }
 
-function decode<T>(work: () => string): T {
+function invoke<T>(work: () => unknown): T {
     try {
-        return JSON.parse(work()) as T;
+        return work() as T;
     } catch (error) {
         throw translate(error);
     }
@@ -99,52 +98,47 @@ function translate(error: unknown): GoogologyError {
 
 /** Reads the version of the installed addon. */
 export function version(): string {
-    return decode<string>(() => binding('version').version());
+    return invoke<string>(() => binding('version').version());
 }
 
 /** Reads the capability matrix. */
 export function systems(): WireSystemInfo[] {
-    return decode<WireSystemInfo[]>(() => binding('systems').systems());
+    return invoke<WireSystemInfo[]>(() => binding('systems').systems());
 }
 
 /** Reads the rule registry. */
 export function rules(): RuleInfo[] {
-    return decode<RuleInfo[]>(() => binding('rules').rules());
+    return invoke<RuleInfo[]>(() => binding('rules').rules());
 }
 
 /** Reads the bridge registry. */
 export function bridges(): BridgeInfo[] {
-    return decode<BridgeInfo[]>(() => binding('bridges').bridges());
+    return invoke<BridgeInfo[]>(() => binding('bridges').bridges());
 }
 
 /** Parses and normalizes one operand. */
 export function parse(system: SystemId, term: string): WireParseReport {
-    const request = { operand: { system, term } };
-    return decode<WireParseReport>(() => binding('parse').parse(JSON.stringify(request)));
+    return invoke<WireParseReport>(() => binding('parse').parse({ operand: { system, term } }));
 }
 
 /** Parses a notation that keeps its literal written form. */
 export function parseTree(system: SystemId, term: string): WireParseReport {
-    const request = { operand: { system, term } };
-    return decode<WireParseReport>(() => binding('parse_tree').parse_tree(JSON.stringify(request)));
+    return invoke<WireParseReport>(() => binding('parse_tree').parse_tree({ operand: { system, term } }));
 }
 
 /** Compares two operands. */
 export function compare(left: RequestOperand, right: RequestOperand, kind?: ComparisonKind): WireCompareReport {
-    const request = { left, right, kind: kind ?? null };
-    return decode<WireCompareReport>(() => binding('compare').compare(JSON.stringify(request)));
+    return invoke<WireCompareReport>(() => binding('compare').compare({ left, right, kind: kind ?? null }));
 }
 
 /** Ranks one operand. */
 export function rank(system: SystemId, term: string, kind?: ComparisonKind): WireRankReport {
-    const request = { system, term, kind: kind ?? null };
-    return decode<WireRankReport>(() => binding('rank').rank(JSON.stringify(request)));
+    return invoke<WireRankReport>(() => binding('rank').rank({ system, term, kind: kind ?? null }));
 }
 
 /** Observes one fundamental-sequence step. */
 export function fs(system: SystemId, term: string, index: bigint, budget: number): WireFsReport {
-    const request = { system, term, index: index.toString(), budget };
-    return decode<WireFsReport>(() => binding('fs').fs(JSON.stringify(request)));
+    return invoke<WireFsReport>(() => binding('fs').fs({ system, term, index, budget }));
 }
 
 /** Evaluates a derivation hierarchy on one operand's CNF value. */
@@ -157,16 +151,17 @@ export function growth(
     basis?: string,
     steps?: number,
 ): WireGrowthReport {
-    const request = {
-        system,
-        term,
-        hierarchy,
-        index: index.toString(),
-        budget,
-        basis: basis ?? null,
-        steps: steps ?? null,
-    };
-    return decode<WireGrowthReport>(() => binding('growth').growth(JSON.stringify(request)));
+    return invoke<WireGrowthReport>(() =>
+        binding('growth').growth({
+            system,
+            term,
+            hierarchy,
+            index,
+            budget,
+            basis: basis ?? null,
+            steps: steps ?? null,
+        }),
+    );
 }
 
 /** Converts a wire growth state into its public bigint form. */
@@ -175,60 +170,44 @@ export function decodeGrowthState(wire: WireGrowthState): GrowthState {
         hierarchy: wire.hierarchy,
         system: wire.system,
         input: wire.input,
-        index: BigInt(wire.index),
+        index: wire.index,
         basis: wire.basis,
-        value: wire.value === undefined ? undefined : BigInt(wire.value),
-        stack: wire.stack.map((frame) => decodeGrowthFrame(frame)),
+        value: wire.value,
+        stack: wire.stack.map((frame) => {
+            if (frame.kind === 'add-one') {
+                return { kind: 'add-one' };
+            }
+            const system = frame.system ?? '';
+            const text = frame.text ?? '';
+            if (frame.kind === 'repeat') {
+                return {
+                    kind: 'repeat',
+                    system,
+                    text,
+                    remaining: frame.remaining ?? 0n,
+                    next_depth: frame.next_depth ?? 0,
+                };
+            }
+            return { kind: 'eval', system, text, index: frame.index ?? 0n, depth: frame.depth ?? 0 };
+        }),
     };
-}
-
-function decodeGrowthFrame(frame: WireGrowthFrame): GrowthState['stack'][number] {
-    if (frame.kind === 'add-one') {
-        return { kind: 'add-one' };
-    }
-    const system = frame.system ?? '';
-    const text = frame.text ?? '';
-    if (frame.kind === 'repeat') {
-        return { kind: 'repeat', system, text, remaining: BigInt(frame.remaining ?? '0'), next_depth: frame.next_depth ?? 0 };
-    }
-    return { kind: 'eval', system, text, index: BigInt(frame.index ?? '0'), depth: frame.depth ?? 0 };
 }
 
 /** Converts a public growth state back into its wire form. */
 export function encodeGrowthState(state: GrowthState): WireGrowthState {
-    return {
-        hierarchy: state.hierarchy,
-        system: state.system,
-        input: state.input,
-        index: state.index.toString(),
-        basis: state.basis,
-        value: state.value?.toString(),
-        stack: state.stack.map((frame) =>
-            frame.kind === 'eval'
-                ? { kind: 'eval', system: frame.system, text: frame.text, index: frame.index.toString(), depth: frame.depth }
-                : frame.kind === 'repeat'
-                  ? {
-                        kind: 'repeat',
-                        system: frame.system,
-                        text: frame.text,
-                        remaining: frame.remaining.toString(),
-                        next_depth: frame.next_depth,
-                    }
-                  : { kind: 'add-one' },
-        ),
-    };
+    return state;
 }
 
 /** Continues one growth evaluation from its public state. */
 export function resumeGrowth(state: GrowthState, budget: number, steps?: number): WireGrowthReport {
-    const request = { state: encodeGrowthState(state), budget, steps: steps ?? null };
-    return decode<WireGrowthReport>(() => binding('growth_resume').growth_resume(JSON.stringify(request)));
+    return invoke<WireGrowthReport>(() =>
+        binding('growth_resume').growth_resume({ state: encodeGrowthState(state), budget, steps: steps ?? null }),
+    );
 }
 
 /** Performs one deterministic derivation step. */
 export function step(system: SystemId, term: string, copies = 1n): WireStepReport {
-    const request = { system, term, copies: copies.toString() };
-    return decode<WireStepReport>(() => binding('step').step(JSON.stringify(request)));
+    return invoke<WireStepReport>(() => binding('step').step({ system, term, copies }));
 }
 
 /** Shape of one unified drive request. */
@@ -237,28 +216,31 @@ export interface DriveRequest {
     readonly mode?: 'sample' | 'run';
     readonly indices?: readonly bigint[];
     readonly copies?: readonly bigint[];
+    readonly index?: bigint;
     readonly count?: number;
     readonly budget: number;
 }
 
 /** Drives one request through the unified executor. */
 export function drive(system: SystemId, term: string, request: DriveRequest): WireDriveReport {
-    const body = {
-        system,
-        term,
-        op: request.op,
-        mode: request.mode ?? null,
-        indices: request.indices?.map((index) => index.toString()) ?? null,
-        copies: request.copies?.map((count) => count.toString()) ?? null,
-        count: request.count ?? null,
-        budget: request.budget,
-    };
-    return decode<WireDriveReport>(() => binding('drive').drive(JSON.stringify(body)));
+    return invoke<WireDriveReport>(() =>
+        binding('drive').drive({
+            system,
+            term,
+            op: request.op,
+            mode: request.mode ?? null,
+            indices: request.indices ?? null,
+            copies: request.copies ?? null,
+            index: request.index ?? null,
+            count: request.count ?? null,
+            budget: request.budget,
+        }),
+    );
 }
 
 /** Renders a mountain figure from a BM4 term and its derived parent references. */
 export function diagramMountain(term: string): WireDiagramReport {
-    return decode<WireDiagramReport>(() => binding('diagram_mountain').diagram_mountain(JSON.stringify({ term })));
+    return invoke<WireDiagramReport>(() => binding('diagram_mountain').diagram_mountain({ term }));
 }
 
 /** Renders already-computed fundamental-sequence samples; no expansion runs here. */
@@ -268,13 +250,14 @@ export function diagramExpansion(
     source?: string,
     stop?: { readonly code: string; readonly message: string; readonly at_index?: number },
 ): WireDiagramReport {
-    const request = { system, source: source ?? null, samples, stop: stop ?? null };
-    return decode<WireDiagramReport>(() => binding('diagram_expansion').diagram_expansion(JSON.stringify(request)));
+    return invoke<WireDiagramReport>(() =>
+        binding('diagram_expansion').diagram_expansion({ system, source: source ?? null, samples, stop: stop ?? null }),
+    );
 }
 
 /** Renders one parsed term as a TeX fragment. */
 export function tex(system: SystemId, term: string): string {
-    return decode<string>(() => binding('tex').tex(JSON.stringify({ system, term })));
+    return invoke<string>(() => binding('tex').tex({ system, term }));
 }
 
 /** Renders already-recorded reduction steps; no expansion runs here. */
@@ -283,12 +266,10 @@ export function diagramReduction(
     source: string,
     steps: readonly WireDiagramStep[],
 ): WireDiagramReport {
-    const request = { system, source, steps };
-    return decode<WireDiagramReport>(() => binding('diagram_reduction').diagram_reduction(JSON.stringify(request)));
+    return invoke<WireDiagramReport>(() => binding('diagram_reduction').diagram_reduction({ system, source, steps }));
 }
 
 /** Converts one operand to a target system. */
 export function convert(from: RequestOperand, to: SystemId, require: 'ordinal' | 'image' = 'ordinal'): WireConvertReport {
-    const request = { from, to, require };
-    return decode<WireConvertReport>(() => binding('convert').convert(JSON.stringify(request)));
+    return invoke<WireConvertReport>(() => binding('convert').convert({ from, to, require }));
 }

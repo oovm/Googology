@@ -609,6 +609,41 @@ test('growth names the basis that actually ran', needsNative, () => {
     assert.equal(explicit.basis, 'cnf');
 });
 
+test('exact integers cross the Node boundary as bigint', needsNative, () => {
+    // H_0(n) = n is the independent witness: no growth rule changes the value.
+    const report = api.hardy(cnf.parse('0'), 9_007_199_254_740_993n, { details: true });
+    assert.equal(report.index, 9_007_199_254_740_993n);
+    assert.equal(report.value, 9_007_199_254_740_993n);
+    const last = report.reasoning?.at(-1);
+    assert.equal(typeof last?.params.value, 'bigint');
+    assert.equal(last?.params.value, 9_007_199_254_740_993n);
+    assert.equal(last?.params.index, 9_007_199_254_740_993n);
+
+    const resumed = api.hardy(cnf.parse('ω^2'), 2n, { steps: 1 });
+    assert.equal(resumed.status, 'running');
+    assert.equal(resumed.state?.index, 2n);
+
+    const sample = cnf.parse('ω').fundamentalSequence().sample({ take: 1 });
+    assert.equal(typeof sample.entries[0]?.index, 'bigint');
+    const matrix = bms.parse('(0)(1)(2)').fundamentalSequence().sample({ take: 1 });
+    assert.equal(typeof matrix.entries[0]?.bms?.copies, 'bigint');
+});
+
+test('a large reduction plan stops before allocating', needsNative, () => {
+    const trace = cnf.parse('ω').fundamentalSequence().reduction({ take: 1_000_000, budget: 0 });
+    assert.equal(trace.steps.length, 1);
+    assert.equal(trace.steps[0]?.status, 'budget-exhausted');
+});
+
+test('the executed plan is copied into an immutable report', needsNative, () => {
+    const plan: { op: 'fs'; indices: bigint[] } = { op: 'fs', indices: [0n, 1n] };
+    const result = api.run(cnf.parse('ω^2'), plan);
+    plan.indices[0] = 42n;
+    assert.ok(Object.isFrozen(result.plan));
+    assert.deepEqual(result.plan, { op: 'fs', indices: [0n, 1n] });
+    assert.equal(result.steps[0]?.input, '0');
+});
+
 test('generic compare decides only where a rule applies', needsNative, () => {
     const five = nat.parse('5');
     const omega = cnf.parse('ω');
@@ -884,7 +919,7 @@ test('a bms sample carries its good and bad columns', needsNative, () => {
         parent: 1,
         good: ['(0)'],
         bad: ['(1)'],
-        copies: 2,
+        copies: 2n,
         added: ['(1)', '(1)'],
         result: '(0)(1)(1)',
     });

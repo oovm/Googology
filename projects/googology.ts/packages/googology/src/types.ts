@@ -356,7 +356,7 @@ export interface WireBmsExpansion {
     readonly parent: number;
     readonly good: readonly string[];
     readonly bad: readonly string[];
-    readonly copies: number;
+    readonly copies: bigint;
     readonly added: readonly string[];
     readonly result: string;
 }
@@ -367,8 +367,7 @@ export interface WireFsReport {
     readonly system: string;
     readonly input: string;
     readonly normalized: string;
-    /** Decimal string so a full u64 survives JSON. */
-    readonly index: string;
+    readonly index: bigint;
     readonly result?: string;
     readonly budget: BudgetReport;
     readonly rules: readonly RuleReference[];
@@ -382,9 +381,9 @@ export interface WireGrowthFrame {
     readonly kind: 'eval' | 'add-one' | 'repeat';
     readonly system?: string;
     readonly text?: string;
-    readonly index?: string;
+    readonly index?: bigint;
     readonly depth?: number;
-    readonly remaining?: string;
+    readonly remaining?: bigint;
     readonly next_depth?: number;
 }
 
@@ -393,9 +392,9 @@ export interface WireGrowthState {
     readonly hierarchy: string;
     readonly system: string;
     readonly input: string;
-    readonly index: string;
+    readonly index: bigint;
     readonly basis: string;
-    readonly value?: string;
+    readonly value?: bigint;
     readonly stack: readonly WireGrowthFrame[];
 }
 
@@ -408,9 +407,8 @@ export interface WireGrowthReport {
     readonly normalized: string;
     readonly ordinal?: string;
     readonly basis: string;
-    /** Decimal string so a full u64 survives JSON. */
-    readonly index: string;
-    readonly value?: string;
+    readonly index: bigint;
+    readonly value?: bigint;
     readonly state?: WireGrowthState;
     readonly bridge?: BridgeReference;
     readonly bridges?: readonly BridgeReference[];
