@@ -41,7 +41,7 @@ wasm-bindgen = "0.2"
 plotter-scene = { git = "https://github.com/oovm/boost.rs.git", rev = "1c802108d58b943f1fd40e21ac8a6e3cfe73418d" }
 # Shared host facade for the Node-API surface. The revision is pinned so local
 # builds and CI resolve the same framework commit.
-wae = { git = "https://github.com/doki-land/wae-framework.git", rev = "f92f818fde7174154d77a87b55a5e44b367034c9", default-features = false }
+wae = { git = "https://github.com/doki-land/wae-framework.git", rev = "3fb060ffe5932dc41f4b7b04370a96e73bc36d02", default-features = false }
 
 [profile.release]
 lto = true

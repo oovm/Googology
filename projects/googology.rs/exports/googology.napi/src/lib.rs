@@ -29,7 +29,6 @@ use googology_wire::{
     reasoning_math,
 };
 
-mod bigint;
 mod transport;
 
 use transport::MathFields;
