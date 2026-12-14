@@ -23,10 +23,10 @@ import type {
     RunResult,
 } from './terms.js';
 import type { FundamentalSequenceOptions } from './types.js';
-import { bridges, fgh, hardy, rules, sgh } from './systems.js';
+import { bridges, fgh, hardy, resumeGrowth, rules, sgh } from './systems.js';
 
 export { compareTerms as compare, rankTerm as rank, convertTerm as convert };
-export { bridges, fgh, hardy, rules, sgh };
+export { bridges, fgh, hardy, resumeGrowth, rules, sgh };
 
 /** Returns the fundamental sequence of a term that supports expansion. */
 export function fundamentalSequence<T extends OrdinalTerm>(
@@ -95,8 +95,10 @@ export type {
     CompareOptions,
     CompareResult,
     ComparisonKind,
+    GrowthFrame,
     GrowthOptions,
     GrowthResult,
+    GrowthState,
     Hierarchy,
     Order,
     Reason,

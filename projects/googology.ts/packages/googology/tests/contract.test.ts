@@ -70,6 +70,33 @@ test('operations decide only where a rule applies', needsNative, () => {
     );
 });
 
+test('a bounded growth evaluation resumes to the same value', needsNative, () => {
+    const omega = notation.bocf.parse('ψ_0(1)');
+    const direct = operations.hardy(omega, 2n);
+    assert.equal(direct.status, 'evaluated');
+    assert.equal(direct.value, 5n);
+
+    let report = operations.hardy(omega, 2n, { steps: 1 });
+    assert.equal(report.status, 'running');
+    assert.ok(report.state !== undefined);
+    let state = report.state;
+    let attempts = 0;
+    while (report.status === 'running' && state !== undefined) {
+        report = operations.resumeGrowth(state, { steps: 1 });
+        if (report.state !== undefined) {
+            state = report.state;
+        }
+        attempts += 1;
+        assert.ok(attempts < 10_000, 'the resumable evaluation did not finish');
+    }
+    assert.equal(report.status, 'evaluated');
+    assert.equal(report.value, 5n);
+
+    const stopped = operations.hardy(omega, 2n, { budget: 0 });
+    assert.equal(stopped.status, 'budget_exhausted');
+    assert.ok(stopped.state !== undefined);
+});
+
 test('the two public entries stay separate', () => {
     // @ts-expect-error operations does not export a notation reader
     operations.cnf;

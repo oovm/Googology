@@ -9,6 +9,7 @@ export interface WasmBinding {
     rank(requestJson: string): string;
     fs(requestJson: string): string;
     growth(requestJson: string): string;
+    growth_resume(requestJson: string): string;
     step(requestJson: string): string;
     drive(requestJson: string): string;
     convert(requestJson: string): string;
@@ -29,6 +30,7 @@ export function compare(request: unknown): Promise<unknown>;
 export function rank(request: unknown): Promise<unknown>;
 export function fs(request: unknown): Promise<unknown>;
 export function growth(request: unknown): Promise<unknown>;
+export function growthResume(request: unknown): Promise<unknown>;
 export function step(request: unknown): Promise<unknown>;
 export function drive(request: unknown): Promise<unknown>;
 export function convert(request: unknown): Promise<unknown>;

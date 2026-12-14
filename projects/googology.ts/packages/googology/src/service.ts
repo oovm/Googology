@@ -11,6 +11,7 @@ import { nativeBinding } from './native.js';
 import type {
     BridgeInfo,
     ComparisonKind,
+    GrowthState,
     Hierarchy,
     RuleInfo,
     SystemId,
@@ -20,7 +21,9 @@ import type {
     WireDiagramStep,
     WireDriveReport,
     WireFsReport,
+    WireGrowthFrame,
     WireGrowthReport,
+    WireGrowthState,
     WireParseReport,
     WireRankReport,
     WireStepReport,
@@ -152,9 +155,74 @@ export function growth(
     index: bigint,
     budget: number,
     basis?: string,
+    steps?: number,
 ): WireGrowthReport {
-    const request = { system, term, hierarchy, index: index.toString(), budget, basis: basis ?? null };
+    const request = {
+        system,
+        term,
+        hierarchy,
+        index: index.toString(),
+        budget,
+        basis: basis ?? null,
+        steps: steps ?? null,
+    };
     return decode<WireGrowthReport>(() => binding('growth').growth(JSON.stringify(request)));
+}
+
+/** Converts a wire growth state into its public bigint form. */
+export function decodeGrowthState(wire: WireGrowthState): GrowthState {
+    return {
+        hierarchy: wire.hierarchy,
+        system: wire.system,
+        input: wire.input,
+        index: BigInt(wire.index),
+        basis: wire.basis,
+        value: wire.value === undefined ? undefined : BigInt(wire.value),
+        stack: wire.stack.map((frame) => decodeGrowthFrame(frame)),
+    };
+}
+
+function decodeGrowthFrame(frame: WireGrowthFrame): GrowthState['stack'][number] {
+    if (frame.kind === 'add-one') {
+        return { kind: 'add-one' };
+    }
+    const system = frame.system ?? '';
+    const text = frame.text ?? '';
+    if (frame.kind === 'repeat') {
+        return { kind: 'repeat', system, text, remaining: BigInt(frame.remaining ?? '0'), next_depth: frame.next_depth ?? 0 };
+    }
+    return { kind: 'eval', system, text, index: BigInt(frame.index ?? '0'), depth: frame.depth ?? 0 };
+}
+
+/** Converts a public growth state back into its wire form. */
+export function encodeGrowthState(state: GrowthState): WireGrowthState {
+    return {
+        hierarchy: state.hierarchy,
+        system: state.system,
+        input: state.input,
+        index: state.index.toString(),
+        basis: state.basis,
+        value: state.value?.toString(),
+        stack: state.stack.map((frame) =>
+            frame.kind === 'eval'
+                ? { kind: 'eval', system: frame.system, text: frame.text, index: frame.index.toString(), depth: frame.depth }
+                : frame.kind === 'repeat'
+                  ? {
+                        kind: 'repeat',
+                        system: frame.system,
+                        text: frame.text,
+                        remaining: frame.remaining.toString(),
+                        next_depth: frame.next_depth,
+                    }
+                  : { kind: 'add-one' },
+        ),
+    };
+}
+
+/** Continues one growth evaluation from its public state. */
+export function resumeGrowth(state: GrowthState, budget: number, steps?: number): WireGrowthReport {
+    const request = { state: encodeGrowthState(state), budget, steps: steps ?? null };
+    return decode<WireGrowthReport>(() => binding('growth_resume').growth_resume(JSON.stringify(request)));
 }
 
 /** Performs one deterministic derivation step. */

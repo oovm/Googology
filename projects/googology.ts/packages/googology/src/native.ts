@@ -22,6 +22,7 @@ export interface NativeBinding {
     rank(requestJson: string): string;
     fs(requestJson: string): string;
     growth(requestJson: string): string;
+    growth_resume(requestJson: string): string;
     step(requestJson: string): string;
     drive(requestJson: string): string;
     convert(requestJson: string): string;

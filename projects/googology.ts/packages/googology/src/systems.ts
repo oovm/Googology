@@ -410,12 +410,58 @@ export function compare(left: AnyTerm, right: AnyTerm, options: CompareOptions =
     return compareTerms(left, right, options);
 }
 
+function growthRequest(options: GrowthOptions): { readonly budget: number; readonly steps: number | undefined } {
+    const budget = options.budget ?? 8192;
+    if (!Number.isSafeInteger(budget) || budget < 0) {
+        throw new GoogologyError('input/out-of-domain', '`budget` must be a non-negative safe integer', {
+            params: { budget: options.budget },
+        });
+    }
+    if (options.steps !== undefined && (!Number.isSafeInteger(options.steps) || options.steps < 0)) {
+        throw new GoogologyError('input/out-of-domain', '`steps` must be a non-negative safe integer', {
+            params: { steps: options.steps },
+        });
+    }
+    throwIfAborted(options.signal);
+    return { budget, steps: options.steps };
+}
+
+function mapGrowth(
+    report: import('./types.js').WireGrowthReport,
+    index: bigint,
+    options: GrowthOptions,
+): GrowthResult {
+    return {
+        status:
+            report.status === 'evaluated'
+                ? 'evaluated'
+                : report.status === 'running'
+                  ? 'running'
+                  : report.status === 'budget-exhausted'
+                    ? 'budget_exhausted'
+                    : 'undetermined',
+        hierarchy: report.hierarchy as Hierarchy,
+        system: report.system as SystemId,
+        ordinal: report.ordinal,
+        basis: report.basis as import('./types.js').Basis | undefined,
+        index,
+        value: report.value === undefined ? undefined : BigInt(report.value),
+        state: report.state === undefined ? undefined : service.decodeGrowthState(report.state),
+        bridge: report.bridge,
+        bridges: report.bridges,
+        rules: report.rules,
+        reasoning: options.details === true ? report.reasoning : undefined,
+        reason: report.reason,
+    };
+}
+
 /**
  * Evaluates one derivation hierarchy on a parsed term.
  *
  * The term's ordinal value is read in Cantor normal form through registered
  * bridges first; a system without a CNF path reports `undetermined` instead of
- * a guessed value. `index` is the observation index and must fit a u64.
+ * a guessed value. `index` is the observation index and must fit a u64. A
+ * `steps` limit returns `running` with a resumable state.
  */
 function growthWith(hierarchy: Hierarchy, term: AnyTerm, index: bigint, options: GrowthOptions = {}): GrowthResult {
     if (!isTerm(term)) {
@@ -427,34 +473,16 @@ function growthWith(hierarchy: Hierarchy, term: AnyTerm, index: bigint, options:
             params: { index },
         });
     }
-    const budget = options.budget ?? 8192;
-    if (!Number.isSafeInteger(budget) || budget < 0) {
-        throw new GoogologyError('input/out-of-domain', '`budget` must be a non-negative safe integer', {
-            params: { budget: options.budget },
-        });
-    }
-    throwIfAborted(options.signal);
+    const { budget, steps } = growthRequest(options);
+    const report = service.growth(term.system, term.text, hierarchy, index, budget, options.basis, steps);
+    return mapGrowth(report, index, options);
+}
 
-    const report = service.growth(term.system, term.text, hierarchy, index, budget, options.basis);
-    return {
-        status:
-            report.status === 'evaluated'
-                ? 'evaluated'
-                : report.status === 'budget-exhausted'
-                  ? 'budget_exhausted'
-                  : 'undetermined',
-        hierarchy: report.hierarchy as Hierarchy,
-        system: report.system as SystemId,
-        ordinal: report.ordinal,
-        basis: report.basis as import('./types.js').Basis | undefined,
-        index,
-        value: report.value === undefined ? undefined : BigInt(report.value),
-        bridge: report.bridge,
-        bridges: report.bridges,
-        rules: report.rules,
-        reasoning: options.details === true ? report.reasoning : undefined,
-        reason: report.reason,
-    };
+/** Continues one bounded growth evaluation from its recorded state. */
+export function resumeGrowth(state: import('./types.js').GrowthState, options: GrowthOptions = {}): GrowthResult {
+    const { budget, steps } = growthRequest(options);
+    const report = service.resumeGrowth(state, budget, steps);
+    return mapGrowth(report, state.index, options);
 }
 
 /** Evaluates the fast-growing hierarchy `F_α(n)`. */

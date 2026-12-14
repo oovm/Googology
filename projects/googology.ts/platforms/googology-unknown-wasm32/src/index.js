@@ -90,6 +90,12 @@ export async function growth(request) {
     return decode(api.growth(JSON.stringify(request)));
 }
 
+/** Continues one growth evaluation from its recorded state. */
+export async function growthResume(request) {
+    const api = await loadGoogologyWasm();
+    return decode(api.growth_resume(JSON.stringify(request)));
+}
+
 /** Performs one deterministic derivation step. */
 export async function step(request) {
     const api = await loadGoogologyWasm();

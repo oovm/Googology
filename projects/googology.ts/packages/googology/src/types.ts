@@ -104,10 +104,11 @@ export type Basis = 'native' | 'cnf' | 'veblen' | 'bocf' | 'mocf';
  * Result of one fast-growing or Hardy hierarchy evaluation.
  *
  * The hierarchy consumes the term's Cantor normal form value, so `ordinal` is
- * always CNF even when the input used another system.
+ * always CNF even when the input used another system. A bounded evaluation can
+ * stop as `running` and return a resumable control state.
  */
 export interface GrowthResult {
-    readonly status: 'evaluated' | 'undetermined' | 'budget_exhausted';
+    readonly status: 'evaluated' | 'undetermined' | 'budget_exhausted' | 'running';
     readonly hierarchy: Hierarchy;
     readonly system: SystemId;
     /** Cantor normal form ordinal that the hierarchy consumed. */
@@ -117,11 +118,36 @@ export interface GrowthResult {
     readonly index: bigint;
     /** u64 value; present only when `status` is `evaluated`. */
     readonly value?: bigint;
+    /** Resumable state, present when `status` is `running` or budget stopped. */
+    readonly state?: GrowthState;
     readonly bridge?: BridgeReference;
     readonly bridges?: readonly BridgeReference[];
     readonly rules: readonly RuleReference[];
     readonly reasoning?: readonly ReasoningStep[];
     readonly reason?: Reason;
+}
+
+/** One frame of a resumable growth evaluation. */
+export type GrowthFrame =
+    | { readonly kind: 'eval'; readonly system: string; readonly text: string; readonly index: bigint; readonly depth: number }
+    | { readonly kind: 'add-one' }
+    | {
+          readonly kind: 'repeat';
+          readonly system: string;
+          readonly text: string;
+          readonly remaining: bigint;
+          readonly next_depth: number;
+      };
+
+/** Resumable control state of one growth evaluation. */
+export interface GrowthState {
+    readonly hierarchy: string;
+    readonly system: string;
+    readonly input: string;
+    readonly index: bigint;
+    readonly basis: string;
+    readonly value?: bigint;
+    readonly stack: readonly GrowthFrame[];
 }
 
 /** Options accepted by `fgh`. */
@@ -130,6 +156,8 @@ export interface GrowthOptions {
     readonly budget?: number;
     /** Ordinal basis. Defaults to the established CNF-first order. */
     readonly basis?: Basis;
+    /** Frames to run before returning a resumable state. Defaults to no limit. */
+    readonly steps?: number;
     /** Include the ordered derivation. Defaults to `false`. */
     readonly details?: boolean;
     readonly signal?: AbortSignal;
@@ -349,9 +377,31 @@ export interface WireFsReport {
     readonly bms?: WireBmsExpansion;
 }
 
+/** Wire frame of a resumable growth evaluation. */
+export interface WireGrowthFrame {
+    readonly kind: 'eval' | 'add-one' | 'repeat';
+    readonly system?: string;
+    readonly text?: string;
+    readonly index?: string;
+    readonly depth?: number;
+    readonly remaining?: string;
+    readonly next_depth?: number;
+}
+
+/** Wire control state of a resumable growth evaluation. */
+export interface WireGrowthState {
+    readonly hierarchy: string;
+    readonly system: string;
+    readonly input: string;
+    readonly index: string;
+    readonly basis: string;
+    readonly value?: string;
+    readonly stack: readonly WireGrowthFrame[];
+}
+
 /** Wire growth-layer report. */
 export interface WireGrowthReport {
-    readonly status: 'evaluated' | 'undecided' | 'budget-exhausted';
+    readonly status: 'evaluated' | 'undecided' | 'budget-exhausted' | 'running';
     readonly hierarchy: string;
     readonly system: string;
     readonly input: string;
@@ -361,6 +411,7 @@ export interface WireGrowthReport {
     /** Decimal string so a full u64 survives JSON. */
     readonly index: string;
     readonly value?: string;
+    readonly state?: WireGrowthState;
     readonly bridge?: BridgeReference;
     readonly bridges?: readonly BridgeReference[];
     readonly steps?: readonly WireConvertEdge[];
