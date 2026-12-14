@@ -109,9 +109,11 @@ pub enum BmsParseError {
 
 ## 增长层级
 
-`googology.growth/src/lib.rs` 在标准 CNF、Buchholz、Madore 和 Veblen 项上实现 `fgh/definition@1`、`hardy/definition@1` 和 `sgh/definition@1`。它复用各项自己的基本列，不增加记号规则。`Engine::growth` 优先选择 ε₀ 以下的 CNF 表示，其次尝试通向 Buchholz、Madore 的保序桥，最后直接使用 Veblen 展开，再执行有界递归。
+`googology.growth/src/lib.rs` 在标准 CNF、Buchholz、Madore 和 Veblen 项上实现 `fgh/definition@1`、`hardy/definition@1` 和 `sgh/definition@1`。它复用各项自己的基本列，不增加记号规则。`Engine::growth` 优先选择 ε₀ 以下的 CNF 表示，其次尝试通向 Buchholz、Madore 的保序桥，最后直接使用 Veblen 展开。
 
-SDK 暴露 `fgh`、`hardy`、`sgh`，CLI 对应 `gog fgh`、`gog hardy`、`gog sgh`。值溢出、递归过深、缺少可数基本列和预算耗尽分别报告，不静默截断结果。
+求值不再依赖原生递归栈，而是使用显式帧机器：待求值项、返回后加一和固定次数重复分别是一帧。`steps` 到限时状态为 `running`，报告携带可序列化的控制状态；预算耗尽同样保留当前帧。`growth_resume` 接收该状态并继续，因此跨请求续算不必从头重算。一次不限步数的调用仍会直接得到 `evaluated`。
+
+SDK 暴露 `fgh`、`hardy`、`sgh` 与 `resumeGrowth`，CLI 对应 `gog fgh`、`gog hardy`、`gog sgh`。值溢出、递归过深、缺少可数基本列和预算耗尽分别报告，不静默截断结果。
 
 ## 已解析的项
 
