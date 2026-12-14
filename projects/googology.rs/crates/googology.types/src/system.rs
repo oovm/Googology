@@ -29,6 +29,9 @@ pub enum SystemId {
     Goodstein,
     /// Reduced two-row pair sequences (PSS).
     Pss,
+    /// 0-Y numeric words over the declared leading-one domain.
+    #[serde(rename = "0y")]
+    ZeroY,
 }
 
 impl SystemId {
@@ -49,6 +52,7 @@ impl SystemId {
             SystemId::Hydra => "hydra",
             SystemId::Goodstein => "goodstein",
             SystemId::Pss => "pss",
+            SystemId::ZeroY => "0y",
         }
     }
 }
@@ -126,6 +130,7 @@ mod tests {
             (SystemId::Hydra, "hydra"),
             (SystemId::Goodstein, "goodstein"),
             (SystemId::Pss, "pss"),
+            (SystemId::ZeroY, "0y"),
         ];
         for (id, spelling) in cases {
             assert_eq!(id.as_str(), spelling);
@@ -136,7 +141,7 @@ mod tests {
 
     #[test]
     fn wire_ids_reject_old_aliases_and_noncanonical_spellings() {
-        for old in ["bm4", "bm4-h1", "prss", "nat-int", "integer", "pair-sequence", "BMS", " bms "] {
+        for old in ["bm4", "bm4-h1", "prss", "nat-int", "integer", "pair-sequence", "BMS", " bms ", "0-y", "zeroy", "y"] {
             assert_eq!(SystemId::parse(old), None);
         }
     }

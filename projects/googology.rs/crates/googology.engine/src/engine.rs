@@ -11,7 +11,7 @@ use crate::{rules, systems, vm::{self, Context, Mode, Outcome, Program}};
 use googology_bridge::{self as bridge, BridgeMeta, BridgeReference};
 use googology_growth as growth;
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
-use googology_rewrite::{bms, goodstein, hydra, pss};
+use googology_rewrite::{bms, goodstein, hydra, pss, y};
 use googology_types::{
     budget::{Budget, BudgetReport},
     error::{ErrorCode, GogError, Result},
@@ -46,6 +46,7 @@ enum Value {
     Hydra(hydra::Hydra),
     Goodstein(goodstein::Goodstein),
     Pss(pss::Pss),
+    ZeroY(y::ZeroY),
 }
 
 struct Parsed {
@@ -66,6 +67,7 @@ impl Parsed {
             Value::Hydra(value) => value.display(),
             Value::Goodstein(value) => value.display(),
             Value::Pss(value) => value.display(),
+            Value::ZeroY(value) => value.display(),
         }
     }
 
@@ -80,6 +82,7 @@ impl Parsed {
             SystemId::Hydra => "hydra/syntax@1",
             SystemId::Goodstein => "goodstein/syntax@1",
             SystemId::Pss => "pss/syntax@1",
+            SystemId::ZeroY => "0y/syntax@1",
         }
     }
 }
@@ -857,6 +860,16 @@ impl Engine {
                         "the reduced pair-sequence fragment has no registered ordinal value; its lexicographic order and fundamental sequences are implemented separately",
                     ),
                 )),
+                Value::ZeroY(_) => Ok(undecided_rank(
+                    &parsed,
+                    effective,
+                    rules,
+                    reasoning,
+                    Reason::new(
+                        "rule/unavailable",
+                        "0-Y has no registered ordinal value; its lexicographic order and numeric instruction are implemented separately",
+                    ),
+                )),
             },
             ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
             ComparisonKind::NotationOrder => Err(GogError::new(
@@ -1203,6 +1216,52 @@ impl Engine {
                         bms: None,
                     }),
                     Ok(pss::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                        bms: None,
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::from_error(&error)),
+                        bms: None,
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
+            Value::ZeroY(value) => {
+                let fs_rule = "0y/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match y::expand(value, index, &mut budget, &mut reasoning) {
+                    Ok(y::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: None,
+                    }),
+                    Ok(y::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1998,6 +2057,7 @@ fn fs_rule_id(state: &Value) -> &'static str {
         Value::Mocf(_) => "mocf/fundamental-sequence@1",
         Value::Hydra(_) => "hydra/fundamental-sequence@1",
         Value::Pss(_) => "pss/fundamental-sequence@1",
+        Value::ZeroY(_) => "0y/fundamental-sequence@1",
         Value::Nat(_) | Value::Goodstein(_) => "rule/not-applicable",
     }
 }
@@ -2104,6 +2164,18 @@ impl Program for FsProgram {
                 }),
                 pss::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
             },
+            Value::ZeroY(value) => match y::expand(value, index, budget, trace)? {
+                y::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
+                    event: serde_json::json!({
+                        "rule": "0y/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    }),
+                    next: Value::ZeroY(next),
+                }),
+                y::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
             Value::Nat(_) => Ok(Outcome::NotApplicable(Reason::new(
                 "rule/not-applicable",
                 "the `nat` system has no fundamental-sequence rule",
@@ -2195,6 +2267,7 @@ fn parse_operand(operand: &Operand) -> Result<Parsed> {
         SystemId::Hydra => Value::Hydra(hydra::parse(&operand.term)?),
         SystemId::Goodstein => Value::Goodstein(goodstein::parse(&operand.term)?),
         SystemId::Pss => Value::Pss(pss::parse(&operand.term)?),
+        SystemId::ZeroY => Value::ZeroY(y::parse(&operand.term)?),
     };
     Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
 }
@@ -2226,6 +2299,7 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Hydra(left), Value::Hydra(right)) => Ok(left.compare(right)),
         (Value::Goodstein(left), Value::Goodstein(right)) => Ok(left.compare(right)),
         (Value::Pss(left), Value::Pss(right)) => Ok(left.compare(right)),
+        (Value::ZeroY(left), Value::ZeroY(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
 }
@@ -2360,6 +2434,7 @@ fn value_display(value: &Value) -> String {
         Value::Hydra(value) => value.display(),
         Value::Goodstein(value) => value.display(),
         Value::Pss(value) => value.display(),
+        Value::ZeroY(value) => value.display(),
     }
 }
 
@@ -2374,6 +2449,7 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Hydra => "hydra/order@1",
         SystemId::Goodstein => "goodstein/order@1",
         SystemId::Pss => "pss/order@1",
+        SystemId::ZeroY => "0y/order@1",
     }
 }
 
@@ -2388,6 +2464,7 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Hydra => "hydra/normalize@1",
         SystemId::Goodstein => "goodstein/normalize@1",
         SystemId::Pss => "pss/normalize@1",
+        SystemId::ZeroY => "0y/normalize@1",
     }
 }
 

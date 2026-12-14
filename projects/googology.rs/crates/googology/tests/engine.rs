@@ -405,6 +405,62 @@ fn pss_terms_parse_compare_expand_and_translate() {
 }
 
 #[test]
+fn zero_y_words_expand_compare_and_stay_without_a_rank() {
+    let report = engine().parse(operand("0y", "1, 3, 5")).unwrap();
+    assert_eq!(report.system, "0y");
+    assert_eq!(report.version, "1");
+    assert_eq!(report.normalized, "1,3,5");
+
+    let error = engine().parse(operand("0y", "2,3")).unwrap_err();
+    assert_eq!(error.code, ErrorCode::ZeroYOutOfDomain);
+    assert_eq!(error.diagnostic.unwrap().params["reason"]["leading-one"]["found"], 2);
+
+    let report = engine().fs(SystemId::ZeroY, "1,3", 2, 100).unwrap();
+    assert_eq!(report.status, "expanded");
+    assert_eq!(report.result.as_deref(), Some("1,2,3"));
+    assert_eq!(report.index, 2);
+
+    let report = engine().fs(SystemId::ZeroY, "1,3,5", 2, 100).unwrap();
+    assert_eq!(report.result.as_deref(), Some("1,3,4,6,7,9"));
+
+    let report = engine().fs(SystemId::ZeroY, "0", 0, 100).unwrap();
+    assert_eq!(report.status, "not-applicable");
+
+    let report = engine().fs(SystemId::ZeroY, "1,3,5", 100, 3).unwrap();
+    assert_eq!(report.status, "budget-exhausted");
+
+    let sample = engine().sample(SystemId::ZeroY, "1,3", &[0, 1, 2], 100).unwrap();
+    assert_eq!(sample.status, "completed");
+    assert_eq!(sample.advanced, 3);
+    assert_eq!(sample.steps[0].to, "1");
+    assert_eq!(sample.steps[1].to, "1,2");
+    assert_eq!(sample.steps[2].to, "1,2,3");
+
+    let report = engine().compare(operand("0y", "1,2"), operand("0y", "1,2,3"), None).unwrap();
+    assert_eq!(report.status, "decided");
+    assert_eq!(report.kind, "notation-order");
+    assert_eq!(report.relation, Some("lt"));
+
+    let error =
+        engine().compare(operand("0y", "1,2"), operand("0y", "1,2,3"), Some(ComparisonKind::OrdinalOrder)).unwrap_err();
+    assert_eq!(error.code, ErrorCode::CompareKindNotSupported);
+
+    let report = engine().compare(operand("0y", "1,3"), operand("cnf", "ω"), None).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "bridge/unregistered");
+
+    let report = engine().rank(operand("0y", "1,3"), Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(report.status, "undecided");
+    assert_eq!(report.reason.unwrap().code, "rule/unavailable");
+
+    let info = engine().systems().into_iter().find(|info| info.id == "0y").unwrap();
+    assert!(info.fundamental_sequence);
+    assert_eq!(info.ordinal_value, "unavailable");
+    assert_eq!(info.comparison_kinds, vec!["notation-order"]);
+    assert!(info.operations.contains(&"fs"));
+}
+
+#[test]
 fn hydra_chop_step_preserves_the_tree_and_decreases_the_rank() {
     let report = engine().step(SystemId::Hydra, "((()))", 2).unwrap();
     assert_eq!(report.status, "stepped");

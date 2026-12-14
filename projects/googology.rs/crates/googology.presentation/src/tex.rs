@@ -5,7 +5,7 @@
 //! still run through the same system rules as the rest of the core.
 
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
-use googology_rewrite::{bms, goodstein, hydra, pss};
+use googology_rewrite::{bms, goodstein, hydra, pss, y};
 use googology_types::{error::Result, system::SystemId};
 
 /// Renders one parsed term as a TeX fragment.
@@ -20,7 +20,16 @@ pub fn render(system: SystemId, term: &str) -> Result<String> {
         SystemId::Hydra => Ok(hydra_tex(&hydra::parse(term)?)),
         SystemId::Goodstein => Ok(goodstein_tex(&goodstein::parse(term)?)),
         SystemId::Pss => Ok(pss_tex(&pss::parse(term)?)),
+        SystemId::ZeroY => Ok(zero_y_tex(&y::parse(term)?)),
     }
+}
+
+fn zero_y_tex(term: &y::ZeroY) -> String {
+    if term.is_empty() {
+        return "0".to_string();
+    }
+    let entries = term.entries.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+    format!("\\left({entries}\\right)")
 }
 
 fn pss_tex(term: &pss::Pss) -> String {

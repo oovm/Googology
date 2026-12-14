@@ -77,6 +77,14 @@ pub enum ErrorCode {
     GoodsteinInvalidTerm,
     /// A hereditary base representation exceeds the working range.
     GoodsteinTooLarge,
+    /// A 0-Y word is malformed.
+    ZeroYInvalidTerm,
+    /// The 0-Y word is outside the declared leading-one domain.
+    ZeroYOutOfDomain,
+    /// A 0-Y entry does not fit the representation.
+    ZeroYValueOutOfRange,
+    /// A 0-Y word or its reconstructed tape exceeds the working limit.
+    ZeroYTooLarge,
     /// The requested comparison kind does not apply to this system or pair.
     CompareKindNotSupported,
     /// The requested figure family has no rule for this system.
@@ -144,6 +152,10 @@ impl ErrorCode {
             ErrorCode::HydraTooLarge => "hydra/too-large",
             ErrorCode::GoodsteinInvalidTerm => "goodstein/invalid-term",
             ErrorCode::GoodsteinTooLarge => "goodstein/too-large",
+            ErrorCode::ZeroYInvalidTerm => "0y/invalid-term",
+            ErrorCode::ZeroYOutOfDomain => "0y/out-of-domain",
+            ErrorCode::ZeroYValueOutOfRange => "0y/value-out-of-range",
+            ErrorCode::ZeroYTooLarge => "0y/too-large",
             ErrorCode::CompareKindNotSupported => "compare/kind-not-supported",
             ErrorCode::DiagramUnsupported => "diagram/unsupported",
             ErrorCode::DiagramInvalidOption => "diagram/invalid-option",

@@ -19,6 +19,7 @@ pub const fn version(system: SystemId) -> &'static str {
         SystemId::Hydra => googology_rewrite::hydra::VERSION,
         SystemId::Goodstein => googology_rewrite::goodstein::VERSION,
         SystemId::Pss => googology_rewrite::pss::VERSION,
+        SystemId::ZeroY => googology_rewrite::y::VERSION,
     }
 }
 
@@ -38,6 +39,9 @@ pub(crate) const fn domain(system: SystemId) -> &'static str {
         SystemId::Pss => {
             "reduced pair sequences (RTPS): two-row columns satisfying conditions (A) and (B) of the cited PSS formalization"
         }
+        SystemId::ZeroY => {
+            "0-Y numeric words: a leading 1 followed by positive integers, expanded by the block-copy instruction rebuilt from the BM4 tape; the standard generated domain of the cited formalization is a subset of the accepted words"
+        }
     }
 }
 
@@ -53,6 +57,7 @@ pub(crate) const fn native_kind(system: SystemId) -> ComparisonKind {
         | SystemId::Hydra
         | SystemId::Goodstein => ComparisonKind::OrdinalOrder,
         SystemId::Pss => ComparisonKind::NotationOrder,
+        SystemId::ZeroY => ComparisonKind::NotationOrder,
     }
 }
 
@@ -68,6 +73,7 @@ pub(crate) const fn ordinal_value(system: SystemId) -> &'static str {
         | SystemId::Goodstein => "exact",
         SystemId::Bms => "partial",
         SystemId::Pss => "unavailable",
+        SystemId::ZeroY => "unavailable",
     }
 }
 
@@ -115,6 +121,7 @@ fn rules(system: SystemId) -> Vec<RuleReference> {
             "goodstein/step@1",
         ],
         SystemId::Pss => &["pss/syntax@1", "pss/order@1", "pss/fundamental-sequence@1", "pss/normalize@1"],
+        SystemId::ZeroY => &["0y/syntax@1", "0y/order@1", "0y/fundamental-sequence@1", "0y/normalize@1"],
     };
     ids.iter().map(|id| reference(id)).collect()
 }
@@ -211,6 +218,16 @@ pub fn systems() -> Vec<SystemInfo> {
             fundamental_sequence: true,
             ordinal_value: ordinal_value(SystemId::Pss),
             rules: rules(SystemId::Pss),
+        },
+        SystemInfo {
+            id: SystemId::ZeroY.as_str(),
+            version: version(SystemId::ZeroY),
+            domain: domain(SystemId::ZeroY),
+            comparison_kinds: vec![ComparisonKind::NotationOrder.as_str()],
+            operations: vec!["cmp", "fs"],
+            fundamental_sequence: true,
+            ordinal_value: ordinal_value(SystemId::ZeroY),
+            rules: rules(SystemId::ZeroY),
         },
     ]
 }
