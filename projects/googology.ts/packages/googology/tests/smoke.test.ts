@@ -616,9 +616,10 @@ test('exact integers cross the Node boundary as bigint', needsNative, () => {
     assert.equal(report.index, 9_007_199_254_740_993n);
     assert.equal(report.value, 9_007_199_254_740_993n);
     const last = report.reasoning?.at(-1);
-    assert.equal(typeof last?.params.value, 'bigint');
-    assert.equal(last?.params.value, 9_007_199_254_740_993n);
-    assert.equal(last?.params.index, 9_007_199_254_740_993n);
+    // Reasoning parameters carry exact integers as decimal strings on both ends.
+    assert.equal(typeof last?.params.value, 'string');
+    assert.equal(last?.params.value, `${9_007_199_254_740_993n}`);
+    assert.equal(last?.params.index, `${9_007_199_254_740_993n}`);
 
     const resumed = api.hardy(cnf.parse('ω^2'), 2n, { steps: 1 });
     assert.equal(resumed.status, 'running');

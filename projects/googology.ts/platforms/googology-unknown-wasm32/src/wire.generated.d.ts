@@ -16,10 +16,64 @@ export interface WireBmsExpansion {
     result: string
 }
 
+export interface WireBridgeReference {
+    id: string
+    version: string
+    from: string
+    to: string
+    domain: string
+    preserves: string
+    relation: string
+}
+
 export interface WireBudgetReport {
     limit: bigint
     used: bigint
     remaining: bigint
+}
+
+export interface WireConvertEdge {
+    bridge: WireBridgeReference
+    from: string
+    to: string
+    input: string
+    output: string
+}
+
+export interface WireDriveEdge {
+    offset: number
+    input: string
+    from: string
+    to: string
+    rule: string
+    event?: Record<string, unknown>
+}
+
+export interface WireDriveReport {
+    status: string
+    op: string
+    system: string
+    version: string
+    source: string
+    current: string
+    advanced: number
+    offset?: number
+    steps: Array<WireDriveEdge>
+    rules: Array<WireRuleReference>
+    budget: WireBudgetReport
+    reason?: WireReason
+}
+
+export interface WireDriveRequest {
+    system: string
+    term: string
+    budget?: bigint
+    op: string
+    mode?: string
+    indices?: Array<bigint>
+    copies?: Array<bigint>
+    count?: bigint
+    index?: bigint
 }
 
 export interface WireFsReport {
@@ -43,6 +97,62 @@ export interface WireFsRequest {
     budget?: bigint
 }
 
+export interface WireGrowthFrame {
+    kind: string
+    system?: string
+    text?: string
+    index?: bigint
+    depth?: number
+    remaining?: bigint
+    next_depth?: number
+}
+
+export interface WireGrowthReport {
+    status: string
+    hierarchy: string
+    system: string
+    input: string
+    normalized: string
+    ordinal?: string
+    basis: string
+    index: bigint
+    value?: bigint
+    bridge?: WireBridgeReference
+    bridges: Array<WireBridgeReference>
+    steps: Array<WireConvertEdge>
+    budget: WireBudgetReport
+    rules: Array<WireRuleReference>
+    reasoning: Array<WireReasoningStep>
+    state?: WireGrowthState
+    reason?: WireReason
+}
+
+export interface WireGrowthRequest {
+    system: string
+    term: string
+    hierarchy?: string
+    basis?: string
+    index?: bigint
+    budget?: bigint
+    steps?: bigint
+}
+
+export interface WireGrowthResumeRequest {
+    state: WireGrowthState
+    budget?: bigint
+    steps?: bigint
+}
+
+export interface WireGrowthState {
+    hierarchy: string
+    system: string
+    input: string
+    index: bigint
+    basis: string
+    value?: bigint
+    stack: Array<WireGrowthFrame>
+}
+
 export interface WireReason {
     code: string
     message: string
@@ -60,4 +170,23 @@ export interface WireRuleReference {
     version: string
     domain: string
     preserves: string
+}
+
+export interface WireStepReport {
+    status: string
+    system: string
+    input: string
+    normalized: string
+    result?: string
+    ordinal_before?: string
+    ordinal_after?: string
+    rules: Array<WireRuleReference>
+    reasoning: Array<WireReasoningStep>
+    reason?: WireReason
+}
+
+export interface WireStepRequest {
+    system: string
+    term: string
+    copies?: bigint
 }

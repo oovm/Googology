@@ -1,4 +1,14 @@
-import type { WireFsReport, WireFsRequest } from './wire.generated.js';
+import type {
+    WireDriveReport,
+    WireDriveRequest,
+    WireFsReport,
+    WireFsRequest,
+    WireGrowthReport,
+    WireGrowthRequest,
+    WireGrowthResumeRequest,
+    WireStepReport,
+    WireStepRequest,
+} from './wire.generated.js';
 
 export interface WasmBinding {
     version(): string;
@@ -10,10 +20,10 @@ export interface WasmBinding {
     compare(request: unknown): unknown;
     rank(request: unknown): unknown;
     fs(request: WireFsRequest): WireFsReport;
-    growth(request: unknown): unknown;
-    growth_resume(request: unknown): unknown;
-    step(request: unknown): unknown;
-    drive(request: unknown): unknown;
+    growth(request: WireGrowthRequest): WireGrowthReport;
+    growth_resume(request: WireGrowthResumeRequest): WireGrowthReport;
+    step(request: WireStepRequest): WireStepReport;
+    drive(request: WireDriveRequest): WireDriveReport;
     convert(request: unknown): unknown;
     tex(request: unknown): string;
     diagram_mountain(request: unknown): unknown;
@@ -31,10 +41,10 @@ export function parseTree(request: unknown): Promise<unknown>;
 export function compare(request: unknown): Promise<unknown>;
 export function rank(request: unknown): Promise<unknown>;
 export function fs(request: WireFsRequest): Promise<WireFsReport>;
-export function growth(request: unknown): Promise<unknown>;
-export function growthResume(request: unknown): Promise<unknown>;
-export function step(request: unknown): Promise<unknown>;
-export function drive(request: unknown): Promise<unknown>;
+export function growth(request: WireGrowthRequest): Promise<WireGrowthReport>;
+export function growthResume(request: WireGrowthResumeRequest): Promise<WireGrowthReport>;
+export function step(request: WireStepRequest): Promise<WireStepReport>;
+export function drive(request: WireDriveRequest): Promise<WireDriveReport>;
 export function convert(request: unknown): Promise<unknown>;
 export function tex(request: unknown): Promise<string>;
 export function diagramMountain(request: unknown): Promise<unknown>;

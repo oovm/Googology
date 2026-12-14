@@ -23,6 +23,7 @@ import type {
     RuleReference,
     SequenceTakeOptions,
     SystemId,
+    WireBudgetReport,
     WireBmsExpansion,
     WireDriveReport,
 } from './types.js';
@@ -1075,7 +1076,7 @@ export function runPlan(
         from: step.from,
         to: step.to,
         rule: step.rule,
-        bms: mapBms(step.event?.bms as WireBmsExpansion | undefined),
+        bms: mapBms(step.event?.bms as WireBmsEvent | undefined),
     }));
     return {
         status: report.status as RunStatus,
@@ -1088,7 +1089,7 @@ export function runPlan(
         offset: report.offset,
         steps,
         rules: report.rules,
-        budget: report.budget,
+        budget: numericBudget(report.budget),
         reason: report.reason,
     };
 }
@@ -1201,7 +1202,10 @@ function alignedTex(lines: readonly string[]): string {
     return `\\begin{aligned}\n${lines.join(' \\\\\n')}\n\\end{aligned}`;
 }
 
-function mapBms(value: WireBmsExpansion | undefined): BmsExpansion | undefined {
+/** BM4 split as it appears inside a drive event: `copies` stays a decimal string. */
+type WireBmsEvent = Omit<WireBmsExpansion, 'copies'> & { readonly copies: bigint | string };
+
+function mapBms(value: WireBmsEvent | undefined): BmsExpansion | undefined {
     if (value === undefined) {
         return undefined;
     }
@@ -1209,10 +1213,15 @@ function mapBms(value: WireBmsExpansion | undefined): BmsExpansion | undefined {
         parent: value.parent,
         good: [...value.good],
         bad: [...value.bad],
-        copies: value.copies,
+        copies: typeof value.copies === 'bigint' ? value.copies : BigInt(value.copies),
         added: [...value.added],
         result: value.result,
     };
+}
+
+/** Narrow a typed wire budget snapshot to the public number range. */
+function numericBudget(budget: WireBudgetReport): BudgetReport {
+    return { limit: Number(budget.limit), used: Number(budget.used), remaining: Number(budget.remaining) };
 }
 
 function driveError(report: WireDriveReport, system: SystemId): GoogologyError {
@@ -1320,7 +1329,7 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
             term: this.make(this.ruleset, step.to),
             ruleset: this.ruleset,
             rule: step.rule,
-            bms: mapBms(step.event?.bms as WireBmsExpansion | undefined),
+            bms: mapBms(step.event?.bms as WireBmsEvent | undefined),
         }));
         const truncated = report !== undefined && report.status !== 'completed';
         const stop = truncated && report !== undefined ? driveStop(report) : undefined;

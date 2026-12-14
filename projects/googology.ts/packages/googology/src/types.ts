@@ -351,84 +351,28 @@ export interface WireRankReport {
     readonly reason?: Reason;
 }
 
-// The `fs` wire types are generated from the Rust `#[object]` / `#[wasm_object]`
-// definitions, so the Node addon, the WASM package and TypeScript share one
-// source. `pnpm types:wire` rewrites them; `--check` fails on drift.
+// The typed chains (`fs`, `growth`, `growth_resume`, `step`, `drive`) are
+// generated from the Rust `#[object]` / `#[wasm_object]` definitions, so the
+// Node addon, the WASM package and TypeScript share one source. `pnpm types:wire`
+// rewrites them; `--check` fails on drift.
 export type {
+    WireBridgeReference,
     WireBmsExpansion,
     WireBudgetReport,
+    WireConvertEdge,
+    WireDriveEdge,
+    WireDriveReport,
     WireFsReport,
     WireFsRequest,
+    WireGrowthFrame,
+    WireGrowthReport,
+    WireGrowthState,
     WireReason,
     WireReasoningStep,
     WireRuleReference,
+    WireStepReport,
 } from './wire.generated.js';
-
-/** Wire frame of a resumable growth evaluation. */
-export interface WireGrowthFrame {
-    readonly kind: 'eval' | 'add-one' | 'repeat';
-    readonly system?: string;
-    readonly text?: string;
-    readonly index?: bigint;
-    readonly depth?: number;
-    readonly remaining?: bigint;
-    readonly next_depth?: number;
-}
-
-/** Wire control state of a resumable growth evaluation. */
-export interface WireGrowthState {
-    readonly hierarchy: string;
-    readonly system: string;
-    readonly input: string;
-    readonly index: bigint;
-    readonly basis: string;
-    readonly value?: bigint;
-    readonly stack: readonly WireGrowthFrame[];
-}
-
-/** Wire growth-layer report. */
-export interface WireGrowthReport {
-    readonly status: 'evaluated' | 'undecided' | 'budget-exhausted' | 'running';
-    readonly hierarchy: string;
-    readonly system: string;
-    readonly input: string;
-    readonly normalized: string;
-    readonly ordinal?: string;
-    readonly basis: string;
-    readonly index: bigint;
-    readonly value?: bigint;
-    readonly state?: WireGrowthState;
-    readonly bridge?: BridgeReference;
-    readonly bridges?: readonly BridgeReference[];
-    readonly steps?: readonly WireConvertEdge[];
-    readonly budget: BudgetReport;
-    readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
-    readonly reason?: Reason;
-}
-
-/** Wire deterministic derivation step report. */
-export interface WireStepReport {
-    readonly status: 'stepped' | 'finished' | 'not-applicable';
-    readonly system: string;
-    readonly input: string;
-    readonly normalized: string;
-    readonly result?: string;
-    readonly ordinal_before?: string;
-    readonly ordinal_after?: string;
-    readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
-    readonly reason?: Reason;
-}
-
-/** One executed bridge edge with the terms it actually saw. */
-export interface WireConvertEdge {
-    readonly bridge: BridgeReference;
-    readonly from: string;
-    readonly to: string;
-    readonly input: string;
-    readonly output: string;
-}
+import type { WireConvertEdge } from './wire.generated.js';
 
 /** Wire conversion report. */
 export interface WireConvertReport {
@@ -442,32 +386,6 @@ export interface WireConvertReport {
     readonly bridges?: readonly BridgeReference[];
     readonly rules: readonly RuleReference[];
     readonly reasoning: readonly ReasoningStep[];
-    readonly reason?: Reason;
-}
-
-/** One committed step of a driven request. */
-export interface WireDriveEdge {
-    readonly offset: number;
-    readonly input: string;
-    readonly from: string;
-    readonly to: string;
-    readonly rule: string;
-    readonly event?: Readonly<Record<string, unknown>>;
-}
-
-/** Wire report of one unified driven request. */
-export interface WireDriveReport {
-    readonly status: string;
-    readonly op: string;
-    readonly system: string;
-    readonly version: string;
-    readonly source: string;
-    readonly current: string;
-    readonly advanced: number;
-    readonly offset?: number;
-    readonly steps: readonly WireDriveEdge[];
-    readonly rules: readonly RuleReference[];
-    readonly budget: BudgetReport;
     readonly reason?: Reason;
 }
 

@@ -21,13 +21,16 @@ assert.equal(observed.index, exact);
 const evaluated = await growth({ system: 'nat', term: '0', hierarchy: 'hardy', index: exact, budget: 1000n, steps: 100n });
 assert.equal(typeof evaluated.value, 'bigint');
 assert.equal(evaluated.value, exact);
+// Reasoning parameters keep exact integers as decimal strings on both ends.
 const integers = evaluated.reasoning.flatMap((step) =>
     ['index', 'value'].filter((key) => key in step.params).map((key) => step.params[key]),
 );
 assert.ok(integers.length > 0);
 for (const value of integers) {
-    assert.equal(typeof value, 'bigint');
+    assert.equal(typeof value, 'string');
+    assert.match(value, /^\d+$/);
 }
+assert.equal(evaluated.reasoning.find((step) => step.kind === 'evaluate').params.value, `${exact}`);
 
 assert.equal(typeof (await tex({ system: 'cnf', term: 'ω' })), 'string');
 

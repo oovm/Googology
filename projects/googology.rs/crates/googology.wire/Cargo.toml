@@ -14,7 +14,9 @@ native = ["dep:wae"]
 wasm = ["dep:wae-wasm"]
 
 [dependencies]
+googology-bridge = { path = "../googology.bridge" }
 googology-engine = { path = "../googology.engine" }
+googology-growth = { path = "../googology.growth" }
 googology-rewrite = { path = "../googology.rewrite" }
 googology-types = { path = "../googology.types" }
 serde = { workspace = true }

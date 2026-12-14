@@ -13,6 +13,7 @@ import type {
     ComparisonKind,
     GrowthState,
     Hierarchy,
+    ReasoningStep,
     RuleInfo,
     SystemId,
     WireCompareReport,
@@ -25,6 +26,7 @@ import type {
     WireGrowthState,
     WireParseReport,
     WireRankReport,
+    WireReasoningStep,
     WireStepReport,
     WireSystemInfo,
 } from './types.js';
@@ -82,6 +84,21 @@ function translate(error: unknown): GoogologyError {
         return error;
     }
     const message = error instanceof Error ? error.message : String(error);
+    // Both bindings throw JS errors with `code` and `detail`, so the structured
+    // path no longer parses the message.
+    const record = (typeof error === 'object' && error !== null ? error : undefined) as
+        | { readonly code?: unknown; readonly detail?: unknown }
+        | undefined;
+    const code = typeof record?.code === 'string' ? record.code : undefined;
+    if (code !== undefined && knownCodes.has(code)) {
+        const detail = record?.detail;
+        const params =
+            typeof detail === 'object' && detail !== null && typeof (detail as { params?: unknown }).params === 'object'
+                && (detail as { params?: unknown }).params !== null
+                ? ((detail as { params: Readonly<Record<string, unknown>> }).params)
+                : {};
+        return new GoogologyError(code as GoogologyErrorCode, message, { params });
+    }
     const diagnostic = decodeDiagnostic(message);
     if (diagnostic !== undefined) {
         return new GoogologyError(diagnostic.code as GoogologyErrorCode, diagnostic.code, {
@@ -89,9 +106,9 @@ function translate(error: unknown): GoogologyError {
         });
     }
     const separator = message.indexOf(': ');
-    const code = separator > 0 ? message.slice(0, separator) : '';
-    if (knownCodes.has(code)) {
-        return new GoogologyError(code as GoogologyErrorCode, message.slice(separator + 2));
+    const prefix = separator > 0 ? message.slice(0, separator) : '';
+    if (knownCodes.has(prefix)) {
+        return new GoogologyError(prefix as GoogologyErrorCode, message.slice(separator + 2));
     }
     return new GoogologyError('native/error', message, { cause: error });
 }
@@ -158,10 +175,15 @@ export function growth(
             hierarchy,
             index,
             budget: BigInt(budget),
-            basis: basis ?? null,
-            steps: steps === undefined ? null : BigInt(steps),
+            ...(basis === undefined ? {} : { basis }),
+            ...(steps === undefined ? {} : { steps: BigInt(steps) }),
         }),
     );
+}
+
+/** Narrows generated reasoning steps to the public union of step kinds. */
+export function wireReasoning(steps: readonly WireReasoningStep[]): ReasoningStep[] {
+    return steps.map((step) => ({ rule: step.rule, kind: step.kind as ReasoningStep['kind'], params: { ...step.params } }));
 }
 
 /** Converts a wire growth state into its public bigint form. */
@@ -195,7 +217,9 @@ export function decodeGrowthState(wire: WireGrowthState): GrowthState {
 
 /** Converts a public growth state back into its wire form. */
 export function encodeGrowthState(state: GrowthState): WireGrowthState {
-    return state;
+    // Wire types own mutable arrays; copy them so the public readonly state
+    // stays immutable from the caller's point of view.
+    return { ...state, stack: state.stack.map((frame) => ({ ...frame })) };
 }
 
 /** Continues one growth evaluation from its public state. */
@@ -204,7 +228,7 @@ export function resumeGrowth(state: GrowthState, budget: number, steps?: number)
         binding('growth_resume').growth_resume({
             state: encodeGrowthState(state),
             budget: BigInt(budget),
-            steps: steps === undefined ? null : BigInt(steps),
+            ...(steps === undefined ? {} : { steps: BigInt(steps) }),
         }),
     );
 }
@@ -232,12 +256,12 @@ export function drive(system: SystemId, term: string, request: DriveRequest): Wi
             system,
             term,
             op: request.op,
-            mode: request.mode ?? null,
-            indices: request.indices ?? null,
-            copies: request.copies ?? null,
-            index: request.index ?? null,
-            count: request.count === undefined ? null : BigInt(request.count),
             budget: BigInt(request.budget),
+            ...(request.mode === undefined ? {} : { mode: request.mode }),
+            ...(request.indices === undefined ? {} : { indices: [...request.indices] }),
+            ...(request.copies === undefined ? {} : { copies: [...request.copies] }),
+            ...(request.index === undefined ? {} : { index: request.index }),
+            ...(request.count === undefined ? {} : { count: BigInt(request.count) }),
         }),
     );
 }

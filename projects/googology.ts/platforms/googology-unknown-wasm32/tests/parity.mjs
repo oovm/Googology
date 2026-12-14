@@ -47,7 +47,7 @@ const hardZero = await same('growth', { system: 'nat', term: '0', hierarchy: 'ha
 assert.equal(typeof hardZero.value, 'bigint');
 assert.equal(hardZero.value, exact);
 const evaluated = hardZero.reasoning.find((step) => step.kind === 'evaluate');
-assert.equal(evaluated.params.value, exact);
+assert.equal(evaluated.params.value, `${exact}`);
 
 // A fundamental-sequence sample and a hydra chop keep the same event indices.
 const sampled = await same('fs', { system: 'cnf', term: 'ω', index: exact, budget: 1000n });
@@ -64,8 +64,9 @@ assert.equal(exhausted.status, 'budget-exhausted');
 assert.equal(exhausted.budget.remaining, 0n);
 await same('drive', { system: 'cnf', term: 'ω^2', op: 'fs', mode: 'sample', indices: [0n, 1n, exact], budget: 1000n });
 const chopped = await same('drive', { system: 'hydra', term: '((()))', op: 'chop', copies: [1n, 2n], budget: 1000n });
-assert.equal(typeof chopped.steps[1].event.copies, 'bigint');
-assert.equal(chopped.steps[1].event.copies, 2n);
+// Drive events stay a JSON payload; wide counters inside remain decimal strings.
+assert.equal(typeof chopped.steps[1].event.copies, 'string');
+assert.equal(chopped.steps[1].event.copies, '2');
 await same('step', { system: 'hydra', term: '((()))', copies: 2n });
 
 // A bounded run leaves the same resume state on both ends, and each binding can
@@ -80,6 +81,35 @@ const crossResumed = await wasm.growthResume({ state: native.growth({
     system: 'cnf', term: 'ω', hierarchy: 'hardy', index: 2n, budget: 1000n, steps: 1n,
 }).state, budget: 1000n, steps: 100n });
 assert.deepEqual(crossResumed, resumed);
+// Node resumes a state produced by WASM, and both match a one-shot evaluation.
+const nativeResumed = native.growth_resume({
+    state: (await wasm.growth({ system: 'cnf', term: 'ω', hierarchy: 'hardy', index: 2n, budget: 1000n, steps: 1n })).state,
+    budget: 1000n,
+    steps: 100n,
+});
+const oneShot = native.growth({ system: 'cnf', term: 'ω', hierarchy: 'hardy', index: 2n, budget: 1000n });
+assert.equal(nativeResumed.status, oneShot.status);
+assert.equal(nativeResumed.value, oneShot.value);
+assert.equal(crossResumed.value, oneShot.value);
+
+// The shared frame limit is 2^32-1; 2^32 is rejected by both ends before the
+// domain runs, so wasm32 and native 64-bit make the same decision.
+const frameMax = await same('growth', {
+    system: 'cnf', term: 'ω', hierarchy: 'hardy', index: 2n, budget: 10n, steps: 4_294_967_295n,
+});
+assert.equal(frameMax.status, 'evaluated');
+assert.equal(frameMax.index, 2n);
+const tooMany = { system: 'cnf', term: 'ω', hierarchy: 'hardy', index: 2n, budget: 10n, steps: 4_294_967_296n };
+assert.throws(() => native.growth(tooMany), (error) => error.code === 'input/out-of-domain');
+await assert.rejects(() => wasm.growth(tooMany), (error) => error.code === 'input/out-of-domain');
+
+// A zero budget keeps the same report envelope: bigint snapshot, stable reason.
+const noBudget = await same('growth', {
+    system: 'cnf', term: 'ω', hierarchy: 'hardy', index: 2n, budget: 0n, steps: 10n,
+});
+assert.equal(noBudget.status, 'budget-exhausted');
+assert.equal(noBudget.budget.remaining, 0n);
+assert.equal(noBudget.reason.code, 'budget/exhausted');
 
 // Every wide-integer field is typed, so both ends reject the same shapes before
 // the domain runs: number, decimal string, negative, u64 overflow and explicit
@@ -99,9 +129,9 @@ assert.equal(native.fs({ system: 'cnf', term: 'ω' }).index, 0n);
 assert.equal((await wasm.fs({ system: 'cnf', term: 'ω' })).index, 0n);
 
 // The boundary accepts u64::MAX; the domain still owns the math error and both
-// ends surface the same stable code.
+// ends surface the same stable error code.
 const atMax = { system: 'cnf', term: 'ω', index: 2n ** 64n - 1n, budget: 10n };
-assert.throws(() => native.fs(atMax), /cnf\/coefficient-overflow/);
-await assert.rejects(() => wasm.fs(atMax), /cnf\/coefficient-overflow/);
+assert.throws(() => native.fs(atMax), (error) => error.code === 'cnf/coefficient-overflow');
+await assert.rejects(() => wasm.fs(atMax), (error) => error.code === 'cnf/coefficient-overflow');
 
 console.log('binding parity ok');

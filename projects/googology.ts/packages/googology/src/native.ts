@@ -7,7 +7,17 @@
  */
 
 import { createRequire } from 'node:module';
-import type { WireFsReport, WireFsRequest } from './wire.generated.js';
+import type {
+    WireDriveReport,
+    WireDriveRequest,
+    WireFsReport,
+    WireFsRequest,
+    WireGrowthReport,
+    WireGrowthRequest,
+    WireGrowthResumeRequest,
+    WireStepReport,
+    WireStepRequest,
+} from './wire.generated.js';
 
 const requireNative = createRequire(import.meta.url);
 
@@ -22,10 +32,10 @@ export interface NativeBinding {
     compare(request: object): unknown;
     rank(request: object): unknown;
     fs(request: WireFsRequest): WireFsReport;
-    growth(request: object): unknown;
-    growth_resume(request: object): unknown;
-    step(request: object): unknown;
-    drive(request: object): unknown;
+    growth(request: WireGrowthRequest): WireGrowthReport;
+    growth_resume(request: WireGrowthResumeRequest): WireGrowthReport;
+    step(request: WireStepRequest): WireStepReport;
+    drive(request: WireDriveRequest): WireDriveReport;
     convert(request: object): unknown;
     tex(request: object): string;
     diagram_mountain(request: object): unknown;

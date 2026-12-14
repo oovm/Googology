@@ -24,9 +24,9 @@ use googology::{
     },
 };
 use googology_wire::{
-    CompareRequest, ConvertRequest, DriveRequest, ExpansionRequest, GrowthRequest, GrowthResumeRequest, MathFields,
-    MountainRequest, OperandRequest, ParseRequest, RankRequest, ReductionRequest, StepRequest, TexRequest, WireFsReport,
-    WireFsRequest, drive_math, growth_math, no_math, reasoning_math, request_math,
+    CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
+    ReductionRequest, TexRequest, WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport,
+    WireGrowthRequest, WireGrowthResumeRequest, WireStepReport, WireStepRequest,
 };
 use wae_wasm::{FromWasm, ToWasm};
 
@@ -35,9 +35,8 @@ fn argument_error(message: impl Into<String>) -> JsValue {
 }
 
 fn typed_request<T: serde::de::DeserializeOwned>(value: JsValue, name: &str) -> Result<T, JsValue> {
-    // 宽整数字段只接受 `bigint`，在反序列化前按路径检查。
-    wae_wasm::require_bigint_paths(&value, request_math(name)).map_err(|error| argument_error(error.message()))?;
-    serde_wasm_bindgen::from_value(value).map_err(|error| argument_error(format!("{name} request: {error}")))
+    let json = wae_wasm::js_to_json(&value).map_err(|error| argument_error(error.message()))?;
+    serde_json::from_value(json).map_err(|error| argument_error(format!("{name} request: {error}")))
 }
 
 fn request_system(raw: &str) -> Result<SystemId, JsValue> {
@@ -57,24 +56,40 @@ fn request_kind(raw: Option<&str>) -> Result<Option<ComparisonKind>, JsValue> {
     }
 }
 
-fn frame_limit(steps: u64) -> Result<Option<usize>, JsValue> {
-    match steps {
-        0 => Ok(None),
-        value => usize::try_from(value).map(Some).map_err(|_| argument_error("`steps` is too large")),
+/// 帧数上限：先按共享常量检查，再转换为本平台可表示的执行参数。
+fn frame_limit(steps: u64) -> Result<Option<usize>, GogError> {
+    if steps == 0 {
+        return Ok(None);
     }
+    if steps > MAX_STEPS {
+        return Err(GogError::new(
+            googology::types::error::ErrorCode::InputOutOfDomain,
+            format!("`steps` exceeds the shared frame limit ({MAX_STEPS})"),
+        ));
+    }
+    Ok(Some(steps as usize))
 }
 
-fn respond<T: Serialize + ?Sized>(value: &T, math: MathFields) -> Result<JsValue, JsValue> {
+fn respond<T: Serialize + ?Sized>(value: &T) -> Result<JsValue, JsValue> {
     let json = serde_json::to_value(value).map_err(|error| JsValue::from_str(&format!("wasm/internal: {error}")))?;
-    wae_wasm::json_to_js_with(&json, math).map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
+    wae_wasm::json_to_js(&json).map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
 }
+
+/// 领域失败：抛一个带 `code` 与 `detail` 的 JS `Error`，与 Node 侧一致。
+///
+/// 诊断报告携带更具体的代码时优先使用它（例如 `bms/unsupported-height`）。
 fn fail(error: GogError) -> JsValue {
-    match &error.diagnostic {
-        Some(report) => JsValue::from_str(
-            &serde_json::to_string(report).unwrap_or_else(|_| format!("{}: {}", error.code.as_str(), error.message)),
-        ),
-        None => JsValue::from_str(&format!("{}: {}", error.code.as_str(), error.message)),
+    let code = error.diagnostic.as_ref().map_or_else(|| error.code.as_str().to_string(), |report| report.code.to_string());
+    let js = js_sys::Error::new(&error.message);
+    let _ = js_sys::Reflect::set(&js, &JsValue::from_str("code"), &JsValue::from_str(&code));
+    if let Some(report) = &error.diagnostic {
+        if let Ok(detail) = serde_json::to_value(report) {
+            if let Ok(value) = wae_wasm::json_to_js(&detail) {
+                let _ = js_sys::Reflect::set(&js, &JsValue::from_str("detail"), &value);
+            }
+        }
     }
+    js.into()
 }
 
 /// 浏览器绑定的版本，形式为 JSON 字符串。
@@ -86,33 +101,33 @@ pub fn version() -> String {
 /// 能力矩阵。
 #[wasm_bindgen]
 pub fn systems() -> Result<JsValue, JsValue> {
-    respond(&Engine.systems(), no_math)
+    respond(&Engine.systems())
 }
 
 /// 规则注册表。
 #[wasm_bindgen]
 pub fn rules() -> Result<JsValue, JsValue> {
-    respond(&Engine.rules(), no_math)
+    respond(&Engine.rules())
 }
 
 /// 桥注册表。
 #[wasm_bindgen]
 pub fn bridges() -> Result<JsValue, JsValue> {
-    respond(&Engine.bridges(), no_math)
+    respond(&Engine.bridges())
 }
 
 /// 解析并规范化一个操作数。
 #[wasm_bindgen]
 pub fn parse(request: JsValue) -> Result<JsValue, JsValue> {
     let request: ParseRequest = typed_request(request, "parse")?;
-    Engine.parse(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&report, no_math))
+    Engine.parse(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// 解析一种保留其字面书写形式的记法。
 #[wasm_bindgen]
 pub fn parse_tree(request: JsValue) -> Result<JsValue, JsValue> {
     let request: ParseRequest = typed_request(request, "parse_tree")?;
-    Engine.parse_tree(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&report, no_math))
+    Engine.parse_tree(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// 比较两个操作数。
@@ -122,7 +137,7 @@ pub fn compare(request: JsValue) -> Result<JsValue, JsValue> {
     let left = request_operand(request.left)?;
     let right = request_operand(request.right)?;
     let kind = request_kind(request.kind.as_deref())?;
-    Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&report, no_math))
+    Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// 为一个操作数定阶。
@@ -131,7 +146,7 @@ pub fn rank(request: JsValue) -> Result<JsValue, JsValue> {
     let request: RankRequest = typed_request(request, "rank")?;
     let operand = Operand::new(request_system(&request.system)?, request.term);
     let kind = request_kind(request.kind.as_deref())?;
-    Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&report, no_math))
+    Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// 观察一个基本列步。
@@ -152,7 +167,7 @@ pub fn fs(request: JsValue) -> Result<JsValue, JsValue> {
 /// 在一个操作数上求值一个推导层级。
 #[wasm_bindgen]
 pub fn growth(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: GrowthRequest = typed_request(request, "growth")?;
+    let request = WireGrowthRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
     let index = request.index_or_zero();
     let budget = request.budget_or_default();
@@ -170,32 +185,36 @@ pub fn growth(request: JsValue) -> Result<JsValue, JsValue> {
                 .ok_or_else(|| argument_error(format!("unknown basis `{raw}`; use native, cnf, veblen, bocf or mocf")))?,
         ),
     };
-    Engine
-        .growth_bounded(Operand::new(system, request.term), hierarchy, index, budget, basis, frame_limit(steps)?)
-        .map_err(fail)
-        .and_then(|report| respond(&report, growth_math))
+    let report = Engine
+        .growth_bounded(Operand::new(system, request.term), hierarchy, index, budget, basis, frame_limit(steps).map_err(fail)?)
+        .map_err(fail)?;
+    WireGrowthReport::try_from(&report)
+        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {error}")))?
+        .to_wasm()
+        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
 }
 
 /// 从其记录的状态续跑一次增长求值。
 #[wasm_bindgen]
 pub fn growth_resume(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: GrowthResumeRequest = typed_request(request, "growth_resume")?;
+    let request = WireGrowthResumeRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let budget = request.budget_or_default();
     let steps = request.steps_or_zero();
-    let state = serde_json::from_value::<GrowthStateRecord>(request.state)
-        .map_err(|error| argument_error(format!("invalid `state`: {error}")))?;
-    Engine.growth_resume(state, budget, frame_limit(steps)?).map_err(fail).and_then(|report| respond(&report, growth_math))
+    let state = GrowthStateRecord::try_from(request.state).map_err(argument_error)?;
+    let report = Engine.growth_resume(state, budget, frame_limit(steps).map_err(fail)?).map_err(fail)?;
+    WireGrowthReport::try_from(&report)
+        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {error}")))?
+        .to_wasm()
+        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
 }
 
 /// 执行一个确定性的推导步。
 #[wasm_bindgen]
 pub fn step(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: StepRequest = typed_request(request, "step")?;
+    let request = WireStepRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
-    Engine
-        .step(system, &request.term, request.copies_or_default())
-        .map_err(fail)
-        .and_then(|report| respond(&report, reasoning_math))
+    let report = Engine.step(system, &request.term, request.copies_or_default()).map_err(fail)?;
+    WireStepReport::from(&report).to_wasm().map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
 }
 
 /// 将一个操作数转换到目标系统。
@@ -209,17 +228,17 @@ pub fn convert(request: JsValue) -> Result<JsValue, JsValue> {
         Some(raw) => googology::bridge::Preservation::parse(raw)
             .ok_or_else(|| argument_error(format!("unknown relation `{raw}`; use ordinal or image")))?,
     };
-    Engine.convert_with(operand, to, require).map_err(fail).and_then(|report| respond(&report, no_math))
+    Engine.convert_with(operand, to, require).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// 通过统一执行器驱动一个请求。
 #[wasm_bindgen]
 pub fn drive(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: DriveRequest = typed_request(request, "drive")?;
+    let request = WireDriveRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
     let budget = request.budget_or_default();
     let index = request.index_or_zero();
-    let DriveRequest { term, op, mode, indices, copies, count, .. } = request;
+    let WireDriveRequest { term, op, mode, indices, copies, count, .. } = request;
     let indices = indices.unwrap_or_default();
     let copies = copies.unwrap_or_default();
     let report = match op.as_str() {
@@ -242,7 +261,11 @@ pub fn drive(request: JsValue) -> Result<JsValue, JsValue> {
         "chop" => Engine.chop(system, &term, &copies, budget),
         other => return Err(argument_error(format!("unknown drive op `{other}`; use fs, step or chop"))),
     };
-    report.map_err(fail).and_then(|report| respond(&report, drive_math))
+    let report = report.map_err(fail)?;
+    WireDriveReport::try_from(&report)
+        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {error}")))?
+        .to_wasm()
+        .map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
 }
 
 /// 将一个已解析的项渲染为 TeX 片段。
@@ -256,7 +279,7 @@ pub fn tex(request: JsValue) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn diagram_mountain(request: JsValue) -> Result<JsValue, JsValue> {
     let request: MountainRequest = typed_request(request, "diagram_mountain")?;
-    diagram::mountain(&request.term).map_err(fail).and_then(|report| respond(&report, no_math))
+    diagram::mountain(&request.term).map_err(fail).and_then(|report| respond(&report))
 }
 
 /// 渲染已经计算好的基本列取样。
@@ -272,7 +295,7 @@ pub fn diagram_expansion(request: JsValue) -> Result<JsValue, JsValue> {
     };
     diagram::samples(system, request.source.as_deref(), &request.samples, stop)
         .map_err(fail)
-        .and_then(|report| respond(&report, no_math))
+        .and_then(|report| respond(&report))
 }
 
 /// 渲染已经记录的连续展开步。
@@ -282,5 +305,5 @@ pub fn diagram_reduction(request: JsValue) -> Result<JsValue, JsValue> {
     let system = request_system(&request.system)?;
     let steps = serde_json::from_value::<Vec<DiagramStep>>(request.steps)
         .map_err(|error| argument_error(format!("invalid `steps`: {error}")))?;
-    diagram::reduction(system, &request.source, &steps).map_err(fail).and_then(|report| respond(&report, no_math))
+    diagram::reduction(system, &request.source, &steps).map_err(fail).and_then(|report| respond(&report))
 }

@@ -1,14 +1,19 @@
 //! Node-API 与 WebAssembly 两个绑定共享的请求结构与报告类型。
 //!
 //! 请求字段的类型就是边界校验规则：`u64` 字段在两种宿主上都必须由
-//! `bigint` 提供，缺省值由本模块统一给出。`fs` 链路的报告已经是类型化
-//! 结构，字段类型直接决定 JS 表示；其余操作仍在迁移期，暂时保留字段路径
-//! 谓词，两端共用同一份。
+//! `bigint` 提供，缺省值由本模块统一给出。已迁移的链路（`fs`、`growth`、
+//! `growth_resume`、`step`、`drive`）由字段类型直接决定 JS 表示，不再有
+//! 字段路径表；其余操作只有字符串与小型枚举，暂时保留 serde 形态。
 
 #![deny(missing_docs)]
 
+pub mod growth;
 pub mod report;
 
+pub use growth::{
+    MAX_STEPS, WireBridgeReference, WireConvertEdge, WireDriveEdge, WireDriveReport, WireGrowthFrame, WireGrowthReport,
+    WireGrowthState, WireStepReport,
+};
 pub use report::{WireBmsExpansion, WireBudgetReport, WireFsReport, WireReason, WireReasoningStep, WireRuleReference};
 
 use serde::Deserialize;
@@ -47,8 +52,10 @@ impl WireFsRequest {
 }
 
 /// `growth` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
-pub struct GrowthRequest {
+pub struct WireGrowthRequest {
     /// 记法系统 id。
     pub system: String,
     /// 输入项文本。
@@ -65,12 +72,12 @@ pub struct GrowthRequest {
     /// 预算；缺省为 [`DEFAULT_BUDGET`]。
     #[serde(default)]
     pub budget: Option<u64>,
-    /// 帧数上限；零或缺省表示不额外限制。
+    /// 帧数上限；零或缺省表示不额外限制，上限为 [`MAX_STEPS`]。
     #[serde(default)]
     pub steps: Option<u64>,
 }
 
-impl GrowthRequest {
+impl WireGrowthRequest {
     /// 观察指标，缺省为零。
     pub fn index_or_zero(&self) -> u64 {
         self.index.unwrap_or(0)
@@ -87,20 +94,22 @@ impl GrowthRequest {
     }
 }
 
-/// `growth_resume` 请求；`state` 是显式 JSON 边界的重放记录。
+/// `growth_resume` 请求；`state` 与报告里返回的记录是同一份结构。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
-pub struct GrowthResumeRequest {
+pub struct WireGrowthResumeRequest {
     /// 上一次执行留下的可续跑状态。
-    pub state: Value,
+    pub state: WireGrowthState,
     /// 预算；缺省为 [`DEFAULT_BUDGET`]。
     #[serde(default)]
     pub budget: Option<u64>,
-    /// 帧数上限；零或缺省表示不额外限制。
+    /// 帧数上限；零或缺省表示不额外限制，上限为 [`MAX_STEPS`]。
     #[serde(default)]
     pub steps: Option<u64>,
 }
 
-impl GrowthResumeRequest {
+impl WireGrowthResumeRequest {
     /// 预算，缺省为 [`DEFAULT_BUDGET`]。
     pub fn budget_or_default(&self) -> u64 {
         self.budget.unwrap_or(DEFAULT_BUDGET)
@@ -113,8 +122,10 @@ impl GrowthResumeRequest {
 }
 
 /// `step` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
-pub struct StepRequest {
+pub struct WireStepRequest {
     /// 记法系统 id。
     pub system: String,
     /// 输入项文本。
@@ -124,7 +135,7 @@ pub struct StepRequest {
     pub copies: Option<u64>,
 }
 
-impl StepRequest {
+impl WireStepRequest {
     /// 复制次数，缺省为一次。
     pub fn copies_or_default(&self) -> u64 {
         self.copies.unwrap_or(1)
@@ -132,8 +143,10 @@ impl StepRequest {
 }
 
 /// `drive` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
-pub struct DriveRequest {
+pub struct WireDriveRequest {
     /// 记法系统 id。
     pub system: String,
     /// 输入项文本。
@@ -160,7 +173,7 @@ pub struct DriveRequest {
     pub index: Option<u64>,
 }
 
-impl DriveRequest {
+impl WireDriveRequest {
     /// 预算，缺省为 [`DEFAULT_BUDGET`]。
     pub fn budget_or_default(&self) -> u64 {
         self.budget.unwrap_or(DEFAULT_BUDGET)
@@ -266,63 +279,6 @@ pub struct ReductionRequest {
     pub steps: Value,
 }
 
-/// 选择一份报告中数学整数的路径谓词。
-pub type MathFields = fn(&str) -> bool;
-
-/// 该值中没有任何字段是数学整数。
-pub fn no_math(_path: &str) -> bool {
-    false
-}
-
-/// 推导参数里的整数键。
-pub fn reasoning_math(path: &str) -> bool {
-    path.strip_prefix("reasoning[].params.")
-        .is_some_and(|name| matches!(name, "index" | "value" | "copies" | "repetitions" | "remaining"))
-}
-
-/// 增长报告的整数路径。
-pub fn growth_math(path: &str) -> bool {
-    matches!(path, "index" | "value" | "state.index" | "state.value")
-        || path.strip_prefix("state.stack[].").is_some_and(|name| matches!(name, "index" | "remaining"))
-        || reasoning_math(path)
-}
-
-/// 驱动报告的整数路径。
-pub fn drive_math(path: &str) -> bool {
-    matches!(path, "steps[].event.index" | "steps[].event.copies" | "steps[].event.bms.copies") || reasoning_math(path)
-}
-
-/// `growth` 请求里的宽整数路径。
-pub fn growth_request_math(path: &str) -> bool {
-    matches!(path, "index" | "budget" | "steps")
-}
-
-/// `growth_resume` 请求里的宽整数路径；`state` 原样回传，不在此列。
-pub fn growth_resume_request_math(path: &str) -> bool {
-    matches!(path, "budget" | "steps")
-}
-
-/// `step` 请求里的宽整数路径。
-pub fn step_request_math(path: &str) -> bool {
-    path == "copies"
-}
-
-/// `drive` 请求里的宽整数路径。
-pub fn drive_request_math(path: &str) -> bool {
-    matches!(path, "budget" | "index" | "count") || matches!(path, "indices[]" | "copies[]")
-}
-
-/// 按请求名选择宽整数路径谓词；没有宽整数字段的请求返回 [`no_math`]。
-pub fn request_math(name: &str) -> MathFields {
-    match name {
-        "growth" => growth_request_math,
-        "growth_resume" => growth_resume_request_math,
-        "step" => step_request_math,
-        "drive" => drive_request_math,
-        _ => no_math,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -333,10 +289,10 @@ mod tests {
         assert_eq!(fs.index_or_zero(), 0);
         assert_eq!(fs.budget_or_default(), DEFAULT_BUDGET);
 
-        let step: StepRequest = serde_json::from_value(serde_json::json!({ "system": "hydra", "term": "((()))" })).unwrap();
+        let step: WireStepRequest = serde_json::from_value(serde_json::json!({ "system": "hydra", "term": "((()))" })).unwrap();
         assert_eq!(step.copies_or_default(), 1);
 
-        let drive: DriveRequest =
+        let drive: WireDriveRequest =
             serde_json::from_value(serde_json::json!({ "system": "cnf", "term": "ω", "op": "fs" })).unwrap();
         assert!(drive.indices.is_none());
         assert!(drive.copies.is_none());
@@ -356,7 +312,7 @@ mod tests {
 
     #[test]
     fn drive_selects_the_reduction_by_count_presence() {
-        let request: DriveRequest = serde_json::from_value(serde_json::json!({
+        let request: WireDriveRequest = serde_json::from_value(serde_json::json!({
             "system": "cnf",
             "term": "ω",
             "op": "fs",
@@ -369,30 +325,25 @@ mod tests {
     }
 
     #[test]
-    fn math_paths_cover_nested_reasoning_and_state() {
-        assert!(growth_math("state.stack[].remaining"));
-        assert!(drive_math("steps[].event.bms.copies"));
-        assert!(reasoning_math("reasoning[].params.repetitions"));
-        assert!(!no_math("index"));
-        assert!(!growth_math("budget.limit"));
-    }
-
-    #[test]
-    fn request_paths_name_only_the_configured_fields() {
-        assert!(growth_request_math("steps"));
-        assert!(growth_resume_request_math("budget"));
-        // 恢复状态原样返回，因此不是请求字段。
-        assert!(!growth_resume_request_math("state.index"));
-
-        assert!(step_request_math("copies"));
-        assert!(drive_request_math("indices[]"));
-        assert!(drive_request_math("copies[]"));
-        assert!(!drive_request_math("op"));
-
-        // `fs` 已由类型化结构接管：请求与报告都不再登记字段路径。
-        assert!(!request_math("parse")("index"));
-        assert!(!request_math("fs")("index"));
-        assert!(!request_math("fs")("budget"));
+    fn resume_requests_share_the_typed_state() {
+        let request: WireGrowthResumeRequest = serde_json::from_value(serde_json::json!({
+            "state": {
+                "hierarchy": "hardy",
+                "system": "cnf",
+                "input": "ω",
+                "index": u64::MAX,
+                "basis": "cnf",
+                "value": null,
+                "stack": [
+                    { "kind": "eval", "system": "cnf", "text": "ω", "index": u64::MAX, "depth": 0 }
+                ]
+            },
+            "budget": 10
+        }))
+        .unwrap();
+        assert_eq!(request.state.index, u64::MAX);
+        assert_eq!(request.state.stack[0].kind, "eval");
+        assert_eq!(request.state.stack[0].index, Some(u64::MAX));
     }
 
     #[test]

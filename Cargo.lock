@@ -119,7 +119,6 @@ dependencies = [
  "googology-wire",
  "js-sys",
  "serde",
- "serde-wasm-bindgen",
  "serde_json",
  "wae-wasm",
  "wasm-bindgen",
@@ -226,7 +225,9 @@ dependencies = [
 name = "googology-wire"
 version = "0.0.0"
 dependencies = [
+ "googology-bridge",
  "googology-engine",
+ "googology-growth",
  "googology-rewrite",
  "googology-types",
  "serde",
@@ -328,17 +329,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "serde-wasm-bindgen"
-version = "0.6.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8302e169f0eddcc139c70f139d19d6467353af16f9fce27e8c30158036a1e16b"
-dependencies = [
- "js-sys",
- "serde",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "serde_core"
 version = "1.0.229"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -408,7 +398,7 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 [[package]]
 name = "wae"
 version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b#3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=5b03ac65ecb3a059eb1179c27f51183a1c307736#5b03ac65ecb3a059eb1179c27f51183a1c307736"
 dependencies = [
  "wae-macros",
  "wae-napi",
@@ -417,7 +407,7 @@ dependencies = [
 [[package]]
 name = "wae-macros"
 version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b#3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=5b03ac65ecb3a059eb1179c27f51183a1c307736#5b03ac65ecb3a059eb1179c27f51183a1c307736"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -427,7 +417,7 @@ dependencies = [
 [[package]]
 name = "wae-napi"
 version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b#3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=5b03ac65ecb3a059eb1179c27f51183a1c307736#5b03ac65ecb3a059eb1179c27f51183a1c307736"
 dependencies = [
  "libloading",
  "serde",
@@ -437,7 +427,7 @@ dependencies = [
 [[package]]
 name = "wae-wasm"
 version = "0.0.7"
-source = "git+https://github.com/doki-land/wae-framework.git?rev=3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b#3e9d7eeb8bdd6ad0d12ec8afe466485c93bde31b"
+source = "git+https://github.com/doki-land/wae-framework.git?rev=5b03ac65ecb3a059eb1179c27f51183a1c307736#5b03ac65ecb3a059eb1179c27f51183a1c307736"
 dependencies = [
  "js-sys",
  "serde_json",

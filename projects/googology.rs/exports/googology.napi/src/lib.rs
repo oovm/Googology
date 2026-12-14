@@ -24,30 +24,32 @@ use googology::{
     },
 };
 use googology_wire::{
-    CompareRequest, ConvertRequest, DriveRequest, ExpansionRequest, GrowthRequest, GrowthResumeRequest, MountainRequest,
-    OperandRequest, ParseRequest, RankRequest, ReductionRequest, StepRequest, TexRequest, WireFsReport, WireFsRequest,
-    drive_math, growth_math, reasoning_math, request_math,
+    CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
+    ReductionRequest, TexRequest, WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport,
+    WireGrowthRequest, WireGrowthResumeRequest, WireStepReport, WireStepRequest,
 };
 
 mod transport;
-
-use wae::MathFields;
 
 fn argument_error(message: impl Into<String>) -> Error {
     Error::new(format!("native/argument-invalid: {}", message.into()))
 }
 
-fn respond<T: Serialize + ?Sized>(ctx: &CallContext, value: &T, math: MathFields) -> Result<JsValue> {
-    transport::respond(value, ctx.env(), math)
+fn respond<T: Serialize + ?Sized>(ctx: &CallContext, value: &T) -> Result<JsValue> {
+    transport::respond(value, ctx.env())
 }
 
+/// 领域失败：稳定 code 走 `error.code`，结构化诊断走 `error.detail`。
+///
+/// 诊断报告携带更具体的代码时优先使用它（例如 `bms/unsupported-height`），
+/// 否则回落到错误自带的传输代码。
 fn fail(error: GogError) -> Error {
-    match &error.diagnostic {
-        Some(report) => {
-            Error::new(serde_json::to_string(report).unwrap_or_else(|_| format!("{}: {}", error.code.as_str(), error.message)))
-        }
-        None => Error::new(format!("{}: {}", error.code.as_str(), error.message)),
+    let code = error.diagnostic.as_ref().map_or_else(|| error.code.as_str().to_string(), |report| report.code.to_string());
+    let mut out = Error::new(error.message.clone()).code(code);
+    if let Some(report) = &error.diagnostic {
+        out = out.detail(serde_json::to_value(report).unwrap_or(serde_json::Value::Null));
     }
+    out
 }
 
 /// 报告无法映射到共享类型时说明是内部问题，而不是把损坏的值传给宿主。
@@ -57,7 +59,7 @@ fn internal_error(message: String) -> Error {
 
 fn typed_request<T: serde::de::DeserializeOwned>(ctx: &CallContext, name: &str) -> Result<T> {
     let value = ctx.args().first().copied().ok_or_else(|| argument_error("a required request object is missing"))?;
-    let json = transport::request(value, request_math(name)).map_err(|error| argument_error(error.message()))?;
+    let json = transport::request(value).map_err(|error| argument_error(error.message()))?;
     serde_json::from_value(json).map_err(|error| argument_error(format!("{name} request: {error}")))
 }
 
@@ -78,11 +80,18 @@ fn request_kind(raw: Option<&str>) -> Result<Option<ComparisonKind>> {
     }
 }
 
-fn frame_limit(steps: u64) -> Result<Option<usize>> {
-    match steps {
-        0 => Ok(None),
-        value => usize::try_from(value).map(Some).map_err(|_| argument_error("`steps` is too large")),
+/// 帧数上限：先按共享常量检查，再转换为本平台可表示的执行参数。
+fn frame_limit(steps: u64) -> std::result::Result<Option<usize>, GogError> {
+    if steps == 0 {
+        return Ok(None);
     }
+    if steps > MAX_STEPS {
+        return Err(GogError::new(
+            googology::types::error::ErrorCode::InputOutOfDomain,
+            format!("`steps` exceeds the shared frame limit ({MAX_STEPS})"),
+        ));
+    }
+    Ok(Some(steps as usize))
 }
 
 /// 原生绑定的版本。
@@ -94,36 +103,33 @@ fn version(ctx: CallContext) -> Result<JsValue> {
 /// 能力矩阵。
 #[function]
 fn systems(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, &Engine.systems(), transport::no_math)
+    respond(&ctx, &Engine.systems())
 }
 
 /// 规则注册表。
 #[function]
 fn rules(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, &Engine.rules(), transport::no_math)
+    respond(&ctx, &Engine.rules())
 }
 
 /// 桥注册表。
 #[function]
 fn bridges(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, &Engine.bridges(), transport::no_math)
+    respond(&ctx, &Engine.bridges())
 }
 
 /// 解析并规范化一个操作数。
 #[function]
 fn parse(ctx: CallContext) -> Result<JsValue> {
     let request: ParseRequest = typed_request(&ctx, "parse")?;
-    Engine.parse(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
+    Engine.parse(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// 解析一种保留其字面书写形式的记法。
 #[function]
 fn parse_tree(ctx: CallContext) -> Result<JsValue> {
     let request: ParseRequest = typed_request(&ctx, "parse_tree")?;
-    Engine
-        .parse_tree(request_operand(request.operand)?)
-        .map_err(fail)
-        .and_then(|report| respond(&ctx, &report, transport::no_math))
+    Engine.parse_tree(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// 比较两个操作数。
@@ -133,7 +139,7 @@ fn compare(ctx: CallContext) -> Result<JsValue> {
     let left = request_operand(request.left)?;
     let right = request_operand(request.right)?;
     let kind = request_kind(request.kind.as_deref())?;
-    Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
+    Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// 为一个操作数定阶。
@@ -142,7 +148,7 @@ fn rank(ctx: CallContext) -> Result<JsValue> {
     let request: RankRequest = typed_request(&ctx, "rank")?;
     let operand = Operand::new(request_system(&request.system)?, request.term);
     let kind = request_kind(request.kind.as_deref())?;
-    Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
+    Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// 观察一个基本列步。
@@ -160,8 +166,7 @@ fn fs(request: WireFsRequest) -> Result<WireFsReport> {
 
 /// 在一个操作数上求值一个推导层级。
 #[function]
-fn growth(ctx: CallContext) -> Result<JsValue> {
-    let request: GrowthRequest = typed_request(&ctx, "growth")?;
+fn growth(request: WireGrowthRequest) -> Result<WireGrowthReport> {
     let system = request_system(&request.system)?;
     let index = request.index_or_zero();
     let budget = request.budget_or_default();
@@ -180,30 +185,28 @@ fn growth(ctx: CallContext) -> Result<JsValue> {
         ),
     };
     Engine
-        .growth_bounded(Operand::new(system, request.term), hierarchy, index, budget, basis, frame_limit(steps)?)
+        .growth_bounded(Operand::new(system, request.term), hierarchy, index, budget, basis, frame_limit(steps).map_err(fail)?)
         .map_err(fail)
-        .and_then(|report| respond(&ctx, &report, growth_math))
+        .and_then(|report| WireGrowthReport::try_from(&report).map_err(internal_error))
 }
 
 /// 从其记录的状态续跑一次增长求值。
 #[function]
-fn growth_resume(ctx: CallContext) -> Result<JsValue> {
-    let request: GrowthResumeRequest = typed_request(&ctx, "growth_resume")?;
+fn growth_resume(request: WireGrowthResumeRequest) -> Result<WireGrowthReport> {
     let budget = request.budget_or_default();
     let steps = request.steps_or_zero();
-    let state = serde_json::from_value::<GrowthStateRecord>(request.state)
-        .map_err(|error| argument_error(format!("invalid `state`: {error}")))?;
+    let state = GrowthStateRecord::try_from(request.state).map_err(argument_error)?;
     Engine
-        .growth_resume(state, budget, frame_limit(steps)?)
+        .growth_resume(state, budget, frame_limit(steps).map_err(fail)?)
         .map_err(fail)
-        .and_then(|report| respond(&ctx, &report, growth_math))
+        .and_then(|report| WireGrowthReport::try_from(&report).map_err(internal_error))
 }
 
 /// 由一个 BM4 项渲染山形图。
 #[function]
 fn diagram_mountain(ctx: CallContext) -> Result<JsValue> {
     let request: MountainRequest = typed_request(&ctx, "diagram_mountain")?;
-    diagram::mountain(&request.term).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
+    diagram::mountain(&request.term).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// 渲染已经计算好的基本列取样。
@@ -219,7 +222,7 @@ fn diagram_expansion(ctx: CallContext) -> Result<JsValue> {
     };
     diagram::samples(system, request.source.as_deref(), &request.samples, stop)
         .map_err(fail)
-        .and_then(|report| respond(&ctx, &report, transport::no_math))
+        .and_then(|report| respond(&ctx, &report))
 }
 
 /// 将一个已解析的项渲染为 TeX 片段。
@@ -237,30 +240,23 @@ fn diagram_reduction(ctx: CallContext) -> Result<JsValue> {
     let system = request_system(&request.system)?;
     let steps = serde_json::from_value::<Vec<DiagramStep>>(request.steps)
         .map_err(|error| argument_error(format!("invalid `steps`: {error}")))?;
-    diagram::reduction(system, &request.source, &steps)
-        .map_err(fail)
-        .and_then(|report| respond(&ctx, &report, transport::no_math))
+    diagram::reduction(system, &request.source, &steps).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 /// 执行一个确定性的推导步。
 #[function]
-fn step(ctx: CallContext) -> Result<JsValue> {
-    let request: StepRequest = typed_request(&ctx, "step")?;
+fn step(request: WireStepRequest) -> Result<WireStepReport> {
     let system = request_system(&request.system)?;
-    Engine
-        .step(system, &request.term, request.copies_or_default())
-        .map_err(fail)
-        .and_then(|report| respond(&ctx, &report, reasoning_math as MathFields))
+    Engine.step(system, &request.term, request.copies_or_default()).map_err(fail).map(|report| WireStepReport::from(&report))
 }
 
 /// 通过统一执行器驱动一个请求。
 #[function]
-fn drive(ctx: CallContext) -> Result<JsValue> {
-    let request: DriveRequest = typed_request(&ctx, "drive")?;
+fn drive(request: WireDriveRequest) -> Result<WireDriveReport> {
     let system = request_system(&request.system)?;
     let budget = request.budget_or_default();
     let index = request.index_or_zero();
-    let DriveRequest { term, op, mode, indices, copies, count, .. } = request;
+    let WireDriveRequest { term, op, mode, indices, copies, count, .. } = request;
     let indices = indices.unwrap_or_default();
     let copies = copies.unwrap_or_default();
     let report = match op.as_str() {
@@ -283,7 +279,7 @@ fn drive(ctx: CallContext) -> Result<JsValue> {
         "chop" => Engine.chop(system, &term, &copies, budget),
         other => return Err(argument_error(format!("unknown drive op `{other}`; use fs, step or chop"))),
     };
-    report.map_err(fail).and_then(|report| respond(&ctx, &report, drive_math))
+    report.map_err(fail).and_then(|report| WireDriveReport::try_from(&report).map_err(internal_error))
 }
 
 /// 将一个操作数转换到目标系统。
@@ -297,7 +293,7 @@ fn convert(ctx: CallContext) -> Result<JsValue> {
         Some(raw) => googology::bridge::Preservation::parse(raw)
             .ok_or_else(|| argument_error(format!("unknown relation `{raw}`; use ordinal or image")))?,
     };
-    Engine.convert_with(operand, to, require).map_err(fail).and_then(|report| respond(&ctx, &report, transport::no_math))
+    Engine.convert_with(operand, to, require).map_err(fail).and_then(|report| respond(&ctx, &report))
 }
 
 register_module![

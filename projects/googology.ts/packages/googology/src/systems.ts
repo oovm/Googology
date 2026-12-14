@@ -481,7 +481,7 @@ function mapGrowth(
         bridge: report.bridge,
         bridges: report.bridges,
         rules: report.rules,
-        reasoning: options.details === true ? report.reasoning : undefined,
+        reasoning: options.details === true ? service.wireReasoning(report.reasoning) : undefined,
         reason: report.reason,
     };
 }
