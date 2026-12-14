@@ -679,16 +679,27 @@ export function compareTerms(left: AnyTerm, right: AnyTerm, options: CompareOpti
         { system: right.system, term: right.text },
         options.kind,
     );
+    const order = mapOrder(report.relation);
+    if (report.status === 'decided' && order !== undefined) {
+        return {
+            status: 'decided',
+            kind: report.kind,
+            order,
+            comparedIn: report.compared_in === undefined ? undefined : (report.compared_in as SystemId),
+            bridge: report.bridge,
+            bridges: report.bridges,
+            rules: report.rules,
+            reasoning: options.details === true ? report.reasoning : undefined,
+        };
+    }
     return {
-        status: report.status === 'decided' ? 'decided' : 'undetermined',
+        status: 'undetermined',
         kind: report.kind,
-        order: mapOrder(report.relation),
-        comparedIn: report.compared_in === undefined ? undefined : (report.compared_in as SystemId),
-        bridge: report.bridge,
-        bridges: report.bridges,
         rules: report.rules,
         reasoning: options.details === true ? report.reasoning : undefined,
-        reason: report.reason,
+        reason:
+            report.reason ??
+            ({ code: 'rule/unavailable', message: 'no rule decided this pair' } as Reason),
     };
 }
 

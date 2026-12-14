@@ -28,7 +28,11 @@ test('notation alone yields executable terms with methods', needsNative, () => {
     if (converted.status === 'converted') {
         assert.equal(converted.term.system, 'bocf');
         assert.equal(converted.relation, 'ordinal');
-        assert.equal(converted.term.compare(b).order, 'equal');
+        const back = converted.term.compare(b);
+        assert.equal(back.status, 'decided');
+        if (back.status === 'decided') {
+            assert.equal(back.order, 'equal');
+        }
     }
 
     const sequence = notation.cnf.parse('ω^2').fundamentalSequence();
@@ -71,4 +75,17 @@ test('the two public entries stay separate', () => {
     notation.run;
     // @ts-expect-error notation does not export the rule registry
     notation.rules;
+});
+
+test('a comparison result narrows before its order is read', needsNative, () => {
+    const result = operations.compare(notation.cnf.parse('ω'), notation.bocf.parse('ψ_0(1)'));
+    // @ts-expect-error decide the comparison before reading an order
+    result.order;
+    if (result.status === 'decided') {
+        assert.equal(result.order, 'equal');
+        // @ts-expect-error a decided comparison carries no reason
+        result.reason;
+    } else {
+        assert.equal(typeof result.reason.code, 'string');
+    }
 });

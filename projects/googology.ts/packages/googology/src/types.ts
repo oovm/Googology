@@ -79,19 +79,20 @@ export interface BudgetReport {
  * Result of the generic cross-system `compare`.
  *
  * Finite size, ordinal order and growth strength keep their own semantics; an
- * undecidable pair is a normal result, not an error.
+ * undecidable pair is a normal result, not an error. Only a decided result
+ * carries an order, and only an undecided result carries a reason.
  */
-export interface CompareResult {
-    readonly status: 'decided' | 'undetermined' | 'budget_exhausted';
+export type CompareResult = {
     readonly kind: ComparisonKind;
-    readonly order?: Order;
     readonly comparedIn?: SystemId;
     readonly bridge?: BridgeReference;
     readonly bridges?: readonly BridgeReference[];
     readonly rules: readonly RuleReference[];
     readonly reasoning?: readonly ReasoningStep[];
-    readonly reason?: Reason;
-}
+} & (
+    | { readonly status: 'decided'; readonly order: Order }
+    | { readonly status: 'undetermined' | 'budget_exhausted'; readonly reason: Reason }
+);
 
 /** Hierarchy evaluated by the growth layer. */
 export type Hierarchy = 'fgh' | 'hardy' | 'sgh';

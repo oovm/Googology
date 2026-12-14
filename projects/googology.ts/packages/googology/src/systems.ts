@@ -160,9 +160,9 @@ function assertInstalled(term: AnyTerm): void {
 
 function compareSame(system: SystemId, left: AnyTerm, right: AnyTerm): Order {
     const report = compareTerms(left, right);
-    if (report.status !== 'decided' || report.order === undefined) {
-        throw new GoogologyError('rule/unavailable', report.reason?.message ?? 'no rule decided this pair', {
-            params: { system, reason: report.reason?.code },
+    if (report.status !== 'decided') {
+        throw new GoogologyError('rule/unavailable', report.reason.message, {
+            params: { system, reason: report.reason.code },
         });
     }
     return report.order;
