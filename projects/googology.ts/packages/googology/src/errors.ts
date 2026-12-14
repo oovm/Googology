@@ -55,6 +55,7 @@ export const errorCodes = [
     'growth/too-deep',
     'growth/no-fundamental-sequence',
     'operation/aborted',
+    'resource/output-limit',
     'native/argument-invalid',
     'native/unavailable',
     'native/error',

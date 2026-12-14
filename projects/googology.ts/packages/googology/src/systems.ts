@@ -309,15 +309,25 @@ export const mocf = {
 /**
  * Kirby–Paris hydra surface below ε₀.
  *
- * A term is a parenthesized ordered tree, canonicalized through its ordinal
- * value. Expansion follows the ordinal's fundamental sequence and converts the
- * result back to the canonical tree; the chop game is not an ω-indexed
- * sequence and is not exposed here.
+ * A parsed term keeps the written tree so chop steps act on the literal shape.
+ * Comparison, ranking and fundamental sequences read the canonical tree of the
+ * same ordinal.
  */
 export const hydra = {
-    /** Parses a Kirby–Paris hydra. */
-    parse(text: string, options?: ParseOptions): HydraTerm {
-        return assertTermOf('hydra', parseWith('hydra', text, options)) as HydraTerm;
+    /** Parses a Kirby–Paris hydra and preserves the written tree. */
+    parse(text: string, options: ParseOptions = {}): HydraTerm {
+        const report = service.parseTree('hydra', text);
+        if (report.system !== 'hydra') {
+            throw new GoogologyError('internal', `the native core parsed a hydra as \`${report.system}\``);
+        }
+        if (options.version !== undefined && options.version !== report.version) {
+            throw new GoogologyError(
+                'rule/unavailable',
+                `this build provides \`hydra@${report.version}\`, not the requested \`hydra@${options.version}\``,
+                { params: { system: 'hydra', expected: options.version, actual: report.version } },
+            );
+        }
+        return new HydraTerm(`hydra@${report.version}`, report.normalized);
     },
     /** Parses user input without throwing for invalid text. */
     tryParse(text: string, options?: ParseOptions): ParseAttempt<HydraTerm> {

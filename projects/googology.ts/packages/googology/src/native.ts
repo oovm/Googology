@@ -17,11 +17,13 @@ export interface NativeBinding {
     rules(): string;
     bridges(): string;
     parse(requestJson: string): string;
+    parse_tree(requestJson: string): string;
     compare(requestJson: string): string;
     rank(requestJson: string): string;
     fs(requestJson: string): string;
     growth(requestJson: string): string;
     step(requestJson: string): string;
+    drive(requestJson: string): string;
     convert(requestJson: string): string;
     tex(requestJson: string): string;
     diagram_mountain(requestJson: string): string;

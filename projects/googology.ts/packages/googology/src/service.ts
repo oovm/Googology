@@ -18,6 +18,7 @@ import type {
     WireConvertReport,
     WireDiagramReport,
     WireDiagramStep,
+    WireDriveReport,
     WireFsReport,
     WireGrowthReport,
     WireParseReport,
@@ -119,6 +120,12 @@ export function parse(system: SystemId, term: string): WireParseReport {
     return decode<WireParseReport>(() => binding('parse').parse(JSON.stringify(request)));
 }
 
+/** Parses a notation that keeps its literal written form. */
+export function parseTree(system: SystemId, term: string): WireParseReport {
+    const request = { operand: { system, term } };
+    return decode<WireParseReport>(() => binding('parse_tree').parse_tree(JSON.stringify(request)));
+}
+
 /** Compares two operands. */
 export function compare(left: RequestOperand, right: RequestOperand, kind?: ComparisonKind): WireCompareReport {
     const request = { left, right, kind: kind ?? null };
@@ -153,6 +160,31 @@ export function growth(
 export function step(system: SystemId, term: string, copies = 1n): WireStepReport {
     const request = { system, term, copies: copies.toString() };
     return decode<WireStepReport>(() => binding('step').step(JSON.stringify(request)));
+}
+
+/** Shape of one unified drive request. */
+export interface DriveRequest {
+    readonly op: 'fs' | 'step' | 'chop';
+    readonly mode?: 'sample' | 'run';
+    readonly indices?: readonly bigint[];
+    readonly copies?: readonly bigint[];
+    readonly count?: number;
+    readonly budget: number;
+}
+
+/** Drives one request through the unified executor. */
+export function drive(system: SystemId, term: string, request: DriveRequest): WireDriveReport {
+    const body = {
+        system,
+        term,
+        op: request.op,
+        mode: request.mode ?? null,
+        indices: request.indices?.map((index) => index.toString()) ?? null,
+        copies: request.copies?.map((count) => count.toString()) ?? null,
+        count: request.count ?? null,
+        budget: request.budget,
+    };
+    return decode<WireDriveReport>(() => binding('drive').drive(JSON.stringify(body)));
 }
 
 /** Renders a mountain figure from a BM4 term and its derived parent references. */

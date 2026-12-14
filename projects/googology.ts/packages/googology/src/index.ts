@@ -39,6 +39,7 @@ export {
     PssTerm,
     VeblenTerm,
     isTerm,
+    termFromRecord,
 } from './terms.js';
 export type {
     AnyTerm,

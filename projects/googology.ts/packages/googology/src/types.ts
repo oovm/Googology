@@ -327,7 +327,8 @@ export interface WireFsReport {
     readonly system: string;
     readonly input: string;
     readonly normalized: string;
-    readonly index: number;
+    /** Decimal string so a full u64 survives JSON. */
+    readonly index: string;
     readonly result?: string;
     readonly budget: BudgetReport;
     readonly rules: readonly RuleReference[];
@@ -344,10 +345,12 @@ export interface WireGrowthReport {
     readonly input: string;
     readonly normalized: string;
     readonly ordinal?: string;
-    readonly index: number;
+    /** Decimal string so a full u64 survives JSON. */
+    readonly index: string;
     readonly value?: string;
     readonly bridge?: BridgeReference;
     readonly bridges?: readonly BridgeReference[];
+    readonly steps?: readonly WireConvertEdge[];
     readonly budget: BudgetReport;
     readonly rules: readonly RuleReference[];
     readonly reasoning: readonly ReasoningStep[];
@@ -368,16 +371,52 @@ export interface WireStepReport {
     readonly reason?: Reason;
 }
 
+/** One executed bridge edge with the terms it actually saw. */
+export interface WireConvertEdge {
+    readonly bridge: BridgeReference;
+    readonly from: string;
+    readonly to: string;
+    readonly input: string;
+    readonly output: string;
+}
+
 /** Wire conversion report. */
 export interface WireConvertReport {
     readonly status: 'converted' | 'undecided';
     readonly from: WireOperandReport;
     readonly to_system: string;
     readonly result?: WireOperandReport;
+    readonly steps?: readonly WireConvertEdge[];
     readonly bridge?: BridgeReference;
     readonly bridges?: readonly BridgeReference[];
     readonly rules: readonly RuleReference[];
     readonly reasoning: readonly ReasoningStep[];
+    readonly reason?: Reason;
+}
+
+/** One committed step of a driven request. */
+export interface WireDriveEdge {
+    readonly offset: number;
+    readonly input: string;
+    readonly from: string;
+    readonly to: string;
+    readonly rule: string;
+    readonly event?: Readonly<Record<string, unknown>>;
+}
+
+/** Wire report of one unified driven request. */
+export interface WireDriveReport {
+    readonly status: string;
+    readonly op: string;
+    readonly system: string;
+    readonly version: string;
+    readonly source: string;
+    readonly current: string;
+    readonly advanced: number;
+    readonly offset?: number;
+    readonly steps: readonly WireDriveEdge[];
+    readonly rules: readonly RuleReference[];
+    readonly budget: BudgetReport;
     readonly reason?: Reason;
 }
 

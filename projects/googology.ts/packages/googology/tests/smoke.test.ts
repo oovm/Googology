@@ -361,7 +361,7 @@ test('buchholz terms parse, compare and expand below epsilon-zero', needsNative,
 
     const info = api.systems().find((system) => system.id === 'bocf');
     assert.equal(info?.fundamentalSequence, true);
-    assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs']);
+    assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs', 'conv']);
 });
 
 test('madore terms parse, compare and report their capability', needsNative, () => {
@@ -385,7 +385,7 @@ test('madore terms parse, compare and report their capability', needsNative, () 
 
     const info = api.systems().find((system) => system.id === 'mocf');
     assert.equal(info?.fundamentalSequence, true);
-    assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs']);
+    assert.deepEqual(info?.operations, ['cmp', 'rank', 'fs', 'conv']);
 
     const sequence = api.mocf.parse('ψ(Ω)').fundamentalSequence({ budget: 100 });
     assert.equal(sequence.at(2n).text, 'ψ(ψ(1))');
@@ -400,7 +400,8 @@ test('kirby–paris hydras parse, compare, expand and bridge to cnf', needsNativ
     assert.equal(omega.system, 'hydra');
     assert.equal(omega.ruleset, 'hydra@1');
     assert.equal(omega.text, '((()))');
-    assert.equal(api.hydra.parse('(()(()))').text, '((()))');
+    assert.equal(api.hydra.parse('(()(()))').text, '(()(()))');
+    assert.equal(api.hydra.parse('(()(()))').step(2n)?.text, '(()()()())');
     assert.equal(api.hydra.compare(omega, api.hydra.parse('((()()))')), 'less');
 
     const cross = compare(api.hydra.parse('(((())))'), cnf.parse('ω^ω'));
@@ -519,16 +520,18 @@ test('pss terms parse, compare, expand and convert on the shared fragment', need
     assert.equal(api.pss.tryParse('(0,0)(2,0)').ok, false);
 });
 
-test('a stale ruleset must be re-parsed before comparison', needsNative, () => {
-    const stale = new api.CnfTerm('cnf@2', 'ω');
+test('a stale ruleset is rejected before an executable term exists', needsNative, () => {
     assert.throws(
-        () => cnf.compare(stale, cnf.parse('ω')),
+        () => new api.CnfTerm('cnf@2', 'ω'),
         (error: unknown) =>
             isGoogologyError(error) &&
             error.code === 'rule/unavailable' &&
             error.params.expected === 'cnf@1' &&
             error.params.actual === 'cnf@2',
     );
+    const record = JSON.parse(JSON.stringify(cnf.parse('ω'))) as { system: 'cnf'; ruleset: string; text: string };
+    assert.equal(api.isTerm(record), false);
+    assert.equal(api.termFromRecord(record).toString(), 'ω');
 });
 
 test('generic compare decides only where a rule applies', needsNative, () => {
@@ -743,8 +746,35 @@ test('sample records a stop and the figure marks it', needsNative, () => {
     assert.ok(figure.toSvg().includes('sample-0-stop'));
 });
 
+test('the unified driver samples, runs and reduces omega squared', needsNative, () => {
+    const seed = cnf.parse('ω^2');
+    const sequence = seed.fundamentalSequence();
+    assert.deepEqual(
+        sequence.sample({ take: 3 }).entries.map((entry) => entry.term.text),
+        ['ω', 'ω·2', 'ω·3'],
+    );
+    assert.deepEqual(
+        sequence.take(3).map((term) => term.text),
+        ['ω', 'ω·2', 'ω·3'],
+    );
+    const trace = seed.reduction({ take: 3 });
+    assert.deepEqual(
+        trace.steps.map((step) => step.result),
+        ['ω', '1', undefined],
+    );
+    assert.equal(trace.steps[2]?.status, 'not-applicable');
+});
+
+test('goodstein batches keep the base annotation', needsNative, () => {
+    const first = api.goodstein.parse('g[2](ω)').step();
+    assert.equal(first?.text, 'g[3](2)');
+    const rest = first?.sequence();
+    assert.equal(rest?.finished, true);
+    assert.equal(rest?.steps.at(-1)?.text, 'g[5](0)');
+});
+
 test('a budget-stopped sample keeps its entries and stop', needsNative, () => {
-    const sampling = cnf.parse('ω^2').fundamentalSequence().sample({ take: 4, budget: 1 });
+    const sampling = cnf.parse('ω^2').fundamentalSequence().sample({ take: 4, budget: 2 });
     assert.equal(sampling.entries.length, 1);
     assert.equal(sampling.entries[0]?.index, 0n);
     assert.equal(sampling.stop?.code, 'budget/exhausted');

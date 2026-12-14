@@ -6,7 +6,7 @@
  * still runs in the native core.
  */
 
-import { GoogologyError, throwIfAborted } from './errors.js';
+import { GoogologyError, throwIfAborted, type GoogologyErrorCode } from './errors.js';
 import * as service from './service.js';
 import type {
     FundamentalAtOptions,
@@ -15,11 +15,26 @@ import type {
     SequenceTakeOptions,
     SystemId,
     WireBmsExpansion,
-    WireFsReport,
+    WireDriveReport,
 } from './types.js';
 
 /** Default work budget of one sampling operation. */
 export const DEFAULT_BUDGET = 8192;
+
+const SYSTEM_IDS: readonly SystemId[] = ['nat', 'cnf', 'bms', 'veblen', 'bocf', 'mocf', 'hydra', 'goodstein', 'pss'];
+
+let installedVersions: ReadonlyMap<SystemId, string> | undefined;
+
+function installedVersion(system: SystemId): string {
+    if (installedVersions === undefined) {
+        installedVersions = new Map(service.systems().map((info) => [info.id, info.version]));
+    }
+    const version = installedVersions.get(system);
+    if (version === undefined) {
+        throw new GoogologyError('system/unknown', `unknown system \`${system}\``, { params: { system } });
+    }
+    return version;
+}
 
 /** Serializable form of a term. */
 export interface TermRecord {
@@ -169,6 +184,14 @@ abstract class TermBase<S extends SystemId> {
         readonly ruleset: string,
         readonly text: string,
     ) {
+        const expected = `${system}@${installedVersion(system)}`;
+        if (ruleset !== expected) {
+            throw new GoogologyError(
+                'rule/unavailable',
+                `this build provides \`${expected}\`, not the requested \`${ruleset}\`; parse the text to obtain an executable term`,
+                { params: { system, expected, actual: ruleset } },
+            );
+        }
         Object.freeze(this);
     }
 
@@ -406,26 +429,31 @@ export type AnyTerm =
     | GoodsteinTerm
     | PssTerm;
 
-/** Whether `value` looks like a parsed term. */
+/** Whether `value` is an executable parsed term rather than a plain record. */
 export function isTerm(value: unknown): value is AnyTerm {
-    if (typeof value !== 'object' || value === null) {
-        return false;
+    return value instanceof TermBase;
+}
+
+/** Restores an executable term from its record, re-parsing under the recorded version. */
+export function termFromRecord(record: TermRecord): AnyTerm {
+    if (typeof record !== 'object' || record === null) {
+        throw new GoogologyError('input/out-of-domain', 'expected a term record with system, ruleset and text');
     }
-    const candidate = value as { system?: unknown; ruleset?: unknown; text?: unknown; toString?: unknown };
-    return (
-        (candidate.system === 'nat' ||
-            candidate.system === 'cnf' ||
-            candidate.system === 'bms' ||
-            candidate.system === 'veblen' ||
-            candidate.system === 'bocf' ||
-            candidate.system === 'mocf' ||
-            candidate.system === 'hydra' ||
-            candidate.system === 'goodstein' ||
-            candidate.system === 'pss') &&
-        typeof candidate.ruleset === 'string' &&
-        typeof candidate.text === 'string' &&
-        typeof candidate.toString === 'function'
-    );
+    const { system, ruleset, text } = record;
+    if (!SYSTEM_IDS.includes(system) || typeof text !== 'string' || typeof ruleset !== 'string') {
+        throw new GoogologyError('input/out-of-domain', 'the record is not a serialized term', {
+            params: { system: String(system) },
+        });
+    }
+    const report = service.parse(system, text);
+    if (`${system}@${report.version}` !== ruleset) {
+        throw new GoogologyError(
+            'rule/unavailable',
+            `the record was written under \`${ruleset}\`, but this build provides \`${system}@${report.version}\``,
+            { params: { expected: ruleset, actual: `${system}@${report.version}` } },
+        );
+    }
+    return makeTerm(system, ruleset, report.normalized);
 }
 
 /** Builds the concrete term class for a system. */
@@ -473,28 +501,57 @@ function derive(
     options: DerivationOptions,
 ): DerivationTrace {
     const limit = clampDerivationSteps(options);
-    const steps: DerivationStep[] = [];
-    let text = start;
-    for (let index = 1; index <= limit; index += 1) {
-        const report = service.step(system, text, copiesAt(index));
-        if (report.status !== 'stepped' || report.result === undefined) {
-            return {
-                system,
-                start,
-                steps,
-                finished: report.status === 'finished',
-                reason: report.status === 'finished' ? 'finished' : 'not-applicable',
-            };
-        }
-        steps.push({
-            index,
-            text: report.result,
-            ordinalBefore: report.ordinal_before,
-            ordinalAfter: report.ordinal_after,
-        });
-        text = report.result;
+    if (limit === 0) {
+        return { system, start, steps: [], finished: false, reason: 'step-limit' };
     }
-    return { system, start, steps, finished: false, reason: 'step-limit' };
+    if (system === 'goodstein') {
+        const report = service.drive(system, start, { op: 'step', count: limit, budget: DEFAULT_BUDGET });
+        const steps: DerivationStep[] = report.steps.map((step, offset) => ({
+            index: offset + 1,
+            text: step.to,
+            ordinalBefore:
+                typeof step.event?.ordinal_before === 'string' ? step.event.ordinal_before : undefined,
+            ordinalAfter: typeof step.event?.ordinal_after === 'string' ? step.event.ordinal_after : undefined,
+        }));
+        return {
+            system,
+            start,
+            steps,
+            finished: report.status === 'halted',
+            reason:
+                report.status === 'halted'
+                    ? 'finished'
+                    : report.status === 'completed'
+                      ? 'step-limit'
+                      : 'not-applicable',
+        };
+    }
+    if (system === 'hydra') {
+        const copies = Array.from({ length: limit }, (_, offset) => copiesAt(offset + 1));
+        const report = service.drive(system, start, { op: 'chop', copies, budget: DEFAULT_BUDGET });
+        const steps: DerivationStep[] = report.steps.map((step, offset) => ({
+            index: offset + 1,
+            text: step.to,
+            ordinalBefore:
+                typeof step.event?.ordinal_before === 'string' ? step.event.ordinal_before : undefined,
+            ordinalAfter: typeof step.event?.ordinal_after === 'string' ? step.event.ordinal_after : undefined,
+        }));
+        return {
+            system,
+            start,
+            steps,
+            finished: report.status === 'halted',
+            reason:
+                report.status === 'halted'
+                    ? 'finished'
+                    : report.status === 'completed'
+                      ? 'step-limit'
+                      : 'not-applicable',
+        };
+    }
+    throw new GoogologyError('rule/not-applicable', `the \`${system}\` system has no bounded derivation driver`, {
+        params: { system },
+    });
 }
 
 function checkBudget(value: number, name: string): number {
@@ -524,10 +581,6 @@ function checkIndex(value: bigint): bigint {
     return value;
 }
 
-function fsRule(report: WireFsReport): string | undefined {
-    return report.rules.find((rule) => rule.id.includes('fundamental-sequence'))?.id;
-}
-
 function texOf(system: SystemId, text: string): string {
     return service.tex(system, text);
 }
@@ -550,17 +603,35 @@ function mapBms(value: WireBmsExpansion | undefined): BmsExpansion | undefined {
     };
 }
 
-function stopError(report: WireFsReport, index: bigint, system: SystemId): GoogologyError {
-    if (report.status === 'budget-exhausted') {
-        return new GoogologyError('budget/exhausted', `the budget ran out at index ${index}; the sample is missing`, {
-            recoverable: true,
-            params: { system, index: index.toString() },
-        });
-    }
-    return new GoogologyError('rule/not-applicable', report.reason?.message ?? 'no fundamental-sequence rule applies', {
+function driveError(report: WireDriveReport, system: SystemId): GoogologyError {
+    const offset = report.offset ?? report.advanced;
+    const code: GoogologyErrorCode =
+        report.status === 'budget-exhausted'
+            ? 'budget/exhausted'
+            : report.status === 'cancelled'
+              ? 'operation/aborted'
+              : report.status === 'resource-limit'
+                ? 'resource/output-limit'
+                : ((report.reason?.code as GoogologyErrorCode | undefined) ?? 'rule/not-applicable');
+    return new GoogologyError(code, report.reason?.message ?? `the ${report.op} request stopped at offset ${offset}`, {
         recoverable: true,
-        params: { system, index: index.toString(), reason: report.reason?.code },
+        params: { system, status: report.status, offset, reason: report.reason?.code },
     });
+}
+
+function driveStop(report: WireDriveReport): SampleStop {
+    return {
+        code:
+            report.status === 'budget-exhausted'
+                ? 'budget/exhausted'
+                : report.status === 'cancelled'
+                  ? 'operation/aborted'
+                  : report.status === 'resource-limit'
+                    ? 'resource/output-limit'
+                    : (report.reason?.code ?? 'rule/not-applicable'),
+        message: report.reason?.message ?? 'the request stopped before this position',
+        atIndex: BigInt(report.offset ?? report.advanced),
+    };
 }
 
 class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
@@ -578,83 +649,86 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
         this.signal = options.signal;
     }
 
+    private requestBudget(budget: number | undefined, signal: AbortSignal | undefined): number {
+        throwIfAborted(signal ?? this.signal);
+        return checkBudget(budget ?? this.budget, 'budget');
+    }
+
+    private sampleIndices(count: number): readonly bigint[] {
+        return Array.from({ length: count }, (_, offset) => BigInt(offset));
+    }
+
     at(index: bigint, options: FundamentalAtOptions = {}): T {
-        throwIfAborted(options.signal);
         checkIndex(index);
-        const budget = checkBudget(options.budget ?? this.budget, 'budget');
-        const report = service.fs(this.source.system, this.source.text, index, budget);
-        if (report.status === 'expanded' && report.result !== undefined) {
-            return this.make(this.ruleset, report.result);
+        const budget = this.requestBudget(options.budget, options.signal);
+        const report = service.drive(this.source.system, this.source.text, {
+            op: 'fs',
+            mode: 'sample',
+            indices: [index],
+            budget,
+        });
+        if (report.status === 'completed' && report.steps.length === 1) {
+            return this.make(this.ruleset, report.steps[0].to);
         }
-        throw stopError(report, index, this.source.system);
+        throw driveError(report, this.source.system);
     }
 
     take(count: number, options: SequenceTakeOptions = {}): readonly T[] {
-        throwIfAborted(options.signal);
         checkCount(count, 'count');
-        let remaining = checkBudget(options.budget ?? this.budget, 'budget');
-        const samples: T[] = [];
-        for (let offset = 0; offset < count; offset += 1) {
-            throwIfAborted(options.signal);
-            const index = BigInt(offset);
-            const report = service.fs(this.source.system, this.source.text, index, remaining);
-            remaining = Math.max(0, report.budget.remaining);
-            if (report.status === 'expanded' && report.result !== undefined) {
-                samples.push(this.make(this.ruleset, report.result));
-                continue;
-            }
-            throw stopError(report, index, this.source.system);
+        const budget = this.requestBudget(options.budget, options.signal);
+        if (count === 0) {
+            return [];
         }
-        return samples;
+        const report = service.drive(this.source.system, this.source.text, {
+            op: 'fs',
+            mode: 'sample',
+            indices: this.sampleIndices(count),
+            budget,
+        });
+        if (report.status !== 'completed' || report.steps.length !== count) {
+            throw driveError(report, this.source.system);
+        }
+        return report.steps.map((step) => this.make(this.ruleset, step.to));
     }
 
     sample(options: SamplingOptions = {}): Sampling<T> {
-        throwIfAborted(options.signal);
         const take = checkCount(options.take ?? 4, 'take');
-        let remaining = checkBudget(options.budget ?? this.budget, 'budget');
-        const entries: SampleEntry<T>[] = [];
-        let stop: SampleStop | undefined;
-        for (let offset = 0; offset < take; offset += 1) {
-            throwIfAborted(options.signal);
-            const index = BigInt(offset);
-            const report = service.fs(this.source.system, this.source.text, index, remaining);
-            remaining = Math.max(0, report.budget.remaining);
-            if (report.status === 'expanded' && report.result !== undefined) {
-                entries.push({
-                    index,
-                    term: this.make(this.ruleset, report.result),
-                    ruleset: this.ruleset,
-                    rule: fsRule(report),
-                    bms: mapBms(report.bms),
-                });
-                continue;
-            }
-            stop = {
-                code: report.status === 'budget-exhausted' ? 'budget/exhausted' : 'rule/not-applicable',
-                message: report.reason?.message ?? 'the fundamental sequence stopped before this index',
-                atIndex: index,
-            };
-            break;
-        }
+        const budget = this.requestBudget(options.budget, options.signal);
+        const report =
+            take === 0
+                ? undefined
+                : service.drive(this.source.system, this.source.text, {
+                      op: 'fs',
+                      mode: 'sample',
+                      indices: this.sampleIndices(take),
+                      budget,
+                  });
+        const entries: SampleEntry<T>[] = (report?.steps ?? []).map((step) => ({
+            index: BigInt(step.offset),
+            term: this.make(this.ruleset, step.to),
+            ruleset: this.ruleset,
+            rule: step.rule,
+            bms: mapBms(step.event?.bms as WireBmsExpansion | undefined),
+        }));
+        const truncated = report !== undefined && report.status !== 'completed';
+        const stop = truncated && report !== undefined ? driveStop(report) : undefined;
         return new SamplingImpl(this.source, this.ruleset, entries, entries.length < take, stop);
     }
 
     *[Symbol.iterator](): Iterator<T> {
-        let remaining = this.budget;
         for (let index = 0n; ; index += 1n) {
-            throwIfAborted(this.signal);
-            const report = service.fs(this.source.system, this.source.text, index, remaining);
-            remaining = Math.max(0, report.budget.remaining);
-            if (report.status === 'expanded' && report.result !== undefined) {
-                yield this.make(this.ruleset, report.result);
-                continue;
-            }
-            throw stopError(report, index, this.source.system);
+            yield this.at(index);
         }
     }
 
     reduction(options: ReductionOptions = {}): ExpansionTrace {
-        return reduce(this.source, options, (ruleset, text) => this.make(ruleset, text));
+        return reduce(
+            this.source,
+            options,
+            (ruleset, text) => this.make(ruleset, text),
+            this.budget,
+            this.signal,
+        );
     }
 }
 
@@ -685,36 +759,35 @@ function reduce<T extends OrdinalTerm>(
     source: T,
     options: ReductionOptions,
     make: (ruleset: string, text: string) => T = (ruleset, text) => makeTerm(source.system, ruleset, text) as T,
+    inheritedBudget: number = DEFAULT_BUDGET,
+    inheritedSignal: AbortSignal | undefined = undefined,
 ): ExpansionTrace {
-    throwIfAborted(options.signal);
+    throwIfAborted(options.signal ?? inheritedSignal);
     const take = checkCount(options.take ?? 4, 'take');
     const index = checkIndex(options.index ?? 0n);
-    let remaining = checkBudget(options.budget ?? DEFAULT_BUDGET, 'budget');
-
-    const steps: ExpansionStep[] = [];
-    let current: T = source;
-    for (let step = 0; step < take; step += 1) {
-        throwIfAborted(options.signal);
-        const report = service.fs(current.system, current.text, index, remaining);
-        remaining = Math.max(0, report.budget.remaining);
-        if (report.status === 'expanded' && report.result !== undefined) {
-            steps.push({
-                index,
-                from: current.text,
-                result: report.result,
-                rule: fsRule(report),
-                status: 'expanded',
-            });
-            current = make(current.ruleset, report.result);
-            continue;
-        }
+    const budget = checkBudget(options.budget ?? inheritedBudget, 'budget');
+    if (take === 0) {
+        return new ExpansionTrace(source.system, source.ruleset, source.text, []);
+    }
+    const report = service.drive(source.system, source.text, {
+        op: 'fs',
+        mode: 'run',
+        indices: Array.from({ length: take }, () => index),
+        budget,
+    });
+    const steps: ExpansionStep[] = report.steps.map((step) => ({
+        index,
+        from: step.from,
+        result: step.to,
+        rule: step.rule,
+        status: 'expanded',
+    }));
+    if (report.status !== 'completed') {
         steps.push({
             index,
-            from: current.text,
+            from: report.current,
             status: report.status === 'budget-exhausted' ? 'budget-exhausted' : 'not-applicable',
         });
-        break;
     }
-
     return new ExpansionTrace(source.system, source.ruleset, source.text, steps);
 }
