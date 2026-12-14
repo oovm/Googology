@@ -393,7 +393,7 @@ mod tests {
 
         assert!(growth_request_math("steps"));
         assert!(growth_resume_request_math("budget"));
-        // The resume state travels back unchanged, so it is not a request field.
+        // 恢复状态原样返回，因此不是请求字段。
         assert!(!growth_resume_request_math("state.index"));
 
         assert!(step_request_math("copies"));
