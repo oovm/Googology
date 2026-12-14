@@ -1,37 +1,37 @@
-//! Madore's ψ function in the normal forms of the source definition.
+//! 来源定义规范形下的 Madore ψ 函数。
 //!
-//! The source definition is `C(α) = ⋃_n C_n(α)` with base `{0, 1, ω, Ω}`
-//! closed under addition, multiplication, exponentiation and `ξ ↦ ψ(ξ)` for
-//! `ξ < α`, and `ψ(α) = min {β < Ω : β ∉ C(α)}`
-//! (<https://neugierde.github.io/cantors-attic/Madore%27s_%CF%88_function>).
+//! 来源定义是 `C(α) = ⋃_n C_n(α)`，其基为 `{0, 1, ω, Ω}`，
+//! 并对加法、乘法、幂运算以及 `ξ < α` 时的 `ξ ↦ ψ(ξ)` 封闭，
+//! 且 `ψ(α) = min {β < Ω : β ∉ C(α)}`
+//! (<https://neugierde.github.io/cantors-attic/Madore%27s_%CF%88_function>)。
 //!
-//! Every ordinal below `ε_{Ω+1}` has a normal form that is a non-increasing sum
-//! of additively principal terms. The principal terms of this build are `Ω`,
-//! the powers `Ω^n` with finite `n ≥ 2`, the powers `ω^β`, and the collapsing
-//! terms `ψ(β)`. The source's `Ω^β·γ` clause is not a separate constructor: it
-//! is subsumed by the `ω^β` sums, which keeps every representation unique.
+//! `ε_{Ω+1}` 以下的每个序数都有一种规范形，即一个非递增的和，
+//! 由加性主项构成。本实现的主项是 `Ω`、
+//! 有限 `n ≥ 2` 的幂 `Ω^n`、幂 `ω^β`，以及塌缩项
+//! `ψ(β)`。来源中的 `Ω^β·γ` 子句不是单独的构造器：
+//! 它已被 `ω^β` 之和涵盖，从而保持每种表示唯一。
 //!
-//! The standard-form predicate is the source's own: sums are non-increasing,
-//! `β < ω^β` holds for every `ω^β`, no `ω^β` is a positive finite multiple of
-//! `Ω` (those are written `Ω^n`), and every `ψ(β)` satisfies `β ∈ C(β)`. The
-//! last condition is decided syntactically: `β ∈ C(β)` holds exactly when every
-//! ψ-argument occurring in `β` is below `β`, because the base of `C(β)`
-//! contains `0, 1, ω, Ω` and the closure is under addition and exponentiation.
+//! 标准形谓词就是来源自身的：和式非递增，
+//! 每个 `ω^β` 都满足 `β < ω^β`，没有 `ω^β` 是 `Ω` 的正有限倍数
+//! （它们写成 `Ω^n`），且每个 `ψ(β)` 都满足 `β ∈ C(β)`。
+//! 最后一个条件是语法判定的：`β ∈ C(β)` 成立当且仅当 `β` 中
+//! 出现的每个 ψ 参数都小于 `β`，因为 `C(β)` 的基
+//! 包含 `0, 1, ω, Ω`，且闭包对加法与幂运算封闭。
 //!
-//! Comparison is structural. `ψ` is strictly increasing on standard arguments:
-//! for `β ∈ C(β)` and `α < β` with `α ∈ C(α)`, monotonicity gives `α ∈ C(β)`
-//! and therefore `ψ(α) ∈ C(β)`; then `ψ(α) = ψ(β)` would force
-//! `ψ(β) ∈ C(β)`. The remaining cross-kind comparisons reduce to
-//! `ω^α < Ω^n ⟺ α < Ω·n` and `ω^α < Ω ⟺ α < Ω`.
+//! 比较是结构性的。`ψ` 在标准参数上严格递增：
+//! 对 `β ∈ C(β)` 与满足 `α ∈ C(α)` 的 `α < β`，单调性给出 `α ∈ C(β)`，
+//! 从而 `ψ(α) ∈ C(β)`；于是 `ψ(α) = ψ(β)` 将迫使
+//! `ψ(β) ∈ C(β)`。其余跨类别比较可归约为
+//! `ω^α < Ω^n ⟺ α < Ω·n` 与 `ω^α < Ω ⟺ α < Ω`。
 //!
-//! Fundamental sequences are the source's rules 1–8, 10 and 11, indexed by the
-//! source's `η`. Rule 9 expands `ε_{Ω+1}`, which has no finite normal form in
-//! this fragment and therefore never arises. A term of cofinality `Ω`, such as
-//! `Ω` or `Ω^2`, has no ω-indexed sequence; it is reported as not applicable
-//! unless rule 11 supplies an ordinal index below `Ω`. Engine registration and
-//! bridges are separate rule versions.
+//! 基本列是来源中的规则 1–8、10 和 11，按来源的
+//! `η` 索引。规则 9 展开 `ε_{Ω+1}`，它在本片段中没有有限规范形，
+//! 因此永远不会出现。共尾度为 `Ω` 的项，例如
+//! `Ω` 或 `Ω^2`，没有 ω 索引的序列；它会被报告为不适用，
+//! 除非规则 11 提供一个小于 `Ω` 的序数下标。引擎注册与
+//! 桥属于独立的规则版本。
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
 use std::cmp::Ordering;
@@ -44,46 +44,46 @@ use googology_types::{
     reasoning::{Reason, ReasoningStep, StepKind},
 };
 
-/// Hard representation limit for finite materialization.
+/// 有限具体化的硬性表示上限。
 const FINITE_LIMIT: usize = 100_000;
 
-/// One additively principal Madore term.
+/// 一个加性主 Madore 项。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Principal {
-    /// The first uncountable ordinal `Ω`.
+    /// 第一个不可数序数 `Ω`。
     Omega,
-    /// A finite power `Ω^n` with `n ≥ 2`.
+    /// 有限幂 `Ω^n`，其中 `n ≥ 2`。
     OmegaPower(u32),
-    /// A power of `ω`, including `ω^0 = 1` and `ω^1 = ω`.
+    /// `ω` 的幂，包括 `ω^0 = 1` 与 `ω^1 = ω`。
     OmegaExp(Box<Mocf>),
-    /// A collapsing term `ψ(argument)`.
+    /// 塌缩项 `ψ(argument)`。
     Psi(Box<Mocf>),
 }
 
-/// A non-increasing sum of principal Madore terms.
+/// 主 Madore 项的非递增和。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Mocf {
-    /// Principal terms in non-increasing order.
+    /// 非递增排序的主项。
     pub terms: Vec<Principal>,
 }
 
 impl Mocf {
-    /// Zero.
+    /// 零。
     pub fn zero() -> Self {
         Self::default()
     }
 
-    /// One, represented as the principal `ω^0`.
+    /// 一，表示为主项 `ω^0`。
     pub fn one() -> Self {
         Self::principal(Principal::OmegaExp(Box::new(Self::zero())))
     }
 
-    /// The ordinal `ω`, represented as the principal `ω^1`.
+    /// 序数 `ω`，表示为主项 `ω^1`。
     pub fn omega() -> Self {
         Self::principal(Principal::OmegaExp(Box::new(Self::one())))
     }
 
-    /// Finite ordinal `value`, written as `value` copies of `ω^0`.
+    /// 有限序数 `value`，写成 `value` 个 `ω^0`。
     pub fn finite(value: u64) -> Result<Self> {
         let count = usize::try_from(value)
             .ok()
@@ -92,38 +92,38 @@ impl Mocf {
         Ok(Self::normalized(vec![one_principal(); count]))
     }
 
-    /// A term consisting of one principal.
+    /// 由单个主项构成的项。
     pub fn principal(principal: Principal) -> Self {
         Self { terms: vec![principal] }
     }
 
-    /// Sorts principal terms into non-increasing order.
+    /// 将主项按非递增顺序排序。
     pub fn normalized(mut terms: Vec<Principal>) -> Self {
         terms.sort_by(|left, right| compare_principal(right, left));
         Self { terms }
     }
 
-    /// Whether this is zero.
+    /// 是否为零。
     pub fn is_zero(&self) -> bool {
         self.terms.is_empty()
     }
 
-    /// Whether this is exactly one.
+    /// 是否恰好为一。
     pub fn is_one(&self) -> bool {
         self.finite_value() == Some(1)
     }
 
-    /// Returns the finite value when every principal term is `ω^0`.
+    /// 当每个主项都是 `ω^0` 时返回其有限值。
     pub fn finite_value(&self) -> Option<u64> {
         if self.terms.iter().all(Principal::is_one) { u64::try_from(self.terms.len()).ok() } else { None }
     }
 
-    /// Whether this is a nonzero limit ordinal.
+    /// 是否为非零极限序数。
     pub fn is_limit(&self) -> bool {
         self.terms.last().is_some_and(|principal| !principal.is_one())
     }
 
-    /// Predecessor of a successor ordinal.
+    /// 后继序数的前驱。
     pub fn predecessor(&self) -> Option<Self> {
         let last = self.terms.last()?;
         if !last.is_one() {
@@ -134,10 +134,10 @@ impl Mocf {
         Some(Self::normalized(terms))
     }
 
-    /// Compares two terms in ordinal order.
+    /// 按序数顺序比较两个项。
     ///
-    /// The comparison is only meaningful for standard terms; the parser rejects
-    /// every input outside that fragment before this method is reached.
+    /// 该比较只对标准项有意义；解析器会在到达本方法之前
+    /// 拒绝该片段之外的每个输入。
     pub fn compare(&self, other: &Self) -> Ordering {
         for (left, right) in self.terms.iter().zip(other.terms.iter()) {
             match compare_principal(left, right) {
@@ -148,18 +148,18 @@ impl Mocf {
         self.terms.len().cmp(&other.terms.len())
     }
 
-    /// Whether this is a standard Madore normal form.
+    /// 是否为标准 Madore 规范形。
     pub fn is_standard(&self) -> bool {
         self.terms.windows(2).all(|window| compare_principal(&window[0], &window[1]) != Ordering::Less)
             && self.terms.iter().all(Principal::is_standard)
     }
 
-    /// The finite term `Ω·height`, used as the ω-exponent of `Ω^height`.
+    /// 有限项 `Ω·height`，用作 `Ω^height` 的 ω 指数。
     fn omega_multiple(height: u32) -> Self {
         Self { terms: vec![Principal::Omega; height as usize] }
     }
 
-    /// Canonical text.
+    /// 规范文本。
     pub fn display(&self) -> String {
         if let Some(value) = self.finite_value() {
             return value.to_string();
@@ -183,12 +183,12 @@ impl Mocf {
 }
 
 impl Principal {
-    /// Whether this principal term is `ω^0`, which denotes one.
+    /// 该主项是否为 `ω^0`，它表示一。
     pub fn is_one(&self) -> bool {
         matches!(self, Principal::OmegaExp(exp) if exp.is_zero())
     }
 
-    /// Whether this principal is a standard term of its kind.
+    /// 该主项是否是其所属类别的标准项。
     pub fn is_standard(&self) -> bool {
         match self {
             Principal::Omega => true,
@@ -200,7 +200,7 @@ impl Principal {
         }
     }
 
-    /// Canonical text.
+    /// 规范文本。
     pub fn display(&self) -> String {
         match self {
             Principal::Omega => "Ω".to_string(),
@@ -223,18 +223,18 @@ fn one_principal() -> Principal {
     Principal::OmegaExp(Box::new(Mocf::zero()))
 }
 
-/// Whether `term` is a positive finite multiple of `Ω`, i.e. `Ω·n` for `n ≥ 1`.
+/// `term` 是否为 `Ω` 的正有限倍数，即 `n ≥ 1` 时的 `Ω·n`。
 ///
-/// Every such term is written with the `Ω^n` principal instead, so an `ω^β`
-/// whose exponent is one of them is rejected to keep the normal form unique.
+/// 这类项都改用 `Ω^n` 主项书写，因此指数为它们的 `ω^β`
+/// 会被拒绝，以保持规范形唯一。
 fn is_omega_multiple(term: &Mocf) -> bool {
     !term.terms.is_empty() && term.terms.iter().all(|principal| matches!(principal, Principal::Omega))
 }
 
-/// Whether every ψ-argument occurring anywhere in `term` is below `bound`.
+/// `term` 中出现的每个 ψ 参数是否都小于 `bound`。
 ///
-/// This is the syntactic form of the source condition `term ∈ C(term)`; the
-/// caller passes the same term as `bound`.
+/// 这是来源条件 `term ∈ C(term)` 的语法形式；
+/// 调用方把同一个项作为 `bound` 传入。
 fn psi_arguments_below(term: &Mocf, bound: &Mocf) -> bool {
     term.terms.iter().all(|principal| match principal {
         Principal::Psi(argument) => argument.compare(bound) == Ordering::Less && psi_arguments_below(argument, bound),
@@ -265,12 +265,12 @@ fn compare_principal_to_term(principal: &Principal, term: &Mocf) -> Ordering {
     }
 }
 
-/// Compares two additively principal terms.
+/// 比较两个加性主项。
 ///
-/// Both `Ω^β·γ` and `ω^δ` are powers of `ω`, so a cross-kind comparison can
-/// replace the principal by its ω-exponent. The only non-trivial case is
-/// `ω^α` against an `Ω` power: `Ω^β = ω^(Ω·β)`, which reduces the question to
-/// comparing `α` with the term `Ω·β`.
+/// `Ω^β·γ` 与 `ω^δ` 都是 `ω` 的幂，因此跨类别比较可以
+/// 用主项的 ω 指数替换该主项。唯一非平凡的情形是
+/// `ω^α` 与 `Ω` 的幂相比：`Ω^β = ω^(Ω·β)`，这把问题归约为
+/// 比较 `α` 与项 `Ω·β`。
 fn compare_principal(left: &Principal, right: &Principal) -> Ordering {
     match (left, right) {
         (Principal::Omega, Principal::Omega) => Ordering::Equal,
@@ -292,10 +292,10 @@ fn compare_principal(left: &Principal, right: &Principal) -> Ordering {
     }
 }
 
-/// Parses a Madore ψ normal form in the declared fragment.
+/// 在声明的片段内解析一个 Madore ψ 规范形。
 ///
-/// Accepted surface forms are `0`, decimal numerals, `+`, `ω^α`, `Ω`,
-/// `Ω^n` with finite `n`, and `ψ(α)`, in both Unicode and ASCII spellings.
+/// 接受的表面形式是 `0`、十进制数字、`+`、`ω^α`、`Ω`、
+/// 有限 `n` 的 `Ω^n` 以及 `ψ(α)`，Unicode 与 ASCII 拼写均可。
 pub fn parse(input: &str) -> std::result::Result<Mocf, MocfParseError> {
     if input.trim().is_empty() {
         return Err(MocfParseError::Empty);
@@ -425,7 +425,7 @@ impl Parser {
         }
     }
 
-    /// Tail after `ω`: an optional exponent.
+    /// `ω` 之后的尾部：可选的指数。
     fn parse_omega_tail(&mut self) -> std::result::Result<Mocf, MocfParseError> {
         if !self.eat('^') {
             return Ok(Mocf::omega());
@@ -434,7 +434,7 @@ impl Parser {
         Ok(Mocf::principal(Principal::OmegaExp(Box::new(exp))))
     }
 
-    /// Tail after `Ω`: the fragment only allows a finite height.
+    /// `Ω` 之后的尾部：本片段只允许有限高度。
     fn parse_capital_omega_tail(&mut self) -> std::result::Result<Mocf, MocfParseError> {
         if !self.eat('^') {
             return Ok(Mocf::principal(Principal::Omega));
@@ -466,47 +466,47 @@ impl Parser {
     }
 }
 
-/// Result of one fundamental-sequence observation.
+/// 单次基本列观察的结果。
 #[derive(Debug, Clone)]
 pub enum FsOutcome {
-    /// The rule produced a strictly smaller term.
+    /// 该规则产生了严格更小的项。
     Expanded(Mocf),
-    /// The rule does not apply at this term.
+    /// 该规则在此项上不适用。
     NotApplicable(Reason),
 }
 
-/// Failure while parsing a Madore normal-form expression.
+/// 解析 Madore 规范形表达式时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体都拥有自己稳定的传输码与结构化参数；
+/// 过渡性的 [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "mocf")]
 pub enum MocfParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// A token does not fit the grammar.
+    /// 某个记号不符合文法。
     InvalidTerm {
-        /// One-based character position, or the input length at end of input.
+        /// 从 1 开始的字符位置；输入结束时为输入长度。
         position: usize,
-        /// What the parser expected at that position.
+        /// 解析器在该位置期望的内容。
         expected: String,
-        /// The character actually found, when one was read.
+        /// 实际读到的字符（若读到了字符）。
         found: Option<String>,
     },
-    /// The parsed term is outside the standard-form fragment.
+    /// 解析得到的项位于标准形片段之外。
     #[diagnostic(code = "non-standard-term")]
     NonStandard {
-        /// Canonical text of the rejected term.
+        /// 被拒绝的项的规范文本。
         term: String,
     },
-    /// A capability constructor rejected the term during parsing.
+    /// 某个能力构造器在解析期间拒绝了该项。
     #[diagnostic(transparent)]
     Other(GogError),
 }
 
 impl MocfParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性的 [`GogError`] 边界携带的旧版错误码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -535,24 +535,24 @@ impl From<GogError> for MocfParseError {
     }
 }
 
-/// Cofinality class of a standard term below `ε_{Ω+1}`.
+/// `ε_{Ω+1}` 以下标准项的共尾度类别。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Cof {
-    /// The zero ordinal.
+    /// 零序数。
     Zero,
-    /// A successor ordinal.
+    /// 后继序数。
     One,
-    /// A limit ordinal of countable cofinality `ω`.
+    /// 可数共尾度 `ω` 的极限序数。
     Natural,
-    /// A limit ordinal of cofinality `Ω`.
+    /// 共尾度 `Ω` 的极限序数。
     Omega,
 }
 
-/// Cofinality of a standard term.
+/// 标准项的共尾度。
 ///
-/// A sum keeps the cofinality of its last principal, a `ψ` term is always
-/// countable (rules 4, 5, 10 and 11), and `ω^β` has cofinality `ω` when `β` is
-/// a successor and `cof(β)` otherwise.
+/// 和式保留其最后一个主项的共尾度，`ψ` 项总是
+/// 可数的（规则 4、5、10、11），当 `β` 是后继时 `ω^β` 的共尾度为 `ω`，
+/// 否则为 `cof(β)`。
 fn cofinality(term: &Mocf) -> Cof {
     let Some(principal) = term.terms.last() else {
         return Cof::Zero;
@@ -576,10 +576,10 @@ fn not_applicable(message: impl Into<String>) -> FsOutcome {
     FsOutcome::NotApplicable(Reason::new("rule/not-applicable", message))
 }
 
-/// Ordinal addition of two standard terms.
+/// 两个标准项的序数加法。
 ///
-/// The sum keeps the left terms that are at least the leading term of the right
-/// side and then appends the right side, exactly as in a normal-form sum.
+/// 和式保留左侧不小于右侧首项的项，
+/// 然后接上右侧，与规范形求和完全一致。
 fn add(left: &Mocf, right: &Mocf) -> Mocf {
     if right.is_zero() {
         return left.clone();
@@ -594,17 +594,17 @@ fn add(left: &Mocf, right: &Mocf) -> Mocf {
     Mocf { terms }
 }
 
-/// Whether `term` is left-divisible by `Ω`, i.e. of the form `Ω·γ`.
+/// `term` 是否可被 `Ω` 左整除，即形如 `Ω·γ`。
 ///
-/// Every principal below `Ω` is `ω^β` with `β < Ω`; such a term cannot be a
-/// multiple of `Ω`. Conversely, a nonzero sum whose principals are all at least
-/// `Ω` is a multiple of `Ω`, because `Ω·(γ₁+γ₂)=Ω·γ₁+Ω·γ₂`.
+/// `Ω` 以下的每个主项都是 `β < Ω` 的 `ω^β`；这样的项不可能是
+/// `Ω` 的倍数。反之，若非零和式的所有主项都至少为
+/// `Ω`，则该和式是 `Ω` 的倍数，因为 `Ω·(γ₁+γ₂)=Ω·γ₁+Ω·γ₂`。
 fn is_divisible_by_omega(term: &Mocf) -> bool {
     !term.terms.is_empty()
         && term.terms.iter().all(|principal| compare_principal(principal, &Principal::Omega) != Ordering::Less)
 }
 
-/// The ω-exponent of an additively principal term, so that `principal = ω^exp`.
+/// 加性主项的 ω 指数，使得 `principal = ω^exp`。
 fn omega_exponent(principal: &Principal) -> Mocf {
     match principal {
         Principal::Omega => Mocf::principal(Principal::Omega),
@@ -614,9 +614,9 @@ fn omega_exponent(principal: &Principal) -> Mocf {
     }
 }
 
-/// Builds `ω^exponent` in the normal form of this fragment.
+/// 在本片段的规范形中构造 `ω^exponent`。
 ///
-/// `ω^0 = 1` and `ω^(Ω·n) = Ω^n`; every other exponent is a principal `ω^β`.
+/// `ω^0 = 1` 且 `ω^(Ω·n) = Ω^n`；其余指数都是主项 `ω^β`。
 fn omega_to(exponent: &Mocf) -> Result<Mocf> {
     if exponent.is_zero() {
         return Ok(Mocf::one());
@@ -633,10 +633,10 @@ fn omega_to(exponent: &Mocf) -> Result<Mocf> {
     Ok(Mocf::principal(Principal::OmegaExp(Box::new(exponent.clone()))))
 }
 
-/// Builds `Ω^exponent` in the normal form of this fragment.
+/// 在本片段的规范形中构造 `Ω^exponent`。
 ///
-/// `Ω^0 = 1`, `Ω^1 = Ω`, `Ω^n` is a finite power, and `Ω^β = ω^(Ω·β)` for every
-/// other exponent.
+/// `Ω^0 = 1`、`Ω^1 = Ω`，`Ω^n` 是有限幂，而对其余每个
+/// 指数都有 `Ω^β = ω^(Ω·β)`。
 fn omega_power(exponent: &Mocf) -> Result<Mocf> {
     if exponent.is_zero() {
         return Ok(Mocf::one());
@@ -654,9 +654,9 @@ fn omega_power(exponent: &Mocf) -> Result<Mocf> {
     Ok(Mocf::principal(Principal::OmegaExp(Box::new(mul_omega(exponent)?))))
 }
 
-/// Left multiplication by `Ω`.
+/// 左乘 `Ω`。
 ///
-/// `Ω·ω^β = ω^(Ω+β)`, and the sum is distributed term by term.
+/// `Ω·ω^β = ω^(Ω+β)`，并且和式逐项分配。
 fn mul_omega(term: &Mocf) -> Result<Mocf> {
     let omega = Mocf::principal(Principal::Omega);
     let mut result = Mocf::zero();
@@ -667,9 +667,9 @@ fn mul_omega(term: &Mocf) -> Result<Mocf> {
     Ok(result)
 }
 
-/// Left multiplication by an additively principal term.
+/// 左乘一个加性主项。
 ///
-/// `ω^a·ω^b = ω^(a+b)`; the right term is distributed over its principals.
+/// `ω^a·ω^b = ω^(a+b)`；右侧项按主项分配。
 fn mul_by_principal(left: &Mocf, right: &Mocf) -> Result<Mocf> {
     let Some(left_principal) = left.terms.first() else {
         return Ok(Mocf::zero());
@@ -683,7 +683,7 @@ fn mul_by_principal(left: &Mocf, right: &Mocf) -> Result<Mocf> {
     Ok(result)
 }
 
-/// The left quotients `γ` with `principal = Ω·γ` for a principal at least `Ω`.
+/// 对至少为 `Ω` 的主项，满足 `principal = Ω·γ` 的左商 `γ`。
 fn omega_quotient_of_principal(principal: &Principal) -> Result<Mocf> {
     match principal {
         Principal::Omega => Ok(Mocf::one()),
@@ -693,7 +693,7 @@ fn omega_quotient_of_principal(principal: &Principal) -> Result<Mocf> {
     }
 }
 
-/// The `β` with `Ω·β = term`, for a term left-divisible by `Ω`.
+/// 对可被 `Ω` 左整除的项，满足 `Ω·β = term` 的 `β`。
 fn quotient_by_omega(term: &Mocf) -> Result<Mocf> {
     let mut quotient = Mocf::zero();
     for principal in &term.terms {
@@ -702,10 +702,10 @@ fn quotient_by_omega(term: &Mocf) -> Result<Mocf> {
     Ok(quotient)
 }
 
-/// The unique `β` with `Ω+β = term`, for a term at least `Ω`.
+/// 对至少为 `Ω` 的项，满足 `Ω+β = term` 的唯一 `β`。
 ///
-/// If the leading principal is above `Ω`, adding `Ω` on the left is absorbed:
-/// `Ω+term = term`. Otherwise one leading `Ω` is removed.
+/// 若首项主项高于 `Ω`，则左加 `Ω` 会被吸收：
+/// `Ω+term = term`。否则移除一个首部的 `Ω`。
 fn subtract_omega_left(term: &Mocf) -> Mocf {
     match term.terms.split_first() {
         Some((Principal::Omega, rest)) => Mocf { terms: rest.to_vec() },
@@ -713,7 +713,7 @@ fn subtract_omega_left(term: &Mocf) -> Mocf {
     }
 }
 
-/// Repeats one principal `count` times, as in rule 3's `ω^γ·n`.
+/// 像规则 3 的 `ω^γ·n` 那样，把一个主项重复 `count` 次。
 fn repeat_principal(base: &Mocf, count: u64) -> Result<FsOutcome> {
     let count = usize::try_from(count)
         .ok()
@@ -725,7 +725,7 @@ fn repeat_principal(base: &Mocf, count: u64) -> Result<FsOutcome> {
     Ok(FsOutcome::Expanded(Mocf { terms: vec![principal.clone(); count] }))
 }
 
-/// Iterates `x ↦ ω^x` from `start`, used by rules 4 and 5.
+/// 从 `start` 开始迭代 `x ↦ ω^x`，供规则 4 与 5 使用。
 fn iterate_omega_power(start: Mocf, index: u64, budget: &mut Budget) -> Result<FsOutcome> {
     let mut value = start;
     for _ in 0..index {
@@ -735,7 +735,7 @@ fn iterate_omega_power(start: Mocf, index: u64, budget: &mut Budget) -> Result<F
     Ok(FsOutcome::Expanded(value))
 }
 
-/// Expands a limit term at the source's observation index `η`.
+/// 在来源的观察下标 `η` 处展开一个极限项。
 pub fn expand(term: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
     let Some(last) = term.terms.last() else {
@@ -761,10 +761,10 @@ pub fn expand(term: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<Reas
     }
 }
 
-/// Expands a term at an ordinal index below its cofinality.
+/// 在低于其共尾度的序数下标处展开一个项。
 ///
-/// Rule 11 reads `ψ(β[α[n]])`, so it needs `β[γ]` for ordinals `γ` below `Ω`.
-/// Rules 1, 6, 7 and 8 define those observations for terms of cofinality `Ω`.
+/// 规则 11 读取 `ψ(β[α[n]])`，因此对小于 `Ω` 的序数 `γ` 需要 `β[γ]`。
+/// 规则 1、6、7、8 为共尾度 `Ω` 的项定义这些观察值。
 fn expand_indexed(term: &Mocf, index: &Mocf, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
     let Some(last) = term.terms.last() else {
@@ -796,7 +796,7 @@ fn expand_indexed(term: &Mocf, index: &Mocf, budget: &mut Budget, trace: &mut Ve
     }
 }
 
-/// Expands one principal at a natural index.
+/// 在自然数下标处展开一个主项。
 fn expand_principal(
     principal: &Principal,
     index: u64,
@@ -812,23 +812,23 @@ fn expand_principal(
     }
 }
 
-/// Rules 2, 3 and 8 for a principal `ω^β`.
+/// 主项 `ω^β` 的规则 2、3 与 8。
 fn expand_omega_exp(exponent: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     if exponent.is_zero() {
         return Ok(not_applicable("a successor ordinal has no fundamental sequence at observation index"));
     }
     if let Some(predecessor) = exponent.predecessor() {
-        // Rule 3: (ω^(γ+1))[n] = ω^γ·n.
+        // 规则 3：(ω^(γ+1))[n] = ω^γ·n。
         return repeat_principal(&omega_to(&predecessor)?, index);
     }
     if !is_divisible_by_omega(exponent) {
-        // Rule 2: (ω^β)[n] = ω^(β[n]) for a countable limit β.
+        // 规则 2：对可数极限 β，(ω^β)[n] = ω^(β[n])。
         return match expand(exponent, index, budget, trace)? {
             FsOutcome::Expanded(value) => Ok(FsOutcome::Expanded(omega_to(&value)?)),
             FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
         };
     }
-    // ω^(Ω·β) = Ω^β; rule 8 applies when β is a limit of countable cofinality.
+    // ω^(Ω·β) = Ω^β；当 β 是可数共尾度的极限时适用规则 8。
     let quotient = quotient_by_omega(exponent)?;
     if quotient.is_one() || quotient.predecessor().is_some() {
         return Ok(not_applicable("the term has uncountable cofinality Ω, so it has no ω-indexed fundamental sequence"));
@@ -842,25 +842,25 @@ fn expand_omega_exp(exponent: &Mocf, index: u64, budget: &mut Budget, trace: &mu
     }
 }
 
-/// Rules 4, 5, 10 and 11 for a principal `ψ(β)`.
+/// 主项 `ψ(β)` 的规则 4、5、10 与 11。
 fn expand_psi(argument: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     if argument.is_zero() {
-        // Rule 4: ψ(0)[0] = 1 and ψ(0)[n+1] = ω^(ψ(0)[n]).
+        // 规则 4：ψ(0)[0] = 1 且 ψ(0)[n+1] = ω^(ψ(0)[n])。
         return iterate_omega_power(Mocf::one(), index, budget);
     }
     if let Some(predecessor) = argument.predecessor() {
-        // Rule 5: ψ(β+1)[0] = ψ(β)+1 and ψ(β+1)[n+1] = ω^(ψ(β+1)[n]).
+        // 规则 5：ψ(β+1)[0] = ψ(β)+1 且 ψ(β+1)[n+1] = ω^(ψ(β+1)[n])。
         let start = add(&Mocf::principal(Principal::Psi(Box::new(predecessor))), &Mocf::one());
         return iterate_omega_power(start, index, budget);
     }
     match cofinality(argument) {
         Cof::Natural => match expand(argument, index, budget, trace)? {
-            // Rule 10: ψ(β)[n] = ψ(β[n]).
+            // 规则 10：ψ(β)[n] = ψ(β[n])。
             FsOutcome::Expanded(value) => Ok(FsOutcome::Expanded(Mocf::principal(Principal::Psi(Box::new(value))))),
             FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
         },
         Cof::Omega => {
-            // Rule 11: ψ(β)[0] = 1 and ψ(β)[n+1] = ψ(β[ψ(β)[n]]).
+            // 规则 11：ψ(β)[0] = 1 且 ψ(β)[n+1] = ψ(β[ψ(β)[n]])。
             let mut value = Mocf::one();
             for _ in 0..index {
                 budget.spend(1)?;
@@ -875,7 +875,7 @@ fn expand_psi(argument: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<
     }
 }
 
-/// Expands one principal at an ordinal index below `Ω`, using rules 7 and 8.
+/// 使用规则 7 与 8，在小于 `Ω` 的序数下标处展开一个主项。
 fn expand_principal_indexed(
     principal: &Principal,
     index: &Mocf,
@@ -883,9 +883,9 @@ fn expand_principal_indexed(
     trace: &mut Vec<ReasoningStep>,
 ) -> Result<FsOutcome> {
     match principal {
-        // Rule 7 with β = 0: Ω[η] = η.
+        // β = 0 的规则 7：Ω[η] = η。
         Principal::Omega => Ok(FsOutcome::Expanded(index.clone())),
-        // Rule 7: Ω^(k)[η] = Ω^(k-1)·η.
+        // 规则 7：Ω^(k)[η] = Ω^(k-1)·η。
         Principal::OmegaPower(height) => {
             let base = omega_power(&Mocf::finite(u64::from(height.saturating_sub(1)))?)?;
             Ok(FsOutcome::Expanded(mul_by_principal(&base, index)?))
@@ -899,12 +899,12 @@ fn expand_principal_indexed(
                 return Ok(FsOutcome::Expanded(index.clone()));
             }
             if let Some(predecessor) = quotient.predecessor() {
-                // Rule 7: Ω^((γ+1))[η] = Ω^γ·η.
+                // 规则 7：Ω^((γ+1))[η] = Ω^γ·η。
                 let base = omega_power(&predecessor)?;
                 return Ok(FsOutcome::Expanded(mul_by_principal(&base, index)?));
             }
             match cofinality(&quotient) {
-                // Rule 8: Ω^β[η] = Ω^(β[η]) for a limit β of cofinality Ω.
+                // 规则 8：对共尾度 Ω 的极限 β，Ω^β[η] = Ω^(β[η])。
                 Cof::Omega => match expand_indexed(&quotient, index, budget, trace)? {
                     FsOutcome::Expanded(value) => Ok(FsOutcome::Expanded(omega_power(&value)?)),
                     FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
@@ -916,7 +916,7 @@ fn expand_principal_indexed(
     }
 }
 
-/// Records one observation after checking that it stays in the fragment.
+/// 在确认观察值仍留在片段内之后记录一次观察。
 fn finish_expansion(term: &Mocf, index: &str, result: Mocf, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     if !result.is_standard() {
         return Ok(not_applicable("the constructed observation lies outside the standard fragment"));
@@ -1045,22 +1045,22 @@ mod tests {
         assert_eq!(term("Ω^0"), term("1"));
         assert_eq!(term("Ω^1"), term("Ω"));
         assert_eq!(term("Ω^2").display(), "Ω^2");
-        // Ω^2 is ω^(Ω·2); the exponent Ω+Ω is a finite multiple of Ω and is
-        // therefore rejected instead of creating a second representation.
+        // Ω^2 就是 ω^(Ω·2)；指数 Ω+Ω 是 Ω 的有限倍数，因此
+        // 会被拒绝，而不会产生第二种表示。
         assert_eq!(GogError::from(parse("ω^(Ω+Ω)").unwrap_err()).code, ErrorCode::MocfNonStandard);
-        // ω^(Ω+1) = Ω·ω is not a multiple of Ω and stays a normal form.
+        // ω^(Ω+1) = Ω·ω 不是 Ω 的倍数，仍然保持为规范形。
         assert_eq!(term("ω^(Ω+1)").compare(&term("Ω")), Ordering::Greater);
         assert_eq!(term("ω^(Ω+1)").compare(&term("Ω^2")), Ordering::Less);
     }
 
     #[test]
     fn rejects_non_standard_terms() {
-        // ω^Ω = Ω, so the exponent is not below the term.
+        // ω^Ω = Ω，因此指数不小于该项。
         assert_eq!(GogError::from(parse("ω^Ω").unwrap_err()).code, ErrorCode::MocfNonStandard);
-        // ψ(ζ₀) = ζ₀, but ψ(ζ₀) requires ζ₀ ∈ C(ζ₀), which fails.
+        // ψ(ζ₀) = ζ₀，但 ψ(ζ₀) 要求 ζ₀ ∈ C(ζ₀)，这不成立。
         assert_eq!(GogError::from(parse("ψ(ψ(Ω))").unwrap_err()).code, ErrorCode::MocfNonStandard);
         assert_eq!(GogError::from(parse("ψ(ψ(Ω)+1)").unwrap_err()).code, ErrorCode::MocfNonStandard);
-        // ψ(0) = ε₀ is a fixed point of ω^, so ω^(ψ(0)) is not a normal form.
+        // ψ(0) = ε₀ 是 ω^ 的不动点，因此 ω^(ψ(0)) 不是规范形。
         assert_eq!(GogError::from(parse("ω^(ψ(0))").unwrap_err()).code, ErrorCode::MocfNonStandard);
     }
 
@@ -1117,33 +1117,33 @@ mod tests {
 
     #[test]
     fn expands_omega_powers_by_rules_two_and_three() {
-        // Rule 3: (ω^2)[n] = ω·n.
+        // 规则 3：(ω^2)[n] = ω·n。
         assert_eq!(expanded("ω^2", 0).as_deref(), Some("0"));
         assert_eq!(expanded("ω^2", 2).as_deref(), Some("ω + ω"));
-        // Rule 2: (ω^ω)[n] = ω^(ω[n]) and ω[n] = n.
+        // 规则 2：(ω^ω)[n] = ω^(ω[n]) 且 ω[n] = n。
         assert_eq!(expanded("ω^(ω)", 2).as_deref(), Some("ω^(2)"));
-        // Rule 3 at the exponent Ω+1 gives Ω·n.
+        // 指数 Ω+1 处的规则 3 给出 Ω·n。
         assert_eq!(expanded("ω^(Ω+1)", 2).as_deref(), Some("Ω + Ω"));
-        // Rule 8: Ω^ω[n] = Ω^(ω[n]) = Ω^n.
+        // 规则 8：Ω^ω[n] = Ω^(ω[n]) = Ω^n。
         assert_eq!(expanded("ω^(ω^(Ω+1))", 2).as_deref(), Some("Ω^2"));
     }
 
     #[test]
     fn expands_psi_by_rules_four_five_ten_and_eleven() {
-        // Rule 4.
+        // 规则 4。
         assert_eq!(expanded("ψ(0)", 0).as_deref(), Some("1"));
         assert_eq!(expanded("ψ(0)", 1).as_deref(), Some("ω"));
         assert_eq!(expanded("ψ(0)", 2).as_deref(), Some("ω^(ω)"));
-        // Rule 5.
+        // 规则 5。
         assert_eq!(expanded("ψ(1)", 0).as_deref(), Some("ψ(0) + 1"));
         assert_eq!(expanded("ψ(1)", 1).as_deref(), Some("ω^(ψ(0) + 1)"));
-        // Rule 10.
+        // 规则 10。
         assert_eq!(expanded("ψ(ω)", 2).as_deref(), Some("ψ(2)"));
-        // Rule 11; Ω[η] = η.
+        // 规则 11；Ω[η] = η。
         assert_eq!(expanded("ψ(Ω)", 0).as_deref(), Some("1"));
         assert_eq!(expanded("ψ(Ω)", 1).as_deref(), Some("ψ(1)"));
         assert_eq!(expanded("ψ(Ω)", 2).as_deref(), Some("ψ(ψ(1))"));
-        // Rule 11 with an argument expanded by rule 7: Ω^2[η] = Ω·η.
+        // 规则 11，其参数由规则 7 展开：Ω^2[η] = Ω·η。
         assert_eq!(expanded("ψ(Ω^2)", 1).as_deref(), Some("ψ(Ω)"));
     }
 
@@ -1151,12 +1151,12 @@ mod tests {
     fn rejects_terms_of_uncountable_cofinality() {
         assert!(expanded("Ω", 3).is_none());
         assert!(expanded("Ω^2", 3).is_none());
-        // ω^(Ω^2) = Ω^Ω has cofinality Ω.
+        // ω^(Ω^2) = Ω^Ω 的共尾度为 Ω。
         assert!(expanded("ω^(Ω^2)", 3).is_none());
-        // Rule 11 can still expand an argument of cofinality Ω.
+        // 规则 11 仍可展开共尾度为 Ω 的参数。
         assert_eq!(expanded("ψ(ω^(Ω^2))", 1).as_deref(), Some("ψ(Ω)"));
         assert!(expanded("ω + 1", 0).is_none());
-        // A sum keeps the cofinality of its last principal.
+        // 和式保留其最后一个主项的共尾度。
         assert_eq!(expanded("Ω^2 + ω", 3).as_deref(), Some("Ω^2 + 3"));
     }
 

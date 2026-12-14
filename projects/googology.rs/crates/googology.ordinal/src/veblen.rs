@@ -1,13 +1,13 @@
-//! Binary Veblen normal form below the small Veblen ordinal.
+//! 小 Veblen 序数以下的二元 Veblen 规范形。
 //!
-//! A term is a descending sum of principal terms `φ_index(arg)`. The
-//! normalization collapses `φ_α(β)` to `β` when `β` is a principal fixed point
-//! of `φ_α`; without that step `φ_0(φ_1(0))` and `φ_1(0)` would denote the same
-//! ordinal with different texts.
+//! 项是主项 `φ_index(arg)` 的递减和。
+//! 当 `β` 是 `φ_α` 的主不动点时，规范化会把 `φ_α(β)` 归约为 `β`；
+//! 若没有这一步，`φ_0(φ_1(0))` 与 `φ_1(0)` 会以不同的文本
+//! 表示同一个序数。
 
 use std::cmp::Ordering;
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
 use googology_types::{
@@ -18,47 +18,47 @@ use googology_types::{
     reasoning::{ReasoningStep, StepKind},
 };
 
-/// Result of one fundamental-sequence observation.
+/// 单次基本列观察的结果。
 #[derive(Debug, Clone)]
 pub enum FsOutcome {
-    /// The rule produced a strictly smaller term.
+    /// 该规则产生了严格更小的项。
     Expanded(Veblen),
-    /// The rule does not apply at this term.
+    /// 该规则在此项上不适用。
     NotApplicable(Reason),
 }
 
-/// Failure while parsing a Veblen normal-form expression.
+/// 解析 Veblen 规范形表达式时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体都拥有自己稳定的传输码与结构化参数；
+/// 过渡性的 [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "veblen")]
 pub enum VeblenParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// A token does not fit the grammar.
+    /// 某个记号不符合文法。
     InvalidTerm {
-        /// One-based character position, or the input length at end of input.
+        /// 从 1 开始的字符位置；输入结束时为输入长度。
         position: usize,
-        /// What the parser expected at that position.
+        /// 解析器在该位置期望的内容。
         expected: String,
-        /// The character actually found, when one was read.
+        /// 实际读到的字符（若读到了字符）。
         found: Option<String>,
     },
-    /// A decimal term does not fit `u64`.
+    /// 十进制项无法用 `u64` 表示。
     #[diagnostic(code = "too-large")]
     NumberTooLarge {
-        /// The rejected decimal text.
+        /// 被拒绝的十进制文本。
         text: String,
     },
-    /// A capability constructor rejected the term during parsing.
+    /// 某个能力构造器在解析期间拒绝了该项。
     #[diagnostic(transparent)]
     Other(GogError),
 }
 
 impl VeblenParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性的 [`GogError`] 边界携带的旧版错误码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -89,34 +89,34 @@ impl From<GogError> for VeblenParseError {
 
 use googology_types::reasoning::Reason;
 
-/// One principal term `φ_index(arg)`.
+/// 一个主项 `φ_index(arg)`。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Principal {
-    /// Veblen index.
+    /// Veblen 下标。
     pub index: Box<Veblen>,
-    /// Veblen argument.
+    /// Veblen 参数。
     pub arg: Box<Veblen>,
 }
 
-/// A descending sum of principal Veblen terms.
+/// 主 Veblen 项的递减和。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Veblen {
-    /// Principal terms in non-increasing order.
+    /// 非递增排序的主项。
     pub terms: Vec<Principal>,
 }
 
 impl Veblen {
-    /// Zero.
+    /// 零。
     pub fn zero() -> Self {
         Self::default()
     }
 
-    /// One, represented as `φ_0(0)`.
+    /// 一，表示为 `φ_0(0)`。
     pub fn one() -> Self {
         phi(Self::zero(), Self::zero())
     }
 
-    /// Finite ordinal `value`.
+    /// 有限序数 `value`。
     pub fn finite(value: u64) -> Result<Self> {
         let count = usize::try_from(value)
             .ok()
@@ -125,33 +125,33 @@ impl Veblen {
         Ok(Self::normalized(vec![one_principal(); count]))
     }
 
-    /// Sorts principal terms into non-increasing order.
+    /// 将主项按非递增顺序排序。
     pub fn normalized(mut terms: Vec<Principal>) -> Self {
         terms.sort_by(|left, right| compare_principal(right, left));
         Self { terms }
     }
 
-    /// Whether this is zero.
+    /// 是否为零。
     pub fn is_zero(&self) -> bool {
         self.terms.is_empty()
     }
 
-    /// Whether this is exactly one.
+    /// 是否恰好为一。
     pub fn is_one(&self) -> bool {
         self.finite_value() == Some(1)
     }
 
-    /// Returns the finite value when every principal term is one.
+    /// 当每个主项都为一的时候返回其有限值。
     pub fn finite_value(&self) -> Option<u64> {
         if self.terms.iter().all(Principal::is_one) { u64::try_from(self.terms.len()).ok() } else { None }
     }
 
-    /// Whether this is a limit ordinal.
+    /// 是否为极限序数。
     pub fn is_limit(&self) -> bool {
         self.terms.last().is_some_and(|term| !term.is_one())
     }
 
-    /// Predecessor of a successor ordinal.
+    /// 后继序数的前驱。
     pub fn predecessor(&self) -> Option<Self> {
         let last = self.terms.last()?;
         if !last.is_one() {
@@ -162,12 +162,12 @@ impl Veblen {
         Some(Self::normalized(terms))
     }
 
-    /// The only principal term, if this is not a sum.
+    /// 若不是和式，则返回唯一的主项。
     pub fn single_principal(&self) -> Option<&Principal> {
         (self.terms.len() == 1).then(|| &self.terms[0])
     }
 
-    /// Compares two canonical terms in ordinal order.
+    /// 按序数顺序比较两个规范项。
     pub fn compare(&self, other: &Self) -> Ordering {
         for (left, right) in self.terms.iter().zip(other.terms.iter()) {
             match compare_principal(left, right) {
@@ -178,7 +178,7 @@ impl Veblen {
         self.terms.len().cmp(&other.terms.len())
     }
 
-    /// Canonical text.
+    /// 规范文本。
     pub fn display(&self) -> String {
         if let Some(value) = self.finite_value() {
             return value.to_string();
@@ -202,12 +202,12 @@ impl Veblen {
 }
 
 impl Principal {
-    /// Whether this principal term is one.
+    /// 该主项是否为一。
     pub fn is_one(&self) -> bool {
         self.index.is_zero() && self.arg.is_zero()
     }
 
-    /// Canonical text.
+    /// 规范文本。
     pub fn display(&self) -> String {
         if self.is_one() {
             return "1".to_string();
@@ -220,7 +220,7 @@ fn one_principal() -> Principal {
     Principal { index: Box::new(Veblen::zero()), arg: Box::new(Veblen::zero()) }
 }
 
-/// Builds `φ_index(arg)`, collapsing fixed points.
+/// 构造 `φ_index(arg)`，并归约不动点。
 pub fn phi(index: Veblen, arg: Veblen) -> Veblen {
     if let Some(principal) = arg.single_principal() {
         if principal.index.compare(&index) == Ordering::Greater {
@@ -266,7 +266,7 @@ fn compare_principal_to_term(principal: &Principal, term: &Veblen) -> Ordering {
     }
 }
 
-/// Parses a Veblen normal-form expression.
+/// 解析一个 Veblen 规范形表达式。
 pub fn parse(input: &str) -> std::result::Result<Veblen, VeblenParseError> {
     if input.trim().is_empty() {
         return Err(VeblenParseError::Empty);
@@ -404,7 +404,7 @@ impl<'a> Parser<'a> {
     }
 }
 
-/// Expands a limit Veblen term at observation index `index`.
+/// 在观察下标 `index` 处展开一个极限 Veblen 项。
 pub fn expand(term: &Veblen, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
     let Some(last) = term.terms.last() else {
@@ -505,7 +505,7 @@ fn repeat(principal: Veblen, count: u64) -> Veblen {
 }
 
 impl Veblen {
-    /// Appends one to this term.
+    /// 在该项末尾追加一。
     pub fn successor(&self) -> Self {
         let mut terms = self.terms.clone();
         terms.push(one_principal());

@@ -1,4 +1,4 @@
-//! Finite integers and ordinal notations.
+//! 有限整数与序数记法。
 
 #![deny(missing_docs)]
 

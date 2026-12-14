@@ -1,23 +1,23 @@
-//! Buchholz `ψ_ν` normal forms for `ν ≤ ω`.
+//! 适用于 `ν ≤ ω` 的 Buchholz `ψ_ν` 规范形。
 //!
-//! The term layer follows Buchholz's 1986 definition with `Ω_0 = 1` and
-//! `Ω_1 = Ω`. A term is a descending sum of principal terms `ψ_ν(α)`, and it is
-//! accepted only when every principal satisfies `α ∈ C_ν(α)`, the standard-form
-//! condition of the source definition. Input outside that fragment is rejected;
-//! it is never rewritten into a guessed normal form.
+//! 项层遵循 Buchholz 1986 年的定义，其中 `Ω_0 = 1`、
+//! `Ω_1 = Ω`。项是主项 `ψ_ν(α)` 的递减和，
+//! 仅当每个主项都满足 `α ∈ C_ν(α)`（即来源定义的标准形条件）
+//! 时才被接受。该片段之外的输入会被拒绝；
+//! 它们绝不会被重写成猜测出的规范形。
 //!
-//! The declared fragment is `ν ≤ ω`: finite subscripts are Buchholz cardinal
-//! indices, and `Ω_ω` is the singular limit reached by rule 3. The Mahlo
-//! extension and the `Ω_ω`-row matrix comparison remain separate rule versions.
+//! 声明的片段是 `ν ≤ ω`：有限下标即 Buchholz 的基数下标，
+//! 而 `Ω_ω` 是规则 3 所达到的奇异极限。
+//! Mahlo 扩张与 `Ω_ω` 行的矩阵比较仍属于独立的规则版本。
 //!
-//! Fundamental sequences follow the six rules listed for Buchholz ψ at
-//! <https://neugierde.github.io/cantors-attic/Buchholz%27s_%CF%88_functions>.
-//! The observation index is the source's `η`; a term with uncountable
-//! cofinality `Ω_ν` has no ω-indexed sequence and is reported as not applicable.
+//! 基本列遵循为 Buchholz ψ 列出的六条规则，见
+//! <https://neugierde.github.io/cantors-attic/Buchholz%27s_%CF%88_functions>。
+//! 观察下标即来源中的 `η`；共尾度为不可数
+//! `Ω_ν` 的项没有 ω 索引的序列，会被报告为不适用。
 
 use std::cmp::Ordering;
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
 use googology_types::{
@@ -28,47 +28,47 @@ use googology_types::{
     reasoning::{Reason, ReasoningStep, StepKind},
 };
 
-/// Result of one fundamental-sequence observation.
+/// 单次基本列观察的结果。
 #[derive(Debug, Clone)]
 pub enum FsOutcome {
-    /// The rule produced a strictly smaller term.
+    /// 该规则产生了严格更小的项。
     Expanded(Bocf),
-    /// The rule does not apply at this term.
+    /// 该规则在此项上不适用。
     NotApplicable(Reason),
 }
 
-/// Failure while parsing a Buchholz normal-form expression.
+/// 解析 Buchholz 规范形表达式时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体都拥有自己稳定的传输码与结构化参数；
+/// 过渡性的 [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "bocf")]
 pub enum BocfParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// A token does not fit the grammar.
+    /// 某个记号不符合文法。
     InvalidTerm {
-        /// One-based character position, or the input length at end of input.
+        /// 从 1 开始的字符位置；输入结束时为输入长度。
         position: usize,
-        /// What the parser expected at that position.
+        /// 解析器在该位置期望的内容。
         expected: String,
-        /// The character actually found, when one was read.
+        /// 实际读到的字符（若读到了字符）。
         found: Option<String>,
     },
-    /// The parsed term is outside the standard-form fragment.
+    /// 解析得到的项位于标准形片段之外。
     #[diagnostic(code = "non-standard-term")]
     NonStandard {
-        /// Canonical text of the rejected term.
+        /// 被拒绝的项的规范文本。
         term: String,
     },
-    /// A capability constructor rejected the term during parsing.
+    /// 某个能力构造器在解析期间拒绝了该项。
     #[diagnostic(transparent)]
     Other(GogError),
 }
 
 impl BocfParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性的 [`GogError`] 边界携带的旧版错误码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -97,20 +97,20 @@ impl From<GogError> for BocfParseError {
     }
 }
 
-/// A Buchholz subscript: a finite index or the limit subscript `ω`.
+/// 一个 Buchholz 下标：有限下标或极限下标 `ω`。
 ///
-/// The derived order places every finite index below `ω`, so comparisons and
-/// closure membership reuse the source rule `ν < μ ⇒ ψ_ν(α) < ψ_μ(β)`.
+/// 派生顺序把每个有限下标都排在 `ω` 之下，因此比较与
+/// 闭包归属都复用来源规则 `ν < μ ⇒ ψ_ν(α) < ψ_μ(β)`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Subscript {
-    /// A finite subscript `ν`.
+    /// 有限下标 `ν`。
     Finite(u32),
-    /// The limit subscript `ω`, which is above every finite index.
+    /// 极限下标 `ω`，它大于每个有限下标。
     Omega,
 }
 
 impl Subscript {
-    /// TeX fragment for the subscript.
+    /// 该下标的 TeX 片段。
     pub fn tex(self) -> String {
         match self {
             Self::Finite(nu) => nu.to_string(),
@@ -128,34 +128,34 @@ impl std::fmt::Display for Subscript {
     }
 }
 
-/// One principal term `ψ_ν(α)`.
+/// 一个主项 `ψ_ν(α)`。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Principal {
-    /// Collapsing subscript.
+    /// 塌缩下标。
     pub nu: Subscript,
-    /// Argument term.
+    /// 参数项。
     pub arg: Box<Bocf>,
 }
 
-/// A descending sum of principal Buchholz terms.
+/// 主 Buchholz 项的递减和。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Bocf {
-    /// Principal terms in non-increasing order.
+    /// 非递增排序的主项。
     pub terms: Vec<Principal>,
 }
 
 impl Bocf {
-    /// Zero.
+    /// 零。
     pub fn zero() -> Self {
         Self::default()
     }
 
-    /// The principal term `ψ_0(0)`, which denotes one.
+    /// 主项 `ψ_0(0)`，它表示一。
     pub fn one() -> Self {
         Self { terms: vec![one_principal()] }
     }
 
-    /// Finite ordinal `value`, written as a sum of `value` copies of `ψ_0(0)`.
+    /// 有限序数 `value`，写成 `value` 个 `ψ_0(0)` 的和。
     pub fn finite(value: u64) -> Result<Self> {
         let count = usize::try_from(value)
             .ok()
@@ -164,28 +164,28 @@ impl Bocf {
         Ok(Self::normalized(vec![one_principal(); count]))
     }
 
-    /// Sorts principal terms into non-increasing order.
+    /// 将主项按非递增顺序排序。
     pub fn normalized(mut terms: Vec<Principal>) -> Self {
         terms.sort_by(|left, right| compare_principal(right, left));
         Self { terms }
     }
 
-    /// Whether this is zero.
+    /// 是否为零。
     pub fn is_zero(&self) -> bool {
         self.terms.is_empty()
     }
 
-    /// Whether this is exactly one, i.e. `ψ_0(0)`.
+    /// 是否恰好为一，即 `ψ_0(0)`。
     pub fn is_one(&self) -> bool {
         self.terms.len() == 1 && self.terms[0].is_one()
     }
 
-    /// Returns the finite value when every principal term is `ψ_0(0)`.
+    /// 当每个主项都是 `ψ_0(0)` 时返回其有限值。
     pub fn finite_value(&self) -> Option<u64> {
         if self.terms.iter().all(Principal::is_one) { u64::try_from(self.terms.len()).ok() } else { None }
     }
 
-    /// Compares two standard terms in ordinal order.
+    /// 按序数顺序比较两个标准项。
     pub fn compare(&self, other: &Self) -> Ordering {
         for (left, right) in self.terms.iter().zip(other.terms.iter()) {
             match compare_principal(left, right) {
@@ -196,12 +196,12 @@ impl Bocf {
         self.terms.len().cmp(&other.terms.len())
     }
 
-    /// Whether this term uses only `ψ_0`, i.e. denotes an ordinal below ε₀.
+    /// 该项是否只使用 `ψ_0`，即表示 ε₀ 以下的序数。
     pub fn is_elementary(&self) -> bool {
         self.terms.iter().all(|principal| principal.nu == Subscript::Finite(0) && principal.arg.is_elementary())
     }
 
-    /// Predecessor of a successor term.
+    /// 后继项的前驱。
     pub fn predecessor(&self) -> Option<Self> {
         let last = self.terms.last()?;
         if !last.is_one() {
@@ -212,14 +212,14 @@ impl Bocf {
         Some(Self::normalized(terms))
     }
 
-    /// Whether every principal `ψ_ν(α)` satisfies `α ∈ C_ν(α)`.
+    /// 是否每个主项 `ψ_ν(α)` 都满足 `α ∈ C_ν(α)`。
     pub fn is_standard(&self) -> bool {
         self.terms
             .iter()
             .all(|principal| principal.arg.is_standard() && in_closure(principal.nu, &principal.arg, &principal.arg))
     }
 
-    /// Canonical text.
+    /// 规范文本。
     pub fn display(&self) -> String {
         if let Some(value) = self.finite_value() {
             return value.to_string();
@@ -243,12 +243,12 @@ impl Bocf {
 }
 
 impl Principal {
-    /// Whether this principal term is `ψ_0(0)`, which denotes one.
+    /// 该主项是否为 `ψ_0(0)`，它表示一。
     pub fn is_one(&self) -> bool {
         self.nu == Subscript::Finite(0) && self.arg.is_zero()
     }
 
-    /// Canonical text.
+    /// 规范文本。
     pub fn display(&self) -> String {
         if self.is_one() {
             return "1".to_string();
@@ -261,7 +261,7 @@ fn one_principal() -> Principal {
     Principal { nu: Subscript::Finite(0), arg: Box::new(Bocf::zero()) }
 }
 
-/// Builds a single principal `ψ_nu(arg)`.
+/// 构造单个主项 `ψ_nu(arg)`。
 pub fn psi(nu: Subscript, arg: Bocf) -> Bocf {
     Bocf { terms: vec![Principal { nu, arg: Box::new(arg) }] }
 }
@@ -270,11 +270,11 @@ fn compare_principal(left: &Principal, right: &Principal) -> Ordering {
     left.nu.cmp(&right.nu).then_with(|| left.arg.compare(&right.arg))
 }
 
-/// Membership in the closure `C_ν(β)` used by the standard-form test.
+/// 判断是否属于标准形检验所用的闭包 `C_ν(β)`。
 ///
-/// The base of the closure is every ordinal below `Ω_ν`, the sum closure is
-/// checked summand by summand, and a principal `ψ_μ(ξ)` enters only through the
-/// source generator clause `ξ < β`, `ξ ∈ C_ν(β)` and `ξ ∈ C_μ(ξ)`.
+/// 闭包的基包含所有小于 `Ω_ν` 的序数，和运算的闭包按
+/// 求和项逐个检查，而主项 `ψ_μ(ξ)` 只能通过
+/// 来源的生成子句 `ξ < β`、`ξ ∈ C_ν(β)` 与 `ξ ∈ C_μ(ξ)` 进入。
 fn in_closure(nu: Subscript, x: &Bocf, beta: &Bocf) -> bool {
     if x.is_zero() {
         return true;
@@ -283,9 +283,9 @@ fn in_closure(nu: Subscript, x: &Bocf, beta: &Bocf) -> bool {
 }
 
 fn in_closure_principal(nu: Subscript, principal: &Principal, beta: &Bocf) -> bool {
-    // The base contains every ordinal below Ω_nu. Since
-    // ψ_μ(ξ) < Ω_{μ+1} ≤ Ω_nu whenever μ < nu, such principals are base
-    // elements; for nu = 0 there are none and only zero is in the base.
+    // 基包含所有小于 Ω_nu 的序数。由于
+    // 当 μ < nu 时总有 ψ_μ(ξ) < Ω_{μ+1} ≤ Ω_nu，因此这类主项是基
+    // 元素；当 nu = 0 时没有这类项，只有零属于基。
     if principal.nu < nu {
         return true;
     }
@@ -293,15 +293,15 @@ fn in_closure_principal(nu: Subscript, principal: &Principal, beta: &Bocf) -> bo
     argument.compare(beta) == Ordering::Less && in_closure(nu, argument, beta) && in_closure(principal.nu, argument, argument)
 }
 
-/// Cofinality class used to select one of the source fundamental-sequence
-/// rules.
+/// 用于从来源基本列规则中选择一条的共尾度
+/// 类别。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Cof {
-    /// Cofinality one: zero or a successor.
+    /// 共尾度为一：零或后继。
     One,
-    /// Countable cofinality `ω`.
+    /// 可数共尾度 `ω`。
     Natural,
-    /// Uncountable cofinality `Ω_ν` with `ν ≥ 1`.
+    /// 不可数共尾度 `Ω_ν`，其中 `ν ≥ 1`。
     Omega(u32),
 }
 
@@ -315,8 +315,8 @@ fn cofinality_principal(principal: &Principal) -> Cof {
         return match principal.nu {
             Subscript::Finite(0) => Cof::One,
             Subscript::Finite(nu) => Cof::Omega(nu),
-            // Ω_ω is singular: its cofinality is the countable sequence
-            // ψ_0(0), ψ_1(0), ψ_2(0), … from rule 3.
+            // Ω_ω 是奇异的：它的共尾度是来自规则 3 的可数序列
+            // ψ_0(0)、ψ_1(0)、ψ_2(0)、…。
             Subscript::Omega => Cof::Natural,
         };
     }
@@ -326,29 +326,29 @@ fn cofinality_principal(principal: &Principal) -> Cof {
     match cofinality(argument) {
         Cof::One => Cof::One,
         Cof::Natural => Cof::Natural,
-        // Rule 5 keeps the argument's cardinal cofinality only when it does not
-        // exceed ν; rule 6 turns every larger cardinal cofinality into ω.
+        // 规则 5 只在参数的基数共尾度不超过 ν 时保留它；
+        // 规则 6 把任何更大的基数共尾度都变成 ω。
         Cof::Omega(nu) if Subscript::Finite(nu) <= principal.nu => Cof::Omega(nu),
         Cof::Omega(_) => Cof::Natural,
     }
 }
 
-/// The principal `Ω_ν`; `Ω_0` is the finite term one.
+/// 主项 `Ω_ν`；其中 `Ω_0` 是有限项一。
 fn omega_principal(nu: Subscript) -> Bocf {
     if nu == Subscript::Finite(0) { Bocf::one() } else { psi(nu, Bocf::zero()) }
 }
 
-/// Result of a rule that can either expand or refuse.
+/// 一条可能展开也可能拒绝的规则所返回的结果。
 fn expanded_or(reason: impl Into<String>) -> FsOutcome {
     FsOutcome::NotApplicable(Reason::new("rule/not-applicable", reason))
 }
 
-/// Evaluates the `index`-th element of `term` when the index is itself a term.
+/// 当下标本身是一个项时，求 `term` 的第 `index` 个元素。
 ///
-/// Source rule 6 reads `ψ_ν(β[γ[η]])`, so it needs `β[γ]` for transfinite
-/// `γ`. Rules 1, 2 and 5 are valid at any index below the cofinality, which is
-/// exactly what this function computes. An ω-indexed term is handed back to
-/// [`expand`] when the index is finite.
+/// 来源规则 6 读取 `ψ_ν(β[γ[η]])`，因此对超限的
+/// `γ` 需要 `β[γ]`。规则 1、2、5 在共尾度以下的任意下标处都成立，这
+/// 正是本函数所计算的内容。ω 索引的项会在下标有限时
+/// 交回 [`expand`]。
 fn expand_indexed(term: &Bocf, index: &Bocf, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
     match cofinality(term) {
@@ -369,13 +369,13 @@ fn expand_indexed(term: &Bocf, index: &Bocf, budget: &mut Budget, trace: &mut Ve
             };
             let prefix = &term.terms[..term.terms.len() - 1];
             let inner = if last.arg.is_zero() {
-                // Rule 2: Ω_ν[η] = η for η < Ω_ν.
+                // 规则 2：η < Ω_ν 时 Ω_ν[η] = η。
                 if index.compare(&omega_principal(Subscript::Finite(nu))) != Ordering::Less {
                     return Ok(expanded_or("the observation index must be below the uncountable cofinality Ω_ν"));
                 }
                 index.clone()
             } else {
-                // Rule 5: ψ_ν(α)[η] = ψ_ν(α[η]).
+                // 规则 5：ψ_ν(α)[η] = ψ_ν(α[η])。
                 match expand_indexed(&last.arg, index, budget, trace)? {
                     FsOutcome::Expanded(argument) => psi(last.nu, argument),
                     FsOutcome::NotApplicable(reason) => return Ok(FsOutcome::NotApplicable(reason)),
@@ -388,14 +388,14 @@ fn expand_indexed(term: &Bocf, index: &Bocf, budget: &mut Budget, trace: &mut Ve
     }
 }
 
-/// Expands a standard term at observation index `index`.
+/// 在观察下标 `index` 处展开一个标准项。
 ///
-/// The rule set is the six-rule list for Buchholz ψ: sums expand their last
-/// principal, `ψ_ν(β+1)` expands to `ψ_ν(β)·index`, a countable-cofinality
-/// argument expands pointwise, and a cardinal-cofinality argument larger than
-/// `ν` uses the rule-6 iteration. Terms of uncountable cofinality, such as
-/// `ψ_1(0)` or `ψ_1(ψ_1(0))`, have no ω-indexed sequence and are reported as
-/// not applicable.
+/// 规则集即 Buchholz ψ 的六条规则：和式展开其最后一个
+/// 主项，`ψ_ν(β+1)` 展开为 `ψ_ν(β)·index`，可数共尾度的
+/// 参数按点展开，而基数共尾度且大于
+/// `ν` 的参数使用规则 6 的迭代。不可数共尾度的项，例如
+/// `ψ_1(0)` 或 `ψ_1(ψ_1(0))`，没有 ω 索引的序列，会被报告为
+/// 不适用。
 pub fn expand(term: &Bocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
     let Some(last) = term.terms.last() else {
@@ -436,7 +436,7 @@ pub fn expand(term: &Bocf, index: u64, budget: &mut Budget, trace: &mut Vec<Reas
     }
 }
 
-/// Expands one principal `ψ_ν(α)` at a natural index.
+/// 在自然数下标处展开一个主项 `ψ_ν(α)`。
 fn expand_principal(
     principal: &Principal,
     index: u64,
@@ -444,13 +444,13 @@ fn expand_principal(
     trace: &mut Vec<ReasoningStep>,
 ) -> Result<FsOutcome> {
     if principal.nu == Subscript::Omega && principal.arg.is_zero() {
-        // Rule 3: ψ_ω(0)[η] = ψ_η(0).
+        // 规则 3：ψ_ω(0)[η] = ψ_η(0)。
         let finite = u32::try_from(index)
             .map_err(|_| GogError::new(ErrorCode::BocfTooLarge, "the observation index is too large for a finite subscript"))?;
         return Ok(FsOutcome::Expanded(psi(Subscript::Finite(finite), Bocf::zero())));
     }
     if let Some(argument) = principal.arg.predecessor() {
-        // Rule 4: ψ_ν(β+1)[η] = ψ_ν(β)·η.
+        // 规则 4：ψ_ν(β+1)[η] = ψ_ν(β)·η。
         let count = usize::try_from(index)
             .ok()
             .filter(|count| *count <= 100_000)
@@ -460,16 +460,16 @@ fn expand_principal(
     }
     match cofinality(&principal.arg) {
         Cof::Natural => {
-            // Rule 5 at a natural index: ψ_ν(β)[η] = ψ_ν(β[η]).
+            // 自然数下标处的规则 5：ψ_ν(β)[η] = ψ_ν(β[η])。
             match expand(&principal.arg, index, budget, trace)? {
                 FsOutcome::Expanded(argument) => Ok(FsOutcome::Expanded(psi(principal.nu, argument))),
                 FsOutcome::NotApplicable(reason) => Ok(FsOutcome::NotApplicable(reason)),
             }
         }
         Cof::Omega(cardinal) => {
-            // Rule 6: β has cofinality Ω_cardinal and cardinal > ν. With
-            // μ = cardinal - 1, γ[0] = Ω_μ, γ[η+1] = ψ_μ(β[γ[η]]) and
-            // ψ_ν(β)[η] = ψ_ν(β[γ[η]]).
+            // 规则 6：β 的共尾度为 Ω_cardinal 且 cardinal > ν。取
+            // μ = cardinal - 1、γ[0] = Ω_μ、γ[η+1] = ψ_μ(β[γ[η]])，则
+            // ψ_ν(β)[η] = ψ_ν(β[γ[η]])。
             if index > 10_000 {
                 return Err(GogError::new(ErrorCode::BocfTooLarge, "the rule-6 iteration is too deep to materialize"));
             }
@@ -493,7 +493,7 @@ fn expand_principal(
     }
 }
 
-/// Parses a Buchholz normal-form expression in the declared fragment.
+/// 在声明的片段内解析一个 Buchholz 规范形表达式。
 pub fn parse(input: &str) -> std::result::Result<Bocf, BocfParseError> {
     if input.trim().is_empty() {
         return Err(BocfParseError::Empty);
@@ -764,8 +764,8 @@ mod tests {
 
     #[test]
     fn rejects_collapsed_arguments() {
-        // psi_0(psi_0(Omega)) is psi_0(epsilon_0) = epsilon_0 = psi_0(Omega), so
-        // the argument is not in C_0(argument) and the text is not a normal form.
+        // psi_0(psi_0(Omega)) 就是 psi_0(epsilon_0) = epsilon_0 = psi_0(Omega)，所以
+        // 该参数不在 C_0(argument) 中，这段文本不是规范形。
         assert_eq!(GogError::from(parse("ψ_0(ψ_0(ψ_1(0)))").unwrap_err()).code, ErrorCode::BocfNonStandard);
     }
 
@@ -788,7 +788,7 @@ mod tests {
 
     #[test]
     fn expands_elementary_terms_with_the_sourced_index_convention() {
-        // Rule 4 reads ψ_ν(β+1)[η] = ψ_ν(β)·η, so index 0 is the empty sum.
+        // 规则 4 读取 ψ_ν(β+1)[η] = ψ_ν(β)·η，因此下标 0 是空和。
         assert_eq!(expanded("ψ_0(1)", 0).as_deref(), Some("0"));
         assert_eq!(expanded("ψ_0(1)", 1).as_deref(), Some("1"));
         assert_eq!(expanded("ψ_0(2)", 2).as_deref(), Some("ψ_0(1) + ψ_0(1)"));
@@ -798,35 +798,35 @@ mod tests {
 
     #[test]
     fn expands_cardinal_arguments_with_rule_six() {
-        // ψ_0(Ω) is ε₀. Rule 6 gives γ[0] = 1, γ[η+1] = ψ_0(γ[η]), so the
-        // observations are ω, ω^ω, ω^(ω^ω), ...
+        // ψ_0(Ω) 就是 ε₀。规则 6 给出 γ[0] = 1、γ[η+1] = ψ_0(γ[η])，因此
+        // 观察值为 ω、ω^ω、ω^(ω^ω)、……
         assert_eq!(expanded("ψ_0(ψ_1(0))", 0).as_deref(), Some("ψ_0(1)"));
         assert_eq!(expanded("ψ_0(ψ_1(0))", 1).as_deref(), Some("ψ_0(ψ_0(1))"));
         assert_eq!(expanded("ψ_0(ψ_1(0))", 2).as_deref(), Some("ψ_0(ψ_0(ψ_0(1)))"));
-        // ψ_0(Ω+1) = ω^(ε₀+1); rule 4 multiplies ψ_0(Ω).
+        // ψ_0(Ω+1) = ω^(ε₀+1)；规则 4 会重复相乘 ψ_0(Ω)。
         assert_eq!(expanded("ψ_0(ψ_1(0)+1)", 2).as_deref(), Some("ψ_0(ψ_1(0)) + ψ_0(ψ_1(0))"));
-        // ψ_0(Ω·2) = ω^(ε₀·2); ψ_0(Ω+1) is its first observation.
+        // ψ_0(Ω·2) = ω^(ε₀·2)；ψ_0(Ω+1) 是它的第一个观察值。
         assert_eq!(expanded("ψ_0(ψ_1(0)+ψ_1(0))", 0).as_deref(), Some("ψ_0(ψ_1(0) + 1)"));
-        // ψ_0(ψ_1(ψ_1(0))) is ζ₀ = φ(2,0); its observations are ε-towers.
+        // ψ_0(ψ_1(ψ_1(0))) 就是 ζ₀ = φ(2,0)；它的观察值是 ε 塔。
         assert_eq!(expanded("ψ_0(ψ_1(ψ_1(0)))", 0).as_deref(), Some("ψ_0(ψ_1(1))"));
         assert_eq!(expanded("ψ_0(ψ_1(ψ_1(0)))", 1).as_deref(), Some("ψ_0(ψ_1(ψ_0(ψ_1(1))))"));
-        // ψ_1(1) = Ω·ω; rule 4 repeats ψ_1(0).
+        // ψ_1(1) = Ω·ω；规则 4 重复 ψ_1(0)。
         assert_eq!(expanded("ψ_1(1)", 2).as_deref(), Some("ψ_1(0) + ψ_1(0)"));
-        // ψ_1(Ω) = Ω²; rule 5 keeps the cardinal cofinality Ω, so there is no
-        // ω-indexed sequence.
+        // ψ_1(Ω) = Ω²；规则 5 保留基数共尾度 Ω，因此不存在
+        // ω 索引的序列。
         assert!(expanded("ψ_1(ψ_1(0))", 2).is_none());
     }
 
     #[test]
     fn expands_the_limit_subscript() {
-        // Rule 3: ψ_ω(0)[η] = ψ_η(0).
+        // 规则 3：ψ_ω(0)[η] = ψ_η(0)。
         assert_eq!(expanded("ψ_ω(0)", 0).as_deref(), Some("1"));
         assert_eq!(expanded("ψ_ω(0)", 2).as_deref(), Some("ψ_2(0)"));
-        // Ω_ω is singular, so ψ_0(Ω_ω) expands through rule 5.
+        // Ω_ω 是奇异的，因此 ψ_0(Ω_ω) 通过规则 5 展开。
         assert_eq!(expanded("ψ_0(ψ_ω(0))", 2).as_deref(), Some("ψ_0(ψ_2(0))"));
-        // Rule 4 applies at the limit subscript as well.
+        // 规则 4 在极限下标处同样适用。
         assert_eq!(expanded("ψ_ω(1)", 2).as_deref(), Some("ψ_ω(0) + ψ_ω(0)"));
-        // cof(ψ_ω(Ω)) = Ω, so no ω-indexed sequence exists.
+        // cof(ψ_ω(Ω)) = Ω，因此不存在 ω 索引的序列。
         assert!(expanded("ψ_ω(ψ_1(0))", 2).is_none());
     }
 

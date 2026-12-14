@@ -1,8 +1,8 @@
-//! Published rule metadata owned by this crate.
+//! 本 crate 归档的已发布规则元数据。
 
 use googology_types::reasoning::RuleMeta;
 
-/// All declared rules owned by this crate.
+/// 本 crate 归档的全部已声明规则。
 pub const RULES: &[RuleMeta] = &[
     RuleMeta {
         id: "nat/decimal@1",

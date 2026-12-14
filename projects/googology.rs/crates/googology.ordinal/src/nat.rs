@@ -1,8 +1,8 @@
-//! Finite-integer notation: canonical decimal naturals.
+//! 有限整数记法：规范十进制自然数。
 
 use std::cmp::Ordering;
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
 use googology_types::{
@@ -11,35 +11,35 @@ use googology_types::{
     error::{ErrorCode, GogError},
 };
 
-/// Maximum decimal digits accepted for one finite integer.
+/// 单个有限整数可接受的最大十进制位数。
 pub const MAX_DIGITS: usize = 100_000;
 
-/// Failure while parsing a finite integer.
+/// 解析有限整数时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体都拥有自己稳定的传输码与结构化参数；
+/// 过渡性的 [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "nat")]
 pub enum NatParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// The input is not written as non-negative decimal digits.
+    /// 输入不是以非负十进制数字书写的。
     InvalidInteger {
-        /// The rejected input.
+        /// 被拒绝的输入。
         text: String,
     },
-    /// The decimal input exceeds the digit limit.
+    /// 十进制输入超出了位数上限。
     TooLarge {
-        /// Number of decimal digits written.
+        /// 已书写的十进制位数。
         digits: usize,
-        /// Highest accepted digit count.
+        /// 可接受的最高位数。
         limit: usize,
     },
 }
 
 impl NatParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性的 [`GogError`] 边界携带的旧版错误码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -58,14 +58,14 @@ impl From<NatParseError> for GogError {
     }
 }
 
-/// A non-negative finite integer in canonical decimal form.
+/// 以规范十进制形式表示的非负有限整数。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NatTerm {
     digits: String,
 }
 
 impl NatTerm {
-    /// Parses a decimal finite integer.
+    /// 解析一个十进制有限整数。
     pub fn parse(text: &str) -> std::result::Result<Self, NatParseError> {
         let trimmed = text.trim();
         if trimmed.is_empty() {
@@ -81,27 +81,27 @@ impl NatTerm {
         Ok(Self { digits: if digits.is_empty() { "0".to_string() } else { digits.to_string() } })
     }
 
-    /// Canonical decimal text.
+    /// 规范十进制文本。
     pub fn as_str(&self) -> &str {
         &self.digits
     }
 
-    /// Whether the integer is zero.
+    /// 该整数是否为零。
     pub fn is_zero(&self) -> bool {
         self.digits == "0"
     }
 
-    /// Converts to `u64` when it fits.
+    /// 在可容纳时转换为 `u64`。
     pub fn to_u64(&self) -> Option<u64> {
         self.digits.parse().ok()
     }
 
-    /// Compares by magnitude without materializing a big integer.
+    /// 按数值大小比较，而不具体构造大整数。
     pub fn compare(&self, other: &Self) -> Ordering {
         self.digits.len().cmp(&other.digits.len()).then_with(|| self.digits.cmp(&other.digits))
     }
 
-    /// Canonical decimal text.
+    /// 规范十进制文本。
     pub fn display(&self) -> String {
         self.digits.clone()
     }

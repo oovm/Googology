@@ -1,12 +1,12 @@
-//! Cantor normal form below epsilon-zero.
+//! ε₀ 以下的 Cantor 规范形。
 //!
-//! A term is a descending sum of `omega^exponent * coefficient` components. The
-//! parser accepts ASCII `w` as an alias for `omega`, `*` or `·` for
-//! multiplication, and parenthesized exponents.
+//! 项是 `omega^exponent * coefficient` 分量的递减和。
+//! 解析器接受 ASCII `w` 作为 `omega` 的别名，接受 `*` 或 `·` 表示
+//! 乘法，并接受带括号的指数。
 
 use std::cmp::Ordering;
 
-/// Version of this notation ruleset.
+/// 本记法规则集的版本。
 pub const VERSION: &str = "1";
 
 use googology_types::{
@@ -17,65 +17,65 @@ use googology_types::{
     reasoning::{Reason, ReasoningStep, StepKind},
 };
 
-/// One Cantor normal form component.
+/// 一个 Cantor 规范形分量。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Term {
-    /// Exponent ordinal.
+    /// 指数序数。
     pub exp: Box<Cnf>,
-    /// Positive finite coefficient.
+    /// 正有限系数。
     pub coeff: u64,
 }
 
-/// A canonical Cantor normal form term below epsilon-zero.
+/// ε₀ 以下的规范 Cantor 规范形项。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Cnf {
-    /// Components in strictly descending exponent order.
+    /// 按指数严格递减排序的分量。
     pub terms: Vec<Term>,
 }
 
-/// Result of one fundamental-sequence observation.
+/// 单次基本列观察的结果。
 #[derive(Debug, Clone)]
 pub enum FsOutcome {
-    /// The rule produced a strictly smaller term.
+    /// 该规则产生了严格更小的项。
     Expanded(Cnf),
-    /// The rule does not apply at this term.
+    /// 该规则在此项上不适用。
     NotApplicable(Reason),
 }
 
-/// Failure while parsing a Cantor normal form expression.
+/// 解析 Cantor 规范形表达式时的失败。
 ///
-/// Every variant owns its stable wire code and structured parameters; the
-/// transitional [`GogError`] wrapper is produced at the boundary only.
+/// 每个变体都拥有自己稳定的传输码与结构化参数；
+/// 过渡性的 [`GogError`] 包装只在边界处产生。
 #[derive(Debug, Diagnostic)]
 #[diagnostic(prefix = "cnf")]
 pub enum CnfParseError {
-    /// The input is empty.
+    /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
     Empty,
-    /// A token does not fit the grammar.
+    /// 某个记号不符合文法。
     InvalidTerm {
-        /// One-based character position, or the input length at end of input.
+        /// 从 1 开始的字符位置；输入结束时为输入长度。
         position: usize,
-        /// What the parser expected at that position.
+        /// 解析器在该位置期望的内容。
         expected: String,
-        /// The character actually found, when one was read.
+        /// 实际读到的字符（若读到了字符）。
         found: Option<String>,
     },
-    /// A decimal coefficient does not fit `u64`.
+    /// 十进制系数无法用 `u64` 表示。
     CoefficientOverflow {
-        /// The rejected coefficient text.
+        /// 被拒绝的系数文本。
         coefficient: String,
     },
-    /// Summing the coefficients of one exponent overflowed `u64`.
+    /// 求同一指数的系数之和时溢出了 `u64`。
     #[diagnostic(code = "coefficient-overflow")]
     CoefficientSumOverflow {
-        /// Canonical text of the shared exponent.
+        /// 该共享指数的规范文本。
         exponent: String,
     },
 }
 
 impl CnfParseError {
-    /// Legacy code carried by the transitional [`GogError`] boundary.
+    /// 由过渡性的 [`GogError`] 边界携带的旧版错误码。
     fn legacy_code(&self) -> ErrorCode {
         match self {
             Self::Empty => ErrorCode::InputEmpty,
@@ -95,12 +95,12 @@ impl From<CnfParseError> for GogError {
 }
 
 impl Cnf {
-    /// Zero ordinal.
+    /// 零序数。
     pub fn zero() -> Self {
         Self::default()
     }
 
-    /// Finite ordinal `value`.
+    /// 有限序数 `value`。
     pub fn finite(value: u64) -> Self {
         if value == 0 {
             return Self::zero();
@@ -108,7 +108,7 @@ impl Cnf {
         Self { terms: vec![Term { exp: Box::new(Self::zero()), coeff: value }] }
     }
 
-    /// Builds `omega^exp * coeff`, normalizing when the exponent is zero.
+    /// 构造 `omega^exp * coeff`，当指数为零时进行规范化。
     pub fn power(exp: Cnf, coeff: u64) -> Self {
         if coeff == 0 {
             return Self::zero();
@@ -119,7 +119,7 @@ impl Cnf {
         Self { terms: vec![Term { exp: Box::new(exp), coeff }] }
     }
 
-    /// Normalizes a list of components.
+    /// 规范化一个分量列表。
     pub fn normalized(terms: Vec<Term>) -> Result<Self> {
         merge_terms(terms).map_err(|overflow| {
             GogError::new(
@@ -129,22 +129,22 @@ impl Cnf {
         })
     }
 
-    /// Whether this is zero.
+    /// 是否为零。
     pub fn is_zero(&self) -> bool {
         self.terms.is_empty()
     }
 
-    /// Whether this is the ordinal one.
+    /// 是否为序数一。
     pub fn is_one(&self) -> bool {
         self.terms.len() == 1 && self.terms[0].exp.is_zero() && self.terms[0].coeff == 1
     }
 
-    /// Whether this ordinal is a limit ordinal.
+    /// 该序数是否为极限序数。
     pub fn is_limit(&self) -> bool {
         self.terms.last().is_some_and(|term| !term.exp.is_zero())
     }
 
-    /// Predecessor of a successor ordinal.
+    /// 后继序数的前驱。
     pub fn predecessor(&self) -> Option<Self> {
         let last = self.terms.last()?;
         if !last.exp.is_zero() {
@@ -157,7 +157,7 @@ impl Cnf {
         Some(Self { terms })
     }
 
-    /// Compares two canonical terms in ordinal order.
+    /// 按序数顺序比较两个规范项。
     pub fn compare(&self, other: &Self) -> Ordering {
         for (left, right) in self.terms.iter().zip(other.terms.iter()) {
             match left.exp.compare(&right.exp) {
@@ -171,7 +171,7 @@ impl Cnf {
         self.terms.len().cmp(&other.terms.len())
     }
 
-    /// Canonical text.
+    /// 规范文本。
     pub fn display(&self) -> String {
         if self.terms.is_empty() {
             return "0".to_string();
@@ -194,7 +194,7 @@ impl Cnf {
     }
 }
 
-/// Overflow detected while merging components with an equal exponent.
+/// 合并指数相同的分量时检测到的溢出。
 struct MergeOverflow {
     exponent: String,
 }
@@ -228,7 +228,7 @@ fn display_exponent(exp: &Cnf) -> String {
     if exp.atomic_exponent() { exp.display() } else { format!("({})", exp.display()) }
 }
 
-/// Parses a Cantor normal form expression.
+/// 解析一个 Cantor 规范形表达式。
 pub fn parse(text: &str) -> std::result::Result<Cnf, CnfParseError> {
     if text.trim().is_empty() {
         return Err(CnfParseError::Empty);
@@ -415,7 +415,7 @@ impl Parser {
     }
 }
 
-/// Expands a limit ordinal at observation index `index`.
+/// 在观察下标 `index` 处展开一个极限序数。
 pub fn expand(term: &Cnf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
     let Some(last) = term.terms.last() else {
