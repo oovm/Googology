@@ -13,6 +13,11 @@ hand-written facade in `src/index.js` initializes the module once and passes
 typed JS objects straight to the Rust exports. Mathematical integers cross the
 boundary as `bigint`.
 
+`pkg/.gitignore` is wasm-pack's generated marker; npm and pnpm would honour it
+while packing and drop the wasm payload, so `prepack` removes it and refuses to
+pack a package without exactly one `*_bg.wasm`. A packed tarball therefore loads
+in an empty project with `loadGoogologyWasm({ module_or_path: bytes })`.
+
 ```ts
 import { parse, fs, tex, diagramMountain } from '@sxo/googology-unknown-wasm32';
 
