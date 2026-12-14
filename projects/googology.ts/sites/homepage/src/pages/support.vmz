@@ -107,6 +107,15 @@
                         <td class="mono">unavailable</td>
                         <td class="mono">unsupported</td>
                     </tr>
+                    <tr>
+                        <td class="mono">0y</td>
+                        <td class="mono">1</td>
+                        <td>0-Y numeric words: a leading 1 followed by positive integers, expanded by the block-copy instruction rebuilt from the BM4 tape.</td>
+                        <td class="mono">notation-order</td>
+                        <td>Yes, non-empty words</td>
+                        <td class="mono">unavailable</td>
+                        <td class="mono">unsupported</td>
+                    </tr>
                 </tbody>
             </table>
             <p class="note">
@@ -122,6 +131,12 @@
                 <code>pss</code> has no ordinal value. Its lexicographic
                 <code>notation-order</code> comparison and section 5.3 expansion
                 are executable, but no cross-system order claim is made.
+            </p>
+            <p class="note">
+                <code>0y</code> accepts every leading-one positive word. The
+                standard generated domain of the cited formalization is a subset;
+                membership is not decided, so termination is not claimed outside
+                it, and no ordinal value, rank or bridge is registered.
             </p>
             <p class="note">
                 Every system renders a TeX fragment through <code>toTex()</code>.
@@ -160,7 +175,7 @@
                     <tr><td>OCF / collapse</td><td>5</td><td><code>bocf</code>, <code>mocf</code></td><td>ψ, ψZ, BOCF, MOCF, NOCF</td></tr>
                     <tr><td>Sequence / Hydra</td><td>12</td><td><code>hydra</code></td><td>PrSS, PSS, LPrSS, HPrSS, ZSS, SGH</td></tr>
                     <tr><td>Matrix systems</td><td>14</td><td><code>bms</code> height-one, <code>pss</code> reduced</td><td>BMS4, BM3.3, TBMS, LPMS, UPMS, BLM</td></tr>
-                    <tr><td>Y sequences</td><td>8</td><td>none</td><td>0-Y, 1-Y, ω-Y, BrSS, III Y</td></tr>
+                    <tr><td>Y sequences</td><td>8</td><td><code>0y</code></td><td>0-Y, 1-Y, ω-Y, BrSS, III Y</td></tr>
                     <tr><td>Reflection / stability</td><td>14</td><td>none</td><td>Π₁–Πω, Mahlo, Σ₁ stable, M notation</td></tr>
                     <tr><td>Projection</td><td>7</td><td>none</td><td>1/2/3 projection, upward projection, ψH</td></tr>
                     <tr><td>Worm / Cutting</td><td>6</td><td>none</td><td>Cutting, BO, transfinite Worm, P notation</td></tr>
@@ -168,11 +183,11 @@
                 </tbody>
             </table>
             <p class="note">
-                Seven systems have a fundamental sequence: <code>cnf</code>,
+                Eight systems have a fundamental sequence: <code>cnf</code>,
                 <code>bms</code>, <code>veblen</code>, <code>bocf</code>,
-                <code>mocf</code>, <code>hydra</code> and <code>pss</code>.
-                <code>goodstein</code> exposes a one-step derivation instead.
-                Every other row is planned. The CLI view is
+                <code>mocf</code>, <code>hydra</code>, <code>pss</code> and
+                <code>0y</code>. <code>goodstein</code> exposes a one-step
+                derivation instead. Every other row is planned. The CLI view is
                 <code>gog catalog</code>, <code>gog catalog matrix</code> or
                 <code>gog catalog bms</code>.
             </p>
@@ -221,7 +236,7 @@
                     <tr><td class="mono">goodstein</td><td>first</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr>
                     <tr><td class="mono">pss</td><td>first</td><td>yes</td><td>part</td><td>part</td><td>part</td><td>no</td><td>no</td><td>yes</td><td>part</td></tr>
                     <tr><td class="mono">bm33</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">0y</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
+                    <tr><td class="mono">0y</td><td>first</td><td>yes</td><td>part</td><td>part</td><td>part</td><td>no</td><td>no</td><td>yes</td><td>no</td></tr>
                     <tr><td class="mono">1y</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
                     <tr><td class="mono">omega-y</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
                     <tr><td class="mono">zss-hydra</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
@@ -234,8 +249,8 @@
             <p class="note">
                 <code>bms</code> is BMS4 by default. Its executable scope is
                 <code>bms@1</code> height-one; three-row and four-row matrices
-                are research fragments, not a second version name. BM3.3, 0-Y,
-                1-Y, ω-Y, ZSS Hydra and the projection line have no executable
+                are research fragments, not a second version name. BM3.3, 1-Y,
+                ω-Y, ZSS Hydra and the projection line have no executable
                 rule in this build. Their definitions must be pinned per source
                 before any cell moves from <code>plan</code> to <code>yes</code>.
             </p>
@@ -244,6 +259,8 @@
                 <code>bocf</code>/<code>mocf</code> expansion covers cofinality
                 ω and reports not-applicable for uncountable cofinality;
                 <code>pss</code> expansion covers proper-parent columns;
+                <code>0y</code> expansion covers non-empty words whose rebuilt
+                tape stays within the working limit;
                 <code>bms</code> stops outside height-one. The shared CLI view is
                 <code>gog support</code>.
             </p>
@@ -319,6 +336,7 @@
                     <tr><td class="mono">hydra</td><td class="mono">hydra/syntax@1 · hydra/order@1 · hydra/fundamental-sequence@1 · hydra/ordinal-value@1 · hydra/normalize@1 · hydra/step@1</td></tr>
                     <tr><td class="mono">goodstein</td><td class="mono">goodstein/syntax@1 · goodstein/order@1 · goodstein/ordinal-value@1 · goodstein/normalize@1 · goodstein/step@1</td></tr>
                     <tr><td class="mono">pss</td><td class="mono">pss/syntax@1 · pss/order@1 · pss/fundamental-sequence@1 · pss/normalize@1</td></tr>
+                    <tr><td class="mono">0y</td><td class="mono">0y/syntax@1 · 0y/order@1 · 0y/fundamental-sequence@1 · 0y/normalize@1</td></tr>
                     <tr><td class="mono">bridge</td><td class="mono">21 rules: the 21 <code>bridge/…@1</code> ids listed above.</td></tr>
                     <tr><td class="mono">growth</td><td class="mono">fgh/definition@1 · hardy/definition@1 · sgh/definition@1</td></tr>
                 </tbody>
@@ -383,6 +401,13 @@
                 involving <code>pss</code> therefore reports
                 <code>bridge/out-of-domain</code>; the order-preserving fragment
                 remains open.
+            </p>
+            <p class="note">
+                <code>0y</code> is also outside this matrix. It has no registered
+                bridge, so a cross-system comparison reports
+                <code>bridge/unregistered</code> and a rank request reports
+                <code>rule/unavailable</code>. Its lexicographic order is the
+                order of the written word, not an ordinal order.
             </p>
         </section>
 

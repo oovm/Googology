@@ -6,7 +6,7 @@
 | --- | --- |
 | `googology.types` | 定义共用标识符、预算、诊断和推导记录。不实现数学规则，不依赖其他 Googology crate。 |
 | `googology.ordinal` | 实现有限整数、CNF、Veblen、Buchholz 和 Madore 的表示及规则。 |
-| `googology.rewrite` | 实现 BM4、PSS、Hydra 和 Goodstein。后两者复用 `googology.ordinal` 的 CNF 排名。 |
+| `googology.rewrite` | 实现 BM4、0-Y、PSS、Hydra 和 Goodstein。0-Y 从数值词重建矩阵带并按块复制展开；Hydra 与 Goodstein 复用 `googology.ordinal` 的 CNF 排名。 |
 | `googology.bridge` | 声明转换及适用域，包括 PSS 的 Trans/Mark，直接使用各记号 crate 的具体类型。 |
 | `googology.growth` | 对具备明确类型的序数项做有界 FGH、Hardy 和慢增长层级求值。由 `googology.engine` 选择桥接路径。 |
 | `googology.presentation` | 根据记号数据和已有观测记录生成 TeX 与图形。只有该 crate 依赖 Boost Plotter。 |
@@ -35,6 +35,7 @@ Rust、Node-API、WASM 和 CLI 使用完全相同的小写连字符系统 ID。�
 - `hydra`：以括号表示的有序有根树，通过 Cantor 正规形逆映射得到唯一规范树。
 - `goodstein`：`g[b](E)` 将底数与各位数字均小于 `b` 的遗传指数表达式配对。序数排名为 `E`，单步规则提升底数并严格降低排名。
 - `pss`：约化域内非空的二元列序列。项只记录列，按字典序比较。Rust 模块实现来源第 5.3 节的展开；`googology.bridge/src/pss_trans.rs` 实现第 7.3 节的 `Trans` 和 `Mark`，将约化和非约化项转换为 Buchholz 项。非约化分支在保护条件下应用 `Red`，若停在非约化不动点则报告超出适用域。当前未注册序数值或保序比较，因此值枚举保存项本身。
+- `0y`：首项为 1 的正整数词，单独的 `0` 是空词。比较按书写词的字典序。展开时按逐行差分重建 BM4 矩阵带，插入末列活动行选中的块，删去待处理末列并读回数值。形式化的标准生成域是接受词的子集，成员判定未实现；未注册序数值或比较桥，因此值枚举保存词本身。
 
 ## 系统能力声明
 
@@ -119,7 +120,7 @@ SDK 暴露 `fgh`、`hardy`、`sgh` 与 `resumeGrowth`，CLI 对应 `gog fgh`、`
 
 TypeScript 包提供两个互不铺平的公开入口。`@sxo/googology/notation` 只导出带版本的读取器和项类，`@sxo/googology/operations` 只导出接受已解析项的运算。项本身带 `compare`、`rank` 和 `convert`，因此只导入 `notation` 也能继续计算；`run`、增长函数和规则目录只在 `operations` 中出现。两个入口共用同一份内部实现，未在任一侧解析字符串猜体系。
 
-`cnf.parse`、`bms.parse`、`veblen.parse`、`bocf.parse`、`mocf.parse`、`hydra.parse`、`goodstein.parse`、`pss.parse` 和 `nat.parse` 返回带体系类型的不可变项。持久化只需保存 `system`、`ruleset` 和 `text`，其中规则集写作 `system@version`。加载时用 `termFromRecord` 按原规则集重新解析，普通 JSON 对象不再被当作可执行项。Hydra 的 `text` 保留写出的树形，比较、排名和基本列读取同一棵树的规范形。
+`cnf.parse`、`bms.parse`、`veblen.parse`、`bocf.parse`、`mocf.parse`、`hydra.parse`、`goodstein.parse`、`pss.parse`、`zeroY.parse` 和 `nat.parse` 返回带体系类型的不可变项。持久化只需保存 `system`、`ruleset` 和 `text`，其中规则集写作 `system@version`。加载时用 `termFromRecord` 按原规则集重新解析，普通 JSON 对象不再被当作可执行项。Hydra 的 `text` 保留写出的树形，比较、排名和基本列读取同一棵树的规范形。
 
 `parse` 接受显式 `{ version }`。版本不匹配时返回 `rule/unavailable`，提供 `params.expected` 和 `params.actual`。同体系方法受静态类型约束，例如 `cnf.compare` 不接受 `BmsTerm`。跨体系比较统一使用 `compare(a, b)`，只通过已注册的桥判定。
 

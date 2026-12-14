@@ -36,12 +36,12 @@
 
         <section class="section">
             <h2>Gate 3 · extension usable</h2>
-            <p class="status"><span class="mark mark--done">DONE</span> Three independent extensions, no rewrite of earlier systems.</p>
+            <p class="status"><span class="mark mark--done">DONE</span> Four independent extensions, no rewrite of earlier systems.</p>
             <ul>
                 <li><span class="mark mark--done">DONE</span> New systems arrive only with versioned rules and reference samples.</li>
                 <li><span class="mark mark--done">DONE</span> A new system supplies its own representation, normalization, expansion rules, capability declaration and necessary bridges.</li>
                 <li><span class="mark mark--done">DONE</span> Existing systems need no rewrite to admit a new one.</li>
-                <li><span class="mark mark--done">DONE</span> The homepage keeps implemented rules and external research claims separate; the rule table lists all 69 rule ids.</li>
+                <li><span class="mark mark--done">DONE</span> The homepage keeps implemented rules and external research claims separate; the rule table lists all 73 rule ids.</li>
             </ul>
             <p class="note">
                 Extension 1: <code>hydra</code>, Kirby–Paris hydras below ε₀, with
@@ -50,11 +50,14 @@
                 with a one-step derivation instead of a fundamental sequence.
                 Extension 3: <code>pss</code>, reduced pair sequences, with the
                 section 5.3 expansion and a conversion-only Buchholz translation.
-                The derivation layer <code>fgh@1</code>, <code>hardy@1</code> and
-                <code>sgh@1</code> runs over the bridged ordinal values.
+                Extension 4: <code>0y</code>, 0-Y numeric words, with the
+                block-copy instruction rebuilt from the BM4 tape and no ordinal
+                value or bridge. The derivation layer <code>fgh@1</code>,
+                <code>hardy@1</code> and <code>sgh@1</code> runs over the bridged
+                ordinal values.
             </p>
             <p class="note">
-                Candidate systems such as Y sequences enter only after their rules
+                Further Y systems such as 1-Y and ω-Y enter only after their rules
                 are pinned and sampled. They are catalog entries, not shipped
                 systems.
             </p>

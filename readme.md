@@ -32,6 +32,10 @@ release chain.
   section 5.3 fundamental sequence, plus a `pss-to-bocf` translation by `Trans`
   and `Mark` on the fragment whose recursive components are reduced; no ordinal
   value is registered.
+- 0-Y numeric words (`0y`): leading-one positive words with lexicographic
+  comparison, a block-copy expansion rebuilt from the BM4 tape and TeX output.
+  The standard generated domain is a subset of the accepted words; membership is
+  not decided and no ordinal value or bridge is registered.
 - Derivation hierarchies (`fgh@1`, `hardy@1`, `sgh@1`): `F_α(n)`, `H_α(n)` and
   `G_α(n)` evaluated on CNF below ε₀, Buchholz/Madore terms beyond it or direct
   Veblen terms, with explicit overflow, depth, missing-fundamental-sequence and

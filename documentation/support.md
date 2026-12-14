@@ -25,7 +25,7 @@
 | `veblen` | 已实现 | 二元 Veblen 正规形的解析、比较、序数排名、极限项基本列及适用域内的桥接。 |
 | `bms` | 首批 | 默认指 BMS4，运行时限一行子域。`rank` 只对零行矩阵和规范原始序列提供精确值，拒绝其他矩阵。规范原始序列可桥接到 ε₀ 以下的 CNF，零行矩阵还可桥接到 `nat`。 |
 | `bm33` | 首批 | 计划中；单独定义规则版本，不能与 BMS4 混用。 |
-| `0y` | 首批 | 计划中；目标是在明确的共同域上与 BMS 双向往返。 |
+| `0y` | 首批 | 0-Y 数值词，首项为 1。支持解析、字典序比较和数值块复制展开；未注册序数值，排名无法判定，也没有转换或图形。 |
 | `bocf` | 首批 | Buchholz ψ_ν，ν ≤ ω，含奇异极限 Ω_ω。支持解析、比较、排名、TeX 和共终度为 ω 时的六条基本列规则。不可数共终度返回不适用。ε₀ 以下仅含 ψ_0 的项可桥接到 CNF。 |
 | `mocf` | 首批 | ε_{Ω+1} 以下的 Madore ψ。支持解析、比较、排名、TeX 和来源规则 1 至 8、10、11。不可数共终度不适用。CNF 桥覆盖 ε₀ 以下纯 ω^β 项；Veblen 直连桥覆盖可数的 ω 幂项与 ψ 项之和，以及参数为同次有限 Ω 幂之和的 ψ 项。 |
 | `hydra` | 首批 | ε₀ 以下的 Kirby–Paris Hydra。支持解析、比较、排名、TeX、序数基本列、严格降低序数的斩首步骤、有界战斗轨迹和双向 CNF 转换。 |
@@ -47,13 +47,13 @@
 
 `fgh@1`、`hardy@1` 和 `sgh@1` 分别计算快增长、Hardy 和慢增长层级。引擎优先使用 CNF 值，再尝试 Buchholz、Madore 或直接使用 Veblen。因此 `nat`、`cnf`、`bms`、`veblen`、`bocf`、`mocf`、`hydra`、`goodstein` 均可在各自的保序桥接域内进入推导层。存在 Buchholz 或 Madore 像时可处理超出 ε₀ 的项，桥接域外的 Veblen 下标可使用直接后端。
 
-`pss` 到 Buchholz 只支持翻译，未声明保序，推导返回 `bridge/out-of-domain`。数值限于 `u64`；溢出、递归过深、不可数极限没有可数基本列均单独报告。推导层不判定 `growth-strength`。
+`pss` 到 Buchholz 只支持翻译，未声明保序，推导返回 `bridge/out-of-domain`。`0y` 没有到序数体系的桥，推导层同样返回未定。数值限于 `u64`；溢出、递归过深、不可数极限没有可数基本列均单独报告。推导层不判定 `growth-strength`。
 
 <a id="cross-system-coverage"></a>
 
 ## 跨体系覆盖
 
-除 `pss` 外，上述八个已实现体系的任意有序对都有可执行比较路径。[引擎测试](../projects/googology.rs/crates/googology/tests/engine.rs) 中的 `every_ordered_system_pair_decides_a_shared_finite_value` 和 `every_ordinal_system_pair_decides_a_shared_omega_power` 验证转换后的同值比较：
+除 `pss` 与 `0y` 外，上述八个已实现体系的任意有序对都有可执行比较路径。[引擎测试](../projects/googology.rs/crates/googology/tests/engine.rs) 中的 `every_ordered_system_pair_decides_a_shared_finite_value` 和 `every_ordinal_system_pair_decides_a_shared_omega_power` 验证转换后的同值比较：
 
 - 有限序数 `3` 写作 `3`、`()()()`、`(()()())` 或 `g[4](3)`。包括八个同体系对在内，64 个有序对均可判定。
 - `ω^ω` 在 `cnf` 和 `mocf` 中写作 `ω^ω`，在 `bms` 中为 `(0)(1)(2)`，在 `veblen` 中为 `φ(0,ω)`，在 `bocf` 中为 `ψ_0(ω)`，在 `hydra` 中为 `(((())))`，在 `goodstein` 中为 `g[2](ω^ω)`。七个序数体系的 49 个有序对均可判定。
@@ -104,5 +104,5 @@
 ## 首批对照样例
 
 - BMS4 与 BM3.3：固定相同矩阵，定位受规则差异影响的首个复制项。
-- 0-Y 与 BMS：验证共同域上的往返，并对照先展开再转换和先转换再展开。
+- 0-Y 与 BMS：比对同一矩阵带的读数与展开输出。产品已实现 0-Y 数值词自身的重建、复制和读数；与 BMS 的桥接尚未注册，往返对照仍待共同域证明。
 - BOCF 与 MOCF：记录提升样例和 Ω_ω 至 I_ω 的案例，区分折叠参数、折叠下标和外层操作的变化。

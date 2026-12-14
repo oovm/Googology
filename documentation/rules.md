@@ -152,6 +152,20 @@
 
 合法示例：`(0,0)`（零项）、`(0,0)(1,1)`、`(0,0)(1,0)(2,0)`。`(0,0)(2,0)` 和 `(0,0)(0,1)` 违反约化条件。
 
+### `0y` 第 1 版：0-Y 数值词
+
+**适用域。** 输入是以逗号或空白分隔的正整数词，首项必须为 1；单独的 `0` 是空词。零项和首位不是 1 报告 `0y/out-of-domain`，非数字字符报告 `0y/invalid-term`，超出 `u64` 的项报告 `0y/value-out-of-range`。词长上限 4096。形式化中的标准生成域由种子 `[1,h+1]` 和下述指令归纳生成，本构建接受所有首项为 1 的正整数词，不判定生成域成员，也不在域外声称终止。
+
+**比较。** 原生比较为 `notation-order`，按书写词的字典序，再按长度。未注册序数值，`rank` 报告 `rule/unavailable`，跨体系比较报告 `bridge/unregistered`。
+
+**基本列。** 从词重建按列记录父地址的 BM4 矩阵带。第 0 行直接取词，候选指针指向左邻；以后每行沿上一行的前驱链寻找第一个严格更小的值，命中时下一行取该差，无父列时取 1，指向自身表示链结束。末列高度为 `k+1` 时，取第 `k` 行父列 `j`，保留 `[0, n)`，接上一个由根与末列拼成的新块头，再接上平移后的 `(j, n]`，重复 `index` 次，最后删去末列并读回数值。`index` 即复制数，空词返回 `rule/not-applicable`。预算按重建行数和新增列数计费；超过 100000 行或 100000 列返回 `0y/too-large`。
+
+规则：`0y/syntax@1`、`0y/order@1`、`0y/fundamental-sequence@1`、`0y/normalize@1`。
+
+**与 Lean 的关系。** 矩阵重建、块复制和读数对应 [Googology/Y/Zero.lean](../projects/googology.lean/Googology/Y/Zero.lean) 的 `mountain`、`grow` 和 `word`。小规模穷举验证声明域上的每一步按字典序严格下降；生成域内的序型结论不由产品运行时声明。
+
+示例：`1,3`（种子；指标 2 得 `1,2,3`）、`1,2,3`（指标 1 得 `1,2,2`）、`1,3,5`（指标 2 得 `1,3,4,6,7,9`）。
+
 ## 推导层：快增长、Hardy 和慢增长层级
 
 `fgh/definition@1`、`hardy/definition@1` 和 `sgh/definition@1` 使用 ε₀ 以下的标准 CNF 项、标准 Buchholz 项、标准 Madore ψ 项或二元 Veblen 项。它们是推导规则，共用极限处的递归形式：
@@ -204,7 +218,7 @@
 | --- | --- | --- |
 | `finite-size` | 有限整数大小 | 仅 `nat` |
 | `ordinal-order` | 序数项次序 | `cnf`、`bms`、`veblen`、`bocf`、`mocf`、`hydra`、`goodstein` 及适用的桥接对 |
-| `notation-order` | 不依赖序数解释的记号次序 | 仅 `pss` |
+| `notation-order` | 不依赖序数解释的记号次序 | `pss`、`0y` |
 | `growth-strength` | 函数增长强度 | 当前版本没有判定规则 |
 
 请求体系不支持的比较种类会产生 `compare/kind-not-supported` 错误。增长强度请求单独返回 `undecided`，不推测上下界。
