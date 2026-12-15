@@ -16,7 +16,8 @@
     "files": [
         "src",
         "pkg",
-        "tests/browser"
+        "tests/browser",
+        "tests/contract-cases.mjs"
     ],
     "scripts": {
         "build": "wae wasm build && wae wasm stage",

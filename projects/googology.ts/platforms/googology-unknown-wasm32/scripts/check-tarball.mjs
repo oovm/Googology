@@ -21,6 +21,7 @@ const required = [
     // loaded over HTTP without rebuilding the workspace.
     'package/tests/browser/check.mjs',
     'package/tests/browser/index.html',
+    'package/tests/contract-cases.mjs',
 ];
 
 try {

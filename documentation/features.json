@@ -7,9 +7,9 @@
         "bridges": 21
     },
     "consumerPin": {
-        "waeCargoRev": "00535f4ec9a64875cbcf065d369ad85ce046d4c4",
+        "waeCargoRev": "b5beff27109fe2e013337a4a9d165803a164337b",
         "waeNpm": "0.0.8",
-        "note": "The Cargo git pin and the npm devDependency both resolve to the WAE v0.0.8 tag; the publish workflow must use the same tool version as this file records."
+        "note": "The Cargo git pin is the WAE dev commit that freezes the object edge semantics (field paths, array indices, dictionary keys, undefined versus null) shared by the Node-API and WASM bindings; it builds on the v0.0.8 tag recorded for the npm build tool, and the publish workflow must use at least that tool version."
     },
     "systems": [
         {

@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runEdgeContract } from './contract-cases.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -223,5 +224,25 @@ for (const testCase of bmsCorpus.cases) {
         assert.equal(report.bms.active_row, undefined, `bms ${testCase.name}: no multi-row fields`);
     }
 }
+
+// The frozen WAE object edge contract must decide identically on both hosts:
+// same accept/reject, same normalized field path after the host prefix. The
+// addon reports conversion failures as `argument 0 (request): ...`, the WASM
+// glue as `wasm/argument-invalid: ...`; the shared cases strip those prefixes.
+const nativeEdges = await runEdgeContract({
+    rejectPrefix: 'argument 0 (request): ',
+    fs: (request) => native.fs(request),
+    parse: (request) => native.parse(request),
+    drive: (request) => native.drive(request),
+    growthResume: (request) => native.growth_resume(request),
+});
+const wasmEdges = await runEdgeContract({
+    rejectPrefix: 'wasm/argument-invalid: ',
+    fs: (request) => wasm.fs(request),
+    parse: (request) => wasm.parse(request),
+    drive: (request) => wasm.drive(request),
+    growthResume: (request) => wasm.growthResume(request),
+});
+assert.deepEqual(wasmEdges, nativeEdges, 'edge contract');
 
 console.log('binding parity ok');
