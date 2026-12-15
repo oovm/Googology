@@ -121,3 +121,18 @@ test('the ledger freezes the consumer pin used by the build', () => {
     const workflow = readFileSync(path.join(root, '.github', 'workflows', 'publish-npm.yml'), 'utf8');
     assert.ok(!workflow.includes('@wae/wae@0.0.6'), 'the publish workflow must not drift below the ledger pin');
 });
+
+test('every ledger corpus pointer resolves to a frozen corpus', () => {
+    const raw = JSON.parse(readFileSync(path.join(root, 'documentation', 'features.json'), 'utf8')) as {
+        systems: { corpus?: string }[];
+        growth: { corpus?: string };
+    };
+    const pointers = raw.systems.map((row) => row.corpus).filter((value): value is string => value !== undefined);
+    if (raw.growth.corpus !== undefined) pointers.push(raw.growth.corpus);
+    assert.ok(pointers.length >= 9, 'every expanded system must ship a corpus pointer');
+    for (const pointer of pointers) {
+        const corpus = JSON.parse(readFileSync(path.join(root, pointer), 'utf8')) as { schema: string; cases: unknown[] };
+        assert.equal('googology-fixture/1', corpus.schema, `${pointer} schema`);
+        assert.ok(corpus.cases.length > 0, `${pointer} carries cases`);
+    }
+});

@@ -1,0 +1,18 @@
+{
+    "schema": "googology-fixture/1",
+    "system": "mocf",
+    "description": "Shared Madore-psi behaviour corpus. Every host must produce the recorded result for each case. Expected values follow documentation/rules.md: psi(0) = epsilon-zero with the iterate sequence of x ↦ omega^x starting at 1, psi(Omega) = zeta-zero, cofinality-Omega terms such as Omega and Omega^2 report rule/not-applicable, and standard-form checking rejects psi arguments outside C(beta).",
+    "cases": [
+        { "name": "parse-zeta-zero", "op": "parse", "term": "ψ(Ω)", "normalized": "ψ(Ω)" },
+        { "name": "fs-iterate-index-zero", "op": "fs", "term": "ψ(0)", "index": 0, "result": "1" },
+        { "name": "fs-iterate-index-one", "op": "fs", "term": "ψ(0)", "index": 1, "result": "ω" },
+        { "name": "fs-iterate-index-two", "op": "fs", "term": "ψ(0)", "index": 2, "result": "ω^(ω)" },
+        { "name": "boundary-omega-cofinality", "op": "fs", "term": "Ω", "index": 0, "status": "not-applicable", "code": "rule/not-applicable" },
+        { "name": "boundary-omega-power-cofinality", "op": "fs", "term": "Ω^2", "index": 0, "status": "not-applicable", "code": "rule/not-applicable" },
+        { "name": "compare-principals", "op": "compare", "term": "ψ(Ω)", "right": "ψ(0)", "relation": "gt" },
+        { "name": "rank-power", "op": "rank", "term": "ω^ω", "value": "ω^(ω)" },
+        { "name": "convert-to-veblen", "op": "convert", "term": "ψ(Ω)", "to": "veblen", "result": "φ_2(0)", "relation": "ordinal", "bridge": "mocf-to-veblen" },
+        { "name": "convert-to-cnf", "op": "convert", "term": "ω^ω", "to": "cnf", "result": "ω^ω", "relation": "ordinal", "bridge": "mocf-to-cnf" },
+        { "name": "reject-non-standard-argument", "op": "parse", "term": "ψ(ψ(Ω))", "error": "mocf/non-standard-term" }
+    ]
+}

@@ -1,6 +1,6 @@
 {
     "schema": "googology-features/1",
-    "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
+    "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Systems that ship a shared behaviour corpus point at it with `corpus`; the fixtures tests replay every corpus on the Rust engine, the Node addon, the WASM module and the TypeScript SDK. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
     "registry": {
         "systems": 10,
         "rules": 77,
@@ -68,6 +68,7 @@
             "rules": ["veblen/syntax@1", "veblen/order@1", "veblen/fundamental-sequence@1", "veblen/ordinal-value@1", "veblen/normalize@1"],
             "oracle": "documentation/rules.md veblen section; phi_0(beta) = omega^beta",
             "hosts": ["rust", "node", "wasm", "cli"],
+            "corpus": "documentation/fixtures/veblen.json",
             "samples": [
                 { "op": "parse", "term": "φ(1,0)", "normalized": "φ_1(0)" },
                 { "op": "compare", "term": "φ(0,3)", "right": { "system": "cnf", "term": "ω^2" }, "relation": "gt" },
@@ -89,6 +90,7 @@
             "rules": ["bocf/syntax@1", "bocf/order@1", "bocf/fundamental-sequence@2", "bocf/ordinal-value@1", "bocf/normalize@1"],
             "oracle": "documentation/rules.md bocf section; psi_0(eta) = omega^eta below epsilon-zero",
             "hosts": ["rust", "node", "wasm", "cli"],
+            "corpus": "documentation/fixtures/bocf.json",
             "samples": [
                 { "op": "parse", "term": "ψ_0(ψ_1(0))", "normalized": "ψ_0(ψ_1(0))" },
                 { "op": "compare", "term": "ψ_0(2)", "right": "ψ_0(1)", "relation": "gt" },
@@ -114,6 +116,7 @@
             "rules": ["mocf/syntax@1", "mocf/order@1", "mocf/fundamental-sequence@1", "mocf/ordinal-value@1", "mocf/normalize@1"],
             "oracle": "documentation/rules.md mocf section; ψ(0) = epsilon-zero, ψ(Ω) = zeta-zero",
             "hosts": ["rust", "node", "wasm", "cli"],
+            "corpus": "documentation/fixtures/mocf.json",
             "samples": [
                 { "op": "parse", "term": "ψ(Ω)", "normalized": "ψ(Ω)" },
                 { "op": "compare", "term": "ψ(Ω)", "right": "ψ(0)", "relation": "gt" },
@@ -136,6 +139,7 @@
             "rules": ["hydra/syntax@1", "hydra/order@1", "hydra/fundamental-sequence@1", "hydra/ordinal-value@1", "hydra/normalize@1", "hydra/step@1"],
             "oracle": "documentation/rules.md hydra section; node value is the sum of omega over child ordinals",
             "hosts": ["rust", "node", "wasm", "cli"],
+            "corpus": "documentation/fixtures/hydra.json",
             "samples": [
                 { "op": "parse", "term": "(()(()))", "normalized": "((()))" },
                 { "op": "parseTree", "term": "(()(()))", "normalized": "(()(()))" },
@@ -160,6 +164,7 @@
             "rules": ["goodstein/syntax@1", "goodstein/order@1", "goodstein/ordinal-value@1", "goodstein/normalize@1", "goodstein/step@1"],
             "oracle": "documentation/rules.md goodstein section; g[2](omega+1) denotes 3, the step bumps to base 3 giving 3^1+1-1 = 3 = 3^1, so the result is g[3](omega)",
             "hosts": ["rust", "node", "wasm", "cli"],
+            "corpus": "documentation/fixtures/goodstein.json",
             "samples": [
                 { "op": "parse", "term": "g[2](ω + 1)", "normalized": "g[2](ω + 1)" },
                 { "op": "compare", "term": "g[3](ω)", "right": "g[2](ω + 1)", "relation": "lt" },
@@ -182,6 +187,7 @@
             "rules": ["bms/syntax@1", "bms/order@1", "bms/ordinal-value@1", "bms/ordinal-value@2", "bms/fundamental-sequence@1", "bms/normalize@1", "bms/syntax@2", "bms/order@2", "bms/fundamental-sequence@2", "bms/normalize@2"],
             "oracle": "documentation/rules.md bms sections; (0)(1)(2)[2] = (0)(1)(1)(1); the official wiki example (0,0,0)(1,1,1)(2,2,2)(3,3,3)(4,2,0) at five copies matches Fish's calculator",
             "hosts": ["rust", "node", "wasm", "cli"],
+            "corpus": "documentation/fixtures/bms.json",
             "samples": [
                 { "op": "parse", "term": "(0)(1)(2)", "normalized": "(0)(1)(2)" },
                 { "op": "parse", "term": "(0,0,0)(1,1,1)(2,2,2)", "normalized": "(0,0,0)(1,1,1)(2,2,2)" },
@@ -208,6 +214,7 @@
             "rules": ["pss/syntax@1", "pss/order@1", "pss/fundamental-sequence@1", "pss/normalize@1"],
             "oracle": "documentation/rules.md pss section; Trans images (0,0)(1,0) -> psi_0(1) and (0,0)(1,1) -> psi_0(psi_1(0))",
             "hosts": ["rust", "node", "wasm", "cli"],
+            "corpus": "documentation/fixtures/pss.json",
             "samples": [
                 { "op": "parse", "term": "(0,0)(1,1)", "normalized": "(0,0)(1,1)" },
                 { "op": "compare", "term": "(0,0)(1,0)", "right": "(0,0)(1,1)", "relation": "lt" },
@@ -230,6 +237,7 @@
             "rules": ["0y/syntax@1", "0y/order@1", "0y/fundamental-sequence@1", "0y/normalize@1"],
             "oracle": "documentation/rules.md 0y section; 1,3 at index 2 gives 1,2,3 and 1,3,5 at index 2 gives 1,3,4,6,7,9",
             "hosts": ["rust", "node", "wasm", "cli"],
+            "corpus": "documentation/fixtures/0y.json",
             "samples": [
                 { "op": "parse", "term": "1,3,5", "normalized": "1,3,5" },
                 { "op": "compare", "term": "1,2,3", "right": "1,3", "relation": "lt" },
@@ -267,6 +275,7 @@
         { "id": "pss-to-bocf", "version": "1", "from": "pss", "to": "bocf", "preservation": "image" }
     ],
     "growth": {
+        "corpus": "documentation/fixtures/growth.json",
         "rules": ["fgh/definition@1", "hardy/definition@1", "sgh/definition@1"],
         "oracle": "documentation/rules.md growth table; finite evaluations never claim growth-strength",
         "samples": [

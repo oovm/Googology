@@ -1,0 +1,23 @@
+{
+    "schema": "googology-fixture/1",
+    "system": "growth",
+    "description": "Shared derivation-hierarchy behaviour corpus. Every host must produce the recorded value, stop reason and resume chain for each case. Expected values follow documentation/rules.md: F_0(n) = n + 1 with iterated successors, H_0(n) = n with H_{alpha+1}(n) = H_alpha(n + 1), G_0(n) = 0 with G_{alpha+1}(n) = G_alpha(n) + 1, and lambda[n] uses the notation's own expansion convention (the engine prefers the CNF basis through an order-preserving bridge). A budget stop reports budget/exhausted, a missing omega-sequence reports growth/no-fundamental-sequence, and a split run must reach the same value as the one-shot run.",
+    "cases": [
+        { "name": "fgh-zero-successors", "op": "growth", "system": "nat", "hierarchy": "fgh", "term": "0", "index": 5, "value": "6" },
+        { "name": "hardy-cnf-omega", "op": "growth", "system": "cnf", "hierarchy": "hardy", "term": "ω", "index": 2, "value": "5", "selectedBasis": "cnf" },
+        { "name": "hardy-bocf-bridge-to-cnf", "op": "growth", "system": "bocf", "hierarchy": "hardy", "term": "ψ_0(1)", "index": 2, "value": "5", "selectedBasis": "cnf" },
+        { "name": "hardy-bocf-native-basis", "op": "growth", "system": "bocf", "hierarchy": "hardy", "term": "ψ_0(1)", "index": 2, "basis": "bocf", "value": "4", "selectedBasis": "bocf" },
+        { "name": "sgh-zero-successors", "op": "growth", "system": "nat", "hierarchy": "sgh", "term": "0", "index": 5, "value": "0" },
+        { "name": "sgh-cnf-omega", "op": "growth", "system": "cnf", "hierarchy": "sgh", "term": "ω", "index": 2, "value": "3" },
+        { "name": "hardy-cnf-omega-square", "op": "growth", "system": "cnf", "hierarchy": "hardy", "term": "ω^2", "index": 2, "value": "23" },
+        { "name": "sgh-cnf-omega-square", "op": "growth", "system": "cnf", "hierarchy": "sgh", "term": "ω^2", "index": 2, "value": "9" },
+        { "name": "hardy-mocf-epsilon-zero", "op": "growth", "system": "mocf", "hierarchy": "hardy", "term": "ψ(0)", "index": 2, "value": "8" },
+        { "name": "boundary-tiny-budget", "op": "growth", "system": "cnf", "hierarchy": "hardy", "term": "ω^2", "index": 2, "budget": 5, "status": "budget-exhausted", "code": "budget/exhausted" },
+        { "name": "boundary-fgh-omega-square", "op": "growth", "system": "cnf", "hierarchy": "fgh", "term": "ω^2", "index": 2, "budget": 1000000, "status": "budget-exhausted", "code": "budget/exhausted" },
+        { "name": "reject-uncountable-term", "op": "growth", "system": "bocf", "hierarchy": "hardy", "term": "ψ_1(0)", "index": 2, "status": "undecided", "code": "growth/no-fundamental-sequence" },
+        { "name": "reject-deep-veblen", "op": "growth", "system": "veblen", "hierarchy": "hardy", "term": "φ(1,0)", "index": 2, "status": "undecided", "code": "growth/too-deep" },
+        { "name": "reject-pss-no-order-bridge", "op": "growth", "system": "pss", "hierarchy": "hardy", "term": "(0,0)(1,1)", "index": 2, "status": "undecided", "code": "bridge/out-of-domain" },
+        { "name": "reject-malformed-term", "op": "growth", "system": "cnf", "hierarchy": "hardy", "term": "ω^", "index": 1, "error": "cnf/invalid-term" },
+        { "name": "resume-split-matches-one-shot", "op": "resume", "system": "cnf", "hierarchy": "hardy", "term": "ω^2", "index": 2, "budget": 100000, "splits": [1, 1, 0], "status": "evaluated", "value": "23" }
+    ]
+}

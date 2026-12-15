@@ -1,0 +1,23 @@
+{
+    "schema": "googology-fixture/1",
+    "system": "veblen",
+    "description": "Shared binary-Veblen behaviour corpus. Every host (Rust engine, Node addon, WASM package, TypeScript SDK and CLI) must produce the recorded result for each case. Expected values follow documentation/rules.md: phi_0(beta) = omega^beta, phi_0(beta+1)[n] = phi_0(beta)·(n+1), successor indices iterate the previous function from 1, and normalization collapses fixed-point aliases.",
+    "cases": [
+        { "name": "parse-principal", "op": "parse", "term": "φ(1,0)", "normalized": "φ_1(0)" },
+        { "name": "parse-alias-collapse", "op": "parse", "term": "φ_0(φ_1(0))", "normalized": "φ_1(0)" },
+        { "name": "fs-zero-index", "op": "fs", "term": "φ(0,1)", "index": 0, "result": "1" },
+        { "name": "boundary-phi-zero-is-one", "op": "fs", "term": "φ(0,0)", "index": 0, "status": "not-applicable", "code": "rule/not-applicable" },
+        { "name": "fs-successor-parameter", "op": "fs", "term": "φ(0,2)", "index": 3, "result": "φ_0(1) + φ_0(1) + φ_0(1) + φ_0(1)" },
+        { "name": "fs-fixedpoint-iteration", "op": "fs", "term": "φ(1,0)", "index": 2, "result": "φ_0(φ_0(1))" },
+        { "name": "fs-successor-index", "op": "fs", "term": "φ(2,0)", "index": 1, "result": "φ_1(φ_1(0))" },
+        { "name": "rank-parameter", "op": "rank", "term": "φ(0,3)", "value": "φ_0(3)" },
+        { "name": "rank-principal", "op": "rank", "term": "φ(1,0)", "value": "φ_1(0)" },
+        { "name": "compare-above-cnf", "op": "compare", "term": "φ(0,3)", "right": { "system": "cnf", "term": "ω^2" }, "relation": "gt" },
+        { "name": "compare-equal-cnf", "op": "compare", "term": "φ(0,3)", "right": { "system": "cnf", "term": "ω^3" }, "relation": "eq", "bridge": "veblen-to-cnf" },
+        { "name": "compare-equal-bocf-zeta", "op": "compare", "term": "φ(2,0)", "right": { "system": "bocf", "term": "ψ_0(ψ_1(ψ_1(0)))" }, "relation": "eq", "bridge": "veblen-to-bocf" },
+        { "name": "compare-equal-bocf-epsilon-omega", "op": "compare", "term": "φ(1,ω)", "right": { "system": "bocf", "term": "ψ_0(ψ_1(1))" }, "relation": "eq", "bridge": "veblen-to-bocf" },
+        { "name": "convert-to-cnf", "op": "convert", "term": "φ(0,3)", "to": "cnf", "result": "ω^3", "relation": "ordinal", "bridge": "veblen-to-cnf" },
+        { "name": "reject-open-application", "op": "parse", "term": "φ(", "error": "veblen/invalid-term" },
+        { "name": "reject-ternary-fragment", "op": "parse", "term": "φ(1,1,0)", "error": "veblen/invalid-term" }
+    ]
+}

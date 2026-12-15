@@ -267,6 +267,31 @@ fn the_ledger_freezes_the_consumer_pin_of_the_build() {
 }
 
 #[test]
+fn every_ledger_corpus_pointer_resolves_to_a_frozen_corpus() {
+    let ledger = ledger();
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../");
+    let mut corpora: Vec<String> = ledger["systems"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|row| row.get("corpus").and_then(Value::as_str))
+        .map(str::to_string)
+        .collect();
+    if let Some(growth) = ledger["growth"].get("corpus").and_then(Value::as_str) {
+        corpora.push(growth.to_string());
+    }
+    assert!(corpora.len() >= 9, "every expanded system must ship a corpus pointer");
+    for pointer in &corpora {
+        let corpus: Value = serde_json::from_str(
+            &std::fs::read_to_string(format!("{root}{pointer}")).unwrap_or_else(|_| panic!("corpus `{pointer}` must exist")),
+        )
+        .unwrap_or_else(|_| panic!("corpus `{pointer}` must be valid JSON"));
+        assert_eq!("googology-fixture/1", corpus["schema"].as_str().unwrap(), "`{pointer}` schema");
+        assert!(!corpus["cases"].as_array().unwrap().is_empty(), "`{pointer}` carries cases");
+    }
+}
+
+#[test]
 fn comparison_kinds_stay_separate_in_the_ledger() {
     let ledger = ledger();
     let kinds: Vec<(String, Vec<String>)> = ledger["systems"]

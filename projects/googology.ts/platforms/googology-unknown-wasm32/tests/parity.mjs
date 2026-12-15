@@ -245,4 +245,122 @@ const wasmEdges = await runEdgeContract({
 });
 assert.deepEqual(wasmEdges, nativeEdges, 'edge contract');
 
+// The per-system corpora (veblen, bocf, mocf, hydra, goodstein, pss, growth)
+// must decide identically on both bindings: the same stable error code, the
+// same status and reason, the same exact result, relation, bridge and basis.
+const corpusOps = ['veblen', 'bocf', 'mocf', 'hydra', 'goodstein', 'pss', 'growth'];
+
+/** Run one corpus case on one binding and return a comparable decision. */
+async function corpusDecision(host, caseSpec) {
+    const system = caseSpec.system ?? host.fileSystem;
+    const operand = (value) => (typeof value === 'string' ? { system, term: value } : { system: value.system ?? system, term: value.term });
+    const call = async () => {
+        switch (caseSpec.op) {
+            case 'parse':
+                return { normalized: (await host.call('parse', { operand: { system, term: caseSpec.term } })).normalized };
+            case 'parseTree':
+                return { normalized: (await host.call('parseTree', { operand: { system, term: caseSpec.term } })).normalized };
+            case 'fs': {
+                const report = await host.call('fs', { system, term: caseSpec.term, index: BigInt(caseSpec.index), budget: BigInt(caseSpec.budget ?? 1_000_000) });
+                return { status: report.status, result: report.result, code: report.reason?.code };
+            }
+            case 'compare': {
+                const report = await host.call('compare', { left: { system, term: caseSpec.term }, right: operand(caseSpec.right) });
+                return { status: report.status, relation: report.relation, code: report.reason?.code, bridge: report.bridge?.id };
+            }
+            case 'rank': {
+                const report = await host.call('rank', { system, term: caseSpec.term });
+                return { status: report.status, value: report.value, code: report.reason?.code };
+            }
+            case 'step': {
+                const report = await host.call('step', { system, term: caseSpec.term, copies: caseSpec.copies === undefined ? undefined : BigInt(caseSpec.copies) });
+                return { status: report.status, result: report.result };
+            }
+            case 'convert': {
+                const report = await host.call('convert', { from: operand(caseSpec.from ?? caseSpec.term), to: caseSpec.to, require: caseSpec.require });
+                return { status: report.status, result: report.result?.normalized, relation: report.relation, bridge: report.bridge?.id };
+            }
+            case 'growth': {
+                const report = await host.call('growth', { system, term: caseSpec.term, hierarchy: caseSpec.hierarchy, index: BigInt(caseSpec.index), budget: BigInt(caseSpec.budget ?? 100_000), basis: caseSpec.basis });
+                return { status: report.status, value: report.value, code: report.reason?.code, basis: report.basis };
+            }
+            case 'resume': {
+                const request = { system, term: caseSpec.term, hierarchy: caseSpec.hierarchy, index: BigInt(caseSpec.index), budget: BigInt(caseSpec.budget ?? 100_000) };
+                const splits = caseSpec.splits.map((split) => (split === 0 ? undefined : BigInt(split)));
+                let report = await host.call('growth', { ...request, steps: splits[0] });
+                for (const split of splits.slice(1)) {
+                    report = await host.call('growthResume', { state: report.state, budget: request.budget, steps: split });
+                }
+                const oneShot = await host.call('growth', request);
+                if (String(oneShot.value) !== String(report.value) || oneShot.status !== report.status) {
+                    throw new Error(`${caseSpec.name}: the split chain drifted from the one-shot run`);
+                }
+                return { status: report.status, value: report.value };
+            }
+            default:
+                throw new Error(`unknown corpus op ${caseSpec.op}`);
+        }
+    };
+    try {
+        return { decision: 'ok', ...(await call()) };
+    } catch (error) {
+        return { decision: 'error', code: error.code ?? `transport: ${error.message ?? error}` };
+    }
+}
+
+/** Check one decision against the frozen corpus row. */
+function checkCorpusCase(caseSpec, decision) {
+    if (caseSpec.error !== undefined) {
+        assert.equal('error', decision.decision, `${caseSpec.name}: must be rejected`);
+        assert.equal(caseSpec.error, decision.code, `${caseSpec.name}: error code`);
+        return;
+    }
+    assert.equal('ok', decision.decision, `${caseSpec.name}: must not fail (${decision.code ?? ''})`);
+    if (caseSpec.op === 'parse' || caseSpec.op === 'parseTree') {
+        assert.equal(caseSpec.normalized, decision.normalized, `${caseSpec.name}: normalized`);
+        return;
+    }
+    const statusDefaults = { fs: 'expanded', compare: 'decided', rank: 'exact', step: 'stepped', convert: 'converted', growth: 'evaluated', resume: 'evaluated' };
+    assert.equal(caseSpec.status ?? statusDefaults[caseSpec.op], decision.status, `${caseSpec.name}: status`);
+    if (caseSpec.code !== undefined) {
+        assert.equal(caseSpec.code, decision.code, `${caseSpec.name}: reason code`);
+    }
+    if (caseSpec.result !== undefined) {
+        assert.equal(caseSpec.result, decision.result, `${caseSpec.name}: result`);
+    }
+    if (caseSpec.relation !== undefined) {
+        assert.equal(caseSpec.relation, decision.relation, `${caseSpec.name}: relation`);
+    }
+    if (caseSpec.value !== undefined) {
+        assert.equal(caseSpec.value, String(decision.value), `${caseSpec.name}: value`);
+    }
+    if (caseSpec.bridge !== undefined) {
+        assert.equal(caseSpec.bridge, decision.bridge, `${caseSpec.name}: bridge`);
+    }
+    if (caseSpec.selectedBasis !== undefined) {
+        assert.equal(caseSpec.selectedBasis, decision.basis, `${caseSpec.name}: basis`);
+    }
+}
+
+const nativeCorpusHost = {
+    fileSystem: null,
+    call: (name, request) => {
+        const label = name === 'parseTree' ? 'parse_tree' : name === 'growthResume' ? 'growth_resume' : name;
+        return native[label](request);
+    },
+};
+const wasmCorpusHost = { fileSystem: null, call: (name, request) => wasm[name](request) };
+
+for (const fileSystem of corpusOps) {
+    const corpus = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '..', '..', '..', 'documentation', 'fixtures', `${fileSystem}.json`), 'utf8'));
+    nativeCorpusHost.fileSystem = corpus.system === 'growth' ? undefined : corpus.system;
+    wasmCorpusHost.fileSystem = nativeCorpusHost.fileSystem;
+    for (const caseSpec of corpus.cases) {
+        const fromNative = await corpusDecision(nativeCorpusHost, caseSpec);
+        const fromWasm = await corpusDecision(wasmCorpusHost, caseSpec);
+        assert.deepEqual(fromWasm, fromNative, `${caseSpec.name}: cross-binding decision`);
+        checkCorpusCase(caseSpec, fromNative);
+    }
+}
+
 console.log('binding parity ok');

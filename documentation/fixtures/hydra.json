@@ -1,0 +1,22 @@
+{
+    "schema": "googology-fixture/1",
+    "system": "hydra",
+    "description": "Shared Kirby–Paris hydra behaviour corpus. Every host must produce the recorded result for each case. Expected values follow documentation/rules.md: the node value is the sum of omega over child ordinals, parsing normalizes to the canonical tree while parseTree keeps the written shape, zero and successor hydras have no omega-indexed sequence, and hydra/step@1 chops the rightmost head with the requested copies.",
+    "cases": [
+        { "name": "parse-canonical-tree", "op": "parse", "term": "(()(()))", "normalized": "((()))" },
+        { "name": "parse-tree-keeps-shape", "op": "parseTree", "term": "(()(()))", "normalized": "(()(()))" },
+        { "name": "fs-index-zero", "op": "fs", "term": "((()))", "index": 0, "result": "(())" },
+        { "name": "fs-index-two", "op": "fs", "term": "((()))", "index": 2, "result": "(()()())" },
+        { "name": "boundary-zero-hydra", "op": "fs", "term": "()", "index": 0, "status": "not-applicable", "code": "rule/not-applicable" },
+        { "name": "boundary-successor-hydra", "op": "fs", "term": "(())", "index": 0, "status": "not-applicable", "code": "rule/not-applicable" },
+        { "name": "step-root-is-finished", "op": "step", "term": "()", "status": "finished" },
+        { "name": "step-single-node", "op": "step", "term": "(())", "copies": 1, "result": "()" },
+        { "name": "step-copies-two", "op": "step", "term": "(()(()))", "copies": 2, "result": "(()()()())" },
+        { "name": "compare-successor-shape", "op": "compare", "term": "((())())", "right": "((()))", "relation": "gt" },
+        { "name": "compare-equal-values", "op": "compare", "term": "(()(()))", "right": "((()))", "relation": "eq" },
+        { "name": "rank-omega-power", "op": "rank", "term": "(((())))", "value": "ω^ω" },
+        { "name": "convert-to-cnf", "op": "convert", "term": "((()()))", "to": "cnf", "result": "ω^2", "relation": "ordinal", "bridge": "hydra-to-cnf" },
+        { "name": "convert-from-cnf", "op": "convert", "from": { "system": "cnf", "term": "ω^2" }, "to": "hydra", "result": "((()()))", "relation": "ordinal", "bridge": "cnf-to-hydra" },
+        { "name": "reject-unbalanced", "op": "parse", "term": "())", "error": "hydra/invalid-term" }
+    ]
+}

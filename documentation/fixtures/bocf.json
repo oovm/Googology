@@ -1,0 +1,21 @@
+{
+    "schema": "googology-fixture/1",
+    "system": "bocf",
+    "description": "Shared Buchholz-psi behaviour corpus. Every host must produce the recorded result for each case. Expected values follow documentation/rules.md: psi_0(1) = omega, psi_nu(beta+1)[eta] = psi_nu(beta)·eta (zero coefficient at index 0), psi_omega(0)[eta] = psi_eta(0), pointwise expansion for cofinality-omega arguments, and uncountable-cofinality terms report rule/not-applicable instead of guessing.",
+    "cases": [
+        { "name": "parse-epsilon-zero", "op": "parse", "term": "ψ_0(ψ_1(0))", "normalized": "ψ_0(ψ_1(0))" },
+        { "name": "fs-index-zero-is-empty", "op": "fs", "term": "ψ_0(2)", "index": 0, "result": "0" },
+        { "name": "fs-successor-parameter", "op": "fs", "term": "ψ_0(2)", "index": 3, "result": "ψ_0(1) + ψ_0(1) + ψ_0(1)" },
+        { "name": "fs-omega-index-two", "op": "fs", "term": "ψ_0(1)", "index": 2, "result": "2" },
+        { "name": "fs-limit-argument-index-zero", "op": "fs", "term": "ψ_0(ψ_1(0))", "index": 0, "result": "ψ_0(1)" },
+        { "name": "fs-limit-argument-index-two", "op": "fs", "term": "ψ_0(ψ_1(0))", "index": 2, "result": "ψ_0(ψ_0(ψ_0(1)))" },
+        { "name": "fs-singular-index", "op": "fs", "term": "Ω_ω", "index": 3, "result": "ψ_3(0)" },
+        { "name": "boundary-uncountable-cofinality", "op": "fs", "term": "ψ_1(0)", "index": 0, "status": "not-applicable", "code": "rule/not-applicable" },
+        { "name": "compare-successor", "op": "compare", "term": "ψ_0(2)", "right": "ψ_0(1)", "relation": "gt" },
+        { "name": "compare-equal-cnf", "op": "compare", "term": "ψ_0(1)", "right": { "system": "cnf", "term": "ω" }, "relation": "eq", "bridge": "bocf-to-cnf" },
+        { "name": "rank-principal", "op": "rank", "term": "ψ_0(1)", "value": "ψ_0(1)" },
+        { "name": "convert-to-cnf", "op": "convert", "term": "ψ_0(1)", "to": "cnf", "result": "ω", "relation": "ordinal", "bridge": "bocf-to-cnf" },
+        { "name": "reject-non-standard-argument", "op": "parse", "term": "ψ_0(ψ_0(ψ_1(0)))", "error": "bocf/non-standard-term" },
+        { "name": "reject-epsilon-zero-to-cnf", "op": "convert", "term": "ψ_0(ψ_1(0))", "to": "cnf", "error": "bridge/out-of-domain" }
+    ]
+}

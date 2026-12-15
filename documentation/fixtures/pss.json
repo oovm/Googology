@@ -1,0 +1,19 @@
+{
+    "schema": "googology-fixture/1",
+    "system": "pss",
+    "description": "Shared reduced-pair-sequence behaviour corpus. Every host must produce the recorded result for each case. Expected values follow documentation/rules.md: RTPS conditions A and B decide the domain, the native order is notation-order (column lexicographic then length), no ordinal rank is registered so rank reports rule/unavailable, the only bridge pss-to-bocf is a translation image without an order claim so cross-system ordinal comparison stays undecided with bridge/out-of-domain, and single-column terms have no true fundamental sequence.",
+    "cases": [
+        { "name": "parse-reduced", "op": "parse", "term": "(0,0)(1,1)", "normalized": "(0,0)(1,1)" },
+        { "name": "fs-successor-column", "op": "fs", "term": "(0,0)(1,1)", "index": 1, "result": "(0,0)(1,0)" },
+        { "name": "fs-last-column-zero", "op": "fs", "term": "(0,0)(1,0)", "index": 0, "result": "(0,0)" },
+        { "name": "fs-repeated-column", "op": "fs", "term": "(0,0)(1,0)(1,0)", "index": 0, "result": "(0,0)(1,0)" },
+        { "name": "boundary-single-column", "op": "fs", "term": "(0,0)", "index": 0, "status": "not-applicable", "code": "rule/not-applicable" },
+        { "name": "compare-notation-order", "op": "compare", "term": "(0,0)(1,0)", "right": "(0,0)(1,1)", "relation": "lt" },
+        { "name": "rank-unregistered", "op": "rank", "term": "(0,0)(1,1)", "status": "undecided", "code": "rule/unavailable" },
+        { "name": "compare-cross-stays-undecided", "op": "compare", "term": "(0,0)(1,1)", "right": { "system": "bocf", "term": "ψ_0(1)" }, "status": "undecided", "code": "bridge/out-of-domain" },
+        { "name": "convert-omega-image", "op": "convert", "term": "(0,0)(1,0)", "to": "bocf", "require": "image", "result": "ψ_0(1)", "relation": "image", "bridge": "pss-to-bocf" },
+        { "name": "convert-epsilon-zero-image", "op": "convert", "term": "(0,0)(1,1)", "to": "bocf", "require": "image", "result": "ψ_0(ψ_1(0))", "relation": "image", "bridge": "pss-to-bocf" },
+        { "name": "reject-row-zero-jump", "op": "parse", "term": "(0,0)(2,0)", "error": "pss/out-of-domain" },
+        { "name": "reject-row-one-jump", "op": "parse", "term": "(0,0)(0,1)", "error": "pss/out-of-domain" }
+    ]
+}

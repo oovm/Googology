@@ -1,0 +1,17 @@
+{
+    "schema": "googology-fixture/1",
+    "system": "goodstein",
+    "description": "Shared Goodstein behaviour corpus. Every host must produce the recorded result for each case. Expected values follow documentation/rules.md: g[b](E) requires 2 <= b <= 1000000 with every coefficient below b, the step bumps the base, evaluates E at the new base, subtracts one and rewrites; the step is not a fundamental sequence so fs reports rule/not-applicable, and the order follows the rank E rather than the substituted natural number.",
+    "cases": [
+        { "name": "parse-hereditary", "op": "parse", "term": "g[2](ω + 1)", "normalized": "g[2](ω + 1)" },
+        { "name": "parse-base-upper-edge", "op": "parse", "term": "g[1000000](1)", "normalized": "g[1000000](1)" },
+        { "name": "step-limit-rank", "op": "step", "term": "g[2](ω + 1)", "result": "g[3](ω)" },
+        { "name": "step-omega-drop", "op": "step", "term": "g[2](ω)", "result": "g[3](2)" },
+        { "name": "boundary-step-is-not-fs", "op": "fs", "term": "g[2](ω + 1)", "index": 0, "status": "not-applicable", "code": "rule/not-applicable" },
+        { "name": "compare-by-rank", "op": "compare", "term": "g[3](ω)", "right": "g[2](ω + 1)", "relation": "lt" },
+        { "name": "rank-is-the-form", "op": "rank", "term": "g[2](ω + 1)", "value": "ω + 1" },
+        { "name": "convert-to-cnf", "op": "convert", "term": "g[2](ω + 1)", "to": "cnf", "result": "ω + 1", "relation": "ordinal", "bridge": "goodstein-to-cnf" },
+        { "name": "reject-digit-equals-base", "op": "parse", "term": "g[2](2)", "error": "goodstein/invalid-term" },
+        { "name": "reject-base-above-limit", "op": "parse", "term": "g[1000001](1)", "error": "goodstein/invalid-term" }
+    ]
+}
