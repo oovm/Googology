@@ -48,7 +48,7 @@ let installedVersions: ReadonlyMap<SystemId, string> | undefined;
 
 function installedVersion(system: SystemId): string {
     if (installedVersions === undefined) {
-        installedVersions = new Map(service.systems().map((info) => [info.id, info.version]));
+        installedVersions = new Map<SystemId, string>(service.systems().map((info) => [info.id as SystemId, info.version]));
     }
     const version = installedVersions.get(system);
     if (version === undefined) {

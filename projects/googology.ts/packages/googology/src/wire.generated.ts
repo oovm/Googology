@@ -19,6 +19,17 @@ export interface ConvertRequest {
     require?: string
 }
 
+export interface ExpansionRequest {
+    system: string
+    source?: string
+    samples: Array<string>
+    stop?: WireDiagramStop
+}
+
+export interface MountainRequest {
+    term: string
+}
+
 export interface OperandRequest {
     system: string
     term: string
@@ -32,6 +43,12 @@ export interface RankRequest {
     system: string
     term: string
     kind?: string
+}
+
+export interface ReductionRequest {
+    system: string
+    source: string
+    steps: Array<WireDiagramStep>
 }
 
 export interface TexRequest {
@@ -51,6 +68,16 @@ export interface WireBmsExpansion {
 export interface WireBound {
     value: string
     rule: WireRuleReference
+}
+
+export interface WireBridgeInfo {
+    id: string
+    version: string
+    from: string
+    to: string
+    domain: string
+    preserves: string
+    description: string
 }
 
 export interface WireBridgeReference {
@@ -105,6 +132,49 @@ export interface WireConvertReport {
     rules: Array<WireRuleReference>
     reasoning: Array<WireReasoningStep>
     reason?: WireReason
+}
+
+export interface WireDiagramRange {
+    from: bigint
+    to: bigint
+    count: number
+}
+
+export interface WireDiagramReport {
+    svg: string
+    summary: WireDiagramSummary
+}
+
+export interface WireDiagramStep {
+    index: bigint
+    from: string
+    result?: string
+    rule?: string
+    status: string
+}
+
+export interface WireDiagramStop {
+    code: string
+    message: string
+    at_index?: bigint
+}
+
+export interface WireDiagramSummary {
+    kind: string
+    mode?: string
+    system: string
+    ruleset: string
+    input: string
+    normalized: string
+    nodes: number
+    edges: number
+    drawn: WireDiagramRange
+    truncated: boolean
+    stop?: WireDiagramStop
+    rules: Array<WireRuleReference>
+    levels: Array<number>
+    parents: Array<number | undefined>
+    steps: Array<WireDiagramStep>
 }
 
 export interface WireDriveEdge {
@@ -260,6 +330,15 @@ export interface WireReasoningStep {
     params: Record<string, unknown>
 }
 
+export interface WireRuleInfo {
+    id: string
+    system: string
+    version: string
+    domain: string
+    preserves: string
+    description: string
+}
+
 export interface WireRuleReference {
     id: string
     version: string
@@ -284,4 +363,15 @@ export interface WireStepRequest {
     system: string
     term: string
     copies?: bigint
+}
+
+export interface WireSystemInfo {
+    id: string
+    version: string
+    domain: string
+    comparison_kinds: Array<string>
+    operations: Array<string>
+    fundamental_sequence: boolean
+    ordinal_value: string
+    rules: Array<WireRuleReference>
 }

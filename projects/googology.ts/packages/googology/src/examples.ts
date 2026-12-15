@@ -58,6 +58,17 @@ export interface BmsStepRow {
     readonly bms?: BmsExpansion;
 }
 
+/** JSON-safe form of a drawn observation range; wide indices stay decimal strings. */
+interface JsonDiagramRange {
+    readonly from: string;
+    readonly to: string;
+    readonly count: number;
+}
+
+function jsonDrawn(range: DiagramSummary['drawn']): JsonDiagramRange {
+    return { from: range.from.toString(), to: range.to.toString(), count: range.count };
+}
+
 /** One BMS expansion with its mountain view. */
 export interface BmsStepExample {
     readonly id: 'bms-single-step';
@@ -73,14 +84,14 @@ export interface BmsStepExample {
     readonly mountain: {
         readonly nodes: number;
         readonly edges: number;
-        readonly drawn: DiagramSummary['drawn'];
+        readonly drawn: JsonDiagramRange;
         readonly truncated: boolean;
     };
     readonly expansion: {
         readonly mode?: DiagramSummary['mode'];
         readonly nodes: number;
         readonly edges: number;
-        readonly drawn: DiagramSummary['drawn'];
+        readonly drawn: JsonDiagramRange;
         readonly truncated: boolean;
     };
     readonly finding: string;
@@ -186,14 +197,14 @@ export function runBmsSingleStep(): BmsStepExample {
         mountain: {
             nodes: ridge.summary.nodes,
             edges: ridge.summary.edges,
-            drawn: ridge.summary.drawn,
+            drawn: jsonDrawn(ridge.summary.drawn),
             truncated: ridge.summary.truncated,
         },
         expansion: {
             mode: samples.summary.mode,
             nodes: samples.summary.nodes,
             edges: samples.summary.edges,
-            drawn: samples.summary.drawn,
+            drawn: jsonDrawn(samples.summary.drawn),
             truncated: samples.summary.truncated,
         },
         finding:

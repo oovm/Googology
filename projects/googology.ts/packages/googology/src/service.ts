@@ -285,10 +285,15 @@ export function diagramExpansion(
     system: SystemId,
     samples: readonly string[],
     source?: string,
-    stop?: { readonly code: string; readonly message: string; readonly at_index?: number },
+    stop?: { readonly code: string; readonly message: string; readonly at_index?: bigint },
 ): WireDiagramReport {
     return invoke<WireDiagramReport>(() =>
-        binding('diagram_expansion').diagram_expansion({ system, source: source ?? null, samples, stop: stop ?? null }),
+        binding('diagram_expansion').diagram_expansion({
+            system,
+            samples: [...samples],
+            ...(source === undefined ? {} : { source }),
+            ...(stop === undefined ? {} : { stop }),
+        }),
     );
 }
 
@@ -303,7 +308,7 @@ export function diagramReduction(
     source: string,
     steps: readonly WireDiagramStep[],
 ): WireDiagramReport {
-    return invoke<WireDiagramReport>(() => binding('diagram_reduction').diagram_reduction({ system, source, steps }));
+    return invoke<WireDiagramReport>(() => binding('diagram_reduction').diagram_reduction({ system, source, steps: [...steps] }));
 }
 
 /** Converts one operand to a target system. */

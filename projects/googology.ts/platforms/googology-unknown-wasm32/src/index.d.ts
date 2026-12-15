@@ -1,11 +1,16 @@
 import type {
     CompareRequest,
     ConvertRequest,
+    ExpansionRequest,
+    MountainRequest,
     ParseRequest,
     RankRequest,
+    ReductionRequest,
     TexRequest,
+    WireBridgeInfo,
     WireCompareReport,
     WireConvertReport,
+    WireDiagramReport,
     WireDriveReport,
     WireDriveRequest,
     WireFsReport,
@@ -15,15 +20,17 @@ import type {
     WireGrowthResumeRequest,
     WireParseReport,
     WireRankReport,
+    WireRuleInfo,
     WireStepReport,
     WireStepRequest,
+    WireSystemInfo,
 } from './wire.generated.js';
 
 export interface WasmBinding {
     version(): string;
-    systems(): unknown;
-    rules(): unknown;
-    bridges(): unknown;
+    systems(): WireSystemInfo[];
+    rules(): WireRuleInfo[];
+    bridges(): WireBridgeInfo[];
     parse(request: ParseRequest): WireParseReport;
     parse_tree(request: ParseRequest): WireParseReport;
     compare(request: CompareRequest): WireCompareReport;
@@ -35,16 +42,16 @@ export interface WasmBinding {
     drive(request: WireDriveRequest): WireDriveReport;
     convert(request: ConvertRequest): WireConvertReport;
     tex(request: TexRequest): string;
-    diagram_mountain(request: unknown): unknown;
-    diagram_expansion(request: unknown): unknown;
-    diagram_reduction(request: unknown): unknown;
+    diagram_mountain(request: MountainRequest): WireDiagramReport;
+    diagram_expansion(request: ExpansionRequest): WireDiagramReport;
+    diagram_reduction(request: ReductionRequest): WireDiagramReport;
 }
 
 export function loadGoogologyWasm(input?: { readonly module_or_path?: unknown } | unknown): Promise<WasmBinding>;
 export function version(): Promise<string>;
-export function systems(): Promise<unknown>;
-export function rules(): Promise<unknown>;
-export function bridges(): Promise<unknown>;
+export function systems(): Promise<WireSystemInfo[]>;
+export function rules(): Promise<WireRuleInfo[]>;
+export function bridges(): Promise<WireBridgeInfo[]>;
 export function parse(request: ParseRequest): Promise<WireParseReport>;
 export function parseTree(request: ParseRequest): Promise<WireParseReport>;
 export function compare(request: CompareRequest): Promise<WireCompareReport>;
@@ -56,6 +63,6 @@ export function step(request: WireStepRequest): Promise<WireStepReport>;
 export function drive(request: WireDriveRequest): Promise<WireDriveReport>;
 export function convert(request: ConvertRequest): Promise<WireConvertReport>;
 export function tex(request: TexRequest): Promise<string>;
-export function diagramMountain(request: unknown): Promise<unknown>;
-export function diagramExpansion(request: unknown): Promise<unknown>;
-export function diagramReduction(request: unknown): Promise<unknown>;
+export function diagramMountain(request: MountainRequest): Promise<WireDiagramReport>;
+export function diagramExpansion(request: ExpansionRequest): Promise<WireDiagramReport>;
+export function diagramReduction(request: ReductionRequest): Promise<WireDiagramReport>;

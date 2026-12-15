@@ -27,14 +27,14 @@ function mapStep(step: WireDiagramStep): DiagramStep {
         from: step.from,
         result: step.result,
         rule: step.rule,
-        status: step.status,
+        status: step.status as DiagramStep['status'],
     };
 }
 
 function mapSummary(source: WireDiagramReport['summary']): DiagramSummary {
     return {
-        kind: source.kind,
-        mode: source.mode,
+        kind: source.kind as DiagramSummary['kind'],
+        mode: source.mode as DiagramSummary['mode'],
         system: source.system as SystemId,
         ruleset: source.ruleset,
         input: source.input,
@@ -49,8 +49,8 @@ function mapSummary(source: WireDiagramReport['summary']): DiagramSummary {
                 : { code: source.stop.code, message: source.stop.message, atIndex: source.stop.at_index },
         rules: source.rules,
         levels: source.levels,
-        parents: source.parents,
-        steps: source.steps?.map(mapStep),
+        parents: source.parents.map((parent) => parent ?? null),
+        steps: source.steps.map(mapStep),
     };
 }
 
@@ -88,20 +88,10 @@ function isSampling(value: unknown): value is Sampling<OrdinalTerm> {
     return typeof value === 'object' && value !== null && Array.isArray((value as { entries?: unknown }).entries);
 }
 
-function figureIndex(value: bigint): number {
-    const index = Number(value);
-    if (!Number.isSafeInteger(index) || index < 0) {
-        throw new GoogologyError('diagram/invalid-option', 'a sample index must fit a non-negative safe integer', {
-            params: { index: String(value) },
-        });
-    }
-    return index;
-}
-
 function renderExpansion(
     samples: readonly AnyTerm[],
     source: AnyTerm | undefined,
-    stop: { code: string; message: string; at_index?: number } | undefined,
+    stop: { code: string; message: string; at_index?: bigint } | undefined,
 ): Figure {
     if (samples.length === 0 && stop === undefined) {
         throw new GoogologyError('diagram/invalid-option', '`expansion` needs at least one computed sample', {
@@ -147,13 +137,7 @@ export function expansion(samples: readonly AnyTerm[], source?: AnyTerm): Figure
 export function expansion(input: readonly AnyTerm[] | Sampling<OrdinalTerm>, source?: AnyTerm): Figure {
     if (isSampling(input)) {
         const stop =
-            input.stop === undefined
-                ? undefined
-                : {
-                      code: input.stop.code,
-                      message: input.stop.message,
-                      at_index: input.stop.atIndex === undefined ? undefined : figureIndex(input.stop.atIndex),
-                  };
+            input.stop === undefined ? undefined : { code: input.stop.code, message: input.stop.message, at_index: input.stop.atIndex };
         return renderExpansion(
             input.entries.map((entry) => entry.term),
             input.source,
@@ -175,13 +159,13 @@ export function reduction(trace: ReductionTrace): Figure {
         throw new GoogologyError('diagram/invalid-option', '`reduction` expects a recorded expansion trace');
     }
     const steps: WireDiagramStep[] = trace.steps.map((step) => {
-        if (!Number.isSafeInteger(Number(step.index)) || step.index < 0n) {
-            throw new GoogologyError('diagram/invalid-option', 'a trace index must fit a non-negative safe integer', {
+        if (step.index < 0n) {
+            throw new GoogologyError('diagram/invalid-option', 'a trace index must be a non-negative observation index', {
                 params: { index: String(step.index) },
             });
         }
         return {
-            index: Number(step.index),
+            index: step.index,
             from: step.from,
             result: step.result,
             rule: step.rule,

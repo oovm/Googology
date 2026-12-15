@@ -244,8 +244,8 @@ export type ExpansionMode = 'fundamental-sequence' | 'continuous';
 
 /** Inclusive range of observations actually drawn. */
 export interface DiagramRange {
-    readonly from: number;
-    readonly to: number;
+    readonly from: bigint;
+    readonly to: bigint;
     readonly count: number;
 }
 
@@ -253,12 +253,12 @@ export interface DiagramRange {
 export interface DiagramStop {
     readonly code: string;
     readonly message: string;
-    readonly atIndex?: number;
+    readonly atIndex?: bigint;
 }
 
 /** One expansion record behind an edge in a figure summary. */
 export interface DiagramStep {
-    readonly index: number;
+    readonly index: bigint;
     readonly from: string;
     readonly result?: string;
     readonly rule?: string;
@@ -304,24 +304,33 @@ export interface Figure extends DiagramResult {
 /* -------------------------------------------------------------------------- */
 
 // The typed chains (`parse`, `compare`, `rank`, `convert`, `tex`, `fs`,
-// `growth`, `growth_resume`, `step`, `drive`) are generated from the Rust
-// `#[object]` / `#[wasm_object]` definitions, so the Node addon, the WASM
-// package and TypeScript share one source. `pnpm types:wire` rewrites them;
-// `--check` fails on drift.
+// `growth`, `growth_resume`, `step`, `drive`, `diagram_*`, registries) are
+// generated from the Rust `#[object]` / `#[wasm_object]` definitions, so the
+// Node addon, the WASM package and TypeScript share one source.
+// `pnpm types:wire` rewrites them; `--check` fails on drift.
 export type {
     CompareRequest,
     ConvertRequest,
+    ExpansionRequest,
+    MountainRequest,
     OperandRequest,
     ParseRequest,
     RankRequest,
+    ReductionRequest,
     TexRequest,
     WireBound,
+    WireBridgeInfo,
     WireBridgeReference,
     WireBmsExpansion,
     WireBudgetReport,
     WireCompareReport,
     WireConvertEdge,
     WireConvertReport,
+    WireDiagramRange,
+    WireDiagramReport,
+    WireDiagramStep,
+    WireDiagramStop,
+    WireDiagramSummary,
     WireDriveEdge,
     WireDriveReport,
     WireFsReport,
@@ -334,59 +343,8 @@ export type {
     WireRankReport,
     WireReason,
     WireReasoningStep,
+    WireRuleInfo,
     WireRuleReference,
     WireStepReport,
+    WireSystemInfo,
 } from './wire.generated.js';
-
-/** Wire diagram stop record. */
-export interface WireDiagramStop {
-    readonly code: string;
-    readonly message: string;
-    readonly at_index?: number;
-}
-
-/** Wire expansion record. */
-export interface WireDiagramStep {
-    readonly index: number;
-    readonly from: string;
-    readonly result?: string;
-    readonly rule?: string;
-    readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
-}
-
-/** Wire diagram summary. */
-export interface WireDiagramSummary {
-    readonly kind: 'mountain' | 'expansion';
-    readonly mode?: 'fundamental-sequence' | 'continuous';
-    readonly system: string;
-    readonly ruleset: string;
-    readonly input: string;
-    readonly normalized: string;
-    readonly nodes: number;
-    readonly edges: number;
-    readonly drawn: DiagramRange;
-    readonly truncated: boolean;
-    readonly stop?: WireDiagramStop;
-    readonly rules: readonly RuleReference[];
-    readonly levels?: readonly number[];
-    readonly parents?: readonly (number | null)[];
-    readonly steps?: readonly WireDiagramStep[];
-}
-
-/** Wire diagram report. */
-export interface WireDiagramReport {
-    readonly svg: string;
-    readonly summary: WireDiagramSummary;
-}
-
-/** Wire system capability declaration. */
-export interface WireSystemInfo {
-    readonly id: SystemId;
-    readonly version: string;
-    readonly domain: string;
-    readonly comparison_kinds: readonly ComparisonKind[];
-    readonly operations: readonly string[];
-    readonly fundamental_sequence: boolean;
-    readonly ordinal_value: 'exact' | 'partial' | 'unavailable';
-    readonly rules: readonly RuleReference[];
-}

@@ -10,11 +10,16 @@ import { createRequire } from 'node:module';
 import type {
     CompareRequest,
     ConvertRequest,
+    ExpansionRequest,
+    MountainRequest,
     ParseRequest,
     RankRequest,
+    ReductionRequest,
     TexRequest,
+    WireBridgeInfo,
     WireCompareReport,
     WireConvertReport,
+    WireDiagramReport,
     WireDriveReport,
     WireDriveRequest,
     WireFsReport,
@@ -24,8 +29,10 @@ import type {
     WireGrowthResumeRequest,
     WireParseReport,
     WireRankReport,
+    WireRuleInfo,
     WireStepReport,
     WireStepRequest,
+    WireSystemInfo,
 } from './wire.generated.js';
 
 const requireNative = createRequire(import.meta.url);
@@ -33,9 +40,9 @@ const requireNative = createRequire(import.meta.url);
 /** Exports of the built addon. Requests and results are typed JS objects. */
 export interface NativeBinding {
     version(): string;
-    systems(): unknown;
-    rules(): unknown;
-    bridges(): unknown;
+    systems(): WireSystemInfo[];
+    rules(): WireRuleInfo[];
+    bridges(): WireBridgeInfo[];
     parse(request: ParseRequest): WireParseReport;
     parse_tree(request: ParseRequest): WireParseReport;
     compare(request: CompareRequest): WireCompareReport;
@@ -47,9 +54,9 @@ export interface NativeBinding {
     drive(request: WireDriveRequest): WireDriveReport;
     convert(request: ConvertRequest): WireConvertReport;
     tex(request: TexRequest): string;
-    diagram_mountain(request: object): unknown;
-    diagram_expansion(request: object): unknown;
-    diagram_reduction(request: object): unknown;
+    diagram_mountain(request: MountainRequest): WireDiagramReport;
+    diagram_expansion(request: ExpansionRequest): WireDiagramReport;
+    diagram_reduction(request: ReductionRequest): WireDiagramReport;
 }
 
 let cached: NativeBinding | null | undefined;

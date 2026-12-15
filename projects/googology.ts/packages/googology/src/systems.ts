@@ -63,13 +63,13 @@ let registryCache: readonly SystemInfo[] | undefined;
 export function systems(): readonly SystemInfo[] {
     if (registryCache === undefined) {
         registryCache = service.systems().map((system) => ({
-            id: system.id,
+            id: system.id as SystemId,
             version: system.version,
             domain: system.domain,
-            comparisonKinds: system.comparison_kinds,
+            comparisonKinds: system.comparison_kinds as readonly import('./types.js').ComparisonKind[],
             operations: system.operations,
             fundamentalSequence: system.fundamental_sequence,
-            ordinalValue: system.ordinal_value,
+            ordinalValue: system.ordinal_value as SystemInfo['ordinalValue'],
             rules: system.rules,
         }));
     }

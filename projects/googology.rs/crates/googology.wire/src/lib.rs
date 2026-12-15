@@ -1,31 +1,35 @@
 //! Node-API 与 WebAssembly 两个绑定共享的请求结构与报告类型。
 //!
 //! 请求字段的类型就是边界校验规则：`u64` 字段在两种宿主上都必须由
-//! `bigint` 提供，缺省值由本模块统一给出。已迁移的链路（`parse`、
-//! `parse_tree`、`compare`、`rank`、`fs`、`growth`、`growth_resume`、`step`、
-//! `drive`）由字段类型直接决定 JS 表示，不再有字段路径表。
+//! `bigint` 提供，缺省值由本模块统一给出。全部公开入口（`parse`、
+//! `parse_tree`、`compare`、`rank`、`convert`、`tex`、`fs`、`growth`、
+//! `growth_resume`、`step`、`drive`、`diagram_*`、注册表）都由字段类型
+//! 直接决定 JS 表示，不再有字段路径表，也不再有请求/报告经
+//! `serde_json::Value` 中转。
 //!
-//! 仍保留动态 JSON 的开放载荷只有图示（`diagram_*`）：请求侧的 `stop` 是渲染
-//! 器写出的停止标记回读，`steps` 是已经记录的展开步，报告侧的 `summary` 也随
-//! 图示家族变化。它们只由 TS 图示层在同一进程内回传，不构成跨语言的稳定合同。
-//! 注册表（`systems` / `rules` / `bridges`）保持原样，因为它们是只读元数据，
-//! 由能力 crate 的序列化形状直接暴露。
+//! 仍为开放 JSON 载荷的只剩规则自有的结构化参数：推导步骤的 `params`、
+//! `reason.params` 与驱动事件的 `event`。它们由各规则的作者定义、随规则
+//! 版本演进，TS 侧按 `Record<string, unknown>` 消费，不构成需要冻结的
+//! 字段合同。
 
 #![deny(missing_docs)]
 
+pub mod diagram;
 pub mod growth;
 pub mod query;
+pub mod registry;
 pub mod report;
 
+pub use diagram::{WireDiagramRange, WireDiagramReport, WireDiagramStep, WireDiagramStop, WireDiagramSummary};
 pub use growth::{
     MAX_STEPS, WireBridgeReference, WireConvertEdge, WireDriveEdge, WireDriveReport, WireGrowthFrame, WireGrowthReport,
     WireGrowthState, WireStepReport,
 };
 pub use query::{WireBound, WireCompareReport, WireConvertReport, WireOperandReport, WireParseReport, WireRankReport};
+pub use registry::{WireBridgeInfo, WireRuleInfo, WireSystemInfo};
 pub use report::{WireBmsExpansion, WireBudgetReport, WireFsReport, WireReason, WireReasoningStep, WireRuleReference};
 
 use serde::Deserialize;
-use serde_json::Value;
 
 /// 未指定预算时的默认工作量上限。
 pub const DEFAULT_BUDGET: u64 = 8192;
@@ -267,9 +271,8 @@ pub struct TexRequest {
 }
 
 /// `diagram_mountain` 请求。
-///
-/// 三个图示入口仍是开放载荷：`stop` 与 `steps` 的形状随图示家族变化，
-/// 只由 TS 图示层回传，因此它们保持 serde 形态。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct MountainRequest {
     /// BM4 项文本。
@@ -277,6 +280,8 @@ pub struct MountainRequest {
 }
 
 /// `diagram_expansion` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct ExpansionRequest {
     /// 记法系统 id。
@@ -286,20 +291,22 @@ pub struct ExpansionRequest {
     pub source: Option<String>,
     /// 已经计算好的取样文本。
     pub samples: Vec<String>,
-    /// 可选停止标记。
+    /// 可选停止标记；与报告里的停止记录同一份结构。
     #[serde(default)]
-    pub stop: Option<Value>,
+    pub stop: Option<WireDiagramStop>,
 }
 
 /// `diagram_reduction` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct ReductionRequest {
     /// 记法系统 id。
     pub system: String,
     /// 源文本。
     pub source: String,
-    /// 已记录的展开步。
-    pub steps: Value,
+    /// 已记录的展开步；与报告里的展开记录同一份结构。
+    pub steps: Vec<WireDiagramStep>,
 }
 
 #[cfg(test)]

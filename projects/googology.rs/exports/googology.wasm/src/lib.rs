@@ -1,14 +1,12 @@
 //! OpenGoogology 的浏览器 WebAssembly 表面。
 //!
-//! 每个导出接受一个 JS 请求对象并返回一个 JS 对象。数学
-//! 规则保留在 Rust 能力 crate 中；本 crate 只为浏览器适配值。
+//! 每个导出接受一个带类型的 JS 请求对象并返回一个带类型的 JS 报告。
+//! 数学规则保留在 Rust 能力 crate 中；本 crate 只为浏览器适配值。
 //! 数学整数在命名字段上与 `bigint` 相互映射，其余值保持
 //! 各自的形状，不再经过 JSON 文本。
 
 #![deny(missing_docs)]
 
-use serde::Serialize;
-use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
 use googology::{
@@ -25,19 +23,14 @@ use googology::{
 };
 use googology_wire::{
     CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
-    ReductionRequest, TexRequest, WireCompareReport, WireConvertReport, WireDriveReport, WireDriveRequest, WireFsReport,
-    WireFsRequest, WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest, WireParseReport, WireRankReport,
-    WireStepReport, WireStepRequest,
+    ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport, WireDriveReport,
+    WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest,
+    WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
 };
 use wae_wasm::{FromWasm, ToWasm};
 
 fn argument_error(message: impl Into<String>) -> JsValue {
     JsValue::from_str(&format!("wasm/argument-invalid: {}", message.into()))
-}
-
-fn typed_request<T: serde::de::DeserializeOwned>(value: JsValue, name: &str) -> Result<T, JsValue> {
-    let json = wae_wasm::js_to_json(&value).map_err(|error| argument_error(error.message()))?;
-    serde_json::from_value(json).map_err(|error| argument_error(format!("{name} request: {error}")))
 }
 
 fn request_system(raw: &str) -> Result<SystemId, JsValue> {
@@ -71,14 +64,14 @@ fn frame_limit(steps: u64) -> Result<Option<usize>, GogError> {
     Ok(Some(steps as usize))
 }
 
-fn respond<T: Serialize + ?Sized>(value: &T) -> Result<JsValue, JsValue> {
-    let json = serde_json::to_value(value).map_err(|error| JsValue::from_str(&format!("wasm/internal: {error}")))?;
-    wae_wasm::json_to_js(&json).map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
-}
-
 /// 把一份类型化报告写回宿主；失败属于内部问题，不是请求错误。
 fn to_wasm<T: ToWasm>(value: T) -> Result<JsValue, JsValue> {
     value.to_wasm().map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
+}
+
+/// 报告无法映射到共享类型时说明是内部问题，而不是把损坏的值传给宿主。
+fn internal_error(message: String) -> JsValue {
+    JsValue::from_str(&format!("wasm/internal: {message}"))
 }
 
 /// 领域失败：抛一个带 `code` 与 `detail` 的 JS `Error`，与 Node 侧一致。
@@ -107,19 +100,19 @@ pub fn version() -> String {
 /// 能力矩阵。
 #[wasm_bindgen]
 pub fn systems() -> Result<JsValue, JsValue> {
-    respond(&Engine.systems())
+    to_wasm(Engine.systems().iter().map(WireSystemInfo::from).collect::<Vec<_>>())
 }
 
 /// 规则注册表。
 #[wasm_bindgen]
 pub fn rules() -> Result<JsValue, JsValue> {
-    respond(&Engine.rules())
+    to_wasm(Engine.rules().into_iter().map(WireRuleInfo::from).collect::<Vec<_>>())
 }
 
 /// 桥注册表。
 #[wasm_bindgen]
 pub fn bridges() -> Result<JsValue, JsValue> {
-    respond(&Engine.bridges())
+    to_wasm(Engine.bridges().iter().map(WireBridgeInfo::from).collect::<Vec<_>>())
 }
 
 /// 解析并规范化一个操作数。
@@ -289,32 +282,27 @@ pub fn tex(request: JsValue) -> Result<String, JsValue> {
 /// 由一个 BM4 项渲染山形图。
 #[wasm_bindgen]
 pub fn diagram_mountain(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: MountainRequest = typed_request(request, "diagram_mountain")?;
-    diagram::mountain(&request.term).map_err(fail).and_then(|report| respond(&report))
+    let request = MountainRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
+    let report = diagram::mountain(&request.term).map_err(fail)?;
+    to_wasm(WireDiagramReport::try_from(&report).map_err(internal_error)?)
 }
 
 /// 渲染已经计算好的基本列取样。
 #[wasm_bindgen]
 pub fn diagram_expansion(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: ExpansionRequest = typed_request(request, "diagram_expansion")?;
+    let request = ExpansionRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
-    let stop = match request.stop {
-        None | Some(Value::Null) => None,
-        Some(value) => Some(
-            serde_json::from_value::<DiagramStop>(value).map_err(|error| argument_error(format!("invalid `stop`: {error}")))?,
-        ),
-    };
-    diagram::samples(system, request.source.as_deref(), &request.samples, stop)
-        .map_err(fail)
-        .and_then(|report| respond(&report))
+    let stop = request.stop.map(DiagramStop::try_from).transpose().map_err(argument_error)?;
+    let report = diagram::samples(system, request.source.as_deref(), &request.samples, stop).map_err(fail)?;
+    to_wasm(WireDiagramReport::try_from(&report).map_err(internal_error)?)
 }
 
 /// 渲染已经记录的连续展开步。
 #[wasm_bindgen]
 pub fn diagram_reduction(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: ReductionRequest = typed_request(request, "diagram_reduction")?;
+    let request = ReductionRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
-    let steps = serde_json::from_value::<Vec<DiagramStep>>(request.steps)
-        .map_err(|error| argument_error(format!("invalid `steps`: {error}")))?;
-    diagram::reduction(system, &request.source, &steps).map_err(fail).and_then(|report| respond(&report))
+    let steps = request.steps.into_iter().map(DiagramStep::try_from).collect::<Result<Vec<_>, _>>().map_err(argument_error)?;
+    let report = diagram::reduction(system, &request.source, &steps).map_err(fail)?;
+    to_wasm(WireDiagramReport::try_from(&report).map_err(internal_error)?)
 }

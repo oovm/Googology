@@ -1,15 +1,13 @@
 //! OpenGoogology 的轻量 Node-API 表面。
 //!
-//! 每个导出接受一个带类型的 JS 请求对象并返回一个 JS 对象。
+//! 每个导出接受一个带类型的 JS 请求对象并返回一个带类型的 JS 报告。
 //! 数学整数以 `bigint` 传输；参数解析、帮助
 //! 文本、本地化与退出码属于 TypeScript 层，而
 //! 每一条数学规则都位于 Rust 能力 crate 中。
 
 #![deny(missing_docs)]
 
-use serde::Serialize;
-use serde_json::Value;
-use wae::{CallContext, Error, JsValue, Result, function, register_module};
+use wae::{Error, Result, function, register_module};
 
 use googology::{
     engine::{
@@ -25,19 +23,13 @@ use googology::{
 };
 use googology_wire::{
     CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
-    ReductionRequest, TexRequest, WireCompareReport, WireConvertReport, WireDriveReport, WireDriveRequest, WireFsReport,
-    WireFsRequest, WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest, WireParseReport, WireRankReport,
-    WireStepReport, WireStepRequest,
+    ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport, WireDriveReport,
+    WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest,
+    WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
 };
-
-mod transport;
 
 fn argument_error(message: impl Into<String>) -> Error {
     Error::new(format!("native/argument-invalid: {}", message.into()))
-}
-
-fn respond<T: Serialize + ?Sized>(ctx: &CallContext, value: &T) -> Result<JsValue> {
-    transport::respond(value, ctx.env())
 }
 
 /// 领域失败：稳定 code 走 `error.code`，结构化诊断走 `error.detail`。
@@ -56,12 +48,6 @@ fn fail(error: GogError) -> Error {
 /// 报告无法映射到共享类型时说明是内部问题，而不是把损坏的值传给宿主。
 fn internal_error(message: String) -> Error {
     Error::new(format!("native/internal: {message}"))
-}
-
-fn typed_request<T: serde::de::DeserializeOwned>(ctx: &CallContext, name: &str) -> Result<T> {
-    let value = ctx.args().first().copied().ok_or_else(|| argument_error("a required request object is missing"))?;
-    let json = transport::request(value).map_err(|error| argument_error(error.message()))?;
-    serde_json::from_value(json).map_err(|error| argument_error(format!("{name} request: {error}")))
 }
 
 fn request_system(raw: &str) -> Result<SystemId> {
@@ -97,26 +83,26 @@ fn frame_limit(steps: u64) -> std::result::Result<Option<usize>, GogError> {
 
 /// 原生绑定的版本。
 #[function]
-fn version(ctx: CallContext) -> Result<JsValue> {
-    ctx.env().string(env!("CARGO_PKG_VERSION"))
+fn version() -> Result<String> {
+    Ok(env!("CARGO_PKG_VERSION").to_string())
 }
 
 /// 能力矩阵。
 #[function]
-fn systems(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, &Engine.systems())
+fn systems() -> Result<Vec<WireSystemInfo>> {
+    Ok(Engine.systems().iter().map(WireSystemInfo::from).collect())
 }
 
 /// 规则注册表。
 #[function]
-fn rules(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, &Engine.rules())
+fn rules() -> Result<Vec<WireRuleInfo>> {
+    Ok(Engine.rules().into_iter().map(WireRuleInfo::from).collect())
 }
 
 /// 桥注册表。
 #[function]
-fn bridges(ctx: CallContext) -> Result<JsValue> {
-    respond(&ctx, &Engine.bridges())
+fn bridges() -> Result<Vec<WireBridgeInfo>> {
+    Ok(Engine.bridges().iter().map(WireBridgeInfo::from).collect())
 }
 
 /// 解析并规范化一个操作数。
@@ -201,25 +187,20 @@ fn growth_resume(request: WireGrowthResumeRequest) -> Result<WireGrowthReport> {
 
 /// 由一个 BM4 项渲染山形图。
 #[function]
-fn diagram_mountain(ctx: CallContext) -> Result<JsValue> {
-    let request: MountainRequest = typed_request(&ctx, "diagram_mountain")?;
-    diagram::mountain(&request.term).map_err(fail).and_then(|report| respond(&ctx, &report))
+fn diagram_mountain(request: MountainRequest) -> Result<WireDiagramReport> {
+    diagram::mountain(&request.term)
+        .map_err(fail)
+        .and_then(|report| WireDiagramReport::try_from(&report).map_err(internal_error))
 }
 
 /// 渲染已经计算好的基本列取样。
 #[function]
-fn diagram_expansion(ctx: CallContext) -> Result<JsValue> {
-    let request: ExpansionRequest = typed_request(&ctx, "diagram_expansion")?;
+fn diagram_expansion(request: ExpansionRequest) -> Result<WireDiagramReport> {
     let system = request_system(&request.system)?;
-    let stop = match request.stop {
-        None | Some(Value::Null) => None,
-        Some(value) => Some(
-            serde_json::from_value::<DiagramStop>(value).map_err(|error| argument_error(format!("invalid `stop`: {error}")))?,
-        ),
-    };
+    let stop = request.stop.map(DiagramStop::try_from).transpose().map_err(argument_error)?;
     diagram::samples(system, request.source.as_deref(), &request.samples, stop)
         .map_err(fail)
-        .and_then(|report| respond(&ctx, &report))
+        .and_then(|report| WireDiagramReport::try_from(&report).map_err(internal_error))
 }
 
 /// 将一个已解析的项渲染为 TeX 片段。
@@ -230,12 +211,17 @@ fn tex(request: TexRequest) -> Result<String> {
 
 /// 渲染已经记录的连续展开步。
 #[function]
-fn diagram_reduction(ctx: CallContext) -> Result<JsValue> {
-    let request: ReductionRequest = typed_request(&ctx, "diagram_reduction")?;
+fn diagram_reduction(request: ReductionRequest) -> Result<WireDiagramReport> {
     let system = request_system(&request.system)?;
-    let steps = serde_json::from_value::<Vec<DiagramStep>>(request.steps)
-        .map_err(|error| argument_error(format!("invalid `steps`: {error}")))?;
-    diagram::reduction(system, &request.source, &steps).map_err(fail).and_then(|report| respond(&ctx, &report))
+    let steps = request
+        .steps
+        .into_iter()
+        .map(DiagramStep::try_from)
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .map_err(argument_error)?;
+    diagram::reduction(system, &request.source, &steps)
+        .map_err(fail)
+        .and_then(|report| WireDiagramReport::try_from(&report).map_err(internal_error))
 }
 
 /// 执行一个确定性的推导步。
