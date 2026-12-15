@@ -224,7 +224,7 @@ fn every_ledger_growth_sample_evaluates_as_recorded() {
     let growth = &ledger["growth"];
     let registered: Vec<String> = engine().rules().iter().map(|rule| rule.id.to_string()).collect();
     for id in growth["rules"].as_array().unwrap() {
-        assert!(registered.contains(&id.as_str().unwrap().to_string()), "growth rule `{}` missing from the registry", id);
+        assert!(registered.iter().any(|rule| rule == id.as_str().unwrap()), "growth rule `{}` missing from the registry", id);
     }
     for sample in growth["samples"].as_array().unwrap() {
         let hierarchy = Hierarchy::parse(&text(sample, "hierarchy")).expect("ledger hierarchy must be registered");
