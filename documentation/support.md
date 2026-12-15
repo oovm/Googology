@@ -2,6 +2,8 @@
 
 `gog support` 按操作列出能力。每项能力必须绑定规则版本和适用域，支持范围以实际可执行的操作为准。
 
+本矩阵的冻结账本是 [features.json](features.json)。它逐体系记录版本、适用域、可用操作、规则 id、代表性样例、域外拒绝与独立 oracle，并由 `googology/tests/features.rs` 和 `packages/googology/tests/features.test.ts` 对照实时注册表逐项执行。注册表、文档或行为任何一侧漂移都会使测试失败。研究结论、证明工作树和计划中的体系不写入账本。
+
 ## 操作
 
 | 操作 | 含义 |

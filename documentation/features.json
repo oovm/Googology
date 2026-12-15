@@ -1,0 +1,278 @@
+{
+    "schema": "googology-features/1",
+    "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
+    "registry": {
+        "systems": 10,
+        "rules": 73,
+        "bridges": 21
+    },
+    "consumerPin": {
+        "waeCargoRev": "00535f4ec9a64875cbcf065d369ad85ce046d4c4",
+        "waeNpm": "0.0.8",
+        "note": "The Cargo git pin and the npm devDependency both resolve to the WAE v0.0.8 tag; the publish workflow must use the same tool version as this file records."
+    },
+    "systems": [
+        {
+            "id": "nat",
+            "version": "1",
+            "domain": "non-negative finite integers written in decimal",
+            "outOfDomain": "negative signs, non-decimal text and values beyond the finite display limit",
+            "comparisonKinds": ["finite-size"],
+            "operations": ["cmp", "rank", "conv"],
+            "ordinalValue": "exact",
+            "rules": ["nat/decimal@1", "nat/size-order@1", "nat/finite-ordinal@1", "nat/normalize@1"],
+            "oracle": "decimal arithmetic",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "42", "normalized": "42" },
+                { "op": "compare", "term": "3", "right": "10", "relation": "lt" },
+                { "op": "rank", "term": "3", "value": "3" },
+                { "op": "convert", "term": "5", "to": "cnf", "result": "5" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "-1", "code": "nat/invalid-integer" }
+            ]
+        },
+        {
+            "id": "cnf",
+            "version": "1",
+            "domain": "Cantor normal form below epsilon-zero",
+            "outOfDomain": "terms at or above epsilon-zero and malformed exponent chains",
+            "comparisonKinds": ["ordinal-order"],
+            "operations": ["cmp", "rank", "fs", "conv"],
+            "ordinalValue": "exact",
+            "rules": ["cnf/syntax@1", "cnf/order@1", "cnf/fundamental-sequence@1", "cnf/ordinal-value@1", "cnf/normalize@1"],
+            "oracle": "documentation/rules.md cnf section; omega[n] = n + 1",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "ω^2 + 1", "normalized": "ω^2 + 1" },
+                { "op": "compare", "term": "ω^2", "right": "ω·3 + 50", "relation": "gt" },
+                { "op": "fs", "term": "ω^2", "index": 0, "result": "ω" },
+                { "op": "fs", "term": "ω^2", "index": 1, "result": "ω·2" },
+                { "op": "fs", "term": "ω^2", "index": 2, "result": "ω·3" },
+                { "op": "rank", "term": "ω^2", "value": "ω^2" },
+                { "op": "convert", "term": "ω", "to": "bocf", "result": "ψ_0(1)" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "ω^", "code": "cnf/invalid-term" }
+            ]
+        },
+        {
+            "id": "veblen",
+            "version": "1",
+            "domain": "binary Veblen normal form below the small Veblen ordinal",
+            "outOfDomain": "indices beyond the binary fragment and malformed phi applications",
+            "comparisonKinds": ["ordinal-order"],
+            "operations": ["cmp", "rank", "fs", "conv"],
+            "ordinalValue": "exact",
+            "rules": ["veblen/syntax@1", "veblen/order@1", "veblen/fundamental-sequence@1", "veblen/ordinal-value@1", "veblen/normalize@1"],
+            "oracle": "documentation/rules.md veblen section; phi_0(beta) = omega^beta",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "φ(1,0)", "normalized": "φ_1(0)" },
+                { "op": "compare", "term": "φ(0,3)", "right": { "system": "cnf", "term": "ω^2" }, "relation": "gt" },
+                { "op": "rank", "term": "φ(0,3)", "value": "φ_0(3)" },
+                { "op": "convert", "term": "φ(0,3)", "to": "cnf", "result": "ω^3" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "φ(", "code": "veblen/invalid-term" }
+            ]
+        },
+        {
+            "id": "bocf",
+            "version": "1",
+            "domain": "Buchholz ψ_ν normal forms with ν ≤ ω and arguments closed under α ∈ C_ν(α)",
+            "outOfDomain": "non-standard arguments outside C_ν(α) and indices beyond ω; uncountable-cofinality terms have no omega-indexed sequence",
+            "comparisonKinds": ["ordinal-order"],
+            "operations": ["cmp", "rank", "fs", "conv"],
+            "ordinalValue": "exact",
+            "rules": ["bocf/syntax@1", "bocf/order@1", "bocf/fundamental-sequence@2", "bocf/ordinal-value@1", "bocf/normalize@1"],
+            "oracle": "documentation/rules.md bocf section; psi_0(eta) = omega^eta below epsilon-zero",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "ψ_0(ψ_1(0))", "normalized": "ψ_0(ψ_1(0))" },
+                { "op": "compare", "term": "ψ_0(2)", "right": "ψ_0(1)", "relation": "gt" },
+                { "op": "fs", "term": "ψ_0(1)", "index": 2, "result": "2" },
+                { "op": "rank", "term": "ψ_0(1)", "value": "ψ_0(1)" },
+                { "op": "convert", "term": "ψ_0(1)", "to": "cnf", "result": "ω" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "ψ_0(ψ_0(ψ_1(0)))", "code": "bocf/non-standard-term" }
+            ],
+            "notApplicable": [
+                { "op": "fs", "term": "ψ_1(0)", "index": 0, "code": "rule/not-applicable" }
+            ]
+        },
+        {
+            "id": "mocf",
+            "version": "1",
+            "domain": "Madore ψ normal forms: non-increasing sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β)",
+            "outOfDomain": "ψ arguments outside C(β) and bare-Ω principal sums on the reverse Veblen bridge; cofinality-Ω terms have no omega-indexed sequence",
+            "comparisonKinds": ["ordinal-order"],
+            "operations": ["cmp", "rank", "fs", "conv"],
+            "ordinalValue": "exact",
+            "rules": ["mocf/syntax@1", "mocf/order@1", "mocf/fundamental-sequence@1", "mocf/ordinal-value@1", "mocf/normalize@1"],
+            "oracle": "documentation/rules.md mocf section; ψ(0) = epsilon-zero, ψ(Ω) = zeta-zero",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "ψ(Ω)", "normalized": "ψ(Ω)" },
+                { "op": "compare", "term": "ψ(Ω)", "right": "ψ(0)", "relation": "gt" },
+                { "op": "rank", "term": "ω^ω", "value": "ω^(ω)" },
+                { "op": "convert", "term": "ω^ω", "to": "cnf", "result": "ω^ω" },
+                { "op": "convert", "term": "ψ(Ω)", "to": "veblen", "result": "φ_2(0)" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "ψ(ψ(Ω))", "code": "mocf/non-standard-term" }
+            ]
+        },
+        {
+            "id": "hydra",
+            "version": "1",
+            "domain": "Kirby–Paris hydras: finite ordered rooted trees written with parentheses, below epsilon-zero",
+            "outOfDomain": "unbalanced parentheses and trees beyond the working limit",
+            "comparisonKinds": ["ordinal-order"],
+            "operations": ["cmp", "rank", "fs", "step", "conv"],
+            "ordinalValue": "exact",
+            "rules": ["hydra/syntax@1", "hydra/order@1", "hydra/fundamental-sequence@1", "hydra/ordinal-value@1", "hydra/normalize@1", "hydra/step@1"],
+            "oracle": "documentation/rules.md hydra section; node value is the sum of omega over child ordinals",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "(()(()))", "normalized": "((()))" },
+                { "op": "parseTree", "term": "(()(()))", "normalized": "(()(()))" },
+                { "op": "compare", "term": "(()(()))", "right": "((()))", "relation": "eq" },
+                { "op": "fs", "term": "((()))", "index": 2, "result": "(()()())" },
+                { "op": "step", "term": "(()(()))", "copies": 2, "result": "(()()()())" },
+                { "op": "rank", "term": "((()))", "value": "ω" },
+                { "op": "convert", "term": "((()))", "to": "cnf", "result": "ω" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "())", "code": "hydra/invalid-term" }
+            ]
+        },
+        {
+            "id": "goodstein",
+            "version": "1",
+            "domain": "Goodstein hereditary base representations g[b](E) below epsilon-zero, with every coefficient of E below b",
+            "outOfDomain": "digits at or above the base, bases outside 2..1000000",
+            "comparisonKinds": ["ordinal-order"],
+            "operations": ["cmp", "rank", "step", "conv"],
+            "ordinalValue": "exact",
+            "rules": ["goodstein/syntax@1", "goodstein/order@1", "goodstein/ordinal-value@1", "goodstein/normalize@1", "goodstein/step@1"],
+            "oracle": "documentation/rules.md goodstein section; g[2](omega+1) denotes 3, the step bumps to base 3 giving 3^1+1-1 = 3 = 3^1, so the result is g[3](omega)",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "g[2](ω + 1)", "normalized": "g[2](ω + 1)" },
+                { "op": "compare", "term": "g[3](ω)", "right": "g[2](ω + 1)", "relation": "lt" },
+                { "op": "step", "term": "g[2](ω + 1)", "result": "g[3](ω)" },
+                { "op": "rank", "term": "g[2](ω + 1)", "value": "ω + 1" },
+                { "op": "convert", "term": "g[2](ω + 1)", "to": "cnf", "result": "ω + 1" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "g[2](2)", "code": "goodstein/invalid-term" }
+            ]
+        },
+        {
+            "id": "bms",
+            "version": "1",
+            "domain": "BM4 height-one standard forms (Primitive Sequence subdomain: 0-prefixed, adjacent step at most +1)",
+            "outOfDomain": "taller matrices, non-standard row-zero sequences and non-canonical primitive sequences",
+            "comparisonKinds": ["ordinal-order"],
+            "operations": ["cmp", "rank", "fs", "conv"],
+            "ordinalValue": "partial",
+            "rules": ["bms/syntax@1", "bms/order@1", "bms/ordinal-value@1", "bms/ordinal-value@2", "bms/fundamental-sequence@1", "bms/normalize@1"],
+            "oracle": "documentation/rules.md bms section; (0)(1)(2)[2] = (0)(1)(1)(1)",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "(0)(1)(2)", "normalized": "(0)(1)(2)" },
+                { "op": "compare", "term": "(0)(1)", "right": "(0)(1)(1)", "relation": "lt" },
+                { "op": "fs", "term": "(0)(1)(2)", "index": 2, "result": "(0)(1)(1)(1)" },
+                { "op": "rank", "term": "()()()", "value": "3" },
+                { "op": "convert", "term": "(0)(1)(2)", "to": "cnf", "result": "ω^ω" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "(0)(0)(1)", "code": "bms/out-of-domain" },
+                { "op": "parse", "term": "(0,1)(1,1)", "code": "bms/out-of-domain" }
+            ]
+        },
+        {
+            "id": "pss",
+            "version": "1",
+            "domain": "reduced pair sequences (RTPS): two-row columns satisfying conditions (A) and (B) of the cited PSS formalization",
+            "outOfDomain": "columns violating the reduced conditions; no ordinal order or rank is registered for this fragment",
+            "comparisonKinds": ["notation-order"],
+            "operations": ["cmp", "fs", "conv"],
+            "ordinalValue": "unavailable",
+            "rules": ["pss/syntax@1", "pss/order@1", "pss/fundamental-sequence@1", "pss/normalize@1"],
+            "oracle": "documentation/rules.md pss section; Trans images (0,0)(1,0) -> psi_0(1) and (0,0)(1,1) -> psi_0(psi_1(0))",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "(0,0)(1,1)", "normalized": "(0,0)(1,1)" },
+                { "op": "compare", "term": "(0,0)(1,0)", "right": "(0,0)(1,1)", "relation": "lt" },
+                { "op": "fs", "term": "(0,0)(1,1)", "index": 1, "result": "(0,0)(1,0)" },
+                { "op": "convert", "term": "(0,0)(1,1)", "to": "bocf", "preservation": "image", "result": "ψ_0(ψ_1(0))" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "(0,0)(2,0)", "code": "pss/out-of-domain" },
+                { "op": "rank", "term": "(0,0)(1,1)", "code": "rule/unavailable" }
+            ]
+        },
+        {
+            "id": "0y",
+            "version": "1",
+            "domain": "0-Y numeric words: a leading 1 followed by positive integers, expanded by the block-copy instruction rebuilt from the BM4 tape; the standard generated domain of the cited formalization is a subset of the accepted words",
+            "outOfDomain": "zero entries, a first entry other than 1, words beyond the length limit and tapes beyond the working limit; membership in the standard generated domain is not decided and no termination is claimed outside it",
+            "comparisonKinds": ["notation-order"],
+            "operations": ["cmp", "fs"],
+            "ordinalValue": "unavailable",
+            "rules": ["0y/syntax@1", "0y/order@1", "0y/fundamental-sequence@1", "0y/normalize@1"],
+            "oracle": "documentation/rules.md 0y section; 1,3 at index 2 gives 1,2,3 and 1,3,5 at index 2 gives 1,3,4,6,7,9",
+            "hosts": ["rust", "node", "wasm", "cli"],
+            "samples": [
+                { "op": "parse", "term": "1,3,5", "normalized": "1,3,5" },
+                { "op": "compare", "term": "1,2,3", "right": "1,3", "relation": "lt" },
+                { "op": "fs", "term": "1,3", "index": 2, "result": "1,2,3" },
+                { "op": "fs", "term": "1,3,5", "index": 2, "result": "1,3,4,6,7,9" }
+            ],
+            "rejections": [
+                { "op": "parse", "term": "2,3", "code": "0y/out-of-domain" },
+                { "op": "parse", "term": "1,0", "code": "0y/out-of-domain" },
+                { "op": "rank", "term": "1,3", "code": "rule/unavailable" }
+            ]
+        }
+    ],
+    "bridges": [
+        { "id": "nat-to-cnf", "version": "1", "from": "nat", "to": "cnf", "preservation": "order" },
+        { "id": "cnf-to-nat", "version": "1", "from": "cnf", "to": "nat", "preservation": "order" },
+        { "id": "cnf-to-veblen", "version": "1", "from": "cnf", "to": "veblen", "preservation": "order" },
+        { "id": "veblen-to-cnf", "version": "1", "from": "veblen", "to": "cnf", "preservation": "order" },
+        { "id": "cnf-to-bocf", "version": "1", "from": "cnf", "to": "bocf", "preservation": "order" },
+        { "id": "bocf-to-cnf", "version": "1", "from": "bocf", "to": "cnf", "preservation": "order" },
+        { "id": "cnf-to-mocf", "version": "1", "from": "cnf", "to": "mocf", "preservation": "order" },
+        { "id": "mocf-to-cnf", "version": "1", "from": "mocf", "to": "cnf", "preservation": "order" },
+        { "id": "hydra-to-cnf", "version": "1", "from": "hydra", "to": "cnf", "preservation": "order" },
+        { "id": "cnf-to-hydra", "version": "1", "from": "cnf", "to": "hydra", "preservation": "order" },
+        { "id": "goodstein-to-cnf", "version": "1", "from": "goodstein", "to": "cnf", "preservation": "order" },
+        { "id": "cnf-to-goodstein", "version": "1", "from": "cnf", "to": "goodstein", "preservation": "order" },
+        { "id": "veblen-to-mocf", "version": "1", "from": "veblen", "to": "mocf", "preservation": "order" },
+        { "id": "mocf-to-veblen", "version": "1", "from": "mocf", "to": "veblen", "preservation": "order" },
+        { "id": "veblen-to-bocf", "version": "1", "from": "veblen", "to": "bocf", "preservation": "order" },
+        { "id": "bocf-to-veblen", "version": "1", "from": "bocf", "to": "veblen", "preservation": "order" },
+        { "id": "nat-to-bms", "version": "1", "from": "nat", "to": "bms", "preservation": "order" },
+        { "id": "bms-to-nat", "version": "1", "from": "bms", "to": "nat", "preservation": "order" },
+        { "id": "bms-to-cnf", "version": "1", "from": "bms", "to": "cnf", "preservation": "order" },
+        { "id": "cnf-to-bms", "version": "1", "from": "cnf", "to": "bms", "preservation": "order" },
+        { "id": "pss-to-bocf", "version": "1", "from": "pss", "to": "bocf", "preservation": "image" }
+    ],
+    "growth": {
+        "rules": ["fgh/definition@1", "hardy/definition@1", "sgh/definition@1"],
+        "oracle": "documentation/rules.md growth table; finite evaluations never claim growth-strength",
+        "samples": [
+            { "hierarchy": "fgh", "system": "nat", "term": "0", "index": 5, "value": "6" },
+            { "hierarchy": "hardy", "system": "cnf", "term": "ω", "index": 2, "value": "5", "selectedBasis": "cnf" },
+            { "hierarchy": "hardy", "system": "bocf", "term": "ψ_0(1)", "index": 2, "value": "5", "selectedBasis": "cnf" },
+            { "hierarchy": "hardy", "system": "bocf", "term": "ψ_0(1)", "index": 2, "basis": "bocf", "value": "4", "selectedBasis": "bocf" },
+            { "hierarchy": "sgh", "system": "nat", "term": "0", "index": 5, "value": "0" },
+            { "hierarchy": "sgh", "system": "cnf", "term": "ω", "index": 2, "value": "3" }
+        ]
+    }
+}

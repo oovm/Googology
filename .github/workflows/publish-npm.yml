@@ -45,13 +45,18 @@ jobs:
       CARGO_BUILD_JOBS: "2"
     steps:
       - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
       - uses: actions-rust-lang/setup-rust-toolchain@v1
       - uses: actions/setup-node@v5
         with:
           node-version: "24"
           package-manager-cache: false
+      - name: Install
+        run: pnpm install --frozen-lockfile
       - name: Build and stage the native addon
-        run: npx -y -p @wae/wae@0.0.6 wae native build --target ${{ matrix.target }}
+        run: pnpm exec wae native build --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:
           name: node-${{ matrix.target }}
