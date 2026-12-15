@@ -347,4 +347,5 @@ export type {
     WireRuleReference,
     WireStepReport,
     WireSystemInfo,
+    WireYExpansion,
 } from './wire.generated.js';

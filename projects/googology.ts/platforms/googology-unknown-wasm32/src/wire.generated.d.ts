@@ -225,6 +225,7 @@ export interface WireFsReport {
     reasoning: Array<WireReasoningStep>
     reason?: WireReason
     bms?: WireBmsExpansion
+    y?: WireYExpansion
 }
 
 export interface WireFsRequest {
@@ -374,4 +375,16 @@ export interface WireSystemInfo {
     fundamental_sequence: boolean
     ordinal_value: string
     rules: Array<WireRuleReference>
+}
+
+export interface WireYExpansion {
+    root: string
+    active_row: string
+    width: string
+    good: Array<string>
+    bad: Array<string>
+    copies: string
+    head: string
+    added: Array<string>
+    result: string
 }

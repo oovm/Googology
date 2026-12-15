@@ -222,6 +222,9 @@ pub struct FsReport {
     /// 当系统为 `bms` 时的结构化 BM4 切分。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bms: Option<bms::ExpansionRecord>,
+    /// 当系统为 `0y` 时的结构化块复制切分。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub y: Option<y::BlockRecord>,
 }
 
 /// 一个确定性的推导步。
@@ -900,6 +903,7 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: None,
+                        y: None,
                     }),
                     Ok(mocf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -913,6 +917,7 @@ impl Engine {
                         reasoning,
                         reason: Some(reason),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -926,6 +931,7 @@ impl Engine {
                         reasoning,
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -946,6 +952,7 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: None,
+                        y: None,
                     }),
                     Ok(hydra::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -959,6 +966,7 @@ impl Engine {
                         reasoning,
                         reason: Some(reason),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -972,6 +980,7 @@ impl Engine {
                         reasoning,
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -991,6 +1000,7 @@ impl Engine {
                     "the `nat` system has no fundamental-sequence rule; finite integers are not limit terms",
                 )),
                 bms: None,
+                y: None,
             }),
             Value::Goodstein(_) => Ok(FsReport {
                 status: "not-applicable",
@@ -1007,6 +1017,7 @@ impl Engine {
                     "the `goodstein` system has no fundamental-sequence rule; use the Goodstein step",
                 )),
                 bms: None,
+                y: None,
             }),
             Value::Cnf(value) => {
                 let fs_rule = "cnf/fundamental-sequence@1";
@@ -1024,6 +1035,7 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: None,
+                        y: None,
                     }),
                     Ok(cnf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1037,6 +1049,7 @@ impl Engine {
                         reasoning,
                         reason: Some(reason),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1050,6 +1063,7 @@ impl Engine {
                         reasoning,
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1070,6 +1084,7 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: None,
+                        y: None,
                     }),
                     Ok(veblen::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1083,6 +1098,7 @@ impl Engine {
                         reasoning,
                         reason: Some(reason),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1096,6 +1112,7 @@ impl Engine {
                         reasoning,
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1116,6 +1133,7 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: None,
+                        y: None,
                     }),
                     Ok(bocf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1129,6 +1147,7 @@ impl Engine {
                         reasoning,
                         reason: Some(reason),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1142,6 +1161,7 @@ impl Engine {
                         reasoning,
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1162,6 +1182,7 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: record,
+                        y: None,
                     }),
                     Ok((bms::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1175,6 +1196,7 @@ impl Engine {
                         reasoning,
                         reason: Some(reason),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1188,6 +1210,7 @@ impl Engine {
                         reasoning,
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1208,6 +1231,7 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: None,
+                        y: None,
                     }),
                     Ok(pss::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1221,6 +1245,7 @@ impl Engine {
                         reasoning,
                         reason: Some(reason),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1234,6 +1259,7 @@ impl Engine {
                         reasoning,
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1241,8 +1267,8 @@ impl Engine {
             Value::ZeroY(value) => {
                 let fs_rule = "0y/fundamental-sequence@1";
                 push_rule(&mut rules, fs_rule);
-                match y::expand(value, index, &mut budget, &mut reasoning) {
-                    Ok(y::FsOutcome::Expanded(result)) => Ok(FsReport {
+                match y::expand_recorded(value, index, &mut budget, &mut reasoning) {
+                    Ok((y::FsOutcome::Expanded(result), record)) => Ok(FsReport {
                         status: "expanded",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1254,8 +1280,9 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: None,
+                        y: record,
                     }),
-                    Ok(y::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                    Ok((y::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1267,6 +1294,7 @@ impl Engine {
                         reasoning,
                         reason: Some(reason),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1280,6 +1308,7 @@ impl Engine {
                         reasoning,
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
+                        y: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -2161,17 +2190,20 @@ impl Program for FsProgram {
                 }),
                 pss::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
             },
-            Value::ZeroY(value) => match y::expand(value, index, budget, trace)? {
-                y::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
-                    event: serde_json::json!({
+            Value::ZeroY(value) => match y::expand_recorded(value, index, budget, trace)? {
+                (y::FsOutcome::Expanded(next), record) => {
+                    let mut event = serde_json::json!({
                         "rule": "0y/fundamental-sequence@1",
                         "index": index.to_string(),
                         "from": value.display(),
                         "to": next.display(),
-                    }),
-                    next: Value::ZeroY(next),
-                }),
-                y::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+                    });
+                    if let Some(record) = record {
+                        event["y"] = serde_json::to_value(record).unwrap_or(serde_json::Value::Null);
+                    }
+                    Ok(Outcome::Advanced { event, next: Value::ZeroY(next) })
+                }
+                (y::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
             },
             Value::Nat(_) => Ok(Outcome::NotApplicable(Reason::new(
                 "rule/not-applicable",

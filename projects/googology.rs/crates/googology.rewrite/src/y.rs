@@ -38,6 +38,12 @@ struct Column {
     parents: Vec<usize>,
 }
 
+/// 从词重建的纸带，以及每行的 `[列, 父地址]` 对。
+type Reconstructed = (Vec<Column>, Vec<Vec<[usize; 2]>>);
+
+/// 一次复制选出的块根、活动行与块宽。
+type Selection = (usize, usize, usize);
+
 impl Column {
     fn height(&self) -> usize {
         self.parents.len()
@@ -216,22 +222,52 @@ pub enum FsOutcome {
     NotApplicable(Reason),
 }
 
+/// 一次 0-Y 块复制展开的结构化记录。
+///
+/// 记录由真实展开产生：纸带重建的行、块根、活动行、
+/// 好部坏部、副本数与新增列都与已提交结果一致。
+#[derive(Debug, Clone, Serialize)]
+pub struct BlockRecord {
+    /// 末列在活动行上的父列，即块根。写成十进制字符串，
+    /// 使完整的下标能穿过每一处 JSON 边界。
+    pub root: String,
+    /// 决定块头的最高有效行。
+    pub active_row: String,
+    /// 块宽 `n - j`。
+    pub width: String,
+    /// 保留的列（含块根），写成数字列文本。
+    pub good: Vec<String>,
+    /// 被复制且仍保留在纸带上的列 `(j, n)`，写成数字列文本。
+    pub bad: Vec<String>,
+    /// 追加的副本份数，写成十进制字符串。
+    pub copies: String,
+    /// 新块头的数字列文本。
+    pub head: String,
+    /// 按顺序追加的列，写成数字列文本。
+    pub added: Vec<String>,
+    /// 读回后的规范词。
+    pub result: String,
+}
+
 fn too_large(message: impl Into<String>) -> GogError {
     GogError::new(ErrorCode::ZeroYTooLarge, message)
 }
 
 /// 重建读回为 `word` 的纸带，每构建一行扣一个单位。
-fn mountain(word: &[u64], budget: &mut Budget) -> Result<Vec<Column>> {
+/// 同时返回每一行的 `[列, 父地址]` 对，供推导记录使用。
+fn mountain(word: &[u64], budget: &mut Budget) -> Result<Reconstructed> {
     let count = word.len();
     let mut columns: Vec<Column> = vec![Column { parents: Vec::new() }; count];
     let mut active = vec![true; count];
     let mut values = word.to_vec();
     let mut previous: Vec<usize> = (0..count).map(|index| index.saturating_sub(1)).collect();
     let mut cells = 0usize;
+    let mut rows: Vec<Vec<[usize; 2]>> = Vec::new();
 
     loop {
         let parents = row_parents(&values, &previous);
         let mut extended = false;
+        let mut row: Vec<[usize; 2]> = Vec::new();
         for index in 0..count {
             if !active[index] {
                 continue;
@@ -239,6 +275,7 @@ fn mountain(word: &[u64], budget: &mut Budget) -> Result<Vec<Column>> {
             match parents[index] {
                 Some(parent) => {
                     columns[index].parents.push(parent);
+                    row.push([index, parent]);
                     cells += 1;
                     if cells > MAX_CELLS {
                         return Err(too_large(format!("the reconstructed tape exceeds {MAX_CELLS} rows")));
@@ -250,8 +287,9 @@ fn mountain(word: &[u64], budget: &mut Budget) -> Result<Vec<Column>> {
             }
         }
         if !extended {
-            return Ok(columns);
+            return Ok((columns, rows));
         }
+        rows.push(row);
 
         let mut next_values = vec![1u64; count];
         let mut next_previous: Vec<usize> = (0..count).collect();
@@ -286,16 +324,16 @@ fn row_parents(values: &[u64], previous: &[usize]) -> Vec<Option<usize>> {
         .collect()
 }
 
-/// 插入由最后一个活动行所选块的一份副本。
-fn grow(tape: &[Column], budget: &mut Budget) -> Result<Vec<Column>> {
+/// 插入由最后一个活动行所选块的一份副本，并返回选择信息。
+fn grow_step(tape: &[Column], budget: &mut Budget) -> Result<(Vec<Column>, Option<Selection>)> {
     let Some(last) = tape.len().checked_sub(1)
     else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), None));
     };
     budget.spend(1)?;
     let column = &tape[last];
     if column.height() == 0 {
-        return Ok(tape.to_vec());
+        return Ok((tape.to_vec(), None));
     }
     let row = column.height() - 1;
     let root = column.parents[row];
@@ -312,7 +350,43 @@ fn grow(tape: &[Column], budget: &mut Budget) -> Result<Vec<Column>> {
     for column in tape.iter().take(last + 1).skip(root + 1) {
         next.push(shift(root, width, column));
     }
-    Ok(next)
+    Ok((next, Some((root, row, width))))
+}
+
+/// 每行的读回值，`levels[r][i]` 是第 `i` 列第 `r` 行的数值。
+///
+/// 读回公式为 `R(i,r) = R(i,r+1) + R(parent_r(i), r)`，
+/// 行高不足时读作 `1`。
+fn levels(tape: &[Column]) -> Result<Vec<Vec<u64>>> {
+    let count = tape.len();
+    let tallest = tape.iter().map(Column::height).max().unwrap_or(0);
+    let mut by_height: Vec<Vec<usize>> = vec![Vec::new(); tallest + 1];
+    for (index, column) in tape.iter().enumerate() {
+        by_height[column.height()].push(index);
+    }
+    let mut grid = vec![vec![1u64; count]; tallest + 1];
+    let mut active: Vec<usize> = Vec::new();
+    for level in (0..tallest).rev() {
+        active.extend_from_slice(&by_height[level + 1]);
+        active.sort_unstable();
+        for &index in &active {
+            let parent = tape[index].parents[level];
+            if parent >= index {
+                continue;
+            }
+            grid[level][index] = grid[level + 1][index]
+                .checked_add(grid[level][parent])
+                .ok_or_else(|| too_large("a read-back entry exceeds the u64 range"))?;
+        }
+    }
+    grid.truncate(tallest.max(1));
+    Ok(grid)
+}
+
+/// 把一列写成其高度以下各行数值的括号文本。
+fn column_digits(tape: &[Column], grid: &[Vec<u64>], index: usize) -> String {
+    let values = (0..tape[index].height()).map(|row| grid[row][index].to_string()).collect::<Vec<_>>().join(",");
+    format!("({values})")
 }
 
 /// 从顶端复制较低的行，从块根复制较高的行。
@@ -327,48 +401,70 @@ fn shift(root: usize, width: usize, column: &Column) -> Column {
     Column { parents: column.parents.iter().map(|parent| if *parent < root { *parent } else { parent + width }).collect() }
 }
 
-/// 从纸带读回一个词。
-fn read(tape: &[Column]) -> Result<ZeroY> {
-    let count = tape.len();
-    let tallest = tape.iter().map(Column::height).max().unwrap_or(0);
-    let mut by_height: Vec<Vec<usize>> = vec![Vec::new(); tallest + 1];
-    for (index, column) in tape.iter().enumerate() {
-        by_height[column.height()].push(index);
-    }
-    // 在从最高行下降时，`row` 保存 R(i, level + 1)。
-    let mut row = vec![1u64; count];
-    let mut active: Vec<usize> = Vec::new();
-    for level in (0..tallest).rev() {
-        active.extend_from_slice(&by_height[level + 1]);
-        active.sort_unstable();
-        for &index in &active {
-            let parent = tape[index].parents[level];
-            if parent >= index {
-                continue;
-            }
-            row[index] =
-                row[index].checked_add(row[parent]).ok_or_else(|| too_large("a read-back entry exceeds the u64 range"))?;
-        }
-    }
-    Ok(ZeroY { entries: row })
-}
-
 /// 应用 0-Y 指令 `index` 次，并丢弃待定的最后一列。
-pub fn expand(word: &ZeroY, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+///
+/// 关联信息由真实展开产生：纸带重建的每一行父地址、
+/// 每次复制的块根与块头、以及最终读回都进入推导记录。
+pub fn expand_recorded(
+    word: &ZeroY,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<(FsOutcome, Option<BlockRecord>)> {
     budget.spend(1)?;
     if word.is_empty() {
-        return Ok(FsOutcome::NotApplicable(Reason::new(
-            "rule/not-applicable",
-            "the empty 0-Y word denotes zero, so it has no fundamental sequence",
-        )));
+        return Ok((
+            FsOutcome::NotApplicable(Reason::new(
+                "rule/not-applicable",
+                "the empty 0-Y word denotes zero, so it has no fundamental sequence",
+            )),
+            None,
+        ));
     }
 
-    let mut tape = mountain(&word.entries, budget)?;
-    for _ in 0..index {
-        tape = grow(&tape, budget)?;
+    let (mut tape, rows) = mountain(&word.entries, budget)?;
+    trace.push(ReasoningStep::new(
+        "0y/fundamental-sequence@1",
+        StepKind::Reconstruct,
+        serde_json::json!({
+            "word": word.display(),
+            "rows": rows,
+            "heights": tape.iter().map(Column::height).collect::<Vec<_>>(),
+        }),
+    ));
+    let mut selection = None;
+    for copy in 0..index {
+        let (next, chosen) = grow_step(&tape, budget)?;
+        tape = next;
+        if let Some((root, row, width)) = chosen {
+            selection = Some((root, row, width));
+            let head = &tape[tape.len() - width - 1];
+            trace.push(ReasoningStep::new(
+                "0y/fundamental-sequence@1",
+                StepKind::Expand,
+                serde_json::json!({
+                    "copy": copy.to_string(),
+                    "root": root.to_string(),
+                    "row": row.to_string(),
+                    "width": width.to_string(),
+                    "head": head.parents,
+                    "columns": tape.len().to_string(),
+                }),
+            ));
+        }
     }
     tape.pop();
-    let result = read(&tape)?;
+    let grid = levels(&tape)?;
+    let result = ZeroY { entries: grid.first().cloned().unwrap_or_default() };
+    trace.push(ReasoningStep::new(
+        "0y/fundamental-sequence@1",
+        StepKind::Reconstruct,
+        serde_json::json!({
+            "columns": tape.len().to_string(),
+            "digits": (0..tape.len()).map(|column| column_digits(&tape, &grid, column)).collect::<Vec<_>>(),
+            "word": result.display(),
+        }),
+    ));
     trace.push(ReasoningStep::new(
         "0y/fundamental-sequence@1",
         StepKind::Expand,
@@ -379,7 +475,30 @@ pub fn expand(word: &ZeroY, index: u64, budget: &mut Budget, trace: &mut Vec<Rea
             "to": result.display(),
         }),
     ));
-    Ok(FsOutcome::Expanded(result))
+    let record = selection.map(|(root, row, width)| {
+        let head_index = root + width;
+        let good = (0..=root).map(|column| column_digits(&tape, &grid, column)).collect::<Vec<_>>();
+        let bad = (root + 1..head_index).map(|column| column_digits(&tape, &grid, column)).collect::<Vec<_>>();
+        let head = column_digits(&tape, &grid, head_index);
+        let added = (head_index + 1..tape.len()).map(|column| column_digits(&tape, &grid, column)).collect::<Vec<_>>();
+        BlockRecord {
+            root: root.to_string(),
+            active_row: row.to_string(),
+            width: width.to_string(),
+            good,
+            bad,
+            copies: index.to_string(),
+            head,
+            added,
+            result: result.display(),
+        }
+    });
+    Ok((FsOutcome::Expanded(result), record))
+}
+
+/// 应用 0-Y 指令 `index` 次，并丢弃待定的最后一列。
+pub fn expand(word: &ZeroY, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    expand_recorded(word, index, budget, trace).map(|(outcome, _)| outcome)
 }
 
 #[cfg(test)]
@@ -435,6 +554,64 @@ mod tests {
     fn taller_words_raise_the_copied_block() {
         assert_eq!(expand_value("1,3,5", 0), "1,3");
         assert_eq!(expand_value("1,3,5", 2), "1,3,4,6,7,9");
+    }
+
+    #[test]
+    fn the_recorded_trace_matches_the_hand_expansion() {
+        // 手算依据 documentation/rules.md 的 `1,3,5` 例：
+        // 重建行 `[[1←0, 2←1], [1←0, 2←0]]`，两次复制的块根分别为
+        // 0 与 2，读回数字为 ()、(3,2)、(4)、(6,2)、(7)、(9,2)。
+        let mut budget = Budget::new(1_000_000);
+        let mut trace = Vec::new();
+        let (outcome, record) = expand_recorded(&parse("1,3,5").unwrap(), 2, &mut budget, &mut trace).unwrap();
+        let FsOutcome::Expanded(result) = outcome else {
+            panic!("a non-empty word must expand");
+        };
+        assert_eq!(result.display(), "1,3,4,6,7,9");
+
+        assert_eq!(trace[0].kind, StepKind::Reconstruct);
+        assert_eq!(trace[0].params["rows"], serde_json::json!([[[1, 0], [2, 1]], [[1, 0], [2, 0]]]));
+        assert_eq!(trace[0].params["heights"], serde_json::json!([0, 2, 2]));
+        assert_eq!(trace[1].params["root"], "0");
+        assert_eq!(trace[1].params["head"], serde_json::json!([1]));
+        assert_eq!(trace[2].params["root"], "2");
+        assert_eq!(trace[2].params["head"], serde_json::json!([3]));
+        assert_eq!(trace[3].kind, StepKind::Reconstruct);
+        assert_eq!(
+            trace[3].params["digits"],
+            serde_json::json!(["()", "(3,2)", "(4)", "(6,2)", "(7)", "(9,2)"])
+        );
+
+        let record = record.expect("an expanded word carries a block record");
+        assert_eq!(record.root, "2");
+        assert_eq!(record.active_row, "1");
+        assert_eq!(record.width, "2");
+        assert_eq!(record.good, vec!["()".to_string(), "(3,2)".to_string(), "(4)".to_string()]);
+        assert_eq!(record.bad, vec!["(6,2)".to_string()]);
+        assert_eq!(record.copies, "2");
+        assert_eq!(record.head, "(7)");
+        assert_eq!(record.added, vec!["(9,2)".to_string()]);
+        assert_eq!(record.result, "1,3,4,6,7,9");
+    }
+
+    #[test]
+    fn the_seed_record_splits_at_the_reconstructed_root() {
+        // `1,3` 重建为 ()、(2,1)（列 1 高 2），两次复制后删尾读回 `1,2,3`。
+        let mut budget = Budget::new(1_000_000);
+        let mut trace = Vec::new();
+        let (outcome, record) = expand_recorded(&parse("1,3").unwrap(), 2, &mut budget, &mut trace).unwrap();
+        let FsOutcome::Expanded(result) = outcome else {
+            panic!("a non-empty word must expand");
+        };
+        assert_eq!(result.display(), "1,2,3");
+        assert_eq!(trace[0].params["heights"], serde_json::json!([0, 2]));
+        let record = record.expect("an expanded word carries a block record");
+        assert_eq!(record.root, "1");
+        assert_eq!(record.active_row, "1");
+        assert_eq!(record.good, vec!["()".to_string(), "(2)".to_string()]);
+        assert_eq!(record.bad, Vec::<String>::new());
+        assert_eq!(record.head, "(3)");
+        assert_eq!(record.added, Vec::<String>::new());
     }
 
     #[test]

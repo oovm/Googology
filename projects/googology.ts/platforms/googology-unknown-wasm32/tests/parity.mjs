@@ -157,4 +157,34 @@ const atMax = { system: 'cnf', term: 'ω', index: 2n ** 64n - 1n, budget: 10n };
 assert.throws(() => native.fs(atMax), (error) => error.code === 'cnf/coefficient-overflow');
 await assert.rejects(() => wasm.fs(atMax), (error) => error.code === 'cnf/coefficient-overflow');
 
+// The shared 0-Y corpus must decide identically on both bindings: same result,
+// same block record, same stable error codes.
+const corpus = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '..', '..', '..', 'documentation', 'fixtures', '0y.json'), 'utf8'));
+for (const testCase of corpus.cases) {
+    const request = { system: '0y', term: testCase.term, index: BigInt(testCase.index), budget: BigInt(testCase.budget ?? 1_000_000) };
+    if (testCase.error !== undefined) {
+        assert.throws(() => native.fs(request), (error) => error.code === testCase.error, `0y ${testCase.name}`);
+        await assert.rejects(() => wasm.fs(request), (error) => error.code === testCase.error, `0y ${testCase.name}`);
+        continue;
+    }
+    const report = await same('fs', request);
+    if (testCase.status !== undefined) {
+        assert.equal(report.status, testCase.status, `0y ${testCase.name}`);
+        assert.equal(report.reason.code, testCase.code, `0y ${testCase.name}`);
+        continue;
+    }
+    assert.equal(report.result, testCase.result, `0y ${testCase.name}`);
+    if (testCase.record === undefined) {
+        assert.equal(report.y, undefined, `0y ${testCase.name}: no record`);
+        continue;
+    }
+    assert.ok(report.y !== undefined, `0y ${testCase.name}: record present`);
+    for (const field of ['root', 'active_row', 'width', 'copies', 'head', 'result']) {
+        assert.equal(report.y[field], testCase.record[field], `0y ${testCase.name}: ${field}`);
+    }
+    for (const field of ['good', 'bad', 'added']) {
+        assert.deepEqual(report.y[field], testCase.record[field], `0y ${testCase.name}: ${field}`);
+    }
+}
+
 console.log('binding parity ok');

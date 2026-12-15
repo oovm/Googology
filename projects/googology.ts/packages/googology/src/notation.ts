@@ -50,6 +50,7 @@ export type {
     Sampling,
     SamplingOptions,
     TermRecord,
+    YExpansion,
 } from './terms.js';
 export { GoogologyError, NotImplementedError, errorCodes, isGoogologyError } from './errors.js';
 export type { GoogologyErrorCode, GoogologyErrorOptions, GoogologyErrorParams } from './errors.js';

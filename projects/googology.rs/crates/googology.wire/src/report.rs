@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use googology_engine::FsReport as EngineFsReport;
-use googology_rewrite::bms::ExpansionRecord;
+use googology_rewrite::{bms::ExpansionRecord, y::BlockRecord};
 use googology_types::{
     budget::BudgetReport as EngineBudget,
     reasoning::{Reason as EngineReason, ReasoningStep as EngineStep, RuleReference as EngineRule, StepKind},
@@ -133,6 +133,51 @@ impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
     }
 }
 
+/// 0-Y 块复制切分的结构化记录。
+///
+/// 下标与计数以十进制字符串传输，与推导记录中的
+/// 宽整数字段保持同一约定。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireYExpansion {
+    /// 末列在活动行上的父列，即块根。
+    pub root: String,
+    /// 决定块头的最高有效行。
+    #[js_name = "active_row"]
+    pub active_row: String,
+    /// 块宽。
+    pub width: String,
+    /// 块根之前保持不变的列。
+    pub good: Vec<String>,
+    /// 被复制的列。
+    pub bad: Vec<String>,
+    /// 追加的副本份数。
+    pub copies: String,
+    /// 新块头。
+    pub head: String,
+    /// 按顺序追加的列。
+    pub added: Vec<String>,
+    /// 读回后的规范词。
+    pub result: String,
+}
+
+impl From<&BlockRecord> for WireYExpansion {
+    fn from(record: &BlockRecord) -> Self {
+        Self {
+            root: record.root.clone(),
+            active_row: record.active_row.clone(),
+            width: record.width.clone(),
+            good: record.good.clone(),
+            bad: record.bad.clone(),
+            copies: record.copies.clone(),
+            head: record.head.clone(),
+            added: record.added.clone(),
+            result: record.result.clone(),
+        }
+    }
+}
+
 /// 一次基本列观察的报告。
 #[cfg_attr(feature = "native", wae::object)]
 #[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
@@ -160,6 +205,8 @@ pub struct WireFsReport {
     pub reason: Option<WireReason>,
     /// 当系统为 `bms` 时的结构化 BM4 切分。
     pub bms: Option<WireBmsExpansion>,
+    /// 当系统为 `0y` 时的结构化块复制切分。
+    pub y: Option<WireYExpansion>,
 }
 
 impl TryFrom<&EngineFsReport> for WireFsReport {
@@ -178,6 +225,7 @@ impl TryFrom<&EngineFsReport> for WireFsReport {
             reasoning: report.reasoning.iter().map(WireReasoningStep::from).collect(),
             reason: report.reason.as_ref().map(WireReason::from),
             bms: report.bms.as_ref().map(WireBmsExpansion::try_from).transpose()?,
+            y: report.y.as_ref().map(WireYExpansion::from),
         })
     }
 }
@@ -191,6 +239,7 @@ fn step_kind(kind: StepKind) -> &'static str {
         StepKind::Bridge => "bridge",
         StepKind::Convert => "convert",
         StepKind::Expand => "expand",
+        StepKind::Reconstruct => "reconstruct",
         StepKind::Evaluate => "evaluate",
         StepKind::Step => "step",
         StepKind::Value => "value",
@@ -236,6 +285,7 @@ mod tests {
                 added: vec!["(2)".to_string()],
                 result: "(())".to_string(),
             }),
+            y: None,
         }
     }
 
@@ -273,6 +323,10 @@ mod tests {
         let report = declarations.iter().find(|decl| decl.name == "WireFsReport").unwrap();
         assert!(report.text.contains("index: bigint"), "{}", report.text);
         assert!(report.text.contains("bms?: WireBmsExpansion"), "{}", report.text);
+        assert!(report.text.contains("y?: WireYExpansion"), "{}", report.text);
+        let y = declarations.iter().find(|decl| decl.name == "WireYExpansion").unwrap();
+        assert!(y.text.contains("root: string"), "{}", y.text);
+        assert!(y.text.contains("active_row: string"), "{}", y.text);
 
         #[cfg_attr(feature = "native", wae::object)]
         #[derive(Debug)]

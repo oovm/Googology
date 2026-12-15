@@ -1,0 +1,122 @@
+{
+    "schema": "googology-fixture/1",
+    "system": "0y",
+    "description": "Shared 0-Y behaviour corpus. Every host (Rust engine, Node addon, WASM package, TypeScript SDK and CLI) must produce the recorded result, record, trace and error code for each case. Expected values are hand-computed from documentation/rules.md; the record describes the last block copy on the final tape.",
+    "cases": [
+        {
+            "name": "seed-stair-index-2",
+            "term": "1,3",
+            "index": 2,
+            "result": "1,2,3",
+            "record": {
+                "root": "1",
+                "active_row": "1",
+                "width": "1",
+                "good": ["()", "(2)"],
+                "bad": [],
+                "copies": "2",
+                "head": "(3)",
+                "added": [],
+                "result": "1,2,3"
+            },
+            "trace": {
+                "heights": [0, 2],
+                "rows": [[[1, 0]], [[1, 0]]]
+            }
+        },
+        {
+            "name": "raised-block-index-2",
+            "term": "1,3,5",
+            "index": 2,
+            "result": "1,3,4,6,7,9",
+            "record": {
+                "root": "2",
+                "active_row": "1",
+                "width": "2",
+                "good": ["()", "(3,2)", "(4)"],
+                "bad": ["(6,2)"],
+                "copies": "2",
+                "head": "(7)",
+                "added": ["(9,2)"],
+                "result": "1,3,4,6,7,9"
+            },
+            "trace": {
+                "heights": [0, 2, 2],
+                "rows": [[[1, 0], [2, 1]], [[1, 0], [2, 0]]]
+            }
+        },
+        {
+            "name": "raised-block-index-1",
+            "term": "1,3,5",
+            "index": 1,
+            "result": "1,3,4,6",
+            "record": {
+                "root": "0",
+                "active_row": "1",
+                "width": "2",
+                "good": ["()"],
+                "bad": ["(3,2)"],
+                "copies": "1",
+                "head": "(4)",
+                "added": ["(6,2)"],
+                "result": "1,3,4,6"
+            }
+        },
+        {
+            "name": "successor-drop-index-0",
+            "term": "1,2,3",
+            "index": 0,
+            "result": "1,2"
+        },
+        {
+            "name": "tail-without-parent",
+            "term": "1,1",
+            "index": 1,
+            "result": "1"
+        },
+        {
+            "name": "single-entry-word",
+            "term": "1",
+            "index": 3,
+            "result": "0"
+        },
+        {
+            "name": "empty-word",
+            "term": "0",
+            "index": 0,
+            "status": "not-applicable",
+            "code": "rule/not-applicable"
+        },
+        {
+            "name": "leading-entry-must-be-one",
+            "term": "2,3",
+            "index": 0,
+            "error": "0y/out-of-domain"
+        },
+        {
+            "name": "zero-entry-rejected",
+            "term": "1,0",
+            "index": 0,
+            "error": "0y/out-of-domain"
+        },
+        {
+            "name": "non-numeric-entry",
+            "term": "1,x",
+            "index": 0,
+            "error": "0y/invalid-term"
+        },
+        {
+            "name": "entry-beyond-u64",
+            "term": "1,18446744073709551616",
+            "index": 0,
+            "error": "0y/value-out-of-range"
+        },
+        {
+            "name": "tape-beyond-working-limit",
+            "term": "1,200000",
+            "index": 0,
+            "budget": 200000,
+            "error": "0y/too-large"
+        }
+    ]
+}

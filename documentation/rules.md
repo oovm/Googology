@@ -162,6 +162,8 @@
 
 **基本列。** 从词重建按列记录父地址的 BM4 矩阵带。第 0 行直接取词，候选指针指向左邻；以后每行沿上一行的前驱链寻找第一个严格更小的值，命中时下一行取该差，无父列时取 1，指向自身表示链结束。末列高度为 `k+1` 时，取第 `k` 行父列 `j`，保留 `[0, n)`，接上一个由根与末列拼成的新块头，再接上平移后的 `(j, n]`，重复 `index` 次，最后删去末列并读回数值。`index` 即复制数，空词返回 `rule/not-applicable`。预算按重建行数和新增列数计费；超过 100000 行或 100000 列返回 `0y/too-large`。
 
+**推导记录。** 展开按真实执行顺序发出 `reconstruct`（词、每行父地址与列高）、`expand`（每次复制的块根、活动行、块宽与块头父地址）与最终读回（各列数字与词）步骤，并附带结构化切分 `y`：`root`、`active_row`、`width`、`good`（保留列，含块根）、`bad`（被复制且仍保留的列）、`copies`、`head`、`added` 与 `result`。图形消费同一记录，不再重算。共享语料见 [fixtures/0y.json](fixtures/0y.json)，Rust、Node addon、WASM、SDK 与 CLI 对同一组用例的结果、记录和错误码由测试逐项对拍。
+
 规则：`0y/syntax@1`、`0y/order@1`、`0y/fundamental-sequence@1`、`0y/normalize@1`。
 
 **与 Lean 的关系。** 矩阵重建、块复制和读数对应 [Googology/Y/Zero.lean](../projects/googology.lean/Googology/Y/Zero.lean) 的 `mountain`、`grow` 和 `word`。小规模穷举验证声明域上的每一步按字典序严格下降；生成域内的序型结论不由产品运行时声明。

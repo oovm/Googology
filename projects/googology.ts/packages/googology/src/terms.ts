@@ -145,6 +145,19 @@ export interface BmsExpansion {
     readonly result: string;
 }
 
+/** The 0-Y block-copy split behind one expansion. */
+export interface YExpansion {
+    readonly root: number;
+    readonly activeRow: number;
+    readonly width: number;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: bigint;
+    readonly head: string;
+    readonly added: readonly string[];
+    readonly result: string;
+}
+
 /** Why a sampling stopped before reaching the requested count. */
 export interface SampleStop {
     readonly code: string;
@@ -159,6 +172,7 @@ export interface SampleEntry<T extends OrdinalTerm> {
     readonly ruleset: string;
     readonly rule?: string;
     readonly bms?: BmsExpansion;
+    readonly y?: YExpansion;
 }
 
 /** A finite sample record with its source and truncation state. */
@@ -608,6 +622,7 @@ export interface RunStep {
     readonly to: string;
     readonly rule: string;
     readonly bms?: BmsExpansion;
+    readonly y?: YExpansion;
 }
 
 /** A plan that can be driven continuously. */
@@ -650,6 +665,17 @@ export interface RunStepRecord {
         readonly bad: readonly string[];
         /** Decimal string so the record survives JSON. */
         readonly copies: string;
+        readonly added: readonly string[];
+        readonly result: string;
+    };
+    readonly y?: {
+        readonly root: string;
+        readonly active_row: string;
+        readonly width: string;
+        readonly good: readonly string[];
+        readonly bad: readonly string[];
+        readonly copies: string;
+        readonly head: string;
         readonly added: readonly string[];
         readonly result: string;
     };
@@ -703,6 +729,23 @@ function recordBms(bms: BmsExpansion | undefined): RunStepRecord['bms'] {
     };
 }
 
+function recordY(y: YExpansion | undefined): RunStepRecord['y'] {
+    if (y === undefined) {
+        return undefined;
+    }
+    return {
+        root: y.root.toString(),
+        active_row: y.activeRow.toString(),
+        width: y.width.toString(),
+        good: [...y.good],
+        bad: [...y.bad],
+        copies: y.copies.toString(),
+        head: y.head,
+        added: [...y.added],
+        result: y.result,
+    };
+}
+
 /** Converts one run result into a JSON-safe record. */
 export function toRunRecord(result: RunResult): RunRecord {
     const plan: RunPlanRecord =
@@ -726,6 +769,7 @@ export function toRunRecord(result: RunResult): RunRecord {
             to: step.to,
             rule: step.rule,
             ...(step.bms === undefined ? {} : { bms: recordBms(step.bms)! }),
+            ...(step.y === undefined ? {} : { y: recordY(step.y)! }),
         })),
         rules: result.rules.map((rule) => ({ ...rule })),
         budget: { limit: result.budget.limit, used: result.budget.used, remaining: result.budget.remaining },
@@ -792,6 +836,28 @@ function bmsMismatch(expected: RunStepRecord['bms'], actual: BmsExpansion | unde
     return undefined;
 }
 
+function yMismatch(expected: RunStepRecord['y'], actual: YExpansion | undefined, where: string): string | undefined {
+    if (expected === undefined || actual === undefined) {
+        return expected === actual ? undefined : `${where}.y: presence differs`;
+    }
+    if (expected.copies !== actual.copies.toString()) {
+        return `${where}.y.copies: expected ${expected.copies}, got ${actual.copies.toString()}`;
+    }
+    if (expected.result !== actual.result) {
+        return `${where}.y.result: expected ${expected.result}, got ${actual.result}`;
+    }
+    if (expected.root !== actual.root.toString() || expected.active_row !== actual.activeRow.toString()) {
+        return `${where}.y: the split position differs`;
+    }
+    if (expected.head !== actual.head) {
+        return `${where}.y.head: expected ${expected.head}, got ${actual.head}`;
+    }
+    if (expected.good.join('|') !== actual.good.join('|') || expected.bad.join('|') !== actual.bad.join('|')) {
+        return `${where}.y: columns differ`;
+    }
+    return undefined;
+}
+
 function runMismatches(record: RunRecord, result: RunResult): string[] {
     const mismatches: string[] = [];
     if (record.ruleset !== result.ruleset) {
@@ -831,6 +897,8 @@ function runMismatches(record: RunRecord, result: RunResult): string[] {
         if (expected.rule !== actual.rule) mismatches.push(`${where}.rule: expected ${expected.rule}, got ${actual.rule}`);
         const bms = bmsMismatch(expected.bms, actual.bms, where);
         if (bms !== undefined) mismatches.push(bms);
+        const y = yMismatch(expected.y, actual.y, where);
+        if (y !== undefined) mismatches.push(y);
     }
     if ((record.reason?.code ?? null) !== (result.reason?.code ?? null)) {
         mismatches.push(`reason: expected ${record.reason?.code ?? 'none'}, got ${result.reason?.code ?? 'none'}`);
@@ -1077,6 +1145,7 @@ export function runPlan(
         to: step.to,
         rule: step.rule,
         bms: mapBms(step.event?.bms as WireBmsEvent | undefined),
+        y: mapY(step.event?.y as WireYEvent | undefined),
     }));
     return {
         status: report.status as RunStatus,
@@ -1219,6 +1288,36 @@ function mapBms(value: WireBmsEvent | undefined): BmsExpansion | undefined {
     };
 }
 
+/** 0-Y block split as it appears inside a drive event: every counter is a decimal string. */
+type WireYEvent = {
+    readonly root: string;
+    readonly active_row: string;
+    readonly width: string;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: string;
+    readonly head: string;
+    readonly added: readonly string[];
+    readonly result: string;
+};
+
+function mapY(value: WireYEvent | undefined): YExpansion | undefined {
+    if (value === undefined) {
+        return undefined;
+    }
+    return {
+        root: Number(value.root),
+        activeRow: Number(value.active_row),
+        width: Number(value.width),
+        good: [...value.good],
+        bad: [...value.bad],
+        copies: BigInt(value.copies),
+        head: value.head,
+        added: [...value.added],
+        result: value.result,
+    };
+}
+
 /** Narrow a typed wire budget snapshot to the public number range. */
 function numericBudget(budget: WireBudgetReport): BudgetReport {
     return { limit: Number(budget.limit), used: Number(budget.used), remaining: Number(budget.remaining) };
@@ -1330,6 +1429,7 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
             ruleset: this.ruleset,
             rule: step.rule,
             bms: mapBms(step.event?.bms as WireBmsEvent | undefined),
+            y: mapY(step.event?.y as WireYEvent | undefined),
         }));
         const truncated = report !== undefined && report.status !== 'completed';
         const stop = truncated && report !== undefined ? driveStop(report) : undefined;

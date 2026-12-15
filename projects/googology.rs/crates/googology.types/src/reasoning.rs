@@ -40,6 +40,8 @@ pub enum StepKind {
     Convert,
     /// 应用了基本列规则。
     Expand,
+    /// 从记号重建了内部执行状态。
+    Reconstruct,
     /// 对增长层级求值一步。
     Evaluate,
     /// 应用了一次重写步骤，例如 hydra 步或 Goodstein 步。
