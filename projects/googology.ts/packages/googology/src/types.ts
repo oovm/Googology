@@ -303,62 +303,21 @@ export interface Figure extends DiagramResult {
 /* Native wire protocol. Snake_case field names are part of the boundary.      */
 /* -------------------------------------------------------------------------- */
 
-/** Wire operand report. */
-export interface WireOperandReport {
-    readonly system: string;
-    readonly input: string;
-    readonly normalized: string;
-}
-
-/** Wire parse report. */
-export interface WireParseReport {
-    readonly system: string;
-    readonly version: string;
-    readonly input: string;
-    readonly normalized: string;
-    readonly rules: readonly RuleReference[];
-}
-
-/** Wire comparison report. */
-export interface WireCompareReport {
-    readonly status: 'decided' | 'undecided';
-    readonly kind: ComparisonKind;
-    readonly left: WireOperandReport;
-    readonly right: WireOperandReport;
-    readonly relation?: 'lt' | 'eq' | 'gt';
-    readonly compared_in?: string;
-    readonly converted_left?: string;
-    readonly converted_right?: string;
-    readonly bridge?: BridgeReference;
-    readonly bridges?: readonly BridgeReference[];
-    readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
-    readonly reason?: Reason;
-}
-
-/** Wire rank report. */
-export interface WireRankReport {
-    readonly status: 'exact' | 'interval' | 'undecided';
-    readonly kind: ComparisonKind;
-    readonly system: string;
-    readonly input: string;
-    readonly normalized: string;
-    readonly value?: string;
-    readonly lower?: { readonly value: string; readonly rule: RuleReference };
-    readonly upper?: { readonly value: string; readonly rule: RuleReference };
-    readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
-    readonly reason?: Reason;
-}
-
-// The typed chains (`fs`, `growth`, `growth_resume`, `step`, `drive`) are
-// generated from the Rust `#[object]` / `#[wasm_object]` definitions, so the
-// Node addon, the WASM package and TypeScript share one source. `pnpm types:wire`
-// rewrites them; `--check` fails on drift.
+// The typed chains (`parse`, `compare`, `rank`, `fs`, `growth`,
+// `growth_resume`, `step`, `drive`) are generated from the Rust `#[object]` /
+// `#[wasm_object]` definitions, so the Node addon, the WASM package and
+// TypeScript share one source. `pnpm types:wire` rewrites them; `--check` fails
+// on drift.
 export type {
+    CompareRequest,
+    OperandRequest,
+    ParseRequest,
+    RankRequest,
+    WireBound,
     WireBridgeReference,
     WireBmsExpansion,
     WireBudgetReport,
+    WireCompareReport,
     WireConvertEdge,
     WireDriveEdge,
     WireDriveReport,
@@ -367,12 +326,15 @@ export type {
     WireGrowthFrame,
     WireGrowthReport,
     WireGrowthState,
+    WireOperandReport,
+    WireParseReport,
+    WireRankReport,
     WireReason,
     WireReasoningStep,
     WireRuleReference,
     WireStepReport,
 } from './wire.generated.js';
-import type { WireConvertEdge } from './wire.generated.js';
+import type { WireConvertEdge, WireOperandReport } from './wire.generated.js';
 
 /** Wire conversion report. */
 export interface WireConvertReport {

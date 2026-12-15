@@ -145,12 +145,16 @@ export function parseTree(system: SystemId, term: string): WireParseReport {
 
 /** Compares two operands. */
 export function compare(left: RequestOperand, right: RequestOperand, kind?: ComparisonKind): WireCompareReport {
-    return invoke<WireCompareReport>(() => binding('compare').compare({ left, right, kind: kind ?? null }));
+    return invoke<WireCompareReport>(() =>
+        binding('compare').compare({ left, right, ...(kind === undefined ? {} : { kind }) }),
+    );
 }
 
 /** Ranks one operand. */
 export function rank(system: SystemId, term: string, kind?: ComparisonKind): WireRankReport {
-    return invoke<WireRankReport>(() => binding('rank').rank({ system, term, kind: kind ?? null }));
+    return invoke<WireRankReport>(() =>
+        binding('rank').rank({ system, term, ...(kind === undefined ? {} : { kind }) }),
+    );
 }
 
 /** Observes one fundamental-sequence step. */
@@ -184,6 +188,11 @@ export function growth(
 /** Narrows generated reasoning steps to the public union of step kinds. */
 export function wireReasoning(steps: readonly WireReasoningStep[]): ReasoningStep[] {
     return steps.map((step) => ({ rule: step.rule, kind: step.kind as ReasoningStep['kind'], params: { ...step.params } }));
+}
+
+/** Narrows a generated tag to the public comparison-kind union; Rust owns the tag set. */
+export function wireKind(kind: string): ComparisonKind {
+    return kind as ComparisonKind;
 }
 
 /** Converts a wire growth state into its public bigint form. */

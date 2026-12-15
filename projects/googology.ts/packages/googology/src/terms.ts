@@ -910,7 +910,7 @@ function nativeKind(system: SystemId): ComparisonKind {
     return 'ordinal-order';
 }
 
-function mapOrder(relation: 'lt' | 'eq' | 'gt' | undefined): Order | undefined {
+function mapOrder(relation: string | undefined): Order | undefined {
     if (relation === 'lt') return 'less';
     if (relation === 'eq') return 'equal';
     if (relation === 'gt') return 'greater';
@@ -950,20 +950,20 @@ export function compareTerms(left: AnyTerm, right: AnyTerm, options: CompareOpti
     if (report.status === 'decided' && order !== undefined) {
         return {
             status: 'decided',
-            kind: report.kind,
+            kind: service.wireKind(report.kind),
             order,
             comparedIn: report.compared_in === undefined ? undefined : (report.compared_in as SystemId),
             bridge: report.bridge,
             bridges: report.bridges,
             rules: report.rules,
-            reasoning: options.details === true ? report.reasoning : undefined,
+            reasoning: options.details === true ? service.wireReasoning(report.reasoning) : undefined,
         };
     }
     return {
         status: 'undetermined',
-        kind: report.kind,
+        kind: service.wireKind(report.kind),
         rules: report.rules,
-        reasoning: options.details === true ? report.reasoning : undefined,
+        reasoning: options.details === true ? service.wireReasoning(report.reasoning) : undefined,
         reason:
             report.reason ??
             ({ code: 'rule/unavailable', message: 'no rule decided this pair' } as Reason),
@@ -982,19 +982,19 @@ export function rankTerm(
         const scale = scaleOf(term.system);
         return {
             status: 'exact',
-            kind: report.kind,
+            kind: service.wireKind(report.kind),
             scale,
             term: makeParsedTerm(scale, report.value),
             value: report.value,
             rules: report.rules,
-            reasoning: options.details === true ? report.reasoning : undefined,
+            reasoning: options.details === true ? service.wireReasoning(report.reasoning) : undefined,
         };
     }
     return {
         status: 'undetermined',
-        kind: report.kind,
+        kind: service.wireKind(report.kind),
         rules: report.rules,
-        reasoning: options.details === true ? report.reasoning : undefined,
+        reasoning: options.details === true ? service.wireReasoning(report.reasoning) : undefined,
         reason:
             report.reason ??
             ({ code: 'rule/unavailable', message: 'no registered rule produced an exact rank' } as Reason),
@@ -1021,11 +1021,11 @@ export function convertTerm(
         return {
             status: 'converted',
             term: makeParsedTerm(target, report.result.normalized),
-            relation: report.relation ?? 'ordinal',
+            relation: report.relation === 'image' ? 'image' : 'ordinal',
             steps,
             rules: report.rules,
             bridges: report.bridges ?? [],
-            reasoning: options.details === true ? report.reasoning : undefined,
+            reasoning: options.details === true ? service.wireReasoning(report.reasoning) : undefined,
         };
     }
     return {
@@ -1034,7 +1034,7 @@ export function convertTerm(
         steps,
         bridge: report.bridge,
         bridges: report.bridges ?? [],
-        reasoning: options.details === true ? report.reasoning : undefined,
+        reasoning: options.details === true ? service.wireReasoning(report.reasoning) : undefined,
         reason:
             report.reason ??
             ({ code: 'bridge/unregistered', message: 'no registered bridge accepted this term' } as Reason),

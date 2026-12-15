@@ -1,19 +1,27 @@
 //! Node-API 与 WebAssembly 两个绑定共享的请求结构与报告类型。
 //!
 //! 请求字段的类型就是边界校验规则：`u64` 字段在两种宿主上都必须由
-//! `bigint` 提供，缺省值由本模块统一给出。已迁移的链路（`fs`、`growth`、
-//! `growth_resume`、`step`、`drive`）由字段类型直接决定 JS 表示，不再有
-//! 字段路径表；其余操作只有字符串与小型枚举，暂时保留 serde 形态。
+//! `bigint` 提供，缺省值由本模块统一给出。已迁移的链路（`parse`、
+//! `parse_tree`、`compare`、`rank`、`fs`、`growth`、`growth_resume`、`step`、
+//! `drive`）由字段类型直接决定 JS 表示，不再有字段路径表。
+//!
+//! 仍保留动态 JSON 的开放载荷只有图示（`diagram_*`）的三处：`stop` 是
+//! 渲染器写出的停止标记回读，`steps` 是已经记录的展开步，形状随图示家族
+//! 变化；它们只由 TS 图示层在同一进程内回传，不构成跨语言的稳定合同。
+//! 注册表（`systems` / `rules` / `bridges`）保持原样，因为它们是只读元数据，
+//! 由能力 crate 的序列化形状直接暴露。
 
 #![deny(missing_docs)]
 
 pub mod growth;
+pub mod query;
 pub mod report;
 
 pub use growth::{
     MAX_STEPS, WireBridgeReference, WireConvertEdge, WireDriveEdge, WireDriveReport, WireGrowthFrame, WireGrowthReport,
     WireGrowthState, WireStepReport,
 };
+pub use query::{WireBound, WireCompareReport, WireConvertReport, WireOperandReport, WireParseReport, WireRankReport};
 pub use report::{WireBmsExpansion, WireBudgetReport, WireFsReport, WireReason, WireReasoningStep, WireRuleReference};
 
 use serde::Deserialize;
@@ -186,6 +194,8 @@ impl WireDriveRequest {
 }
 
 /// 一个系统限定的操作数。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct OperandRequest {
     /// 记法系统 id。
@@ -195,6 +205,8 @@ pub struct OperandRequest {
 }
 
 /// `parse` 与 `parse_tree` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct ParseRequest {
     /// 待解析的操作数。
@@ -202,6 +214,8 @@ pub struct ParseRequest {
 }
 
 /// `compare` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct CompareRequest {
     /// 左操作数。
@@ -214,6 +228,8 @@ pub struct CompareRequest {
 }
 
 /// `rank` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct RankRequest {
     /// 记法系统 id。
@@ -226,6 +242,8 @@ pub struct RankRequest {
 }
 
 /// `convert` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct ConvertRequest {
     /// 源操作数。
@@ -238,6 +256,8 @@ pub struct ConvertRequest {
 }
 
 /// `tex` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct TexRequest {
     /// 记法系统 id。
@@ -247,6 +267,8 @@ pub struct TexRequest {
 }
 
 /// `diagram_mountain` 请求。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct MountainRequest {
     /// BM4 项文本。

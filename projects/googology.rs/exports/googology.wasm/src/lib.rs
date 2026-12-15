@@ -25,8 +25,9 @@ use googology::{
 };
 use googology_wire::{
     CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
-    ReductionRequest, TexRequest, WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport,
-    WireGrowthRequest, WireGrowthResumeRequest, WireStepReport, WireStepRequest,
+    ReductionRequest, TexRequest, WireCompareReport, WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest,
+    WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest, WireParseReport, WireRankReport, WireStepReport,
+    WireStepRequest,
 };
 use wae_wasm::{FromWasm, ToWasm};
 
@@ -75,6 +76,11 @@ fn respond<T: Serialize + ?Sized>(value: &T) -> Result<JsValue, JsValue> {
     wae_wasm::json_to_js(&json).map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
 }
 
+/// 把一份类型化报告写回宿主；失败属于内部问题，不是请求错误。
+fn to_wasm<T: ToWasm>(value: T) -> Result<JsValue, JsValue> {
+    value.to_wasm().map_err(|error| JsValue::from_str(&format!("wasm/internal: {}", error.message())))
+}
+
 /// 领域失败：抛一个带 `code` 与 `detail` 的 JS `Error`，与 Node 侧一致。
 ///
 /// 诊断报告携带更具体的代码时优先使用它（例如 `bms/unsupported-height`）。
@@ -119,34 +125,38 @@ pub fn bridges() -> Result<JsValue, JsValue> {
 /// 解析并规范化一个操作数。
 #[wasm_bindgen]
 pub fn parse(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: ParseRequest = typed_request(request, "parse")?;
-    Engine.parse(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&report))
+    let request = ParseRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
+    let report = Engine.parse(request_operand(request.operand)?).map_err(fail)?;
+    to_wasm(WireParseReport::from(&report))
 }
 
 /// 解析一种保留其字面书写形式的记法。
 #[wasm_bindgen]
 pub fn parse_tree(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: ParseRequest = typed_request(request, "parse_tree")?;
-    Engine.parse_tree(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&report))
+    let request = ParseRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
+    let report = Engine.parse_tree(request_operand(request.operand)?).map_err(fail)?;
+    to_wasm(WireParseReport::from(&report))
 }
 
 /// 比较两个操作数。
 #[wasm_bindgen]
 pub fn compare(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: CompareRequest = typed_request(request, "compare")?;
+    let request = CompareRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let left = request_operand(request.left)?;
     let right = request_operand(request.right)?;
     let kind = request_kind(request.kind.as_deref())?;
-    Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&report))
+    let report = Engine.compare(left, right, kind).map_err(fail)?;
+    to_wasm(WireCompareReport::from(&report))
 }
 
 /// 为一个操作数定阶。
 #[wasm_bindgen]
 pub fn rank(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: RankRequest = typed_request(request, "rank")?;
+    let request = RankRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let operand = Operand::new(request_system(&request.system)?, request.term);
     let kind = request_kind(request.kind.as_deref())?;
-    Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&report))
+    let report = Engine.rank(operand, kind).map_err(fail)?;
+    to_wasm(WireRankReport::from(&report))
 }
 
 /// 观察一个基本列步。

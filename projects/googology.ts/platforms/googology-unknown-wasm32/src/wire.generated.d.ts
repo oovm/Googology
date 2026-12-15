@@ -7,6 +7,27 @@
  * `bigint` without registering another field path.
  */
 
+export interface CompareRequest {
+    left: OperandRequest
+    right: OperandRequest
+    kind?: string
+}
+
+export interface OperandRequest {
+    system: string
+    term: string
+}
+
+export interface ParseRequest {
+    operand: OperandRequest
+}
+
+export interface RankRequest {
+    system: string
+    term: string
+    kind?: string
+}
+
 export interface WireBmsExpansion {
     parent: number
     good: Array<string>
@@ -14,6 +35,11 @@ export interface WireBmsExpansion {
     copies: bigint
     added: Array<string>
     result: string
+}
+
+export interface WireBound {
+    value: string
+    rule: WireRuleReference
 }
 
 export interface WireBridgeReference {
@@ -30,6 +56,22 @@ export interface WireBudgetReport {
     limit: bigint
     used: bigint
     remaining: bigint
+}
+
+export interface WireCompareReport {
+    status: string
+    kind: string
+    left: WireOperandReport
+    right: WireOperandReport
+    relation?: string
+    compared_in?: string
+    converted_left?: string
+    converted_right?: string
+    bridge?: WireBridgeReference
+    bridges: Array<WireBridgeReference>
+    rules: Array<WireRuleReference>
+    reasoning: Array<WireReasoningStep>
+    reason?: WireReason
 }
 
 export interface WireConvertEdge {
@@ -151,6 +193,34 @@ export interface WireGrowthState {
     basis: string
     value?: bigint
     stack: Array<WireGrowthFrame>
+}
+
+export interface WireOperandReport {
+    system: string
+    input: string
+    normalized: string
+}
+
+export interface WireParseReport {
+    system: string
+    version: string
+    input: string
+    normalized: string
+    rules: Array<WireRuleReference>
+}
+
+export interface WireRankReport {
+    status: string
+    kind: string
+    system: string
+    input: string
+    normalized: string
+    value?: string
+    lower?: WireBound
+    upper?: WireBound
+    rules: Array<WireRuleReference>
+    reasoning: Array<WireReasoningStep>
+    reason?: WireReason
 }
 
 export interface WireReason {

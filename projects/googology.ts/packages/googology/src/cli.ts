@@ -477,10 +477,21 @@ function fsStatus(status: string): FsView['status'] {
     throw new GoogologyError('native/error', `unknown fundamental-sequence status: ${status}`);
 }
 
+/** Narrow the typed wire status to the public union; unknown values are a host bug. */
+function rankStatus(status: string): RankView['status'] {
+    if (status === 'exact' || status === 'interval') {
+        return status;
+    }
+    if (status === 'undecided') {
+        return 'undetermined';
+    }
+    throw new GoogologyError('native/error', `unknown rank status: ${status}`);
+}
+
 function mapRank(term: Term, kind: ComparisonKind): RankView {
     const report = service.rank(term.system, term.text, kind);
     return {
-        status: report.status === 'undecided' ? 'undetermined' : report.status,
+        status: rankStatus(report.status),
         scale: scaleOf(kind),
         value: report.value,
         lower: report.lower,

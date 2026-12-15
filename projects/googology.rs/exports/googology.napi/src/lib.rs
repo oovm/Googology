@@ -25,8 +25,9 @@ use googology::{
 };
 use googology_wire::{
     CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
-    ReductionRequest, TexRequest, WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport,
-    WireGrowthRequest, WireGrowthResumeRequest, WireStepReport, WireStepRequest,
+    ReductionRequest, TexRequest, WireCompareReport, WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest,
+    WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest, WireParseReport, WireRankReport, WireStepReport,
+    WireStepRequest,
 };
 
 mod transport;
@@ -120,35 +121,31 @@ fn bridges(ctx: CallContext) -> Result<JsValue> {
 
 /// 解析并规范化一个操作数。
 #[function]
-fn parse(ctx: CallContext) -> Result<JsValue> {
-    let request: ParseRequest = typed_request(&ctx, "parse")?;
-    Engine.parse(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&ctx, &report))
+fn parse(request: ParseRequest) -> Result<WireParseReport> {
+    Engine.parse(request_operand(request.operand)?).map_err(fail).map(|report| WireParseReport::from(&report))
 }
 
 /// 解析一种保留其字面书写形式的记法。
 #[function]
-fn parse_tree(ctx: CallContext) -> Result<JsValue> {
-    let request: ParseRequest = typed_request(&ctx, "parse_tree")?;
-    Engine.parse_tree(request_operand(request.operand)?).map_err(fail).and_then(|report| respond(&ctx, &report))
+fn parse_tree(request: ParseRequest) -> Result<WireParseReport> {
+    Engine.parse_tree(request_operand(request.operand)?).map_err(fail).map(|report| WireParseReport::from(&report))
 }
 
 /// 比较两个操作数。
 #[function]
-fn compare(ctx: CallContext) -> Result<JsValue> {
-    let request: CompareRequest = typed_request(&ctx, "compare")?;
+fn compare(request: CompareRequest) -> Result<WireCompareReport> {
     let left = request_operand(request.left)?;
     let right = request_operand(request.right)?;
     let kind = request_kind(request.kind.as_deref())?;
-    Engine.compare(left, right, kind).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.compare(left, right, kind).map_err(fail).map(|report| WireCompareReport::from(&report))
 }
 
 /// 为一个操作数定阶。
 #[function]
-fn rank(ctx: CallContext) -> Result<JsValue> {
-    let request: RankRequest = typed_request(&ctx, "rank")?;
+fn rank(request: RankRequest) -> Result<WireRankReport> {
     let operand = Operand::new(request_system(&request.system)?, request.term);
     let kind = request_kind(request.kind.as_deref())?;
-    Engine.rank(operand, kind).map_err(fail).and_then(|report| respond(&ctx, &report))
+    Engine.rank(operand, kind).map_err(fail).map(|report| WireRankReport::from(&report))
 }
 
 /// 观察一个基本列步。
