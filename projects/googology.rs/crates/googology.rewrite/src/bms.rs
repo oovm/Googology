@@ -1,13 +1,19 @@
-//! Bashicu Matrix System，第四官方版本（BM4），高度为一的子域。
+//! Bashicu Matrix System，第四官方版本（BM4）。
 //!
-//! 矩阵表示、全零末行移除、字典序
-//! 与展开遵循 BM4 形式化的定义 1.1。更高的数组
-//! 会被明确拒绝，而不是被近似。
+//! 第 1 版是高度为一的规范原始序列子域；第 2 版接受
+//! 至多 `MAX_HEIGHT` 行的多行标准形，并按官方 Koteitan
+//! 方程执行展开（最低非零行、逐行祖先父列、升迁偏移
+//! 与升迁矩阵）。更高的数组会被明确拒绝，而不是被近似。
+//! 两版都只做矩阵表示、全零末行移除、字典序与展开；
+//! 良序与序数结论不在此处声明。
 
 use std::cmp::Ordering;
 
 /// 本记法规则集的版本。
 pub const VERSION: &str = "1";
+
+/// 多行标准形允许的最大行数。
+pub const MAX_HEIGHT: usize = 16;
 
 use serde::Serialize;
 
@@ -80,6 +86,34 @@ impl Matrix {
             return false;
         }
         self.columns.windows(2).all(|pair| pair[1][0] <= pair[0][0].saturating_add(1))
+    }
+
+    /// 该矩阵是否为多行 BM4 标准形。
+    ///
+    /// 条件：首列全零；第 0 行相邻上跳至多一；每列中
+    /// 较高行的条目不超过其正上方条目。这是官方展开
+    /// 保持闭合的声明片段，不宣称序数解释。
+    pub fn is_standard_multi(&self) -> bool {
+        if self.columns.is_empty() {
+            return true;
+        }
+        let height = self.height();
+        if height >= 2 && self.columns[0].iter().any(|&value| value != 0) {
+            return false;
+        }
+        for pair in self.columns.windows(2) {
+            if pair[1][0] > pair[0][0].saturating_add(1) {
+                return false;
+            }
+        }
+        for column in &self.columns {
+            for row in 1..height {
+                if column[row] > column[row - 1] {
+                    return false;
+                }
+            }
+        }
+        true
     }
 
     /// 高度为一展开规则下每一列的父引用。
@@ -280,22 +314,28 @@ pub fn parse(text: &str) -> std::result::Result<Matrix, BmsParseError> {
     if heights.iter().any(|actual| *actual != height) {
         return Err(BmsParseError::HeightMismatch { heights });
     }
-    if height > 1 {
-        return Err(BmsParseError::UnsupportedHeight { actual: height, supported: vec![1] });
+    if height > MAX_HEIGHT {
+        return Err(BmsParseError::UnsupportedHeight { actual: height, supported: (1..=MAX_HEIGHT).collect() });
     }
     let mut matrix = Matrix { columns };
     matrix.normalize();
-    if !matrix.is_standard() {
-        return Err(BmsParseError::OutOfDomain { reason: BmsDomainReason::NonStandard });
-    }
-    let values: Vec<i64> = matrix.columns.iter().map(|column| i64::from(column.first().copied().unwrap_or(0))).collect();
-    if !values.is_empty() {
-        let standard = standardize_values(&values);
-        if standard != values {
-            return Err(BmsParseError::OutOfDomain {
-                reason: BmsDomainReason::NonCanonical { canonical: display_values(&standard) },
-            });
+    if matrix.height() <= 1 {
+        if !matrix.is_standard() {
+            return Err(BmsParseError::OutOfDomain { reason: BmsDomainReason::NonStandard });
         }
+        let values: Vec<i64> = matrix.columns.iter().map(|column| i64::from(column.first().copied().unwrap_or(0))).collect();
+        if !values.is_empty() {
+            let standard = standardize_values(&values);
+            if standard != values {
+                return Err(BmsParseError::OutOfDomain {
+                    reason: BmsDomainReason::NonCanonical { canonical: display_values(&standard) },
+                });
+            }
+        }
+        return Ok(matrix);
+    }
+    if !matrix.is_standard_multi() {
+        return Err(BmsParseError::OutOfDomain { reason: BmsDomainReason::NonStandard });
     }
     Ok(matrix)
 }
@@ -329,6 +369,12 @@ pub struct ExpansionRecord {
     pub added: Vec<String>,
     /// 规范结果。
     pub result: String,
+    /// 多行展开的活动行；一行展开不携带该字段。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub active_row: Option<String>,
+    /// 多行展开的升迁偏移，按行写成十进制字符串。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delta: Option<Vec<String>>,
 }
 
 /// 当矩阵是极限项时，找到最后一列的 0 父列。
@@ -417,8 +463,186 @@ pub fn expand_recorded(
     for _ in 0..copies {
         added.extend(bad_text.iter().cloned());
     }
-    let record =
-        ExpansionRecord { parent, good: good_text, bad: bad_text, copies: copies.to_string(), added, result: result.display() };
+    let record = ExpansionRecord {
+        parent,
+        good: good_text,
+        bad: bad_text,
+        copies: copies.to_string(),
+        added,
+        result: result.display(),
+        active_row: None,
+        delta: None,
+    };
+    Ok((FsOutcome::Expanded(result), Some(record)))
+}
+
+/// 沿第 `row` 行父链从 `start` 出发的祖先序列（含自身，位置严格递减）。
+fn ancestors(parents: &[Vec<Option<usize>>], row: usize, start: usize) -> Vec<usize> {
+    let mut chain = vec![start];
+    let mut cursor = start;
+    while let Some(parent) = parents.get(row).and_then(|row| row.get(cursor).copied().flatten()) {
+        if parent >= cursor || chain.contains(&parent) {
+            break;
+        }
+        chain.push(parent);
+        cursor = parent;
+    }
+    chain
+}
+
+/// 第 `top` 行以下的逐行父列表。第 0 行取左侧最远的严格更小值；
+/// 更高行只沿上一行的祖先链寻找最右的严格更小值。
+fn parent_table(matrix: &Matrix, top: usize) -> Vec<Vec<Option<usize>>> {
+    let height = matrix.height();
+    let width = matrix.columns.len();
+    let mut parents = vec![vec![None; width]; height];
+    for row in 0..height.min(top + 1) {
+        for col in 0..width {
+            let value = matrix.columns[col][row];
+            let candidates: Vec<usize> = if row == 0 { (0..col).rev().collect() } else { ancestors(&parents, row - 1, col) };
+            parents[row][col] = candidates.into_iter().filter(|&p| p < col).find(|&p| matrix.columns[p][row] < value);
+        }
+    }
+    parents
+}
+
+/// 在观察指标 `index` 处展开 BM4 多行标准形。
+///
+/// 算法是官方 BM4 的 Koteitan 方程：活动行取末列最低的
+/// 非零行；块根是该行的父列；升迁偏移只作用于把块根
+/// 列为祖先的副本条目。
+pub fn expand_multi_recorded(
+    matrix: &Matrix,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<(FsOutcome, Option<ExpansionRecord>)> {
+    budget.spend(1)?;
+    let Some(last) = matrix.columns.len().checked_sub(1)
+    else {
+        return Ok((
+            FsOutcome::NotApplicable(Reason::new(
+                "rule/not-applicable",
+                "the zero matrix has no fundamental sequence at observation index",
+            )),
+            None,
+        ));
+    };
+    let tip = &matrix.columns[last];
+    let drop_last = |matrix: &Matrix| -> Matrix {
+        let mut columns = matrix.columns.clone();
+        columns.pop();
+        let mut result = Matrix { columns };
+        result.normalize();
+        result
+    };
+    let Some(active_row) = tip.iter().rposition(|&value| value > 0)
+    else {
+        let result = drop_last(matrix);
+        trace.push(ReasoningStep::new(
+            "bms/fundamental-sequence@2",
+            StepKind::Expand,
+            serde_json::json!({
+                "rule": "drop-zero-column",
+                "from": matrix.display(),
+                "index": index.to_string(),
+                "to": result.display(),
+            }),
+        ));
+        return Ok((FsOutcome::Expanded(result), None));
+    };
+    let parents = parent_table(matrix, active_row);
+    let Some(root) = parents[active_row][last]
+    else {
+        let result = drop_last(matrix);
+        trace.push(ReasoningStep::new(
+            "bms/fundamental-sequence@2",
+            StepKind::Expand,
+            serde_json::json!({
+                "rule": "drop-successor-column",
+                "from": matrix.display(),
+                "index": index.to_string(),
+                "to": result.display(),
+            }),
+        ));
+        return Ok((FsOutcome::Expanded(result), None));
+    };
+
+    let height = matrix.height();
+    let root_column = &matrix.columns[root];
+    let mut delta = vec![0u32; height];
+    for row in 0..active_row {
+        delta[row] = tip[row]
+            .checked_sub(root_column[row])
+            .ok_or_else(|| GogError::new(ErrorCode::BmsOutOfDomain, "the ascension offset underflows on this matrix"))?;
+    }
+
+    let bad = &matrix.columns[root..last];
+    let copies = index.checked_add(1).ok_or_else(|| {
+        GogError::new(ErrorCode::BudgetExhausted, "observation index is too large for the expansion copy count")
+    })?;
+    let cost = copies
+        .checked_mul(bad.len() as u64)
+        .ok_or_else(|| GogError::new(ErrorCode::BudgetExhausted, "expansion size exceeds u64 units"))?;
+    budget.spend(cost)?;
+
+    let ascends: Vec<Vec<bool>> = (0..bad.len())
+        .map(|offset| {
+            let column = root + offset;
+            (0..height).map(|row| row <= active_row && ancestors(&parents, row, column).contains(&root)).collect()
+        })
+        .collect();
+
+    let mut columns: Vec<Vec<u32>> = matrix.columns[..root].to_vec();
+    let mut added = Vec::new();
+    for copy in 0..copies {
+        for (offset, column) in bad.iter().enumerate() {
+            let mut next = column.clone();
+            for row in 0..height {
+                if delta[row] == 0 || !ascends[offset][row] {
+                    continue;
+                }
+                let bump = delta[row]
+                    .checked_mul(
+                        u32::try_from(copy).map_err(|_| GogError::new(ErrorCode::BmsTooLarge, "the copy count exceeds u32"))?,
+                    )
+                    .ok_or_else(|| {
+                        GogError::new(ErrorCode::BmsTooLarge, "a matrix entry exceeds the u32 range during ascension")
+                    })?;
+                next[row] = next[row].checked_add(bump).ok_or_else(|| {
+                    GogError::new(ErrorCode::BmsTooLarge, "a matrix entry exceeds the u32 range during ascension")
+                })?;
+            }
+            added.push(column_text(&next));
+            columns.push(next);
+        }
+    }
+    let mut result = Matrix { columns };
+    result.normalize();
+    trace.push(ReasoningStep::new(
+        "bms/fundamental-sequence@2",
+        StepKind::Expand,
+        serde_json::json!({
+            "root": root,
+            "active_row": active_row.to_string(),
+            "delta": delta.iter().map(u32::to_string).collect::<Vec<_>>(),
+            "from": matrix.display(),
+            "index": index.to_string(),
+            "to": result.display(),
+        }),
+    ));
+    let good_text = matrix.columns[..root].iter().map(|column| column_text(column)).collect::<Vec<_>>();
+    let bad_text = bad.iter().map(|column| column_text(column)).collect::<Vec<_>>();
+    let record = ExpansionRecord {
+        parent: root,
+        good: good_text,
+        bad: bad_text,
+        copies: copies.to_string(),
+        added,
+        result: result.display(),
+        active_row: Some(active_row.to_string()),
+        delta: Some(delta.iter().map(u32::to_string).collect()),
+    };
     Ok((FsOutcome::Expanded(result), Some(record)))
 }
 
@@ -576,13 +800,17 @@ mod tests {
     #[test]
     fn rejects_taller_matrices() {
         match parse("(0,1)(1,1)").unwrap_err() {
-            BmsParseError::UnsupportedHeight { actual, supported } => {
-                assert_eq!(actual, 2);
-                assert_eq!(supported, vec![1]);
-            }
-            other => panic!("expected an unsupported-height failure, got `{other}`"),
+            BmsParseError::OutOfDomain { reason } => assert!(matches!(reason, BmsDomainReason::NonStandard)),
+            other => panic!("expected a non-standard failure, got `{other}`"),
         }
         assert_eq!(GogError::from(parse("(0,1)(1,1)").unwrap_err()).code, ErrorCode::BmsOutOfDomain);
+        match parse(&format!("(0{})", ",0".repeat(MAX_HEIGHT))) {
+            Err(BmsParseError::UnsupportedHeight { actual, supported }) => {
+                assert_eq!(actual, MAX_HEIGHT + 1);
+                assert_eq!(supported.len(), MAX_HEIGHT);
+            }
+            other => panic!("expected an unsupported-height failure, got `{other:?}`"),
+        }
     }
 
     #[test]
@@ -783,5 +1011,86 @@ mod tests {
             expand(&parse("(0)(1)").unwrap(), 10, &mut budget, &mut trace).unwrap_err().code,
             ErrorCode::BudgetExhausted
         );
+    }
+
+    fn expand_multi_value(text: &str, index: u64) -> String {
+        let mut budget = Budget::new(1_000_000);
+        let mut trace = Vec::new();
+        match expand_multi_recorded(&parse(text).unwrap(), index, &mut budget, &mut trace).unwrap() {
+            (FsOutcome::Expanded(result), _) => result.display(),
+            (FsOutcome::NotApplicable(reason), _) => panic!("expected an expansion, got `{}`", reason.code),
+        }
+    }
+
+    #[test]
+    fn the_official_three_row_example_matches_the_public_calculator() {
+        // Googology Wiki 的 BM4 计算例，结果与 Fish 的 Bashicu matrix
+        // calculator 一致（独立 oracle，非本实现生成）。
+        // 原文用 f(n)=n²，指标 2 产生 5 份副本；本产品的观测指标
+        // 约定是 `index + 1` 份，所以指标 4 复现同一矩阵。
+        let expected = "(0,0,0)(1,1,1)(2,2,2)(3,3,3)(4,1,1)(5,2,2)(6,3,3)(7,1,1)(8,2,2)(9,3,3)(10,1,1)(11,2,2)(12,3,3)(13,1,1)(14,2,2)(15,3,3)";
+        assert_eq!(expand_multi_value("(0,0,0)(1,1,1)(2,2,2)(3,3,3)(4,2,0)", 4), expected);
+    }
+
+    #[test]
+    fn the_official_example_records_the_active_row_and_offsets() {
+        let mut budget = Budget::new(1_000_000);
+        let mut trace = Vec::new();
+        let (_, record) =
+            expand_multi_recorded(&parse("(0,0,0)(1,1,1)(2,2,2)(3,3,3)(4,2,0)").unwrap(), 4, &mut budget, &mut trace).unwrap();
+        let record = record.expect("a limit expansion carries a record");
+        assert_eq!(record.active_row.as_deref(), Some("1"));
+        assert_eq!(record.parent, 1);
+        assert_eq!(record.delta.as_deref().unwrap(), ["3", "0", "0"]);
+        assert_eq!(record.copies, "5");
+        assert_eq!(record.bad.len(), 3);
+        assert_eq!(record.added.len(), 15);
+    }
+
+    #[test]
+    fn two_row_seeds_copy_the_pss_shape() {
+        // 二行种子 (0,0)(1,1)(2,2) 的展开与 pair sequence 的已知
+        // 规则一致：首行升迁，次行保持。
+        assert_eq!(expand_multi_value("(0,0)(1,1)(2,2)", 2), "(0,0)(1,1)(2,1)(3,1)");
+        assert_eq!(expand_multi_value("(0,0)(1,1)(2,2)", 0), "(0,0)(1,1)");
+    }
+
+    #[test]
+    fn three_row_seeds_ascend_only_below_the_active_row() {
+        // (0,0,0)(1,1,1)(2,2,2) 的活动行是第 2 行，偏移 (1,1,0)：
+        // 指标 1 下第二份副本把块根列为祖先的两行各升一。
+        assert_eq!(expand_multi_value("(0,0,0)(1,1,1)(2,2,2)", 1), "(0,0,0)(1,1,1)(2,2,1)");
+    }
+
+    #[test]
+    fn zero_and_successor_last_columns_just_drop() {
+        assert_eq!(expand_multi_value("(0,0)(1,1)(0,0)", 3), "(0,0)(1,1)");
+        assert_eq!(expand_multi_value("(0,0)(1,1)(2,0)", 0), "(0,0)(1,1)");
+    }
+
+    #[test]
+    fn multi_row_expansions_stay_standard_and_smaller() {
+        let cases = [
+            "(0,0)(1,1)(2,2)",
+            "(0,0)(1,1)(2,1)",
+            "(0,0)(1,1)(2,2)(3,2)",
+            "(0,0)(1,1)(1,0)(2,1)",
+            "(0,0,0)(1,1,1)(2,2,2)",
+            "(0,0,0)(1,1,1)(2,2,2)(3,3,3)(4,2,0)",
+        ];
+        for text in cases {
+            let matrix = parse(text).unwrap();
+            for index in 0..3 {
+                let mut budget = Budget::new(1_000_000);
+                let mut trace = Vec::new();
+                let (outcome, _) = expand_multi_recorded(&matrix, index, &mut budget, &mut trace).unwrap();
+                let FsOutcome::Expanded(result) = outcome
+                else {
+                    panic!("`{text}` at {index} must expand");
+                };
+                assert!(result.is_standard_multi(), "`{text}`[{index}] left the standard fragment");
+                assert_eq!(matrix.compare(&result), Ordering::Greater, "`{text}`[{index}] must shrink");
+            }
+        }
     }
 }

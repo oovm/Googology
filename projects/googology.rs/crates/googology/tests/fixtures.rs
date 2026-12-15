@@ -20,6 +20,12 @@ fn fixture() -> Value {
     serde_json::from_str(&raw).expect("the 0-Y fixture must be valid JSON")
 }
 
+fn bms_fixture() -> Value {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../documentation/fixtures/bms.json");
+    let raw = std::fs::read_to_string(path).expect("the BM4 fixture must exist at documentation/fixtures/bms.json");
+    serde_json::from_str(&raw).expect("the BM4 fixture must be valid JSON")
+}
+
 #[test]
 fn every_zero_y_case_matches_the_shared_corpus() {
     let fixture = fixture();
@@ -65,6 +71,50 @@ fn every_zero_y_case_matches_the_shared_corpus() {
                 .expect("a reconstructed tape carries a reconstruct step");
             assert_eq!(trace["heights"], reconstruct.params["heights"], "`{name}` heights");
             assert_eq!(trace["rows"], reconstruct.params["rows"], "`{name}` rows");
+        }
+    }
+}
+
+#[test]
+fn every_bms_case_matches_the_shared_corpus() {
+    let fixture = bms_fixture();
+    for case in fixture["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let term = case["term"].as_str().unwrap();
+        let index = case["index"].as_u64().unwrap();
+        if let Some(expected) = case.get("error").and_then(Value::as_str) {
+            let error = engine().fs(SystemId::Bms, term, index, 1_000_000).expect_err("`{name}` must fail");
+            assert_eq!(expected, error.code.as_str(), "`{name}` error code");
+            continue;
+        }
+        let report =
+            engine().fs(SystemId::Bms, term, index, 1_000_000).unwrap_or_else(|error| panic!("`{name}` failed: {error}"));
+        assert_eq!("expanded", report.status, "`{name}` status");
+        assert_eq!(case["result"].as_str().unwrap(), report.result.as_deref().unwrap(), "`{name}` result");
+        match case.get("record") {
+            Some(Value::Null) => {
+                assert!(report.bms.is_none(), "`{name}` must not carry a record");
+                continue;
+            }
+            Some(expected) => {
+                let wire = serde_json::to_value(report.bms.as_ref().unwrap_or_else(|| panic!("`{name}` record"))).unwrap();
+                assert_eq!(&expected["parent"], &wire["parent"], "`{name}` parent");
+                assert_eq!(&expected["copies"], &wire["copies"], "`{name}` copies");
+                assert_eq!(&expected["result"], &wire["result"], "`{name}` result record");
+                for field in ["good", "bad", "added"] {
+                    if let Some(items) = expected.get(field) {
+                        assert_eq!(items, &wire[field], "`{name}` {field}");
+                    }
+                }
+                if let Some(active_row) = expected.get("active_row") {
+                    assert_eq!(Some(active_row), wire.get("active_row"), "`{name}` active row");
+                    assert_eq!(expected.get("delta"), wire.get("delta"), "`{name}` delta");
+                }
+                else {
+                    assert!(wire.get("active_row").is_none(), "`{name}` must not carry multi-row fields");
+                }
+            }
+            None => {}
         }
     }
 }

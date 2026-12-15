@@ -143,6 +143,10 @@ export interface BmsExpansion {
     readonly copies: bigint;
     readonly added: readonly string[];
     readonly result: string;
+    /** Multi-row expansions report the active row; height-one splits omit it. */
+    readonly activeRow?: number;
+    /** Per-row ascension offsets; present only for multi-row expansions. */
+    readonly delta?: readonly string[];
 }
 
 /** The 0-Y block-copy split behind one expansion. */
@@ -667,6 +671,8 @@ export interface RunStepRecord {
         readonly copies: string;
         readonly added: readonly string[];
         readonly result: string;
+        readonly active_row?: string;
+        readonly delta?: readonly string[];
     };
     readonly y?: {
         readonly root: string;
@@ -726,6 +732,8 @@ function recordBms(bms: BmsExpansion | undefined): RunStepRecord['bms'] {
         copies: bms.copies.toString(),
         added: [...bms.added],
         result: bms.result,
+        ...(bms.activeRow === undefined ? {} : { active_row: String(bms.activeRow) }),
+        ...(bms.delta === undefined ? {} : { delta: [...bms.delta] }),
     };
 }
 
@@ -832,6 +840,12 @@ function bmsMismatch(expected: RunStepRecord['bms'], actual: BmsExpansion | unde
     }
     if (expected.good.join('|') !== actual.good.join('|') || expected.bad.join('|') !== actual.bad.join('|')) {
         return `${where}.bms: columns differ`;
+    }
+    if ((expected.active_row ?? null) !== (actual.activeRow === undefined ? null : String(actual.activeRow))) {
+        return `${where}.bms.active_row: expected ${expected.active_row}, got ${actual.activeRow}`;
+    }
+    if ((expected.delta?.join('|') ?? null) !== (actual.delta === undefined ? null : actual.delta.join('|'))) {
+        return `${where}.bms.delta differs`;
     }
     return undefined;
 }
@@ -1272,7 +1286,10 @@ function alignedTex(lines: readonly string[]): string {
 }
 
 /** BM4 split as it appears inside a drive event: `copies` stays a decimal string. */
-type WireBmsEvent = Omit<WireBmsExpansion, 'copies'> & { readonly copies: bigint | string };
+type WireBmsEvent =
+    & Omit<WireBmsExpansion, 'copies'>
+    & { readonly copies: bigint | string }
+    & { readonly active_row?: string | null, readonly delta?: readonly string[] | null };
 
 function mapBms(value: WireBmsEvent | undefined): BmsExpansion | undefined {
     if (value === undefined) {
@@ -1285,6 +1302,8 @@ function mapBms(value: WireBmsEvent | undefined): BmsExpansion | undefined {
         copies: typeof value.copies === 'bigint' ? value.copies : BigInt(value.copies),
         added: [...value.added],
         result: value.result,
+        ...(value.active_row === undefined || value.active_row === null ? {} : { activeRow: Number(value.active_row) }),
+        ...(value.delta === undefined || value.delta === null ? {} : { delta: [...value.delta] }),
     };
 }
 

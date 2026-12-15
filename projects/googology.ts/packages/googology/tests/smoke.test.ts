@@ -75,12 +75,13 @@ test('an out-of-domain matrix carries its structured reason', needsNative, () =>
 });
 
 test('a typed BMS failure carries its code and structured parameters', needsNative, () => {
+    const tall = `(0${',0'.repeat(16)})`;
     assert.throws(
-        () => bms.parse('(0,0,0)'),
+        () => bms.parse(tall),
         (error: unknown) =>
             isGoogologyError(error) &&
             error.code === 'bms/unsupported-height' &&
-            error.params.actual === 3 &&
+            error.params.actual === 17 &&
             Array.isArray(error.params.supported) &&
             error.params.supported[0] === 1,
     );

@@ -75,6 +75,12 @@ impl Parsed {
     }
 
     fn rule_id(&self) -> &'static str {
+        if self.system == SystemId::Bms {
+            return match &self.value {
+                Value::Bms(matrix) if matrix.height() >= 2 => "bms/syntax@2",
+                _ => "bms/syntax@1",
+            };
+        }
         match self.system {
             SystemId::Nat => "nat/decimal@1",
             SystemId::Cnf => "cnf/syntax@1",
@@ -498,8 +504,21 @@ impl Engine {
                     ),
                 ));
             }
-            let effective = kind.unwrap_or_else(|| systems::native_kind(left.system));
-            if effective != systems::native_kind(left.system) {
+            let bms_multi = left.system == SystemId::Bms
+                && matches!((&left.value, &right.value), (Value::Bms(l), Value::Bms(r)) if l.height() >= 2 || r.height() >= 2);
+            if bms_multi && kind == Some(ComparisonKind::OrdinalOrder) {
+                return Err(GogError::new(
+                    ErrorCode::CompareKindNotSupported,
+                    "multi-row BM4 matrices only carry the declared lexicographic notation order; the ordinal-order claim stays with the height-one canonical subdomain",
+                ));
+            }
+            let effective = if bms_multi {
+                ComparisonKind::NotationOrder
+            }
+            else {
+                kind.unwrap_or_else(|| systems::native_kind(left.system))
+            };
+            if !bms_multi && effective != systems::native_kind(left.system) {
                 return Err(GogError::new(
                     ErrorCode::CompareKindNotSupported,
                     format!(
@@ -511,7 +530,7 @@ impl Engine {
                 ));
             }
             let ordering = compare_values(&left.value, &right.value)?;
-            let rule = comparison_rule(left.system);
+            let rule = if bms_multi { "bms/order@2" } else { comparison_rule(left.system) };
             push_rule(&mut rules, rule);
             reasoning.push(ReasoningStep::new(
                 rule,
@@ -1167,9 +1186,16 @@ impl Engine {
                 }
             }
             Value::Bms(value) => {
-                let fs_rule = "bms/fundamental-sequence@1";
+                let multi = value.height() >= 2;
+                let fs_rule = if multi { "bms/fundamental-sequence@2" } else { "bms/fundamental-sequence@1" };
                 push_rule(&mut rules, fs_rule);
-                match bms::expand_recorded(value, index, &mut budget, &mut reasoning) {
+                let outcome = if multi {
+                    bms::expand_multi_recorded(value, index, &mut budget, &mut reasoning)
+                }
+                else {
+                    bms::expand_recorded(value, index, &mut budget, &mut reasoning)
+                };
+                match outcome {
                     Ok((bms::FsOutcome::Expanded(result), record)) => Ok(FsReport {
                         status: "expanded",
                         system: system.as_str().to_string(),
@@ -2077,6 +2103,7 @@ impl vm::State for hydra::Hydra {
 fn fs_rule_id(state: &Value) -> &'static str {
     match state {
         Value::Cnf(_) => "cnf/fundamental-sequence@1",
+        Value::Bms(matrix) if matrix.height() >= 2 => "bms/fundamental-sequence@2",
         Value::Bms(_) => "bms/fundamental-sequence@1",
         Value::Veblen(_) => "veblen/fundamental-sequence@1",
         Value::Bocf(_) => "bocf/fundamental-sequence@2",
@@ -2115,21 +2142,30 @@ impl Program for FsProgram {
                 }),
                 cnf::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
             },
-            Value::Bms(value) => match bms::expand_recorded(value, index, budget, trace)? {
-                (bms::FsOutcome::Expanded(next), record) => {
-                    let mut event = serde_json::json!({
-                        "rule": "bms/fundamental-sequence@1",
-                        "index": index.to_string(),
-                        "from": value.display(),
-                        "to": next.display(),
-                    });
-                    if let Some(record) = record {
-                        event["bms"] = serde_json::to_value(record).unwrap_or(serde_json::Value::Null);
-                    }
-                    Ok(Outcome::Advanced { event, next: Value::Bms(next) })
+            Value::Bms(value) => {
+                let multi = value.height() >= 2;
+                let outcome = if multi {
+                    bms::expand_multi_recorded(value, index, budget, trace)?
                 }
-                (bms::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
-            },
+                else {
+                    bms::expand_recorded(value, index, budget, trace)?
+                };
+                match outcome {
+                    (bms::FsOutcome::Expanded(next), record) => {
+                        let mut event = serde_json::json!({
+                            "rule": if multi { "bms/fundamental-sequence@2" } else { "bms/fundamental-sequence@1" },
+                            "index": index.to_string(),
+                            "from": value.display(),
+                            "to": next.display(),
+                        });
+                        if let Some(record) = record {
+                            event["bms"] = serde_json::to_value(record).unwrap_or(serde_json::Value::Null);
+                        }
+                        Ok(Outcome::Advanced { event, next: Value::Bms(next) })
+                    }
+                    (bms::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
+                }
+            }
             Value::Veblen(value) => match veblen::expand(value, index, budget, trace)? {
                 veblen::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
                     event: serde_json::json!({

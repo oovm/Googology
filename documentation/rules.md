@@ -127,6 +127,20 @@
 
 去掉底部全零行后，若一列仍有多个值、首列不是 0 或相邻上跳超过 1，返回 `bms/out-of-domain`。语法符合要求但不属于规范原始序列的输入也会被拒绝，并在消息中指出规范形式。Lean 对更高矩阵的结论见[固定行数的 BM4](lean/bms.md)。
 
+<a id="bms-version-2-bm4-multi-row-standard-forms"></a>
+
+### `bms` 第 2 版：BM4 多行标准形
+
+**适用域。** 首列全零、第 0 行相邻上跳至多一、每列较高行条目不超过正上方条目、行数至多 16 的矩形矩阵。高度规范化到一行时仍走第 1 版路径（含规范原始序列过滤）。非标准矩阵返回 `bms/out-of-domain`，不自动改写。
+
+**展开。** 官方 BM4 方程（Koteitan 形式，与 Fish 的 Bashicu matrix calculator 行为一致）：活动行 `t` 是末列最低的非零行；第 0 行父列是左侧最远的严格更小值，更高行只在上一行祖先链中取最右的严格更小值；块根 `r` 是活动行父列；升迁偏移 `Δ_y = S_{n,y} − S_{r,y}`（`y < t`，否则 0）；升迁矩阵 `A_{x,y} = 1` 当且仅当 `r` 是坏部第 `x` 列第 `y` 行的祖先（含自身）；第 `a` 份副本每个条目加 `a·Δ_y·A_{x,y}`。保留好部，接上 `index + 1` 份变换后的坏部，删除末列。末列全零或活动行无父列时只删除末列。
+
+**边界。** 多行比较按字典序报告 `notation-order`，显式请求 `ordinal-order` 返回 `compare/kind-not-supported`；多行排名未定，所有桥接返回 `bridge/out-of-domain`；山形图仍限一行。良序、序数解释与增长强度不由本版本声明。
+
+规则：`bms/syntax@2`、`bms/order@2`、`bms/fundamental-sequence@2`、`bms/normalize@2`。
+
+共享语料见 [fixtures/bms.json](fixtures/bms.json)。三行算例 `(0,0,0)(1,1,1)(2,2,2)(3,3,3)(4,2,0)` 的五副本结果与公开 calculator 一致（独立 oracle）；两行算例与 pair sequence 的已知展开一致。Rust、Node addon、WASM、SDK 与 CLI 逐项对拍结果、切分记录与错误码。
+
 ### `pss` 第 1 版：约化二行二元序列
 
 **适用域。** 输入是由自然数列 `(a,b)` 构成的非空列表，限约化片段 `RTPS`。条件 A 要求有行父列时相应分量等于父列分量加一；条件 B 要求没有第 0 行父列时两分量相等。超出 `RTPS` 时返回 `pss/out-of-domain`，不自动改写。

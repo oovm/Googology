@@ -3,7 +3,7 @@
     "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
     "registry": {
         "systems": 10,
-        "rules": 73,
+        "rules": 77,
         "bridges": 21
     },
     "consumerPin": {
@@ -174,23 +174,26 @@
         {
             "id": "bms",
             "version": "1",
-            "domain": "BM4 height-one standard forms (Primitive Sequence subdomain: 0-prefixed, adjacent step at most +1)",
-            "outOfDomain": "taller matrices, non-standard row-zero sequences and non-canonical primitive sequences",
+            "domain": "BM4 standard matrices: height-one canonical primitive sequences (@1) and multi-row standard forms up to height 16 (@2, lexicographic order and expansion only)",
+            "outOfDomain": "non-standard row-zero jumps, entries above their neighbour, matrices taller than 16 rows and non-canonical height-one primitive sequences; multi-row rank, ordinal order and bridges stay unproven",
             "comparisonKinds": ["ordinal-order"],
             "operations": ["cmp", "rank", "fs", "conv"],
             "ordinalValue": "partial",
-            "rules": ["bms/syntax@1", "bms/order@1", "bms/ordinal-value@1", "bms/ordinal-value@2", "bms/fundamental-sequence@1", "bms/normalize@1"],
-            "oracle": "documentation/rules.md bms section; (0)(1)(2)[2] = (0)(1)(1)(1)",
+            "rules": ["bms/syntax@1", "bms/order@1", "bms/ordinal-value@1", "bms/ordinal-value@2", "bms/fundamental-sequence@1", "bms/normalize@1", "bms/syntax@2", "bms/order@2", "bms/fundamental-sequence@2", "bms/normalize@2"],
+            "oracle": "documentation/rules.md bms sections; (0)(1)(2)[2] = (0)(1)(1)(1); the official wiki example (0,0,0)(1,1,1)(2,2,2)(3,3,3)(4,2,0) at five copies matches Fish's calculator",
             "hosts": ["rust", "node", "wasm", "cli"],
             "samples": [
                 { "op": "parse", "term": "(0)(1)(2)", "normalized": "(0)(1)(2)" },
+                { "op": "parse", "term": "(0,0,0)(1,1,1)(2,2,2)", "normalized": "(0,0,0)(1,1,1)(2,2,2)" },
                 { "op": "compare", "term": "(0)(1)", "right": "(0)(1)(1)", "relation": "lt" },
                 { "op": "fs", "term": "(0)(1)(2)", "index": 2, "result": "(0)(1)(1)(1)" },
+                { "op": "fs", "term": "(0,0)(1,1)(2,2)", "index": 2, "result": "(0,0)(1,1)(2,1)(3,1)" },
                 { "op": "rank", "term": "()()()", "value": "3" },
                 { "op": "convert", "term": "(0)(1)(2)", "to": "cnf", "result": "ω^ω" }
             ],
             "rejections": [
                 { "op": "parse", "term": "(0)(0)(1)", "code": "bms/out-of-domain" },
+                { "op": "parse", "term": "(0,0)(2,0)", "code": "bms/out-of-domain" },
                 { "op": "parse", "term": "(0,1)(1,1)", "code": "bms/out-of-domain" }
             ]
         },

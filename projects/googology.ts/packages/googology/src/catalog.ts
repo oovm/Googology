@@ -331,13 +331,13 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
             {
                 id: 'bms',
                 name: 'BMS4 (default name BMS)',
-                version: 'bms@1, height-one subdomain',
-                scope: 'Current build: height-one standard forms. Three-row and four-row expansion are research fragments, not executable here. Canonical primitive sequences convert to CNF below ε₀; non-canonical matrices are rejected.',
+                version: 'bms@1 + @2 multi-row rules',
+                scope: 'Height-one canonical primitive sequences carry the ordinal claims. Multi-row standard matrices up to height 16 parse, compare lexicographically and expand by the official BM4 equations; their termination, ordinal value and bridges stay unproven in this build.',
                 layers: layers({
-                    syntax: 'partial',
-                    construct: 'partial',
+                    syntax: 'supported',
+                    construct: 'supported',
                     compare: 'partial',
-                    expand: 'partial',
+                    expand: 'supported',
                     termination: 'evidence-gap',
                     ordinal: 'partial',
                     convert: 'partial',

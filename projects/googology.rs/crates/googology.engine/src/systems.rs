@@ -28,7 +28,9 @@ pub(crate) const fn domain(system: SystemId) -> &'static str {
     match system {
         SystemId::Nat => "non-negative finite integers written in decimal",
         SystemId::Cnf => "Cantor normal form below epsilon-zero",
-        SystemId::Bms => "BM4 height-one standard forms (Primitive Sequence subdomain: 0-prefixed, adjacent step at most +1)",
+        SystemId::Bms => {
+            "BM4 standard matrices: height-one canonical primitive sequences (@1) and multi-row standard forms up to height 16 (@2, lexicographic order and expansion only)"
+        }
         SystemId::Veblen => "binary Veblen normal form below the small Veblen ordinal",
         SystemId::Bocf => "Buchholz ψ_ν normal forms with ν ≤ ω and arguments closed under α ∈ C_ν(α)",
         SystemId::Mocf => "Madore ψ normal forms: non-increasing sums of ω^β, Ω, finite Ω^n and ψ(β) with β ∈ C(β)",
@@ -91,6 +93,10 @@ fn rules(system: SystemId) -> Vec<RuleReference> {
             "bms/ordinal-value@2",
             "bms/fundamental-sequence@1",
             "bms/normalize@1",
+            "bms/syntax@2",
+            "bms/order@2",
+            "bms/fundamental-sequence@2",
+            "bms/normalize@2",
         ],
         SystemId::Veblen => &[
             "veblen/syntax@1",

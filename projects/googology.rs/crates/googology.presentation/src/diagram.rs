@@ -245,6 +245,12 @@ pub fn reduction(
 
 fn mountain_figure(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
     let matrix = bms::parse(term).map_err(GogError::from)?;
+    if matrix.height() >= 2 {
+        return Err(DiagramError::unsupported(
+            "bms",
+            "the mountain figure is declared for height-one matrices; multi-row expansions report their per-row parents in the block record",
+        ));
+    }
     let normalized = matrix.display();
     let mut levels: Vec<u32> = matrix.columns.iter().map(|column| column.first().copied().unwrap_or(0)).collect();
     let mut parents = matrix.parents();

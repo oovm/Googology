@@ -187,4 +187,41 @@ for (const testCase of corpus.cases) {
     }
 }
 
+// The shared BM4 corpus must decide identically on both bindings, including
+// the multi-row record with its active row and ascension offsets.
+const bmsCorpus = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '..', '..', '..', 'documentation', 'fixtures', 'bms.json'), 'utf8'));
+for (const testCase of bmsCorpus.cases) {
+    const request = { system: 'bms', term: testCase.term, index: BigInt(testCase.index), budget: 1_000_000n };
+    if (testCase.error !== undefined) {
+        assert.throws(() => native.fs(request), (error) => error.code === testCase.error, `bms ${testCase.name}`);
+        await assert.rejects(() => wasm.fs(request), (error) => error.code === testCase.error, `bms ${testCase.name}`);
+        continue;
+    }
+    const report = await same('fs', request);
+    assert.equal(report.result, testCase.result, `bms ${testCase.name}`);
+    if (testCase.record === null) {
+        assert.equal(report.bms, undefined, `bms ${testCase.name}: no record`);
+        continue;
+    }
+    if (testCase.record === undefined) {
+        continue;
+    }
+    assert.ok(report.bms !== undefined, `bms ${testCase.name}: record present`);
+    assert.equal(report.bms.parent, testCase.record.parent, `bms ${testCase.name}: parent`);
+    assert.equal(report.bms.copies, BigInt(testCase.record.copies), `bms ${testCase.name}: copies`);
+    assert.equal(report.bms.result, testCase.record.result, `bms ${testCase.name}: result`);
+    for (const field of ['good', 'bad', 'added']) {
+        if (testCase.record[field] !== undefined) {
+            assert.deepEqual(report.bms[field], testCase.record[field], `bms ${testCase.name}: ${field}`);
+        }
+    }
+    if (testCase.record.active_row !== undefined) {
+        assert.equal(report.bms.active_row, testCase.record.active_row, `bms ${testCase.name}: active row`);
+        assert.deepEqual(report.bms.delta, testCase.record.delta, `bms ${testCase.name}: delta`);
+    }
+    else {
+        assert.equal(report.bms.active_row, undefined, `bms ${testCase.name}: no multi-row fields`);
+    }
+}
+
 console.log('binding parity ok');

@@ -114,6 +114,11 @@ pub struct WireBmsExpansion {
     pub added: Vec<String>,
     /// 规范结果。
     pub result: String,
+    /// 多行展开的活动行；一行展开不携带该字段。
+    #[js_name = "active_row"]
+    pub active_row: Option<String>,
+    /// 多行展开的升迁偏移；一行展开不携带该字段。
+    pub delta: Option<Vec<String>>,
 }
 
 impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
@@ -129,6 +134,8 @@ impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
             copies,
             added: record.added.clone(),
             result: record.result.clone(),
+            active_row: record.active_row.clone(),
+            delta: record.delta.clone(),
         })
     }
 }
@@ -284,6 +291,8 @@ mod tests {
                 copies: copies.to_string(),
                 added: vec!["(2)".to_string()],
                 result: "(())".to_string(),
+                active_row: None,
+                delta: None,
             }),
             y: None,
         }

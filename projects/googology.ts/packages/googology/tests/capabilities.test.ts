@@ -18,7 +18,7 @@ test('the support matrix covers all operations and the first two batches', () =>
 
 test('planned rows do not advertise expansion support', () => {
     for (const row of capabilityRows()) {
-        if ((row.batch === 'first' || row.batch === 'second' || row.batch === 'experimental') && row.id !== 'hydra') {
+        if ((row.batch === 'first' || row.batch === 'second' || row.batch === 'experimental') && row.id !== 'hydra' && row.id !== 'bms') {
             assert.notEqual(row.operations.expand.status, 'supported', `${row.id} must not claim expansion`);
         }
     }
@@ -34,9 +34,10 @@ test('planned rows do not advertise expansion support', () => {
     assert.equal(goodstein.operations.step.status, 'supported');
     const bms = capabilityRows().find((row) => row.id === 'bms');
     assert.ok(bms);
-    assert.equal(bms.operations.expand.status, 'partial');
-    assert.equal(bms.operations.expand.note, 'height-one only');
-    assert.match(bms.scope, /height-one/);
+    assert.equal(bms.operations.expand.status, 'supported');
+    assert.match(bms.operations.expand.note ?? '', /multi-row @2/);
+    assert.match(bms.scope, /Height one/);
+    assert.match(bms.scope, /lexicographic notation order/);
     const pss = capabilityRows().find((row) => row.id === 'pss');
     assert.ok(pss);
     assert.equal(pss.operations.expand.status, 'partial');

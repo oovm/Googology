@@ -63,6 +63,8 @@ export interface WireBmsExpansion {
     copies: bigint
     added: Array<string>
     result: string
+    active_row?: string
+    delta?: Array<string>
 }
 
 export interface WireBound {
