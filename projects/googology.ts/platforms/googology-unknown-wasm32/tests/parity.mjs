@@ -41,6 +41,29 @@ same('rank', { system: 'cnf', term: 'ω' });
 same('convert', { from: { system: 'nat', term: '5' }, to: 'cnf' });
 assert.equal(await wasm.tex({ system: 'cnf', term: 'ω^2' }), native.tex({ system: 'cnf', term: 'ω^2' }));
 
+// The registries and the figure family are typed as well: the same payload
+// shape must cross both bindings, and observation indices stay exact bigints.
+assert.deepEqual(await wasm.systems(), native.systems());
+assert.deepEqual(await wasm.rules(), native.rules());
+assert.deepEqual(await wasm.bridges(), native.bridges());
+const ridge = await same('diagram_mountain', { term: '(0)(1)(2)' }, 'diagramMountain');
+assert.equal(typeof ridge.summary.drawn.from, 'bigint');
+assert.equal(ridge.summary.kind, 'mountain');
+const figure = await same('diagram_expansion', { system: 'cnf', samples: ['ω', 'ω·2'], source: 'ω^2' }, 'diagramExpansion');
+assert.equal(figure.summary.mode, 'fundamental-sequence');
+const stopped = await same('diagram_expansion', {
+    system: 'cnf',
+    samples: ['ω'],
+    stop: { code: 'budget/exhausted', message: 'stopped', at_index: exact },
+}, 'diagramExpansion');
+assert.equal(stopped.summary.stop.at_index, exact);
+const traced = await same('diagram_reduction', {
+    system: 'cnf',
+    source: 'ω^2',
+    steps: [{ index: exact, from: 'ω^2', result: 'ω·2', rule: 'cnf/fundamental-sequence@1', status: 'expanded' }],
+}, 'diagramReduction');
+assert.equal(traced.summary.steps[0].index, exact);
+
 // H₀(n) = n keeps 2^53+1 exact in the report, the reasoning parameters and the
 // value; this is the case a number-based boundary would round to 2^53.
 const hardZero = await same('growth', { system: 'nat', term: '0', hierarchy: 'hardy', index: exact, budget: 1000n, steps: 100n });
