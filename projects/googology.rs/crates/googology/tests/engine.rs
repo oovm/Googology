@@ -441,8 +441,7 @@ fn zero_y_words_expand_compare_and_stay_without_a_rank() {
     assert_eq!(report.kind, "notation-order");
     assert_eq!(report.relation, Some("lt"));
 
-    let error =
-        engine().compare(operand("0y", "1,2"), operand("0y", "1,2,3"), Some(ComparisonKind::OrdinalOrder)).unwrap_err();
+    let error = engine().compare(operand("0y", "1,2"), operand("0y", "1,2,3"), Some(ComparisonKind::OrdinalOrder)).unwrap_err();
     assert_eq!(error.code, ErrorCode::CompareKindNotSupported);
 
     let report = engine().compare(operand("0y", "1,3"), operand("cnf", "ω"), None).unwrap();
@@ -526,7 +525,8 @@ fn every_ordered_system_pair_decides_a_shared_finite_value() {
             assert_eq!(report.relation, Some("eq"), "{left} versus {right}");
             if left == right {
                 assert!(report.bridge.is_none(), "a same-system comparison names no bridge");
-            } else {
+            }
+            else {
                 assert!(!report.bridges.is_empty(), "{left} versus {right} must name its bridge path");
             }
         }
@@ -826,12 +826,14 @@ fn observation_indices_cross_the_wire_as_exact_integers() {
     let report = engine().fs(SystemId::Cnf, "ω", 9_007_199_254_740_993, 100).unwrap();
     let wire = serde_json::to_value(&report).unwrap();
     assert_eq!(wire["index"], serde_json::json!(9_007_199_254_740_993u64));
-    assert!(wire["reasoning"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|step| step["params"].get("index").is_some())
-        .all(|step| step["params"]["index"].is_string()));
+    assert!(
+        wire["reasoning"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|step| step["params"].get("index").is_some())
+            .all(|step| step["params"]["index"].is_string())
+    );
 }
 
 #[test]
@@ -888,9 +890,7 @@ fn a_growth_evaluation_resumes_from_its_state() {
     assert_eq!(direct.status, "evaluated");
     assert_eq!(direct.value.as_deref(), Some("5"));
 
-    let first = engine()
-        .growth_bounded(operand("bocf", "ψ_0(1)"), Hierarchy::Hardy, 2, 10_000, None, Some(1))
-        .unwrap();
+    let first = engine().growth_bounded(operand("bocf", "ψ_0(1)"), Hierarchy::Hardy, 2, 10_000, None, Some(1)).unwrap();
     assert_eq!(first.status, "running");
     let mut state = first.state.expect("a running evaluation carries its state");
     let mut attempts = 0;
@@ -907,9 +907,7 @@ fn a_growth_evaluation_resumes_from_its_state() {
     assert_eq!(finished.status, "evaluated");
     assert_eq!(finished.value.as_deref(), Some("5"));
 
-    let stopped = engine()
-        .growth_bounded(operand("bocf", "ψ_0(1)"), Hierarchy::Hardy, 2, 0, None, Some(1))
-        .unwrap();
+    let stopped = engine().growth_bounded(operand("bocf", "ψ_0(1)"), Hierarchy::Hardy, 2, 0, None, Some(1)).unwrap();
     assert_eq!(stopped.status, "budget-exhausted");
     assert!(stopped.state.is_some());
 }

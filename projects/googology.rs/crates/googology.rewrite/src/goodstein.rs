@@ -426,13 +426,15 @@ mod tests {
     #[test]
     fn one_step_matches_the_bumped_hereditary_definition() {
         let before = term("g[2](ω + 1)");
-        let StepOutcome::Stepped(after) = before.step().unwrap() else {
+        let StepOutcome::Stepped(after) = before.step().unwrap()
+        else {
             panic!("a nonzero term must step");
         };
         assert_eq!(after.display(), "g[3](ω)");
         assert_eq!(after.compare(&before), Ordering::Less);
 
-        let StepOutcome::Stepped(after) = after.step().unwrap() else {
+        let StepOutcome::Stepped(after) = after.step().unwrap()
+        else {
             panic!("a nonzero term must step");
         };
         assert_eq!(after.display(), "g[4](3)");

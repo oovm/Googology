@@ -163,7 +163,8 @@ impl Pss {
                 if expected != u64::from(column[0]) {
                     return Some(PssDomainReason::RowZeroStep { column: index, parent, expected, found: column[0] });
                 }
-            } else if column[0] != column[1] {
+            }
+            else if column[0] != column[1] {
                 return Some(PssDomainReason::RowZeroEqual { column: index, row_zero: column[0], row_one: column[1] });
             }
             if let Some(parent) = parent1(&self.columns, index) {
@@ -377,7 +378,8 @@ pub fn expand(term: &Pss, index: u64, budget: &mut Budget, trace: &mut Vec<Reaso
 
     let row = if last[1] > 0 { 1usize } else { 0usize };
     let parent = if row == 1 { parent1(&term.columns, last_index) } else { parent0(&term.columns, last_index) };
-    let Some(parent) = parent else {
+    let Some(parent) = parent
+    else {
         let mut columns = term.columns.clone();
         columns.pop();
         return Ok(FsOutcome::Expanded(Pss { columns }));
@@ -508,17 +510,20 @@ mod tests {
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
         let term = parse("(0,0)(1,1)").unwrap();
-        let FsOutcome::Expanded(first) = expand(&term, 0, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(first) = expand(&term, 0, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(first.display(), "(0,0)");
 
-        let FsOutcome::Expanded(second) = expand(&term, 1, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(second) = expand(&term, 1, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(second.display(), "(0,0)(1,0)");
 
-        let FsOutcome::Expanded(third) = expand(&term, 2, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(third) = expand(&term, 2, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(third.display(), "(0,0)(1,0)(2,0)");
@@ -529,7 +534,8 @@ mod tests {
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
         let term = parse("(0,0)(1,1)(0,0)").unwrap();
-        let FsOutcome::Expanded(result) = expand(&term, 0, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&term, 0, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(result.display(), "(0,0)(1,1)");
@@ -548,7 +554,8 @@ mod tests {
         let term = parse("(0,0)(1,1)").unwrap();
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&term, 1, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&term, 1, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         let record = expansion_record(&term, 1, &result).unwrap();
@@ -597,7 +604,8 @@ mod tests {
             for index in 0..3 {
                 let mut budget = Budget::new(100_000);
                 let mut trace = Vec::new();
-                let FsOutcome::Expanded(result) = expand(&term, index, &mut budget, &mut trace).unwrap() else {
+                let FsOutcome::Expanded(result) = expand(&term, index, &mut budget, &mut trace).unwrap()
+                else {
                     panic!("expected an expansion for {}", term.display());
                 };
                 assert!(result.is_reduced(), "{}[{index}] is not reduced: {}", term.display(), result.display());

@@ -233,7 +233,8 @@ impl Bocf {
                     position += 1;
                 }
                 parts.push((position - start).to_string());
-            } else {
+            }
+            else {
                 parts.push(self.terms[position].display());
                 position += 1;
             }
@@ -359,12 +360,14 @@ fn expand_indexed(term: &Bocf, index: &Bocf, budget: &mut Budget, trace: &mut Ve
         Cof::One => {
             if index.is_zero() {
                 Ok(FsOutcome::Expanded(term.predecessor().unwrap_or_else(Bocf::zero)))
-            } else {
+            }
+            else {
                 Ok(expanded_or("cofinality one admits only index 0"))
             }
         }
         Cof::Omega(nu) => {
-            let Some(last) = term.terms.last() else {
+            let Some(last) = term.terms.last()
+            else {
                 return Ok(expanded_or("zero has no cardinal-cofinality fundamental sequence"));
             };
             let prefix = &term.terms[..term.terms.len() - 1];
@@ -374,7 +377,8 @@ fn expand_indexed(term: &Bocf, index: &Bocf, budget: &mut Budget, trace: &mut Ve
                     return Ok(expanded_or("the observation index must be below the uncountable cofinality Ω_ν"));
                 }
                 index.clone()
-            } else {
+            }
+            else {
                 // 规则 5：ψ_ν(α)[η] = ψ_ν(α[η])。
                 match expand_indexed(&last.arg, index, budget, trace)? {
                     FsOutcome::Expanded(argument) => psi(last.nu, argument),
@@ -398,7 +402,8 @@ fn expand_indexed(term: &Bocf, index: &Bocf, budget: &mut Budget, trace: &mut Ve
 /// 不适用。
 pub fn expand(term: &Bocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
-    let Some(last) = term.terms.last() else {
+    let Some(last) = term.terms.last()
+    else {
         return Ok(expanded_or("zero has no fundamental sequence at observation index"));
     };
     if last.is_one() {
@@ -535,7 +540,8 @@ impl Parser {
         if self.peek() == Some(expected) {
             self.pos += 1;
             true
-        } else {
+        }
+        else {
             false
         }
     }
@@ -627,7 +633,8 @@ impl Parser {
         let present = if self.eat('_') {
             self.skip_space();
             true
-        } else {
+        }
+        else {
             self.peek().is_some_and(|value| value.is_ascii_digit())
         };
         if !present {

@@ -45,7 +45,8 @@ impl Matrix {
     /// 移除全零的末行。
     pub fn normalize(&mut self) {
         loop {
-            let Some(height) = self.columns.first().map(Vec::len) else {
+            let Some(height) = self.columns.first().map(Vec::len)
+            else {
                 return;
             };
             if height == 0 {
@@ -55,7 +56,8 @@ impl Matrix {
                 for column in &mut self.columns {
                     column.pop();
                 }
-            } else {
+            }
+            else {
                 return;
             }
         }
@@ -350,7 +352,8 @@ pub fn expand_recorded(
     trace: &mut Vec<ReasoningStep>,
 ) -> Result<(FsOutcome, Option<ExpansionRecord>)> {
     budget.spend(1)?;
-    let Some(last_index) = matrix.columns.len().checked_sub(1) else {
+    let Some(last_index) = matrix.columns.len().checked_sub(1)
+    else {
         return Ok((
             FsOutcome::NotApplicable(Reason::new(
                 "rule/not-applicable",
@@ -369,7 +372,8 @@ pub fn expand_recorded(
             None,
         ));
     }
-    let Some(parent) = find_parent(matrix) else {
+    let Some(parent) = find_parent(matrix)
+    else {
         return Ok((
             FsOutcome::NotApplicable(Reason::new(
                 "rule/not-applicable",
@@ -413,14 +417,8 @@ pub fn expand_recorded(
     for _ in 0..copies {
         added.extend(bad_text.iter().cloned());
     }
-    let record = ExpansionRecord {
-        parent,
-        good: good_text,
-        bad: bad_text,
-        copies: copies.to_string(),
-        added,
-        result: result.display(),
-    };
+    let record =
+        ExpansionRecord { parent, good: good_text, bad: bad_text, copies: copies.to_string(), added, result: result.display() };
     Ok((FsOutcome::Expanded(result), Some(record)))
 }
 
@@ -455,7 +453,8 @@ fn standardize_once(sequence: &[i64]) -> Vec<i64> {
         if value == previous {
             if index == 0 {
                 standard.push(0);
-            } else {
+            }
+            else {
                 standard.push(standard[index - 1]);
             }
         }
@@ -650,7 +649,8 @@ mod tests {
         let matrix = parse("(0)(1)(0)(1)").unwrap();
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&matrix, 0, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&matrix, 0, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(result.display(), "(0)(1)(0)");
@@ -673,17 +673,20 @@ mod tests {
     fn expands_to_expected_samples() {
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(first) = expand(&parse("(0)(1)").unwrap(), 0, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(first) = expand(&parse("(0)(1)").unwrap(), 0, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(first.display(), "()");
 
-        let FsOutcome::Expanded(second) = expand(&parse("(0)(1)").unwrap(), 1, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(second) = expand(&parse("(0)(1)").unwrap(), 1, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(second.display(), "()()");
 
-        let FsOutcome::Expanded(third) = expand(&parse("(0)(1)(2)").unwrap(), 2, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(third) = expand(&parse("(0)(1)(2)").unwrap(), 2, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(third.display(), "(0)(1)(1)(1)");
@@ -695,7 +698,8 @@ mod tests {
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
         let (outcome, record) = expand_recorded(&matrix, 1, &mut budget, &mut trace).unwrap();
-        let FsOutcome::Expanded(_) = outcome else {
+        let FsOutcome::Expanded(_) = outcome
+        else {
             panic!("expected an expansion");
         };
         let record = record.unwrap();
@@ -743,7 +747,8 @@ mod tests {
                     assert!(matches!(outcome, FsOutcome::NotApplicable(_)), "the successor {text} expanded at {index}");
                     continue;
                 }
-                let FsOutcome::Expanded(result) = outcome else {
+                let FsOutcome::Expanded(result) = outcome
+                else {
                     panic!("expected an expansion for {text} at {index}");
                 };
                 assert!(result.is_standard(), "{text}[{index}] is not standard");

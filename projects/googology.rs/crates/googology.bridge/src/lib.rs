@@ -141,10 +141,10 @@ impl Preservation {
 /// 一个明确的决定，而非默认值。
 pub fn preservation(id: &str) -> Option<Preservation> {
     match id {
-        "nat-to-cnf" | "cnf-to-nat" | "cnf-to-veblen" | "veblen-to-cnf" | "cnf-to-bocf" | "bocf-to-cnf"
-        | "cnf-to-mocf" | "mocf-to-cnf" | "hydra-to-cnf" | "cnf-to-hydra" | "goodstein-to-cnf"
-        | "cnf-to-goodstein" | "veblen-to-mocf" | "mocf-to-veblen" | "veblen-to-bocf" | "bocf-to-veblen"
-        | "nat-to-bms" | "bms-to-nat" | "bms-to-cnf" | "cnf-to-bms" => Some(Preservation::Ordinal),
+        "nat-to-cnf" | "cnf-to-nat" | "cnf-to-veblen" | "veblen-to-cnf" | "cnf-to-bocf" | "bocf-to-cnf" | "cnf-to-mocf"
+        | "mocf-to-cnf" | "hydra-to-cnf" | "cnf-to-hydra" | "goodstein-to-cnf" | "cnf-to-goodstein" | "veblen-to-mocf"
+        | "mocf-to-veblen" | "veblen-to-bocf" | "bocf-to-veblen" | "nat-to-bms" | "bms-to-nat" | "bms-to-cnf"
+        | "cnf-to-bms" => Some(Preservation::Ordinal),
         "pss-to-bocf" => Some(Preservation::Image),
         _ => None,
     }
@@ -418,7 +418,8 @@ pub fn paths(from: SystemId, to: SystemId) -> Vec<Vec<&'static BridgeMeta>> {
             next.push(bridge);
             if bridge.to == to.as_str() {
                 results.push(next);
-            } else {
+            }
+            else {
                 queue.push_back((bridge.to, next));
             }
         }
@@ -528,9 +529,11 @@ fn prss_prim_text(sequence: &[i64], pivot: i64, mut ordinal: String) -> String {
     if sequence[sequence.len() - 1] < pivot {
         ordinal = if ordinal == "1" {
             "w".to_string()
-        } else if ordinal.contains('+') || ordinal.contains('^') {
+        }
+        else if ordinal.contains('+') || ordinal.contains('^') {
             format!("w^({ordinal})")
-        } else {
+        }
+        else {
             format!("w^{ordinal}")
         };
         if sequence.len() == 1 {
@@ -604,7 +607,8 @@ fn cnf_to_prss_values(value: &Cnf) -> std::result::Result<Vec<i64>, BridgeError>
     for term in &value.terms {
         let block = if term.exp.is_zero() {
             vec![0i64]
-        } else {
+        }
+        else {
             let mut block = vec![0i64];
             block.extend(cnf_to_prss_values(&term.exp)?.into_iter().map(|value| value + 1));
             block
@@ -800,10 +804,12 @@ pub fn veblen_to_mocf(value: &veblen::Veblen) -> std::result::Result<mocf::Mocf,
             let beta = cnf_to_mocf(&veblen_to_cnf(&principal.arg)?)?;
             terms.push(mocf::Principal::OmegaExp(Box::new(beta)));
             continue;
-        } else if index == 1 {
+        }
+        else if index == 1 {
             // 在所声明的 β < ε₀ 片段上有 φ_1(β) = ε_β = ψ(β)。
             cnf_to_mocf(&veblen_to_cnf(&principal.arg)?)?
-        } else {
+        }
+        else {
             let n = principal.arg.finite_value().ok_or_else(|| {
                 BridgeError::term_out_of_domain(value.display(), "indices above one require a finite Veblen argument")
             })?;
@@ -824,7 +830,8 @@ pub fn veblen_to_mocf(value: &veblen::Veblen) -> std::result::Result<mocf::Mocf,
                 )?;
             let power = if height == 1 {
                 mocf::Mocf::principal(mocf::Principal::Omega)
-            } else {
+            }
+            else {
                 mocf::Mocf::principal(mocf::Principal::OmegaPower(height))
             };
             let mut argument_terms = Vec::new();
@@ -854,7 +861,8 @@ pub fn mocf_to_veblen(value: &mocf::Mocf) -> std::result::Result<veblen::Veblen,
             mocf::Principal::Psi(argument) => {
                 if let Some(beta) = below_epsilon_zero(argument)? {
                     veblen::phi(veblen::Veblen::one(), beta)
-                } else {
+                }
+                else {
                     let (height, copies) = uniform_omega_power_sum(argument).ok_or_else(|| {
                         BridgeError::term_out_of_domain(
                             value.display(),
@@ -929,7 +937,8 @@ pub fn bocf_to_veblen(value: &bocf::Bocf) -> std::result::Result<veblen::Veblen,
         let converted = if argument.is_elementary() {
             let beta = cnf_to_veblen(&bocf_to_cnf(argument)?)?;
             veblen::phi(veblen::Veblen::zero(), beta)
-        } else if argument
+        }
+        else if argument
             .terms
             .iter()
             .all(|principal| principal.nu == bocf::Subscript::Finite(1) && principal.arg.is_elementary())
@@ -948,7 +957,8 @@ pub fn bocf_to_veblen(value: &bocf::Bocf) -> std::result::Result<veblen::Veblen,
             };
             let beta = cnf_to_veblen(&bocf_to_cnf(&beta)?)?;
             veblen::phi(veblen::Veblen::one(), beta)
-        } else {
+        }
+        else {
             if argument.terms.is_empty() || argument.terms.windows(2).any(|pair| pair[0] != pair[1]) {
                 return Err(BridgeError::term_out_of_domain(
                     value.display(),
@@ -1368,7 +1378,8 @@ mod tests {
             if text == "φ(1,φ(0,ω))" {
                 // 该参数仅含 φ_0，因此属于指数 1。
                 assert!(result.is_ok(), "{text} should be accepted");
-            } else {
+            }
+            else {
                 assert_eq!(
                     GogError::from(result.unwrap_err()).code,
                     ErrorCode::BridgeOutOfDomain,

@@ -63,7 +63,8 @@ fn bocf_tex(term: &bocf::Bocf) -> String {
                 position += 1;
             }
             parts.push((position - start).to_string());
-        } else {
+        }
+        else {
             parts.push(bocf_principal_tex(&term.terms[position]));
             position += 1;
         }
@@ -91,7 +92,8 @@ fn mocf_tex(term: &mocf::Mocf) -> String {
                 position += 1;
             }
             parts.push((position - start).to_string());
-        } else {
+        }
+        else {
             parts.push(mocf_principal_tex(&term.terms[position]));
             position += 1;
         }
@@ -106,9 +108,11 @@ fn mocf_principal_tex(term: &mocf::Principal) -> String {
         mocf::Principal::OmegaExp(exp) => {
             if exp.is_zero() {
                 "1".to_string()
-            } else if exp.is_one() {
+            }
+            else if exp.is_one() {
                 "\\omega".to_string()
-            } else {
+            }
+            else {
                 format!("\\omega^{{{}}}", mocf_tex(exp))
             }
         }
@@ -129,7 +133,8 @@ fn veblen_tex(term: &veblen::Veblen) -> String {
                 position += 1;
             }
             parts.push((position - start).to_string());
-        } else {
+        }
+        else {
             parts.push(veblen_principal_tex(&term.terms[position]));
             position += 1;
         }

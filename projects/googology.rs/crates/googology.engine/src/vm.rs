@@ -194,10 +194,8 @@ pub fn drive<P: Program>(
         if steps.len() >= output_limit {
             status = "resource-limit";
             offset = Some(position);
-            reason = Some(Reason::new(
-                "resource/output-limit",
-                format!("the request would record more than {output_limit} steps"),
-            ));
+            reason =
+                Some(Reason::new("resource/output-limit", format!("the request would record more than {output_limit} steps")));
             break;
         }
         if let Err(error) = cx.charge(1) {

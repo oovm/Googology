@@ -24,7 +24,8 @@ pub fn derive_diagnostic(input: TokenStream) -> TokenStream {
 fn expand(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     let name = &input.ident;
     let prefix = enum_prefix(&input.attrs)?;
-    let Data::Enum(data) = &input.data else {
+    let Data::Enum(data) = &input.data
+    else {
         return Err(syn::Error::new_spanned(&input, "Diagnostic can only be derived for enums"));
     };
 
@@ -34,7 +35,8 @@ fn expand(input: DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
         let ident = &variant.ident;
         let (explicit_code, absolute, transparent) = variant_options(&variant.attrs)?;
         if transparent {
-            let Fields::Unnamed(fields) = &variant.fields else {
+            let Fields::Unnamed(fields) = &variant.fields
+            else {
                 return Err(syn::Error::new_spanned(variant, "a transparent variant needs one unnamed field"));
             };
             if fields.unnamed.len() != 1 {
@@ -114,7 +116,8 @@ fn enum_prefix(attrs: &[Attribute]) -> syn::Result<Option<LitStr>> {
             attr.parse_nested_meta(|meta| {
                 if meta.path.is_ident("prefix") {
                     prefix = Some(meta.value()?.parse()?);
-                } else {
+                }
+                else {
                     return Err(meta.error("unsupported diagnostic attribute"));
                 }
                 Ok(())
@@ -134,11 +137,14 @@ fn variant_options(attrs: &[Attribute]) -> syn::Result<(Option<LitStr>, bool, bo
             attr.parse_nested_meta(|meta| {
                 if meta.path.is_ident("code") {
                     code = Some(meta.value()?.parse()?);
-                } else if meta.path.is_ident("absolute") {
+                }
+                else if meta.path.is_ident("absolute") {
                     absolute = true;
-                } else if meta.path.is_ident("transparent") {
+                }
+                else if meta.path.is_ident("transparent") {
                     transparent = true;
-                } else {
+                }
+                else {
                     return Err(meta.error("unsupported diagnostic attribute"));
                 }
                 Ok(())
@@ -156,7 +162,8 @@ fn kebab_case(name: &str) -> String {
                 output.push('-');
             }
             output.push(character.to_ascii_lowercase());
-        } else {
+        }
+        else {
             output.push(character);
         }
     }

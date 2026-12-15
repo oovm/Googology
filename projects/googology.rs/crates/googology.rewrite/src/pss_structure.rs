@@ -29,9 +29,11 @@ pub enum Shape {
 pub fn shape(term: &Pss) -> Shape {
     if is_zero_term(term) {
         Shape::Zero
-    } else if is_monomial(term) {
+    }
+    else if is_monomial(term) {
         Shape::Monomial
-    } else {
+    }
+    else {
         Shape::Multiterm
     }
 }
@@ -47,7 +49,8 @@ pub fn is_zero_term(term: &Pss) -> bool {
 /// 单个非零列，链是单元素链，因此该条件
 /// 平凡成立。
 pub fn is_monomial(term: &Pss) -> bool {
-    let Some(&first) = term.columns.first() else {
+    let Some(&first) = term.columns.first()
+    else {
         return false;
     };
     if is_zero_term(term) {

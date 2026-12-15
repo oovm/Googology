@@ -173,7 +173,8 @@ impl Mocf {
                     position += 1;
                 }
                 parts.push((position - start).to_string());
-            } else {
+            }
+            else {
                 parts.push(self.terms[position].display());
                 position += 1;
             }
@@ -208,9 +209,11 @@ impl Principal {
             Principal::OmegaExp(exp) => {
                 if exp.is_zero() {
                     "1".to_string()
-                } else if exp.is_one() {
+                }
+                else if exp.is_one() {
                     "ω".to_string()
-                } else {
+                }
+                else {
                     format!("ω^({})", exp.display())
                 }
             }
@@ -244,7 +247,8 @@ fn psi_arguments_below(term: &Mocf, bound: &Mocf) -> bool {
 }
 
 fn compare_term_to_principal(term: &Mocf, principal: &Principal) -> Ordering {
-    let Some(first) = term.terms.first() else {
+    let Some(first) = term.terms.first()
+    else {
         return Ordering::Less;
     };
     match compare_principal(first, principal) {
@@ -255,7 +259,8 @@ fn compare_term_to_principal(term: &Mocf, principal: &Principal) -> Ordering {
 }
 
 fn compare_principal_to_term(principal: &Principal, term: &Mocf) -> Ordering {
-    let Some(first) = term.terms.first() else {
+    let Some(first) = term.terms.first()
+    else {
         return Ordering::Greater;
     };
     match compare_principal(principal, first) {
@@ -337,7 +342,8 @@ impl Parser {
         if self.peek() == Some(expected) {
             self.pos += 1;
             true
-        } else {
+        }
+        else {
             false
         }
     }
@@ -554,16 +560,19 @@ enum Cof {
 /// 可数的（规则 4、5、10、11），当 `β` 是后继时 `ω^β` 的共尾度为 `ω`，
 /// 否则为 `cof(β)`。
 fn cofinality(term: &Mocf) -> Cof {
-    let Some(principal) = term.terms.last() else {
+    let Some(principal) = term.terms.last()
+    else {
         return Cof::Zero;
     };
     match principal {
         Principal::OmegaExp(exponent) => {
             if exponent.is_zero() {
                 Cof::One
-            } else if exponent.predecessor().is_some() {
+            }
+            else if exponent.predecessor().is_some() {
                 Cof::Natural
-            } else {
+            }
+            else {
                 cofinality(exponent)
             }
         }
@@ -626,7 +635,8 @@ fn omega_to(exponent: &Mocf) -> Result<Mocf> {
             .map_err(|_| GogError::new(ErrorCode::MocfTooLarge, "the Ω-power height is too large to materialize"))?;
         return Ok(if height == 1 {
             Mocf::principal(Principal::Omega)
-        } else {
+        }
+        else {
             Mocf::principal(Principal::OmegaPower(height))
         });
     }
@@ -671,7 +681,8 @@ fn mul_omega(term: &Mocf) -> Result<Mocf> {
 ///
 /// `ω^a·ω^b = ω^(a+b)`；右侧项按主项分配。
 fn mul_by_principal(left: &Mocf, right: &Mocf) -> Result<Mocf> {
-    let Some(left_principal) = left.terms.first() else {
+    let Some(left_principal) = left.terms.first()
+    else {
         return Ok(Mocf::zero());
     };
     let left_exponent = omega_exponent(left_principal);
@@ -719,7 +730,8 @@ fn repeat_principal(base: &Mocf, count: u64) -> Result<FsOutcome> {
         .ok()
         .filter(|count| *count <= FINITE_LIMIT)
         .ok_or_else(|| GogError::new(ErrorCode::MocfTooLarge, "the finite coefficient is too large to materialize"))?;
-    let Some(principal) = base.terms.first() else {
+    let Some(principal) = base.terms.first()
+    else {
         return Ok(FsOutcome::Expanded(Mocf::zero()));
     };
     Ok(FsOutcome::Expanded(Mocf { terms: vec![principal.clone(); count] }))
@@ -738,7 +750,8 @@ fn iterate_omega_power(start: Mocf, index: u64, budget: &mut Budget) -> Result<F
 /// 在来源的观察下标 `η` 处展开一个极限项。
 pub fn expand(term: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
-    let Some(last) = term.terms.last() else {
+    let Some(last) = term.terms.last()
+    else {
         return Ok(not_applicable("zero has no fundamental sequence at observation index"));
     };
     if last.is_one() {
@@ -767,7 +780,8 @@ pub fn expand(term: &Mocf, index: u64, budget: &mut Budget, trace: &mut Vec<Reas
 /// 规则 1、6、7、8 为共尾度 `Ω` 的项定义这些观察值。
 fn expand_indexed(term: &Mocf, index: &Mocf, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
-    let Some(last) = term.terms.last() else {
+    let Some(last) = term.terms.last()
+    else {
         return Ok(not_applicable("zero has no fundamental sequence at observation index"));
     };
     if last.is_one() {

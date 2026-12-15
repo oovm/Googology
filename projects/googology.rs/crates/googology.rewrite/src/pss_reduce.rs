@@ -23,8 +23,10 @@
 
 use googology_types::error::{ErrorCode, GogError, Result};
 
-use crate::pss::{Pss, parent1};
-use crate::pss_structure::{br, derp, first_nodes, is_monomial, is_zero_term, joints, p_components, tr_max};
+use crate::{
+    pss::{Pss, parent1},
+    pss_structure::{br, derp, first_nodes, is_monomial, is_zero_term, joints, p_components, tr_max},
+};
 
 /// `Red: TPS -> TPS`：配对序列的归约（第 6.5 节）。
 ///
@@ -83,7 +85,8 @@ fn reduce_monomial(term: &Pss) -> Result<Pss> {
         // 分支头在第 1 行中唯一的 `<Next_M` 前驱。
         let n = if branch.columns[0][1] == 0 {
             None
-        } else {
+        }
+        else {
             Some(
                 parent1(columns, target)
                     .ok_or_else(|| internal("a branch with positive row-1 entry has no row-1 <Next predecessor"))?,
@@ -122,7 +125,8 @@ fn reduce_shifted_monomial(term: &Pss) -> Result<Pss> {
     let mut prefixed = diagonal(0, (shift - 1) as usize)?.columns;
     prefixed.extend(incr_first_power(term, shift)?.columns);
     let reduced = reduce(&Pss { columns: prefixed })?;
-    let Some(last_reduced) = reduced.columns.len().checked_sub(1) else {
+    let Some(last_reduced) = reduced.columns.len().checked_sub(1)
+    else {
         return Err(internal("the reduction of a nonempty term is empty"));
     };
     let start = shift as usize;
@@ -199,8 +203,10 @@ fn internal(detail: impl Into<String>) -> GogError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pss::{FsOutcome, expand};
-    use crate::pss_structure::{incr_first, pred};
+    use crate::{
+        pss::{FsOutcome, expand},
+        pss_structure::{incr_first, pred},
+    };
     use googology_types::budget::Budget;
 
     fn term(columns: &[[u32; 2]]) -> Pss {

@@ -277,7 +277,8 @@ impl Parser {
         if self.peek() == Some(expected) {
             self.pos += 1;
             true
-        } else {
+        }
+        else {
             false
         }
     }
@@ -306,7 +307,8 @@ impl Parser {
 
     fn parse_factor(&mut self) -> std::result::Result<Cnf, CnfParseError> {
         self.skip_space();
-        let Some(next) = self.peek() else {
+        let Some(next) = self.peek()
+        else {
             return Err(self.fail("a term", None));
         };
         if next.is_ascii_digit() {
@@ -388,7 +390,8 @@ impl Parser {
 
     fn parse_exponent_atom(&mut self) -> std::result::Result<Cnf, CnfParseError> {
         self.skip_space();
-        let Some(next) = self.peek() else {
+        let Some(next) = self.peek()
+        else {
             return Err(self.fail("an exponent", None));
         };
         if next.is_ascii_digit() {
@@ -418,7 +421,8 @@ impl Parser {
 /// 在观察下标 `index` 处展开一个极限序数。
 pub fn expand(term: &Cnf, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
-    let Some(last) = term.terms.last() else {
+    let Some(last) = term.terms.last()
+    else {
         return Ok(FsOutcome::NotApplicable(Reason::new(
             "rule/not-applicable",
             "zero has no fundamental sequence at observation index",
@@ -559,7 +563,8 @@ mod tests {
     fn fundamental_sequences_for_successor_exponents() {
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&parse("ω^2").unwrap(), 2, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&parse("ω^2").unwrap(), 2, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(result.display(), "ω·3");
@@ -569,7 +574,8 @@ mod tests {
     fn fundamental_sequences_for_limit_exponents() {
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&parse("ω^ω").unwrap(), 2, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&parse("ω^ω").unwrap(), 2, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(result.display(), "ω^3");

@@ -481,14 +481,16 @@ mod tests {
     fn expands_like_the_ordinal_fundamental_sequence() {
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&parse("((()))").unwrap(), 2, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&parse("((()))").unwrap(), 2, &mut budget, &mut trace).unwrap()
+        else {
             panic!("ω must expand");
         };
         assert_eq!(result.display(), "(()()())");
 
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&parse("((()()))").unwrap(), 2, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&parse("((()()))").unwrap(), 2, &mut budget, &mut trace).unwrap()
+        else {
             panic!("ω^2 must expand");
         };
         assert_eq!(result.display(), "((())(())(()))");
@@ -509,18 +511,21 @@ mod tests {
     #[test]
     fn chops_the_rightmost_head_and_copies_the_parent_subtree() {
         let hydra = parse("((()))").unwrap();
-        let ChopOutcome::Chopped(next) = hydra.chop(2).unwrap() else {
+        let ChopOutcome::Chopped(next) = hydra.chop(2).unwrap()
+        else {
             panic!("a non-root hydra must chop");
         };
         assert_eq!(next.display(), "(()()())");
         assert_eq!(next.to_cnf().display(), "3");
         assert_eq!(next.compare(&hydra), Ordering::Less);
 
-        let ChopOutcome::Chopped(next) = parse("(()())").unwrap().chop(5).unwrap() else {
+        let ChopOutcome::Chopped(next) = parse("(()())").unwrap().chop(5).unwrap()
+        else {
             panic!("a non-root hydra must chop");
         };
         assert_eq!(next.display(), "(())");
-        let ChopOutcome::Chopped(next) = next.chop(5).unwrap() else {
+        let ChopOutcome::Chopped(next) = next.chop(5).unwrap()
+        else {
             panic!("a non-root hydra must chop");
         };
         assert_eq!(next.display(), "()");
@@ -532,7 +537,8 @@ mod tests {
         let mut current = parse("(((()))(()))").unwrap();
         let mut previous = current.to_cnf();
         for step in 1..=6 {
-            let ChopOutcome::Chopped(next) = current.chop(step).unwrap() else {
+            let ChopOutcome::Chopped(next) = current.chop(step).unwrap()
+            else {
                 panic!("the battle ended before step {step}");
             };
             assert_eq!(next.to_cnf().compare(&previous), Ordering::Less, "rank did not decrease at step {step}");

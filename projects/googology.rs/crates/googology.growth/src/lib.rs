@@ -375,17 +375,9 @@ pub const MAX_STACK: usize = 100_000;
 /// 一个可续跑的求值帧。
 #[derive(Debug, Clone)]
 enum Frame {
-    Eval {
-        term: Ordinal,
-        index: u64,
-        depth: u64,
-    },
+    Eval { term: Ordinal, index: u64, depth: u64 },
     AddOne,
-    Repeat {
-        term: Ordinal,
-        remaining: u64,
-        next_depth: u64,
-    },
+    Repeat { term: Ordinal, remaining: u64, next_depth: u64 },
 }
 
 /// 可续跑求值的一个已序列化帧。
@@ -494,17 +486,13 @@ impl GrowthSession {
         let mut stack = Vec::with_capacity(record.stack.len());
         for frame in &record.stack {
             stack.push(match frame {
-                FrameRecord::Eval { system, text, index, depth } => Frame::Eval {
-                    term: Ordinal::parse(system, text)?,
-                    index: *index,
-                    depth: *depth,
-                },
+                FrameRecord::Eval { system, text, index, depth } => {
+                    Frame::Eval { term: Ordinal::parse(system, text)?, index: *index, depth: *depth }
+                }
                 FrameRecord::AddOne => Frame::AddOne,
-                FrameRecord::Repeat { system, text, remaining, next_depth } => Frame::Repeat {
-                    term: Ordinal::parse(system, text)?,
-                    remaining: *remaining,
-                    next_depth: *next_depth,
-                },
+                FrameRecord::Repeat { system, text, remaining, next_depth } => {
+                    Frame::Repeat { term: Ordinal::parse(system, text)?, remaining: *remaining, next_depth: *next_depth }
+                }
             });
         }
         Ok(Self {
@@ -579,7 +567,8 @@ impl GrowthSession {
                     Some(Frame::Repeat { term, remaining, next_depth }) => {
                         if remaining == 0 {
                             self.value = Some(value);
-                        } else {
+                        }
+                        else {
                             if self.stack.len() + 2 > MAX_STACK {
                                 return Err(GrowthError::TooDeep {
                                     limit: MAX_STACK as u64,
@@ -601,11 +590,9 @@ impl GrowthSession {
                 continue;
             }
 
-            let Some(frame) = self.stack.pop() else {
-                return Err(GrowthError::Other(GogError::new(
-                    ErrorCode::Internal,
-                    "the growth stack emptied without a value",
-                )));
+            let Some(frame) = self.stack.pop()
+            else {
+                return Err(GrowthError::Other(GogError::new(ErrorCode::Internal, "the growth stack emptied without a value")));
             };
             if let Err(error) = budget.spend(1) {
                 self.stack.push(frame);
@@ -627,7 +614,8 @@ impl GrowthSession {
         budget: &mut Budget,
         trace: &mut Vec<ReasoningStep>,
     ) -> std::result::Result<(), GrowthError> {
-        let Frame::Eval { term, index, depth } = frame else {
+        let Frame::Eval { term, index, depth } = frame
+        else {
             return Err(GrowthError::Other(GogError::new(
                 ErrorCode::Internal,
                 "a continuation frame was processed as an evaluation",
@@ -685,7 +673,8 @@ impl GrowthSession {
                         return Err(GrowthError::TooDeep { limit: MAX_STACK as u64, depth: self.stack.len() as u64 + 1 });
                     }
                     self.stack.push(Frame::Repeat { term: predecessor, remaining: repetitions, next_depth: depth + 1 });
-                    self.value = Some(index);                }
+                    self.value = Some(index);
+                }
                 Hierarchy::Hardy => {
                     let next = index.checked_add(1).ok_or_else(|| GrowthError::ValueOverflow {
                         hierarchy: self.hierarchy.symbol().to_string(),
@@ -723,10 +712,7 @@ impl GrowthSession {
                         }),
                     ));
                     if self.stack.len() + 2 > MAX_STACK {
-                        return Err(GrowthError::TooDeep {
-                            limit: MAX_STACK as u64,
-                            depth: self.stack.len() as u64 + 2,
-                        });
+                        return Err(GrowthError::TooDeep { limit: MAX_STACK as u64, depth: self.stack.len() as u64 + 2 });
                     }
                     self.stack.push(Frame::AddOne);
                     self.stack.push(Frame::Eval { term: predecessor, index, depth: depth + 1 });
@@ -737,11 +723,7 @@ impl GrowthSession {
         let next = match term.expand(index, budget, trace)? {
             ExpandOutcome::Expanded(next) => next,
             ExpandOutcome::NotApplicable(detail) => {
-                return Err(GrowthError::NoFundamentalSequence {
-                    term: term.display(),
-                    index,
-                    reason: detail.to_string(),
-                });
+                return Err(GrowthError::NoFundamentalSequence { term: term.display(), index, reason: detail.to_string() });
             }
         };
         trace.push(ReasoningStep::new(
@@ -818,10 +800,9 @@ pub fn evaluate_ordinal(
     let mut session = GrowthSession::new(hierarchy, term, index);
     match session.advance(budget, trace, usize::MAX)? {
         SessionOutcome::Done(value) => Ok(value),
-        SessionOutcome::Running => Err(GrowthError::Other(GogError::new(
-            ErrorCode::Internal,
-            "the growth evaluation stopped without a value",
-        ))),
+        SessionOutcome::Running => {
+            Err(GrowthError::Other(GogError::new(ErrorCode::Internal, "the growth evaluation stopped without a value")))
+        }
     }
 }
 
@@ -871,7 +852,8 @@ mod tests {
     }
 
     #[test]
-    fn evaluation_failures_own_their_codes_and_parameters() {        let term = bocf::parse("ψ_1(0)").unwrap();
+    fn evaluation_failures_own_their_codes_and_parameters() {
+        let term = bocf::parse("ψ_1(0)").unwrap();
         let error = evaluate_bocf(Hierarchy::Fast, &term, 5, &mut Budget::new(1_000), &mut Vec::new()).unwrap_err();
         assert_eq!(Diagnostic::code(&error), "growth/no-fundamental-sequence");
         assert_eq!(Diagnostic::params(&error)["term"], "ψ_1(0)");

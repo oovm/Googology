@@ -16,9 +16,11 @@
 use std::cmp::Ordering;
 
 use googology_ordinal::bocf::{Bocf, Principal, Subscript};
-use googology_rewrite::pss::{Pss, le0};
-use googology_rewrite::pss_reduce::red;
-use googology_rewrite::pss_structure::{adm, admissible, is_monomial, is_zero_term, p_components, pred};
+use googology_rewrite::{
+    pss::{Pss, le0},
+    pss_reduce::red,
+    pss_structure::{adm, admissible, is_monomial, is_zero_term, p_components, pred},
+};
 use googology_types::error::{ErrorCode, GogError};
 
 use crate::BridgeError;
@@ -43,7 +45,8 @@ fn trans_term(term: &Pss) -> std::result::Result<Bocf, BridgeError> {
     let reduced = reduced_form(term)?;
     let term = &reduced;
     let columns = &term.columns;
-    let Some(&first) = columns.first() else {
+    let Some(&first) = columns.first()
+    else {
         return Err(internal("a pair-sequence term must contain a column"));
     };
     let j1 = columns.len() - 1;
@@ -76,7 +79,8 @@ fn mark_term(term: &Pss, m: usize) -> std::result::Result<Bocf, BridgeError> {
     let reduced = reduced_form(term)?;
     let term = &reduced;
     let columns = &term.columns;
-    let Some(&first) = columns.first() else {
+    let Some(&first) = columns.first()
+    else {
         return Err(internal("a pair-sequence term must contain a column"));
     };
     let j1 = columns.len() - 1;
@@ -141,7 +145,8 @@ fn build_c2(term: &Pss, j0: usize, v: u32, t2: &Bocf, admissible: bool) -> std::
     if root >= last {
         return Ok(if admissible { d(v, ordinal_add(t2, &d(last, zero()))) } else { nested_branch(v, root, last, t2) });
     }
-    let Some(next) = root.checked_add(1) else {
+    let Some(next) = root.checked_add(1)
+    else {
         return Err(internal("the row-1 entry of the split column overflows"));
     };
     if next != last {
@@ -217,7 +222,8 @@ fn replace_on_spine(term: &Bocf, target: &Bocf, replacement: &Bocf) -> std::resu
     if term == target {
         return Ok(replacement.clone());
     }
-    let Some(last) = term.terms.last() else {
+    let Some(last) = term.terms.last()
+    else {
         return Err(internal("the marked principal does not occur on the right spine"));
     };
     if let Ok(arg) = replace_on_spine(&last.arg, target, replacement) {
@@ -359,7 +365,8 @@ mod tests {
             let first_of_last = if multi {
                 let components = p_components(&term).expect("the sample admits a P decomposition");
                 term.columns.len() - components.last().expect("the decomposition is non-empty").columns.len()
-            } else {
+            }
+            else {
                 0
             };
             for m in first_of_last..=j1 {
@@ -410,16 +417,19 @@ mod tests {
         }
         let mut checked = 0usize;
         for term in candidates {
-            let Ok(source) = trans(&term) else {
+            let Ok(source) = trans(&term)
+            else {
                 continue;
             };
             for index in 0..3u64 {
                 let mut budget = Budget::new(100_000);
                 let mut trace = Vec::new();
-                let Ok(pss::FsOutcome::Expanded(next)) = pss::expand(&term, index, &mut budget, &mut trace) else {
+                let Ok(pss::FsOutcome::Expanded(next)) = pss::expand(&term, index, &mut budget, &mut trace)
+                else {
                     continue;
                 };
-                let Ok(target) = trans(&next) else {
+                let Ok(target) = trans(&next)
+                else {
                     continue;
                 };
                 assert_eq!(

@@ -192,7 +192,8 @@ impl Veblen {
                     position += 1;
                 }
                 parts.push((position - start).to_string());
-            } else {
+            }
+            else {
                 parts.push(self.terms[position].display());
                 position += 1;
             }
@@ -245,7 +246,8 @@ fn compare_principal(left: &Principal, right: &Principal) -> Ordering {
 }
 
 fn compare_term_to_principal(term: &Veblen, principal: &Principal) -> Ordering {
-    let Some(first) = term.terms.first() else {
+    let Some(first) = term.terms.first()
+    else {
         return Ordering::Less;
     };
     match compare_principal(first, principal) {
@@ -256,7 +258,8 @@ fn compare_term_to_principal(term: &Veblen, principal: &Principal) -> Ordering {
 }
 
 fn compare_principal_to_term(principal: &Principal, term: &Veblen) -> Ordering {
-    let Some(first) = term.terms.first() else {
+    let Some(first) = term.terms.first()
+    else {
         return Ordering::Greater;
     };
     match compare_principal(principal, first) {
@@ -306,7 +309,8 @@ impl<'a> Parser<'a> {
         if self.peek() == Some(expected) {
             self.pos += 1;
             true
-        } else {
+        }
+        else {
             false
         }
     }
@@ -407,7 +411,8 @@ impl<'a> Parser<'a> {
 /// 在观察下标 `index` 处展开一个极限 Veblen 项。
 pub fn expand(term: &Veblen, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
-    let Some(last) = term.terms.last() else {
+    let Some(last) = term.terms.last()
+    else {
         return Ok(FsOutcome::NotApplicable(Reason::new(
             "rule/not-applicable",
             "zero has no fundamental sequence at observation index",
@@ -573,11 +578,13 @@ mod tests {
         let source = term("φ(1,0)");
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&source, 0, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&source, 0, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(result.display(), "1");
-        let FsOutcome::Expanded(result) = expand(&source, 2, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&source, 2, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(result.display(), "φ_0(φ_0(1))");
@@ -588,7 +595,8 @@ mod tests {
         let source = term("φ(2,0)");
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&source, 0, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&source, 0, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(result.display(), "φ_1(0)");
@@ -599,7 +607,8 @@ mod tests {
         let source = term("φ(0,2)");
         let mut budget = Budget::new(100);
         let mut trace = Vec::new();
-        let FsOutcome::Expanded(result) = expand(&source, 2, &mut budget, &mut trace).unwrap() else {
+        let FsOutcome::Expanded(result) = expand(&source, 2, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected an expansion");
         };
         assert_eq!(result.display(), "φ_0(1) + φ_0(1) + φ_0(1)");

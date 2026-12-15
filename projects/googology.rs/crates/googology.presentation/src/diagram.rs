@@ -361,7 +361,8 @@ fn mountain_figure(term: &str) -> std::result::Result<DiagramReport, DiagramErro
     }
 
     for (index, parent) in parents.iter().enumerate().skip(1) {
-        let Some(parent) = parent else {
+        let Some(parent) = parent
+        else {
             continue;
         };
         scene.push(line(
@@ -509,7 +510,8 @@ fn samples_figure(
             message: format!("the figure draws at most {MAX_EXPANSION_SAMPLES} samples; {requested} were supplied"),
             at_index: Some(limit as u64),
         })
-    } else {
+    }
+    else {
         stop
     };
     if let Some(stop) = &stop {
@@ -795,7 +797,8 @@ fn chain_figure(
             message: format!("the figure draws at most {MAX_CONTINUOUS_STEPS} steps; {requested} were supplied"),
             at_index: Some(limit as u64),
         })
-    } else {
+    }
+    else {
         drawn_steps.last().and_then(|step| match step.status.as_str() {
             "expanded" => None,
             status => Some(DiagramStop {

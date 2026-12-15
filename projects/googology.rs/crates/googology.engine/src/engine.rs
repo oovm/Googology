@@ -7,7 +7,10 @@ use std::cmp::Ordering;
 
 use serde::Serialize;
 
-use crate::{rules, systems, vm::{self, Context, Mode, Outcome, Program}};
+use crate::{
+    rules, systems,
+    vm::{self, Context, Mode, Outcome, Program},
+};
 use googology_bridge::{self as bridge, BridgeMeta, BridgeReference};
 use googology_growth as growth;
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
@@ -624,10 +627,12 @@ impl Engine {
         let mut applicable: Vec<Attempt> = Vec::new();
         let mut last_error = None;
         for (path, convert_left) in attempts {
-            let Some(last) = path.last() else {
+            let Some(last) = path.last()
+            else {
                 continue;
             };
-            let Some(target) = SystemId::parse(last.to) else {
+            let Some(target) = SystemId::parse(last.to)
+            else {
                 continue;
             };
             let result = if convert_left {
@@ -636,7 +641,8 @@ impl Engine {
                     let ordering = compare_values(&converted, &right.value)?;
                     Ok((converted, right.value.clone(), Some(text), None, ordering))
                 })
-            } else {
+            }
+            else {
                 convert_path(&right.value, right.system, &path).and_then(|converted| {
                     let text = value_display(&converted);
                     let ordering = compare_values(&left.value, &converted)?;
@@ -645,13 +651,7 @@ impl Engine {
             };
             match result {
                 Ok((_left_value, _right_value, converted_left, converted_right, ordering)) => {
-                    applicable.push(Attempt {
-                        path,
-                        converted_left,
-                        converted_right,
-                        compared_in: target,
-                        ordering,
-                    });
+                    applicable.push(Attempt { path, converted_left, converted_right, compared_in: target, ordering });
                 }
                 Err(error) => last_error = Some(error),
             }
@@ -1150,21 +1150,19 @@ impl Engine {
                 let fs_rule = "bms/fundamental-sequence@1";
                 push_rule(&mut rules, fs_rule);
                 match bms::expand_recorded(value, index, &mut budget, &mut reasoning) {
-                    Ok((bms::FsOutcome::Expanded(result), record)) => {
-                        Ok(FsReport {
-                            status: "expanded",
-                            system: system.as_str().to_string(),
-                            input: parsed.input.clone(),
-                            normalized: parsed.normalized(),
-                            index,
-                            result: Some(result.display()),
-                            budget: budget.report(),
-                            rules,
-                            reasoning,
-                            reason: None,
-                            bms: record,
-                        })
-                    }
+                    Ok((bms::FsOutcome::Expanded(result), record)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: record,
+                    }),
                     Ok((bms::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
@@ -1435,7 +1433,8 @@ impl Engine {
             ));
         }
         let parsed = parse_operand(&Operand::new(system, term))?;
-        let Value::Goodstein(value) = &parsed.value else {
+        let Value::Goodstein(value) = &parsed.value
+        else {
             return Err(GogError::new(ErrorCode::Internal, "the parsed Goodstein term carried another value"));
         };
         let inputs = vec![(); count];
@@ -1593,9 +1592,8 @@ impl Engine {
             }
         }
         if applicable.is_empty() {
-            return Err(last_error.unwrap_or_else(|| {
-                GogError::new(ErrorCode::BridgeUnregistered, "no registered bridge accepted this input")
-            }));
+            return Err(last_error
+                .unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no registered bridge accepted this input")));
         }
         let first_text = value_display(&applicable[0].converted);
         if applicable.iter().any(|candidate| value_display(&candidate.converted) != first_text) {
@@ -1626,8 +1624,7 @@ impl Engine {
             });
         }
         let Converted { path, converted, executed } = applicable.remove(0);
-        let relation =
-            if executed.iter().all(|(edge, _, _)| bridge::preserves_order(edge)) { "ordinal" } else { "image" };
+        let relation = if executed.iter().all(|(edge, _, _)| bridge::preserves_order(edge)) { "ordinal" } else { "image" };
         let result = OperandReport {
             system: to.as_str().to_string(),
             input: parsed.input.clone(),
@@ -1724,36 +1721,36 @@ impl Engine {
         push_rule(&mut rules, parsed.rule_id());
         let mut reasoning = vec![parsed_step(&parsed)];
 
-        let (value, steps, evaluated_in) = match growth_ordinal_with(&parsed.value, parsed.system, basis, &mut rules, &mut reasoning) {
-            Ok(result) => result,
-            Err(reason) => {
-                return Ok(GrowthReport {
-                    status: "undecided",
-                    hierarchy: hierarchy.as_str().to_string(),
-                    system: parsed.system.as_str().to_string(),
-                    input: parsed.input.clone(),
-                    normalized: parsed.normalized(),
-                    ordinal: None,
-                    basis: basis.map_or("cnf", growth::Basis::as_str).to_string(),
-                    index,
-                    value: None,
-                    bridge: None,
-                    bridges: Vec::new(),
-                    steps: Vec::new(),
-                    budget: Budget::new(budget_limit).report(),
-                    rules,
-                    reasoning,
-                    state: None,
-                    reason: Some(reason),
-                });
-            }
-        };
+        let (value, steps, evaluated_in) =
+            match growth_ordinal_with(&parsed.value, parsed.system, basis, &mut rules, &mut reasoning) {
+                Ok(result) => result,
+                Err(reason) => {
+                    return Ok(GrowthReport {
+                        status: "undecided",
+                        hierarchy: hierarchy.as_str().to_string(),
+                        system: parsed.system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        ordinal: None,
+                        basis: basis.map_or("cnf", growth::Basis::as_str).to_string(),
+                        index,
+                        value: None,
+                        bridge: None,
+                        bridges: Vec::new(),
+                        steps: Vec::new(),
+                        budget: Budget::new(budget_limit).report(),
+                        rules,
+                        reasoning,
+                        state: None,
+                        reason: Some(reason),
+                    });
+                }
+            };
 
         push_rule(&mut rules, hierarchy.rule_id());
         let mut budget = Budget::new(budget_limit);
         let mut session = growth::GrowthSession::new(hierarchy, &value, index);
-        let (status, evaluated, state, reason) =
-            drive_growth_session(&mut session, &mut budget, &mut reasoning, max_frames)?;
+        let (status, evaluated, state, reason) = drive_growth_session(&mut session, &mut budget, &mut reasoning, max_frames)?;
         let ordinal = match value.as_bocf() {
             Some(term) => match bridge::bocf_to_cnf(term) {
                 Ok(cnf) => cnf.display(),
@@ -1791,10 +1788,7 @@ impl Engine {
         max_frames: Option<usize>,
     ) -> Result<GrowthReport> {
         let hierarchy = growth::Hierarchy::parse(&state.hierarchy).ok_or_else(|| {
-            GogError::new(
-                ErrorCode::InputOutOfDomain,
-                format!("`{}` is not a registered hierarchy", state.hierarchy),
-            )
+            GogError::new(ErrorCode::InputOutOfDomain, format!("`{}` is not a registered hierarchy", state.hierarchy))
         })?;
         let mut session = growth::GrowthSession::from_record(&state).map_err(GogError::from)?;
         let mut budget = Budget::new(budget_limit);
@@ -1825,13 +1819,16 @@ impl Engine {
     }
 }
 
+/// 一次增长推进的停止分类：状态标签、值、续跑记录与停止原因。
+type GrowthAdvance = (&'static str, Option<String>, Option<growth::GrowthStateRecord>, Option<Reason>);
+
 /// 推进一次增长会话并对其停止条件分类。
 fn drive_growth_session(
     session: &mut growth::GrowthSession,
     budget: &mut Budget,
     reasoning: &mut Vec<ReasoningStep>,
     max_frames: Option<usize>,
-) -> Result<(&'static str, Option<String>, Option<growth::GrowthStateRecord>, Option<Reason>)> {
+) -> Result<GrowthAdvance> {
     match session.advance(budget, reasoning, max_frames.unwrap_or(usize::MAX)).map_err(GogError::from) {
         Ok(growth::SessionOutcome::Done(number)) => Ok(("evaluated", Some(number.to_string()), None, None)),
         Ok(growth::SessionOutcome::Running) => Ok(("running", None, Some(session.record()), None)),
@@ -1903,7 +1900,8 @@ fn growth_ordinal_with(
     // 原生 Madore 项保留规则版本 4/5/10/11，即使
     // 存在通往另一种塌缩记法的新序数桥。
     if system == SystemId::Mocf {
-        let Value::Mocf(term) = value else {
+        let Value::Mocf(term) = value
+        else {
             return Err(Reason::new("internal", "the parsed Madore system carried another value"));
         };
         return Ok((growth::Ordinal::Mocf(term.clone()), Vec::new(), "mocf"));
@@ -1982,8 +1980,7 @@ fn convert_for_growth(
         }
     }
     if applicable.is_empty() {
-        let error =
-            last_error.unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no bridge accepted this input"));
+        let error = last_error.unwrap_or_else(|| GogError::new(ErrorCode::BridgeUnregistered, "no bridge accepted this input"));
         return Err(Reason::from_error(&error));
     }
     let first_text = value_display(&applicable[0].converted);
@@ -2301,12 +2298,11 @@ fn convert_path(value: &Value, from: SystemId, path: &[&'static BridgeMeta]) -> 
     convert_path_edges(value, from, path).map(|(converted, _)| converted)
 }
 
+/// 一条已执行桥边的记录：桥、进入项与离开项。
+type BridgeEdgeStep = (&'static BridgeMeta, String, String);
+
 /// 应用每一条边，并记录进入与离开它的项。
-fn convert_path_edges(
-    value: &Value,
-    from: SystemId,
-    path: &[&'static BridgeMeta],
-) -> Result<(Value, Vec<(&'static BridgeMeta, String, String)>)> {
+fn convert_path_edges(value: &Value, from: SystemId, path: &[&'static BridgeMeta]) -> Result<(Value, Vec<BridgeEdgeStep>)> {
     let mut current = value.clone();
     let mut system = from;
     let mut steps = Vec::new();
