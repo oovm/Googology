@@ -564,7 +564,8 @@ mod tests {
         let mut budget = Budget::new(1_000_000);
         let mut trace = Vec::new();
         let (outcome, record) = expand_recorded(&parse("1,3,5").unwrap(), 2, &mut budget, &mut trace).unwrap();
-        let FsOutcome::Expanded(result) = outcome else {
+        let FsOutcome::Expanded(result) = outcome
+        else {
             panic!("a non-empty word must expand");
         };
         assert_eq!(result.display(), "1,3,4,6,7,9");
@@ -577,10 +578,7 @@ mod tests {
         assert_eq!(trace[2].params["root"], "2");
         assert_eq!(trace[2].params["head"], serde_json::json!([3]));
         assert_eq!(trace[3].kind, StepKind::Reconstruct);
-        assert_eq!(
-            trace[3].params["digits"],
-            serde_json::json!(["()", "(3,2)", "(4)", "(6,2)", "(7)", "(9,2)"])
-        );
+        assert_eq!(trace[3].params["digits"], serde_json::json!(["()", "(3,2)", "(4)", "(6,2)", "(7)", "(9,2)"]));
 
         let record = record.expect("an expanded word carries a block record");
         assert_eq!(record.root, "2");
@@ -600,7 +598,8 @@ mod tests {
         let mut budget = Budget::new(1_000_000);
         let mut trace = Vec::new();
         let (outcome, record) = expand_recorded(&parse("1,3").unwrap(), 2, &mut budget, &mut trace).unwrap();
-        let FsOutcome::Expanded(result) = outcome else {
+        let FsOutcome::Expanded(result) = outcome
+        else {
             panic!("a non-empty word must expand");
         };
         assert_eq!(result.display(), "1,2,3");
