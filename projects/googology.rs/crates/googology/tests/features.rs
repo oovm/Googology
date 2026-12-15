@@ -261,6 +261,10 @@ fn the_ledger_freezes_the_consumer_pin_of_the_build() {
     let workflow =
         std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../.github/workflows/publish-npm.yml")).unwrap();
     assert!(
+        workflow.contains("pnpm exec wae native build"),
+        "the publish workflow must build through the workspace-frozen WAE tool, not an ad-hoc version"
+    );
+    assert!(
         !workflow.contains("@wae/wae@0.0.6"),
         "the publish workflow must not carry a WAE tool version older than the ledger pin"
     );

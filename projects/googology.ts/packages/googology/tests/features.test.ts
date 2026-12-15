@@ -119,6 +119,7 @@ test('the ledger freezes the consumer pin used by the build', () => {
     };
     assert.equal(packageJson.devDependencies['@wae/wae'], ledger.consumerPin.waeNpm);
     const workflow = readFileSync(path.join(root, '.github', 'workflows', 'publish-npm.yml'), 'utf8');
+    assert.ok(workflow.includes('pnpm exec wae native build'), 'the publish workflow must build through the workspace-frozen WAE tool');
     assert.ok(!workflow.includes('@wae/wae@0.0.6'), 'the publish workflow must not drift below the ledger pin');
 });
 
