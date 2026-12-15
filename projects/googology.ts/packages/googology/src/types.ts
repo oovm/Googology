@@ -303,22 +303,25 @@ export interface Figure extends DiagramResult {
 /* Native wire protocol. Snake_case field names are part of the boundary.      */
 /* -------------------------------------------------------------------------- */
 
-// The typed chains (`parse`, `compare`, `rank`, `fs`, `growth`,
-// `growth_resume`, `step`, `drive`) are generated from the Rust `#[object]` /
-// `#[wasm_object]` definitions, so the Node addon, the WASM package and
-// TypeScript share one source. `pnpm types:wire` rewrites them; `--check` fails
-// on drift.
+// The typed chains (`parse`, `compare`, `rank`, `convert`, `tex`, `fs`,
+// `growth`, `growth_resume`, `step`, `drive`) are generated from the Rust
+// `#[object]` / `#[wasm_object]` definitions, so the Node addon, the WASM
+// package and TypeScript share one source. `pnpm types:wire` rewrites them;
+// `--check` fails on drift.
 export type {
     CompareRequest,
+    ConvertRequest,
     OperandRequest,
     ParseRequest,
     RankRequest,
+    TexRequest,
     WireBound,
     WireBridgeReference,
     WireBmsExpansion,
     WireBudgetReport,
     WireCompareReport,
     WireConvertEdge,
+    WireConvertReport,
     WireDriveEdge,
     WireDriveReport,
     WireFsReport,
@@ -334,22 +337,6 @@ export type {
     WireRuleReference,
     WireStepReport,
 } from './wire.generated.js';
-import type { WireConvertEdge, WireOperandReport } from './wire.generated.js';
-
-/** Wire conversion report. */
-export interface WireConvertReport {
-    readonly status: 'converted' | 'undecided';
-    readonly from: WireOperandReport;
-    readonly to_system: string;
-    readonly result?: WireOperandReport;
-    readonly relation?: 'ordinal' | 'image';
-    readonly steps?: readonly WireConvertEdge[];
-    readonly bridge?: BridgeReference;
-    readonly bridges?: readonly BridgeReference[];
-    readonly rules: readonly RuleReference[];
-    readonly reasoning: readonly ReasoningStep[];
-    readonly reason?: Reason;
-}
 
 /** Wire diagram stop record. */
 export interface WireDiagramStop {

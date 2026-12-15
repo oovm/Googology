@@ -267,8 +267,9 @@ pub struct TexRequest {
 }
 
 /// `diagram_mountain` 请求。
-#[cfg_attr(feature = "native", wae::object)]
-#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+///
+/// 三个图示入口仍是开放载荷：`stop` 与 `steps` 的形状随图示家族变化，
+/// 只由 TS 图示层回传，因此它们保持 serde 形态。
 #[derive(Debug, Deserialize)]
 pub struct MountainRequest {
     /// BM4 项文本。

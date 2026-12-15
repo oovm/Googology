@@ -25,9 +25,9 @@ use googology::{
 };
 use googology_wire::{
     CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
-    ReductionRequest, TexRequest, WireCompareReport, WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest,
-    WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest, WireParseReport, WireRankReport, WireStepReport,
-    WireStepRequest,
+    ReductionRequest, TexRequest, WireCompareReport, WireConvertReport, WireDriveReport, WireDriveRequest, WireFsReport,
+    WireFsRequest, WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest, WireParseReport, WireRankReport,
+    WireStepReport, WireStepRequest,
 };
 use wae_wasm::{FromWasm, ToWasm};
 
@@ -230,7 +230,7 @@ pub fn step(request: JsValue) -> Result<JsValue, JsValue> {
 /// 将一个操作数转换到目标系统。
 #[wasm_bindgen]
 pub fn convert(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: ConvertRequest = typed_request(request, "convert")?;
+    let request = ConvertRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let operand = request_operand(request.from)?;
     let to = request_system(&request.to)?;
     let require = match request.require.as_deref() {
@@ -238,7 +238,8 @@ pub fn convert(request: JsValue) -> Result<JsValue, JsValue> {
         Some(raw) => googology::bridge::Preservation::parse(raw)
             .ok_or_else(|| argument_error(format!("unknown relation `{raw}`; use ordinal or image")))?,
     };
-    Engine.convert_with(operand, to, require).map_err(fail).and_then(|report| respond(&report))
+    let report = Engine.convert_with(operand, to, require).map_err(fail)?;
+    to_wasm(WireConvertReport::from(&report))
 }
 
 /// 通过统一执行器驱动一个请求。
@@ -281,7 +282,7 @@ pub fn drive(request: JsValue) -> Result<JsValue, JsValue> {
 /// 将一个已解析的项渲染为 TeX 片段。
 #[wasm_bindgen]
 pub fn tex(request: JsValue) -> Result<String, JsValue> {
-    let request: TexRequest = typed_request(request, "tex")?;
+    let request = TexRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     render_tex(request_system(&request.system)?, &request.term).map_err(fail)
 }
 

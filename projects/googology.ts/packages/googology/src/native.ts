@@ -8,6 +8,13 @@
 
 import { createRequire } from 'node:module';
 import type {
+    CompareRequest,
+    ConvertRequest,
+    ParseRequest,
+    RankRequest,
+    TexRequest,
+    WireCompareReport,
+    WireConvertReport,
     WireDriveReport,
     WireDriveRequest,
     WireFsReport,
@@ -15,6 +22,8 @@ import type {
     WireGrowthReport,
     WireGrowthRequest,
     WireGrowthResumeRequest,
+    WireParseReport,
+    WireRankReport,
     WireStepReport,
     WireStepRequest,
 } from './wire.generated.js';
@@ -27,17 +36,17 @@ export interface NativeBinding {
     systems(): unknown;
     rules(): unknown;
     bridges(): unknown;
-    parse(request: object): unknown;
-    parse_tree(request: object): unknown;
-    compare(request: object): unknown;
-    rank(request: object): unknown;
+    parse(request: ParseRequest): WireParseReport;
+    parse_tree(request: ParseRequest): WireParseReport;
+    compare(request: CompareRequest): WireCompareReport;
+    rank(request: RankRequest): WireRankReport;
     fs(request: WireFsRequest): WireFsReport;
     growth(request: WireGrowthRequest): WireGrowthReport;
     growth_resume(request: WireGrowthResumeRequest): WireGrowthReport;
     step(request: WireStepRequest): WireStepReport;
     drive(request: WireDriveRequest): WireDriveReport;
-    convert(request: object): unknown;
-    tex(request: object): string;
+    convert(request: ConvertRequest): WireConvertReport;
+    tex(request: TexRequest): string;
     diagram_mountain(request: object): unknown;
     diagram_expansion(request: object): unknown;
     diagram_reduction(request: object): unknown;

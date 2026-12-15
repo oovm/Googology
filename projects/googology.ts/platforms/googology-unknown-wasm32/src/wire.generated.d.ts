@@ -13,6 +13,12 @@ export interface CompareRequest {
     kind?: string
 }
 
+export interface ConvertRequest {
+    from: OperandRequest
+    to: string
+    require?: string
+}
+
 export interface OperandRequest {
     system: string
     term: string
@@ -26,6 +32,11 @@ export interface RankRequest {
     system: string
     term: string
     kind?: string
+}
+
+export interface TexRequest {
+    system: string
+    term: string
 }
 
 export interface WireBmsExpansion {
@@ -80,6 +91,20 @@ export interface WireConvertEdge {
     to: string
     input: string
     output: string
+}
+
+export interface WireConvertReport {
+    status: string
+    from: WireOperandReport
+    to_system: string
+    result?: WireOperandReport
+    relation?: string
+    steps: Array<WireConvertEdge>
+    bridge?: WireBridgeReference
+    bridges: Array<WireBridgeReference>
+    rules: Array<WireRuleReference>
+    reasoning: Array<WireReasoningStep>
+    reason?: WireReason
 }
 
 export interface WireDriveEdge {
