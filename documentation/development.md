@@ -91,3 +91,7 @@ pnpm gog fs bms:"(0)(1)(2)" --index 2
 ## 提交约定
 
 在 `dev` 分支按逻辑单元提交，避免混入无关修改。提交标题使用英文且不含冒号。只有明确要求时才推送。
+
+## 发布
+
+npm 包版本、tag、Trusted Publisher 首次认领与发布核验见[发布流程](release.md)。

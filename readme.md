@@ -83,7 +83,7 @@ dependency).
 
 ```sh
 git clone https://github.com/oovm/Googology.git
-cd OpenGoogology
+cd Googology
 pnpm install
 pnpm exec wae native build
 pnpm build:ts
@@ -93,7 +93,8 @@ pnpm gog version
 The published packages are `@sxo/googology` (with platform addons
 `@sxo/googology-<os>-<arch>`) and `@sxo/googology-unknown-wasm32`. This release
 is version `0.0.1`; publish from the matching `v0.0.1` tag through the
-`publish-npm` workflow.
+`publish-npm` workflow. The first-time npm bootstrap and troubleshooting steps
+are in [documentation/release.md](documentation/release.md).
 
 ## Browser WASM
 

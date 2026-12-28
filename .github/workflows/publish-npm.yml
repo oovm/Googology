@@ -106,6 +106,24 @@ jobs:
           pnpm exec wae wasm build
       - name: Smoke-test the WASM package
         run: pnpm --filter @sxo/googology-unknown-wasm32 run test
+      - name: Detect optional npm token
+        id: npm_auth
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        shell: bash
+        run: |
+          if [ -n "${NPM_TOKEN:-}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Publish packages to npm
+        if: steps.npm_auth.outputs.configured != 'true'
+        shell: bash
+        run: pnpm exec nifty publish --access public --version="${RELEASE_TAG#v}"
+      - name: Publish packages to npm with NPM_TOKEN
+        if: steps.npm_auth.outputs.configured == 'true'
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         shell: bash
         run: pnpm exec nifty publish --access public --version="${RELEASE_TAG#v}"
