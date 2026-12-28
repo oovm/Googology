@@ -22,7 +22,7 @@ const MAX_CELLS: usize = 100_000;
 /// 接受的最大纸带列数。
 const MAX_COLUMNS: usize = 100_000;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use googology_types::{
     Diagnostic,
@@ -253,15 +253,33 @@ pub struct BlockRecord {
     pub result: String,
 }
 
+/// 选根候选值与被比较目标值的大小关系。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum CandidateRelation {
+    /// 候选值小于目标（成为父边）。
+    Less,
+    /// 候选值等于目标（被跳过）。
+    Equal,
+    /// 候选值大于目标（被拒绝）。
+    Greater,
+    /// 旧记录未携带该字段，不得臆断为相等。
+    #[default]
+    Unknown,
+}
+
 /// 选根时的一个候选列。
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BlockCandidate {
     /// 候选列下标。
     pub column: usize,
     /// 该候选在该行的读回值。
     pub value: String,
-    /// 是否成为最终父边（块根）；被跳过的等值候选为 false。
+    /// 是否成为最终父边（块根）；被跳过的候选为 false。
     pub accepted: bool,
+    /// 候选值与目标值的大小关系；旧记录缺省为 [`CandidateRelation::Unknown`]。
+    #[serde(default)]
+    pub relation: CandidateRelation,
 }
 
 /// 读回后的纸带结构视图：行、高度与逐列各行父址。
@@ -293,6 +311,54 @@ pub fn structure(word: &ZeroY, budget: &mut Budget) -> Result<Structure> {
     })
 }
 
+/// 0-Y 山脉视图中的一个节点。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct MountainNode {
+    /// 行号（从 0 开始）。
+    pub row: usize,
+    /// 该格读回值的十进制文本。
+    pub value: String,
+    /// 同一行的父列下标；无父时为空。
+    pub parent: Option<usize>,
+}
+
+/// 0-Y 山脉的逐列只读视图。
+///
+/// 高度为 0 的列仍保留其第 0 行读回值（规则读作 1）作为节点，
+/// 缺位行以空父址占位，presentation 只按此视图排布，不再回推父链。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct MountainView {
+    /// 视图行数。
+    pub row_count: usize,
+    /// 逐列节点，`columns[column][row]`。
+    pub columns: Vec<Vec<MountainNode>>,
+}
+
+impl Structure {
+    /// 派生不丢首列与缺位的山脉视图。
+    pub fn mountain_view(&self) -> MountainView {
+        let row_count = self.heights.iter().copied().max().unwrap_or(0).max(1);
+        let columns = (0..self.heights.len())
+            .map(|column| {
+                (0..row_count)
+                    .map(|row| MountainNode {
+                        row,
+                        value: self
+                            .grid
+                            .get(row)
+                            .and_then(|line| line.get(column))
+                            .copied()
+                            .unwrap_or(1)
+                            .to_string(),
+                        parent: self.parents.get(column).and_then(|parents| parents.get(row)).copied(),
+                    })
+                    .collect()
+            })
+            .collect();
+        MountainView { row_count, columns }
+    }
+}
+
 fn candidate_chain(tape: &[Column], grid: &[Vec<u64>], last: usize, row: usize) -> Vec<BlockCandidate> {
     let mut out = Vec::new();
     let target = grid[row][last];
@@ -309,11 +375,16 @@ fn candidate_chain(tape: &[Column], grid: &[Vec<u64>], last: usize, row: usize) 
             break;
         };
         let value = grid[row][candidate];
+        let relation = match value.cmp(&target) {
+            Ordering::Less => CandidateRelation::Less,
+            Ordering::Equal => CandidateRelation::Equal,
+            Ordering::Greater => CandidateRelation::Greater,
+        };
         if value < target {
-            out.push(BlockCandidate { column: candidate, value: value.to_string(), accepted: true });
+            out.push(BlockCandidate { column: candidate, value: value.to_string(), accepted: true, relation });
             break;
         }
-        out.push(BlockCandidate { column: candidate, value: value.to_string(), accepted: false });
+        out.push(BlockCandidate { column: candidate, value: value.to_string(), accepted: false, relation });
         cursor = candidate;
     }
     out
@@ -735,6 +806,45 @@ mod tests {
         let mut trace = Vec::new();
         let error = expand(&parse("1,200000").unwrap(), 0, &mut budget, &mut trace).unwrap_err();
         assert_eq!(error.code, ErrorCode::ZeroYTooLarge);
+    }
+
+    #[test]
+    fn mountain_view_keeps_the_height_zero_first_column() {
+        let mut budget = Budget::new(1_000_000);
+        let structure = structure(&parse("1,2").unwrap(), &mut budget).unwrap();
+        let view = structure.mountain_view();
+        assert_eq!(view.row_count, 1);
+        assert_eq!(view.columns.len(), 2);
+        let first = &view.columns[0][0];
+        assert_eq!(first.value, "1");
+        assert_eq!(first.parent, None);
+        let second = &view.columns[1][0];
+        assert_eq!(second.value, "2");
+        assert_eq!(second.parent, Some(0));
+    }
+
+    #[test]
+    fn candidate_relation_marks_rejected_greater_not_equal() {
+        let mut budget = Budget::new(1_000_000);
+        let mut trace = Vec::new();
+        let (outcome, record) = expand_recorded(&parse("1,2,5,3").unwrap(), 1, &mut budget, &mut trace).unwrap();
+        let FsOutcome::Expanded(result) = outcome else {
+            panic!("a non-empty word must expand");
+        };
+        assert_eq!(result.display(), "1,2,5,2,5");
+        let record = record.expect("an expanded word carries a block record");
+        assert_eq!(record.removed, Some("(3)".to_string()));
+        assert_eq!(record.candidates.len(), 2);
+        let rejected = &record.candidates[0];
+        assert_eq!(rejected.column, 4);
+        assert_eq!(rejected.value, "5");
+        assert!(!rejected.accepted);
+        assert_eq!(rejected.relation, CandidateRelation::Greater);
+        let accepted = &record.candidates[1];
+        assert_eq!(accepted.column, 3);
+        assert_eq!(accepted.value, "2");
+        assert!(accepted.accepted);
+        assert_eq!(accepted.relation, CandidateRelation::Less);
     }
 
     #[test]

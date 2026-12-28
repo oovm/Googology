@@ -792,4 +792,25 @@ mod tests {
         assert!(step.successor);
         assert_eq!(step.result.display(), "1,2");
     }
+
+    #[test]
+    fn mountain_view_keeps_gaps_as_original_positions() {
+        let view = mountain_view("1,2,1,3").unwrap();
+        assert_eq!(view.layers.len(), 2);
+        let layer0: Vec<(u64, isize, Option<usize>)> = view.layers[0]
+            .iter()
+            .map(|c| (c.value, c.position, c.parent))
+            .collect();
+        assert_eq!(
+            layer0,
+            vec![(1, 0, None), (2, 1, Some(0)), (1, 2, None), (3, 3, Some(2))]
+        );
+        let layer1: Vec<(u64, isize, Option<usize>)> = view.layers[1]
+            .iter()
+            .map(|c| (c.value, c.position, c.parent))
+            .collect();
+        // The middle seam is missing: the second leaf keeps its original position 2,
+        // it must not be compressed to 1.
+        assert_eq!(layer1, vec![(1, 0, None), (2, 2, None)]);
+    }
 }

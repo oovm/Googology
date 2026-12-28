@@ -266,7 +266,7 @@ export interface DiagramStep {
 }
 
 /** How a checked block-root candidate compared with the target value. */
-export type CandidateRelation = 'less' | 'equal' | 'greater';
+export type CandidateRelation = 'less' | 'equal' | 'greater' | 'unknown';
 
 /** One checked candidate during block-root selection. */
 export interface BlockCandidate {
@@ -320,8 +320,8 @@ export interface DiagramSummary {
     readonly truncated: boolean;
     readonly stop?: DiagramStop;
     readonly rules: readonly RuleReference[];
-    /** Column entries, indexed by column, for a mountain figure. */
-    readonly levels?: readonly number[];
+    /** Column entries, indexed by column, for a mountain figure; exact decimals. */
+    readonly levels?: readonly string[];
     /** Parent references, indexed by column, for a mountain figure. */
     readonly parents?: readonly (number | null)[];
     /** Expansion records, for an expansion figure. */

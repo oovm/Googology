@@ -109,8 +109,14 @@ pub struct OmegaYMountainView {
 
 /// 构建 ω-Y 规范山脉的只读切片视图；不执行展开。
 pub fn mountain_view(text: &str) -> Result<OmegaYMountainView> {
+    mountain_view_with_limit(text, MAX_MOUNTAIN_NODES)
+}
+
+/// 以指定节点上限构建山脉视图；超上限即在继续分配前返回
+/// [`OmegaYError::TooLarge`]，不会先构造再截断。
+pub fn mountain_view_with_limit(text: &str, max_nodes: usize) -> Result<OmegaYMountainView> {
     let term = parse(text)?;
-    let mut arena = Arena::default();
+    let mut arena = Arena::with_limit(max_nodes);
     let elems: Vec<Elem> = term
         .entries
         .iter()
@@ -342,10 +348,8 @@ impl Node {
     }
 }
 
-#[derive(Debug, Clone, Default)]
-struct Arena {
-    nodes: Vec<Node>,
-}
+/// 山脉构造允许的最大节点数；超出即在继续分配前拒绝。
+pub const MAX_MOUNTAIN_NODES: usize = 1_000_000;
 
 fn add_vector(a: &[isize], b: &[isize]) -> Coord {
     let length = a.len().max(b.len());
@@ -399,15 +403,40 @@ fn equal_vector(a: Option<&[isize]>, b: Option<&[isize]>, d: usize) -> bool {
     true
 }
 
+#[derive(Debug, Clone)]
+struct Arena {
+    nodes: Vec<Node>,
+    max_nodes: usize,
+}
+
+impl Default for Arena {
+    fn default() -> Self {
+        Self { nodes: Vec::new(), max_nodes: MAX_MOUNTAIN_NODES }
+    }
+}
+
 impl Arena {
-    fn push_leaf(&mut self, leaf: LeafNode) -> usize {
-        self.nodes.push(Node { kind: NodeKind::Leaf(leaf) });
-        self.nodes.len() - 1
+    fn with_limit(max_nodes: usize) -> Self {
+        Self { nodes: Vec::new(), max_nodes }
     }
 
-    fn push_branch(&mut self, dim: usize, coord: Coord, children: Vec<usize>) -> usize {
+    fn capacity_check(&self) -> Result<()> {
+        if self.nodes.len() >= self.max_nodes {
+            return Err(OmegaYError::TooLarge { limit: self.max_nodes });
+        }
+        Ok(())
+    }
+
+    fn push_leaf(&mut self, leaf: LeafNode) -> Result<usize> {
+        self.capacity_check()?;
+        self.nodes.push(Node { kind: NodeKind::Leaf(leaf) });
+        Ok(self.nodes.len() - 1)
+    }
+
+    fn push_branch(&mut self, dim: usize, coord: Coord, children: Vec<usize>) -> Result<usize> {
+        self.capacity_check()?;
         self.nodes.push(Node { kind: NodeKind::Branch(BranchNode { dim, coord, children }) });
-        self.nodes.len() - 1
+        Ok(self.nodes.len() - 1)
     }
 
     fn dim(&self, id: usize) -> usize {
@@ -450,7 +479,7 @@ impl Arena {
         self.leaf(id)?.value.ok_or(OmegaYError::ExpansionFailed { reason: "unresolved value".to_string() })
     }
 
-    fn clone_tree(&mut self, id: usize) -> usize {
+    fn clone_tree(&mut self, id: usize) -> Result<usize> {
         match &self.nodes[id].kind {
             NodeKind::Leaf(leaf) => {
                 let leaf = leaf.clone();
@@ -460,7 +489,10 @@ impl Arena {
                 let dim = branch.dim;
                 let coord = branch.coord.clone();
                 let children = branch.children.clone();
-                let mapped: Vec<usize> = children.into_iter().map(|child| self.clone_tree(child)).collect();
+                let mapped: Vec<usize> = children
+                    .into_iter()
+                    .map(|child| self.clone_tree(child))
+                    .collect::<std::result::Result<_, _>>()?;
                 self.push_branch(dim, coord, mapped)
             }
         }
@@ -485,8 +517,8 @@ impl Arena {
                 forced_parent: first.forced_parent,
                 left_leg: None,
                 right_leg: None,
-            });
-            return Ok(self.push_branch(1, coord_offset.to_vec(), vec![leaf]));
+            })?;
+            return self.push_branch(1, coord_offset.to_vec(), vec![leaf]);
         }
         let mut leaves = Vec::with_capacity(elems.len());
         for (i, elem) in elems.iter().enumerate() {
@@ -508,10 +540,10 @@ impl Arena {
                 forced_parent: elem.forced_parent,
                 left_leg: None,
                 right_leg: None,
-            });
+            })?;
             leaves.push(leaf);
         }
-        let mut m = self.push_branch(1, coord_offset.to_vec(), leaves);
+        let mut m = self.push_branch(1, coord_offset.to_vec(), leaves)?;
         let mut dimensions = 1usize;
         while dimensions <= max_dim {
             let uppers = self.calc_difference(m)?;
@@ -522,7 +554,7 @@ impl Arena {
             while self.dim(upperm) <= dimensions {
                 let upper_dim = self.dim(upperm);
                 let upper_coord = self.coord(upperm).to_vec();
-                upperm = self.push_branch(upper_dim + 1, upper_coord, vec![upperm]);
+                upperm = self.push_branch(upper_dim + 1, upper_coord, vec![upperm])?;
             }
             self.nodes[upperm].coord_mut().clear();
             self.nodes[upperm].coord_mut().extend_from_slice(coord_offset);
@@ -552,7 +584,7 @@ impl Arena {
             while self.dim(upperm) <= dimensions {
                 let upper_dim = self.dim(upperm);
                 let upper_coord = self.coord(upperm).to_vec();
-                upperm = self.push_branch(upper_dim + 1, upper_coord, vec![upperm]);
+                upperm = self.push_branch(upper_dim + 1, upper_coord, vec![upperm])?;
             }
             self.nodes[upperm].coord_mut().clear();
             self.nodes[upperm].coord_mut().extend_from_slice(&coord_offset);
@@ -653,7 +685,7 @@ impl Arena {
                     forced_parent: true,
                     left_leg: Some(self.coord(right_legs[piu]).to_vec()),
                     right_leg: Some(self.coord(right_legs[i]).to_vec()),
-                });
+                })?;
                 r_leaves.push(leaf);
             }
             else {
@@ -677,7 +709,7 @@ impl Arena {
                 }
             }
         }
-        Ok(self.push_branch(1, coord_offset, r_leaves))
+        self.push_branch(1, coord_offset, r_leaves)
     }
 
     fn get_last_position(&self, m: usize) -> Result<isize> {
@@ -887,7 +919,7 @@ impl Arena {
                 return failed("cannot grow a dim <= 1 destination");
             }
             let coord = add_coord(self.coord(dest_sub), self.dim(dest_sub) - 1, index as isize);
-            let child = self.push_branch(self.dim(dest_sub) - 1, coord, Vec::new());
+            let child = self.push_branch(self.dim(dest_sub) - 1, coord, Vec::new())?;
             if let Some(children) = self.children_mut(dest_sub) {
                 children.push(child);
             }
@@ -915,7 +947,7 @@ impl Arena {
 
     fn expand(&mut self, s: usize, n: u64) -> Result<usize> {
         let mountain = s;
-        let result = self.clone_tree(mountain);
+        let result = self.clone_tree(mountain)?;
         let bad_root = self.get_bad_root(mountain)?;
         let cut_position = self.get_last_position(mountain)?;
         let top_cut = self
@@ -1124,7 +1156,7 @@ impl Arena {
                             forced_parent: self.leaf(source_node)?.forced_parent,
                             left_leg: left_leg_coord,
                             right_leg: right_leg_coord,
-                        });
+                        })?;
                         if let Some(children) = self.children_mut(dest_sub) {
                             children.push(new_leaf);
                         }
@@ -1355,7 +1387,7 @@ impl Arena {
                             forced_parent: self.leaf(node_in_source)?.forced_parent,
                             left_leg: left_leg_coord,
                             right_leg: right_leg_coord,
-                        });
+                        })?;
                         if let Some(children) = self.children_mut(dest_sub) {
                             children.push(new_leaf);
                         }
@@ -1570,5 +1602,74 @@ mod tests {
         assert_eq!(at("1,4,16", 0), "1,4");
         assert_eq!(at("1,4,16", 1), "1,4,15,57");
         assert_eq!(at("1,4,16", 2), "1,4,15,57,230,1011");
+    }
+
+    fn assert_slices(text: &str, expected: &[Vec<(u64, isize, Option<usize>)>]) {
+        let view = mountain_view(text).unwrap();
+        assert_eq!(view.slices.len(), expected.len(), "{text}: slice count");
+        for (r, (slice, expected_leaves)) in view.slices.iter().zip(expected).enumerate() {
+            assert_eq!(slice.leaves.len(), expected_leaves.len(), "{text} r{r} leaf count");
+            for (leaf, &(value, position, parent)) in slice.leaves.iter().zip(expected_leaves.iter()) {
+                assert_eq!(leaf.value, value, "{text} r{r} value");
+                assert_eq!(leaf.position, position, "{text} r{r} position");
+                assert_eq!(leaf.parent, parent, "{text} r{r} parent");
+            }
+        }
+    }
+
+    #[test]
+    fn mountain_view_1_4_16_slices_match_reference() {
+        assert_slices(
+            "1,4,16",
+            &[
+                vec![(1, 0, None), (4, 1, Some(0)), (16, 2, Some(1))],
+                vec![(3, 1, None), (12, 2, Some(0))],
+                vec![(9, 2, None)],
+                vec![(2, 1, None), (6, 2, Some(0))],
+                vec![(4, 2, None)],
+                vec![(2, 2, None)],
+                vec![(1, 1, None), (1, 2, None)],
+            ],
+        );
+    }
+
+    #[test]
+    fn mountain_view_regression_other_words() {
+        assert_slices(
+            "1,1,3,2,5",
+            &[
+                vec![(1, 0, None), (1, 1, None), (3, 2, Some(1)), (2, 3, Some(1)), (5, 4, Some(3))],
+                vec![(2, 2, None), (1, 3, None), (3, 4, Some(1))],
+                vec![(2, 4, None)],
+                vec![(1, 2, None), (1, 4, None)],
+            ],
+        );
+        assert_slices(
+            "1,2,1,3",
+            &[
+                vec![(1, 0, None), (2, 1, Some(0)), (1, 2, None), (3, 3, Some(2))],
+                vec![(1, 1, None), (2, 3, None)],
+                vec![(1, 3, None)],
+            ],
+        );
+        assert_slices(
+            "1,2,4,8,16",
+            &[
+                vec![(1, 0, None), (2, 1, Some(0)), (4, 2, Some(1)), (8, 3, Some(2)), (16, 4, Some(3))],
+                vec![(1, 1, None), (2, 2, Some(0)), (4, 3, Some(1)), (8, 4, Some(2))],
+                vec![(1, 2, None), (2, 3, Some(0)), (4, 4, Some(1))],
+                vec![(1, 3, None), (2, 4, Some(0))],
+                vec![(1, 4, None)],
+            ],
+        );
+    }
+
+    #[test]
+    fn mountain_view_rejects_before_allocating_when_node_limit_exceeded() {
+        let limited = mountain_view_with_limit("1,4,16", 4);
+        let Err(OmegaYError::TooLarge { .. }) = limited else {
+            panic!("expected a TooLarge rejection under the tiny node limit");
+        };
+        assert!(mountain_view("1,4,16").is_ok(), "the normal mountain must still build under the default limit");
     }
 }

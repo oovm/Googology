@@ -18,6 +18,47 @@ function repositoryRoot(): string {
     throw new Error('could not locate the repository root');
 }
 
+test('1-y keeps original positions in sparse layers instead of compressing gaps', () => {
+    const figure = mountain(oneY.parse('1,2,1,3'));
+    assert.deepEqual(figure.summary.cells, [
+        ['1', '1'],
+        ['2', ''],
+        ['1', '2'],
+        ['3', ''],
+    ]);
+    assert.deepEqual(figure.summary.parentRows, [
+        [null, null],
+        [0, null],
+        [null, null],
+        [2, null],
+    ]);
+    assert.equal(figure.summary.nodes, 6);
+    assert.equal(figure.summary.edges, 2);
+    assert.match(figure.svg, /top to bottom/);
+});
+
+test('w-y 1,4,16 slices keep original positions and slice-local parent edges', () => {
+    const figure = mountain(omegaY.parse('1,4,16'));
+    assert.deepEqual(figure.summary.cells, [
+        ['1', '', '', '', '', '', ''],
+        ['4', '3', '', '2', '', '', '1'],
+        ['16', '12', '9', '6', '4', '2', '1'],
+    ]);
+    assert.deepEqual(figure.summary.parentRows, [
+        [null, null, null, null, null, null, null],
+        [0, null, null, null, null, null, null],
+        [1, 1, null, 1, null, null, null],
+    ]);
+    assert.equal(figure.summary.nodes, 12);
+    assert.equal(figure.summary.edges, 4);
+    assert.match(figure.svg, /id="cell-r2-c2-value"[^>]*>9</);
+    assert.doesNotMatch(figure.svg, /id="cell-r2-c1/);
+    assert.match(figure.svg, /id="cell-r3-c2-value"[^>]*>6</);
+    assert.match(figure.svg, /id="cell-r3-c1-value"[^>]*>2</);
+    assert.match(figure.svg, /id="cell-r6-c1-value"[^>]*>1</);
+    assert.match(figure.svg, /id="cell-r6-c2-value"[^>]*>1</);
+});
+
 test('1-y and w-y parse, compare and keep distinct official expansions', () => {
     const one = oneY.parse('1,4,16');
     assert.equal(one.system, '1-y');
@@ -70,16 +111,23 @@ test('1-y and w-y mountain figures expose the official construction and contour 
     assert.equal(one.summary.system, '1-y');
     assert.deepEqual(one.summary.cells, [
         ['1', '3', '9'],
-        ['4', '12'],
-        ['16'],
+        ['4', '12', ''],
+        ['16', '', ''],
     ]);
     assert.deepEqual(one.summary.parentRows?.[1], [0, 0, null]);
     assert.equal(one.summary.edges, 3);
+    assert.deepEqual(one.summary.levels, ['1', '4', '16']);
     assert.ok(one.summary.rules.some((rule) => rule.id === '1-y/fundamental-sequence@1') === false);
     assert.ok(one.svg.includes('official whYmountain'));
     const omega = mountain(omegaY.parse('1,4,16'));
     assert.equal(omega.summary.system, 'w-y');
-    assert.deepEqual(omega.summary.cells?.[0], ['1', '3', '9', '2', '4', '2', '1']);
+    assert.deepEqual(omega.summary.cells, [
+        ['1', '', '', '', '', '', ''],
+        ['4', '3', '', '2', '', '', '1'],
+        ['16', '12', '9', '6', '4', '2', '1'],
+    ]);
+    assert.deepEqual(omega.summary.parentRows?.[2]?.[3], 1, 'r3 leaf 6 keeps its parent at original position 1');
+    assert.equal(omega.summary.nodes, 12);
     assert.equal(omega.summary.edges, 4);
     assert.ok(omega.svg.includes('dim-1 contour slices'));
 });

@@ -1020,7 +1020,7 @@ function planFromRecord(plan: RunPlanRecord): RunPlan {
 /** Stored block after legacy field normalization; callers listed in `legacy` were renamed or retyped. */
 type StoredBlock = Partial<RunBlockRecord> & { readonly [key: string]: unknown };
 
-const CANDIDATE_RELATIONS: readonly CandidateRelation[] = ['less', 'equal', 'greater'];
+const CANDIDATE_RELATIONS: readonly CandidateRelation[] = ['less', 'equal', 'greater', 'unknown'];
 
 function storedInteger(raw: unknown, where: string, legacy: string[]): number | undefined {
     if (raw === undefined || raw === null) {

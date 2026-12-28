@@ -146,6 +146,36 @@ test('undefined expansion figures are rejected for systems without a fundamental
     }
 });
 
+test('a 0-y mountain keeps the height-zero first column as a node', () => {
+    const figure = mountain(zeroY.parse('1,2'));
+    assert.deepEqual(figure.summary.cells, [['1'], ['2']]);
+    assert.deepEqual(figure.summary.parentRows, [[null], [0]]);
+    assert.equal(figure.summary.nodes, 2);
+    assert.equal(figure.summary.edges, 1);
+    assert.match(figure.svg, /id="cell-r0-c0"/);
+    assert.match(figure.svg, /id="cell-r0-c0-value"[^>]*>1</);
+    assert.match(figure.svg, /id="edge-r0-c1"/);
+});
+
+test('a 0-y block figure separates candidate relation and tape moments', () => {
+    const sampling = zeroY.parse('1,2,5,3').fundamentalSequence().sample({ indices: [1n] });
+    const entry = sampling.entries[0]!;
+    assert.deepEqual(entry.block?.candidates, [
+        { column: 4, value: '5', accepted: false, relation: 'greater' },
+        { column: 3, value: '2', accepted: true, relation: 'less' },
+    ]);
+    const figure = block('0-y', entry.term.text, entry.block!);
+    assert.match(figure.svg, /value 5 · greater than target · rejected/);
+    assert.doesNotMatch(figure.svg, /value 5 · equal/);
+    assert.match(figure.svg, /selected on the reconstructed tape before the last copy/);
+    assert.match(figure.svg, /post-copy tape, before tail removal/);
+    const good = figure.svg.indexOf('>good 0<');
+    const bad = figure.svg.indexOf('>bad 0<');
+    const head = figure.svg.indexOf('>block head<');
+    const added = figure.svg.indexOf('>added 0<');
+    assert.ok(good >= 0 && bad > good && head > bad && added > head, 'stages are laid out good → bad → head → added');
+});
+
 test('a block figure keeps a rejected equal candidate off the parent edges', () => {
     const figure = block('0-y', '1,3,5', {
         root: 0,
@@ -159,12 +189,12 @@ test('a block figure keeps a rejected equal candidate off the parent edges', () 
         delta: [],
         result: '1,3,4,6',
         candidates: [
-            { column: 1, value: '(2)', accepted: false },
-            { column: 0, value: '(1)', accepted: true },
+            { column: 1, value: '(2)', accepted: false, relation: 'equal' },
+            { column: 0, value: '(1)', accepted: true, relation: 'less' },
         ],
     });
     assert.equal(figure.summary.edges, 2);
-    assert.match(figure.svg, /skipped \(equal, rejected; not drawn as a parent edge\)/);
+    assert.match(figure.svg, /equal to target · rejected \(post-copy tape, before tail removal; not drawn as a parent edge\)/);
     assert.match(figure.svg, /final read-back: 1,3,4,6/);
 });
 
@@ -177,12 +207,12 @@ test('zero-y sampling record carries its block record and continuous reduction s
     assert.equal(entry.block?.root, 0);
     assert.equal(entry.block?.activeRow, 1);
     assert.deepEqual(entry.block?.candidates, [
-        { column: 3, value: '2', accepted: false },
-        { column: 2, value: '1', accepted: true },
+        { column: 3, value: '2', accepted: false, relation: 'equal' },
+        { column: 2, value: '1', accepted: true, relation: 'less' },
     ]);
     const blockFigure = block('0-y', entry.term.text, entry.block!);
     assert.equal(blockFigure.summary.edges, 2, 'one root edge plus the accepted candidate only');
-    assert.match(blockFigure.svg, /skipped \(equal, rejected; not drawn as a parent edge\)/);
+    assert.match(blockFigure.svg, /equal to target · rejected \(post-copy tape, before tail removal; not drawn as a parent edge\)/);
     assert.match(blockFigure.svg, /final read-back: 1,3,4,6/);
     const trace = zeroY.parse('1,3,5').reduction({ take: 1 });
     const figure = reduction(trace);

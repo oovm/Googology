@@ -73,6 +73,7 @@ export interface WireBlockCandidate {
     column: number
     value: string
     accepted: boolean
+    relation: string
 }
 
 export interface WireBlockExpansion {
@@ -221,7 +222,7 @@ export interface WireDiagramSummary {
     truncated: boolean
     stop?: WireDiagramStop
     rules: Array<WireRuleReference>
-    levels: Array<number>
+    levels: Array<string>
     parents: Array<number | undefined>
     steps: Array<WireDiagramStep>
     cells: Array<WireDiagramCell>

@@ -13,6 +13,7 @@ import type { AnyTerm, OrdinalTerm, ReductionTrace, Sampling } from './terms.js'
 import { isTerm } from './terms.js';
 import type {
     BlockCandidate,
+    CandidateRelation,
     DiagramBlock,
     DiagramKind,
     DiagramResult,
@@ -35,6 +36,10 @@ function mapStep(step: WireDiagramStep): DiagramStep {
     };
 }
 
+function isRelation(value: string | undefined): value is CandidateRelation {
+    return value === 'less' || value === 'equal' || value === 'greater' || value === 'unknown';
+}
+
 function mapBlock(source: WireBlockExpansion): DiagramBlock {
     return {
         root: source.root,
@@ -48,7 +53,12 @@ function mapBlock(source: WireBlockExpansion): DiagramBlock {
         added: [...source.added],
         delta: [...source.delta],
         result: source.result,
-        candidates: source.candidates.map((candidate): BlockCandidate => ({ ...candidate })),
+        candidates: source.candidates.map((candidate): BlockCandidate => ({
+            column: candidate.column,
+            value: candidate.value,
+            accepted: candidate.accepted,
+            ...(isRelation(candidate.relation) ? { relation: candidate.relation } : {}),
+        })),
     };
 }
 

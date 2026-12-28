@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use googology_engine::FsReport as EngineFsReport;
-use googology_rewrite::{bms::ExpansionRecord, y::BlockRecord};
+use googology_rewrite::{bms::ExpansionRecord, y::{BlockRecord, CandidateRelation}};
 use googology_types::{
     budget::BudgetReport as EngineBudget,
     reasoning::{Reason as EngineReason, ReasoningStep as EngineStep, RuleReference as EngineRule, StepKind},
@@ -143,8 +143,29 @@ pub struct WireBlockCandidate {
     pub column: u32,
     /// 候选在活动行上的值。
     pub value: String,
-    /// 是否成为最终父边；被跳过的等值候选为 false。
+    /// 是否成为最终父边；被跳过的候选为 false。
     pub accepted: bool,
+    /// 候选值与目标值的大小关系：`less`、`equal`、`greater` 或 `unknown`；旧记录缺省未知。
+    #[serde(default)]
+    pub relation: String,
+}
+
+fn relation_text(relation: CandidateRelation) -> String {
+    match relation {
+        CandidateRelation::Less => "less".to_string(),
+        CandidateRelation::Equal => "equal".to_string(),
+        CandidateRelation::Greater => "greater".to_string(),
+        CandidateRelation::Unknown => "unknown".to_string(),
+    }
+}
+
+fn parse_relation(text: &str) -> CandidateRelation {
+    match text {
+        "less" => CandidateRelation::Less,
+        "equal" => CandidateRelation::Equal,
+        "greater" => CandidateRelation::Greater,
+        _ => CandidateRelation::Unknown,
+    }
 }
 
 /// 一次块展开的结构化记录（跨系统统一形状）。
@@ -199,6 +220,7 @@ impl From<&googology_engine::diagram::DiagramBlock> for WireBlockExpansion {
                     column: candidate.column as u32,
                     value: candidate.value.clone(),
                     accepted: candidate.accepted,
+                    relation: relation_text(candidate.relation),
                 })
                 .collect(),
         }
@@ -226,6 +248,7 @@ impl From<&WireBlockExpansion> for googology_engine::diagram::DiagramBlock {
                     column: candidate.column as usize,
                     value: candidate.value.clone(),
                     accepted: candidate.accepted,
+                    relation: parse_relation(&candidate.relation),
                 })
                 .collect(),
         }
@@ -319,6 +342,7 @@ impl From<&BlockRecord> for WireYExpansion {
                     column: candidate.column as u32,
                     value: candidate.value.clone(),
                     accepted: candidate.accepted,
+                    relation: relation_text(candidate.relation),
                 })
                 .collect(),
         }
@@ -346,6 +370,7 @@ impl From<&BlockRecord> for WireBlockExpansion {
                     column: candidate.column as u32,
                     value: candidate.value.clone(),
                     accepted: candidate.accepted,
+                    relation: relation_text(candidate.relation),
                 })
                 .collect(),
         }
@@ -485,6 +510,22 @@ mod tests {
     #[test]
     fn a_corrupt_bms_record_is_an_internal_error() {
         assert!(WireFsReport::try_from(&engine_report("not-a-number", 0)).is_err());
+    }
+
+    #[test]
+    fn relation_round_trips_and_unknown_is_not_equal() {
+        for relation in [
+            CandidateRelation::Less,
+            CandidateRelation::Equal,
+            CandidateRelation::Greater,
+            CandidateRelation::Unknown,
+        ] {
+            let text = relation_text(relation);
+            assert_eq!(parse_relation(&text), relation);
+        }
+        // Legacy records and unrecognized values must fall back to Unknown, never Equal.
+        assert_eq!(parse_relation(""), CandidateRelation::Unknown);
+        assert_eq!(parse_relation("equal-but-legacy"), CandidateRelation::Unknown);
     }
 
     /// 类型化之后，新增一个嵌套 `u64` 字段只需要改结构定义与用例。

@@ -1008,7 +1008,7 @@ test('reduction records already-computed steps', needsNative, () => {
 test('the mountain figure draws a bms matrix', needsNative, () => {
     const ridge = mountain(bms.parse('(0)(1)(2)(1)'));
     assert.deepEqual(ridge.summary.parents, [null, 0, 1, 0]);
-    assert.deepEqual(ridge.summary.levels, [0, 1, 2, 1]);
+    assert.deepEqual(ridge.summary.levels, ['0', '1', '2', '1']);
     assert.equal(ridge.summary.ruleset, 'bms@1');
     assert.equal(ridge.summary.nodes, 4);
     assert.equal(ridge.summary.edges, 3);

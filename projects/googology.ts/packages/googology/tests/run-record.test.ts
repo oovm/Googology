@@ -86,6 +86,14 @@ test('block-bearing steps keep their full record through JSON', needsNative, () 
     assert.ok(Array.isArray(zeroY.candidates) && zeroY.candidates.length > 0, '0-Y candidates are kept');
     assert.ok(zero.steps[0]!.block !== undefined, '0-Y block record is kept beside the y record');
     assert.deepEqual(zero.steps[0]!.block!.candidates, zeroY.candidates);
+    assert.deepEqual(zeroY.candidates, [
+        { column: 4, value: '5', accepted: false, relation: 'greater' },
+        { column: 3, value: '2', accepted: true, relation: 'less' },
+    ]);
+    assert.ok(
+        zero.steps[0]!.block!.head !== undefined && zero.steps[0]!.block!.head.length > 0,
+        '0-Y block keeps its head column',
+    );
 
     const pss = freshRecord('pss', '(0,0)(1,1)', 1n);
     assert.ok(pss.steps[0]!.block !== undefined, 'PSS block record survives toRunRecord');
@@ -169,6 +177,10 @@ test('tampering each 0-Y field is reported', needsNative, () => {
     const verdict = clone(base);
     (verdict.steps[0]!.y as unknown as { candidates: { accepted: boolean }[] }).candidates[0]!.accepted = true;
     mismatchOf(verdict, 'steps[0].y.candidates');
+
+    const relation = clone(base);
+    (relation.steps[0]!.y as unknown as { candidates: { relation?: string }[] }).candidates[0]!.relation = 'equal';
+    mismatchOf(relation, 'steps[0].y.candidates');
 
     const missingCandidates = clone(base);
     delete (missingCandidates.steps[0]!.y as unknown as { candidates?: unknown }).candidates;

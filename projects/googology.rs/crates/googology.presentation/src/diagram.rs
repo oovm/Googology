@@ -162,8 +162,11 @@ pub struct BlockCandidate {
     pub column: usize,
     /// 该候选在活动行上的值。
     pub value: String,
-    /// 是否成为最终父边（块根）；被跳过的等值候选为 false。
+    /// 是否成为最终父边（块根）；被跳过的候选为 false。
     pub accepted: bool,
+    /// 候选值与目标值的大小关系；旧记录缺省为未知，不得臆断为相等。
+    #[serde(default)]
+    pub relation: y::CandidateRelation,
 }
 
 /// 一次块展开的结构化记录；图只读此记录，不再执行展开。
@@ -236,9 +239,9 @@ pub struct DiagramSummary {
     pub stop: Option<DiagramStop>,
     /// 该图形使用的规则。
     pub rules: Vec<RuleReference>,
-    /// 山图的列条目，按列索引。
+    /// 山图的列条目，按列索引；十进制文本，避免宽值被 u32 饱和截断。
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub levels: Vec<u32>,
+    pub levels: Vec<String>,
     /// 山图的父引用，按列索引。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parents: Vec<Option<usize>>,
@@ -353,13 +356,13 @@ fn bms_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> 
 /// 高度一的 BM4 山图（一列一个节点，纵向位置即列条目）。
 fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<DiagramReport, DiagramError> {
     let normalized = matrix.display();
-    let mut levels: Vec<u32> = matrix.columns.iter().map(|column| column.first().copied().unwrap_or(0)).collect();
+    let mut level_values: Vec<u32> = matrix.columns.iter().map(|column| column.first().copied().unwrap_or(0)).collect();
     let mut parents = matrix.parents();
-    let total = levels.len();
+    let total = level_values.len();
     let truncated = total > MAX_MOUNTAIN_COLUMNS;
-    levels.truncate(MAX_MOUNTAIN_COLUMNS);
+    level_values.truncate(MAX_MOUNTAIN_COLUMNS);
     parents.truncate(MAX_MOUNTAIN_COLUMNS);
-    let drawn = levels.len();
+    let drawn = level_values.len();
 
     let width = 760.0f64.max(128.0 + drawn.saturating_sub(1) as f64 * 84.0);
     let height = 440.0;
@@ -369,7 +372,7 @@ fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<D
     let bottom = 150.0;
     let plot_width = width - left - right;
     let plot_height = height - top - bottom;
-    let max_level = levels.iter().copied().max().unwrap_or(0).max(1);
+    let max_level = level_values.iter().copied().max().unwrap_or(0).max(1);
     let step = plot_height / max_level as f64;
 
     let mut scene = DisplayScene::new(Size::new(width, height));
@@ -441,7 +444,7 @@ fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<D
     scene.push(label("level-axis", left - 14.0, top - 14.0, "level", 10.0, MUTED, TextAnchor::End, SemanticRole::Tick));
 
     let x_of = |index: usize| column_x(index, drawn, left, plot_width);
-    let y_of = |index: usize| top + plot_height - levels[index] as f64 * step;
+    let y_of = |index: usize| top + plot_height - level_values[index] as f64 * step;
 
     if drawn > 1 {
         let boundary = x_of(drawn - 1) - 30.0;
@@ -498,7 +501,7 @@ fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<D
             &format!("column-{index}-value"),
             x_of(index),
             y_of(index) + 4.0,
-            levels[index].to_string(),
+            level_values[index].to_string(),
             11.0,
             PAPER,
             TextAnchor::Middle,
@@ -546,7 +549,7 @@ fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<D
         at_index: Some(drawn as u64),
     });
     let edges = parents.iter().flatten().count();
-    let cells: Vec<Vec<String>> = levels.iter().map(|value| vec![value.to_string()]).collect();
+    let cells: Vec<Vec<String>> = level_values.iter().map(|value| vec![value.to_string()]).collect();
     let parent_rows: Vec<Vec<Option<u32>>> =
         parents.iter().map(|parent| vec![parent.and_then(|value| u32::try_from(value).ok())]).collect();
     let summary = DiagramSummary {
@@ -562,7 +565,7 @@ fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<D
         truncated,
         stop,
         rules: vec![notation_rule("bms/syntax@1"), notation_rule("bms/order@1")],
-        levels,
+        levels: level_values.iter().map(u32::to_string).collect(),
         parents,
         steps: Vec::new(),
         cells,
@@ -589,7 +592,7 @@ fn bms_multi_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<Dia
                 .collect()
         })
         .collect();
-    let levels: Vec<u32> = matrix.columns.iter().take(drawn).map(|column| column.first().copied().unwrap_or(0)).collect();
+    let levels: Vec<String> = matrix.columns.iter().take(drawn).map(|column| column.first().copied().unwrap_or(0).to_string()).collect();
     let parents: Vec<Option<usize>> = table.first().map(|line| line.iter().take(drawn).copied().collect()).unwrap_or_default();
     let rules = vec![notation_rule("bms/syntax@2"), notation_rule("bms/order@1")];
     draw_lanes(LaneFigure {
@@ -621,7 +624,7 @@ fn pss_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> 
         parsed.columns.iter().take(drawn).map(|column| vec![column[0].to_string(), column[1].to_string()]).collect();
     let parent_rows: Vec<Vec<Option<u32>>> =
         (0..drawn).map(|column| (0..2).map(|row| table[row][column].map(|p| p as u32)).collect()).collect();
-    let levels: Vec<u32> = parsed.columns.iter().take(drawn).map(|column| column[0]).collect();
+    let levels: Vec<String> = parsed.columns.iter().take(drawn).map(|column| column[0].to_string()).collect();
     let parents: Vec<Option<usize>> = table[0].iter().take(drawn).copied().collect();
     draw_lanes(LaneFigure {
         system: SystemId::Pss.as_str(),
@@ -650,7 +653,7 @@ fn prss_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError>
     let cells: Vec<Vec<String>> = parsed.entries.iter().take(drawn).map(|value| vec![value.to_string()]).collect();
     let parents: Vec<Option<usize>> = (0..drawn).map(|column| parsed.parent(column)).collect();
     let parent_rows: Vec<Vec<Option<u32>>> = parents.iter().map(|parent| vec![parent.map(|value| value as u32)]).collect();
-    let levels: Vec<u32> = parsed.entries.iter().take(drawn).map(|value| u32::try_from(*value).unwrap_or(u32::MAX)).collect();
+    let levels: Vec<String> = parsed.entries.iter().take(drawn).map(|value| value.to_string()).collect();
     draw_lanes(LaneFigure {
         system: SystemId::Prss.as_str(),
         version: prss::VERSION,
@@ -675,29 +678,22 @@ fn zero_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErro
     let normalized = word.display();
     let mut budget = Budget::new(1_000_000);
     let structure = y::structure(&word, &mut budget)?;
-    let total = structure.heights.len();
+    let view = structure.mountain_view();
+    let total = view.columns.len();
     let drawn = total.min(MAX_MOUNTAIN_COLUMNS);
-    let row_count = structure.heights.iter().copied().max().unwrap_or(0).max(1);
+    let row_count = view.row_count;
     let cells: Vec<Vec<String>> = (0..drawn)
-        .map(|column| {
-            (0..structure.heights[column])
-                .map(|row| structure.grid.get(row).and_then(|line| line.get(column)).copied().unwrap_or(1).to_string())
-                .collect()
-        })
+        .map(|column| view.columns[column].iter().map(|node| node.value.clone()).collect())
         .collect();
-    let parent_rows: Vec<Vec<Option<u32>>> =
-        (0..drawn).map(|column| structure.parents[column].iter().map(|parent| Some(*parent as u32)).collect()).collect();
-    let levels: Vec<u32> = (0..drawn)
-        .map(|column| {
-            structure
-                .grid
-                .first()
-                .and_then(|line| line.get(column))
-                .map(|value| u32::try_from(*value).unwrap_or(u32::MAX))
-                .unwrap_or(0)
-        })
+    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
+        .map(|column| view.columns[column].iter().map(|node| node.parent.map(|parent| parent as u32)).collect())
         .collect();
-    let parents: Vec<Option<usize>> = (0..drawn).map(|column| structure.parents[column].first().copied()).collect();
+    let levels: Vec<String> = (0..drawn)
+        .map(|column| view.columns[column].first().map(|node| node.value.clone()).unwrap_or_default())
+        .collect();
+    let parents: Vec<Option<usize>> = (0..drawn)
+        .map(|column| view.columns[column].first().and_then(|node| node.parent))
+        .collect();
     draw_lanes(LaneFigure {
         system: SystemId::ZeroY.as_str(),
         version: y::VERSION,
@@ -717,36 +713,83 @@ fn zero_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErro
     })
 }
 
+/// 稀疏车道里的一个节点：原始位置、文本值与车道内父下标。
+struct SparseCell {
+    position: isize,
+    value: String,
+    parent: Option<usize>,
+}
+
+/// 稀疏车道排布结果：格子、各行父址、首层条目、首层父引用与总列数。
+type SparseLayout = (
+    Vec<Vec<String>>,
+    Vec<Vec<Option<u32>>>,
+    Vec<String>,
+    Vec<Option<usize>>,
+    usize,
+);
+
+/// 按原始位置把多条车道排布到全局列：缺位保留，跨层对齐按原位置；
+/// 父下标是车道内局部序号，这里只按原位置映射到全局列，不回推父链。
+fn sparse_lane_layout(lanes: &[Vec<SparseCell>]) -> SparseLayout {
+    let lane_count = lanes.len();
+    let mut positions: Vec<isize> = lanes.iter().flat_map(|lane| lane.iter().map(|cell| cell.position)).collect();
+    positions.sort_unstable();
+    positions.dedup();
+    let col_of = |position: isize| positions.binary_search(&position).expect("position collected from lanes");
+    let total_columns = positions.len();
+    let mut cells: Vec<Vec<String>> = (0..total_columns).map(|_| vec![String::new(); lane_count]).collect();
+    let mut parent_rows: Vec<Vec<Option<u32>>> = (0..total_columns).map(|_| vec![None; lane_count]).collect();
+    for (lane_index, lane) in lanes.iter().enumerate() {
+        for cell in lane {
+            let col = col_of(cell.position);
+            cells[col][lane_index] = cell.value.clone();
+            let parent_col = cell.parent.map(|parent| col_of(lane[parent].position));
+            parent_rows[col][lane_index] = parent_col.map(|parent| parent as u32);
+        }
+    }
+    let levels: Vec<String> = lanes
+        .first()
+        .map(|lane| {
+            positions
+                .iter()
+                .map(|&position| {
+                    lane.iter().find(|cell| cell.position == position).map(|cell| cell.value.clone()).unwrap_or_default()
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let parents: Vec<Option<usize>> = lanes
+        .first()
+        .map(|lane| {
+            positions
+                .iter()
+                .map(|&position| {
+                    lane.iter().find(|cell| cell.position == position).and_then(|cell| cell.parent)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    (cells, parent_rows, levels, parents, total_columns)
+}
+
 fn one_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
     let view = one_y::mountain_view(term).map_err(GogError::from)?;
     let total_layers = view.layers.len();
     let layer_count = total_layers.min(MAX_MOUNTAIN_LAYERS);
-    let total_columns = view.layers.iter().take(layer_count).map(|layer| layer.len()).max().unwrap_or(0);
-    let drawn = total_columns.min(MAX_MOUNTAIN_COLUMNS);
-    let cells: Vec<Vec<String>> = (0..drawn)
-        .map(|column| {
-            (0..layer_count).filter_map(|row| view.layers[row].get(column).map(|cell| cell.value.to_string())).collect()
-        })
-        .collect();
-    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
-        .map(|column| {
-            (0..layer_count)
-                .map(|row| {
-                    view.layers[row]
-                        .get(column)
-                        .and_then(|cell| cell.parent)
-                        .filter(|parent| *parent < column)
-                        .map(|parent| parent as u32)
-                })
+    let lanes: Vec<Vec<SparseCell>> = view
+        .layers
+        .iter()
+        .take(layer_count)
+        .map(|layer| {
+            layer
+                .iter()
+                .map(|cell| SparseCell { position: cell.position, value: cell.value.to_string(), parent: cell.parent })
                 .collect()
         })
         .collect();
-    let bottom = view.layers.first().cloned().unwrap_or_default();
-    let levels: Vec<u32> = (0..drawn)
-        .map(|column| bottom.get(column).map(|cell| u32::try_from(cell.value).unwrap_or(u32::MAX)).unwrap_or(0))
-        .collect();
-    let parents: Vec<Option<usize>> = (0..drawn).map(|column| bottom.get(column).and_then(|cell| cell.parent)).collect();
-    let mut note = "1-Y mountain: layers are the rows built by the official whYmountain mountain construction; an edge joins a cell to its parent in the same layer".to_string();
+    let (cells, parent_rows, levels, parents, total_columns) = sparse_lane_layout(&lanes);
+    let mut note = "1-Y mountain: lanes are drawn top to bottom, layer 0 is the input word (the bottom of the mountain); an edge joins a cell to its parent in the same layer".to_string();
     if total_layers > layer_count {
         note.push_str(&format!(" (showing first {layer_count} of {total_layers} layers)"));
     }
@@ -754,7 +797,7 @@ fn one_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError
         system: SystemId::OneY.as_str(),
         version: one_y::VERSION,
         heading: "Mountain view · 1-y",
-        subtitle_kind: "official whYmountain mountain construction · layers from bottom to top".to_string(),
+        subtitle_kind: "official whY mountain construction · layers listed top to bottom".to_string(),
         input: term.to_string(),
         normalized: view.normalized,
         cells: &cells,
@@ -773,42 +816,21 @@ fn omega_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErr
     let view = omega_y::mountain_view(term).map_err(GogError::from)?;
     let total_slices = view.slices.len();
     let slice_count = total_slices.min(MAX_MOUNTAIN_LAYERS);
-    let total_columns = view.slices.iter().take(slice_count).map(|slice| slice.leaves.len()).max().unwrap_or(0);
-    let drawn = total_columns.min(MAX_MOUNTAIN_COLUMNS);
-    let cells: Vec<Vec<String>> = (0..drawn)
-        .map(|column| {
-            (0..slice_count)
-                .filter_map(|lane| view.slices[lane].leaves.get(column).map(|leaf| leaf.value.to_string()))
+    let lanes: Vec<Vec<SparseCell>> = view
+        .slices
+        .iter()
+        .take(slice_count)
+        .map(|slice| {
+            slice
+                .leaves
+                .iter()
+                .map(|leaf| SparseCell { position: leaf.position, value: leaf.value.to_string(), parent: leaf.parent })
                 .collect()
         })
         .collect();
-    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
-        .map(|column| {
-            (0..slice_count)
-                .map(|lane| {
-                    view.slices[lane]
-                        .leaves
-                        .get(column)
-                        .and_then(|leaf| leaf.parent)
-                        .filter(|parent| *parent < column)
-                        .map(|parent| parent as u32)
-                })
-                .collect()
-        })
-        .collect();
-    let bottom_slice = view.slices.first();
-    let levels: Vec<u32> = (0..drawn)
-        .map(|column| {
-            bottom_slice
-                .and_then(|slice| slice.leaves.get(column))
-                .map(|leaf| u32::try_from(leaf.value).unwrap_or(u32::MAX))
-                .unwrap_or(0)
-        })
-        .collect();
-    let parents: Vec<Option<usize>> =
-        (0..drawn).map(|column| bottom_slice.and_then(|slice| slice.leaves.get(column)).and_then(|leaf| leaf.parent)).collect();
+    let (cells, parent_rows, levels, parents, total_columns) = sparse_lane_layout(&lanes);
     let mut note = format!(
-        "w-y mountain: {} dim-1 contour slices in reference DFS order (outer dimension {}); each lane is one slice, edges are within-slice parent links",
+        "w-y mountain: {} dim-1 contour slices in reference DFS order (outer dimension {}); lanes are drawn top to bottom, edges are within-slice parent links",
         total_slices, view.dimension
     );
     if total_slices > slice_count {
@@ -846,7 +868,7 @@ struct LaneFigure<'a> {
     active_row: Option<u32>,
     total_columns: usize,
     rules: Vec<RuleReference>,
-    levels: Vec<u32>,
+    levels: Vec<String>,
     parents: Vec<Option<usize>>,
     note: Option<String>,
 }
@@ -977,9 +999,10 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
             lane_top + 74.0 - (value / max_value).clamp(0.0, 1.0) * 46.0
         };
         for (column, cell) in cells.iter().enumerate().take(drawn) {
-            if cell.get(row).is_none() {
+            let Some(_) = cell.get(row).filter(|text| !text.is_empty())
+            else {
                 continue;
-            }
+            };
             let Some(parent) = parent_rows.get(column).and_then(|line| line.get(row)).copied().flatten()
             else {
                 continue;
@@ -1014,13 +1037,15 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
     }
 
     let mut edges = 0usize;
+    let mut nodes = 0usize;
     for column in 0..drawn {
         let is_last = column + 1 == drawn;
         for row in 0..rows {
-            let Some(value) = cells[column].get(row)
+            let Some(value) = cells[column].get(row).filter(|text| !text.is_empty())
             else {
                 continue;
             };
+            nodes += 1;
             let max_value = (0..drawn)
                 .filter_map(|other| cells[other].get(row))
                 .filter_map(|text| text.parse::<f64>().ok())
@@ -1120,7 +1145,7 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
         ruleset: format!("{system}@{version}"),
         input: term,
         normalized,
-        nodes: drawn,
+        nodes,
         edges,
         drawn: DiagramRange { from: 0, to: drawn.saturating_sub(1) as u64, count: drawn as u32 },
         truncated,
@@ -1155,8 +1180,8 @@ fn block_figure(
     let groups: Vec<(&str, &[String], Color, Color)> = vec![
         ("good", record.good.as_slice(), WASH, EDGE),
         ("bad", record.bad.as_slice(), NODE_WASH, ACCENT),
-        ("added", record.added.as_slice(), NODE_WASH, NODE),
     ];
+    let added_group: (&str, &[String], Color, Color) = ("added", record.added.as_slice(), NODE_WASH, NODE);
     let box_count = record.good.len() + record.bad.len() + record.added.len() + usize::from(record.head.is_some());
     let candidate_count = record.candidates.len();
     let columns = (box_count + candidate_count).max(1);
@@ -1186,15 +1211,14 @@ fn block_figure(
     let box_w = 78.0f64;
     let box_h = 42.0f64;
     let row_y = 140.0f64;
-    let mut slot = 0usize;
     let mut x_cursor = 32.0f64;
-    for (name, items, fill, stroke) in &groups {
+    let draw_group = |name: &str, items: &[String], fill: Color, stroke: Color, x_cursor: &mut f64, scene: &mut DisplayScene| {
         for (index, item) in items.iter().enumerate() {
             let id = format!("{name}-{index}");
-            scene.push(box_node(&id, x_cursor, row_y, box_w, box_h, Some(*fill), Some(*stroke), None, 8.0, SemanticRole::Node));
+            scene.push(box_node(&id, *x_cursor, row_y, box_w, box_h, Some(fill), Some(stroke), None, 8.0, SemanticRole::Node));
             scene.push(label(
                 &format!("{id}-text"),
-                x_cursor + box_w / 2.0,
+                *x_cursor + box_w / 2.0,
                 row_y + 25.0,
                 fit_text(item, box_w - 10.0, 11.0),
                 11.0,
@@ -1204,7 +1228,7 @@ fn block_figure(
             ));
             scene.push(label(
                 &format!("{id}-name"),
-                x_cursor + box_w / 2.0,
+                *x_cursor + box_w / 2.0,
                 row_y - 6.0,
                 format!("{name} {index}"),
                 9.0,
@@ -1212,9 +1236,11 @@ fn block_figure(
                 TextAnchor::Middle,
                 SemanticRole::Label,
             ));
-            x_cursor += box_w + 12.0;
-            slot += 1;
+            *x_cursor += box_w + 12.0;
         }
+    };
+    for (name, items, fill, stroke) in &groups {
+        draw_group(name, items, *fill, *stroke, &mut x_cursor, &mut scene);
     }
     if let Some(head) = &record.head {
         scene.push(box_node("head", x_cursor, row_y, box_w, box_h, Some(WASH), Some(ACCENT), None, 8.0, SemanticRole::Node));
@@ -1239,9 +1265,8 @@ fn block_figure(
             SemanticRole::Label,
         ));
         x_cursor += box_w + 12.0;
-        slot += 1;
     }
-    let _ = slot;
+    draw_group(added_group.0, added_group.1, added_group.2, added_group.3, &mut x_cursor, &mut scene);
     if let Some(removed) = &record.removed {
         let x = (x_cursor + 12.0).min(width - box_w - 16.0);
         scene.push(box_node(
@@ -1297,7 +1322,7 @@ fn block_figure(
             32.0,
             facts_y,
             format!(
-                "root = {} · active row = {} · width = {} · copies = {}",
+                "root c{} · selected on the reconstructed tape before the last copy · active row = {} · width = {} · copies = {}",
                 record.root.map_or_else(|| "—".to_string(), |value| value.to_string()),
                 record.active_row.map_or_else(|| "—".to_string(), |value| value.to_string()),
                 record.width.map_or_else(|| "—".to_string(), |value| value.to_string()),
@@ -1351,20 +1376,27 @@ fn block_figure(
     ));
     facts_y += 30.0;
 
-    // Root-selection candidates: skipped equal candidates are annotated and never drawn as parent edges.
+    // Root-selection candidates: evaluated on the post-copy tape, before the tail is removed;
+    // rejected candidates are annotated with their relation and never drawn as parent edges.
     for (index, candidate) in record.candidates.iter().enumerate() {
         let y = facts_y + index as f64 * 24.0;
         let color = if candidate.accepted { ACCENT } else { LAST };
+        let relation_text = match candidate.relation {
+            y::CandidateRelation::Less => "smaller than target",
+            y::CandidateRelation::Equal => "equal to target",
+            y::CandidateRelation::Greater => "greater than target",
+            y::CandidateRelation::Unknown => "relation unknown (legacy record)",
+        };
         let verdict = if candidate.accepted {
             format!(
-                "candidate c{}: value {} · accepted → root {} (final parent edge)",
-                candidate.column, candidate.value, candidate.column
+                "candidate c{}: value {} · {} · accepted → root {} (post-copy tape, before tail removal; final parent edge)",
+                candidate.column, candidate.value, relation_text, candidate.column
             )
         }
         else {
             format!(
-                "candidate c{}: value {} · skipped (equal, rejected; not drawn as a parent edge)",
-                candidate.column, candidate.value
+                "candidate c{}: value {} · {} · rejected (post-copy tape, before tail removal; not drawn as a parent edge)",
+                candidate.column, candidate.value, relation_text
             )
         };
         scene.push(line(
@@ -1408,7 +1440,7 @@ fn block_figure(
                 LegendMark::Dot(NODE),
                 "blue/grey boxes: retained good part; accent boxes: bad part copied verbatim; head/added: new block head and appended columns",
             ),
-            (LegendMark::Dot(LAST), "dashed red: removed tail or a rejected equal candidate (never a parent edge)"),
+            (LegendMark::Dot(LAST), "dashed red: removed tail or a rejected candidate (relation shown: smaller/equal/greater/unknown; never a parent edge)"),
             (LegendMark::Line, "the figure draws only this supplied record; no expansion is executed while drawing"),
         ],
     );
@@ -2251,7 +2283,7 @@ mod tests {
     fn mountain_records_parents_and_draws_an_svg() {
         let report = mountain(SystemId::Bms, "(0)(1)(2)(1)").unwrap();
         assert_eq!(report.summary.parents, vec![None, Some(0), Some(1), Some(0)]);
-        assert_eq!(report.summary.levels, vec![0, 1, 2, 1]);
+        assert_eq!(report.summary.levels, vec!["0".to_string(), "1".to_string(), "2".to_string(), "1".to_string()]);
         assert_eq!(report.summary.system, "bms");
         assert_eq!(report.summary.nodes, 4);
         assert_eq!(report.summary.edges, 3);
@@ -2467,15 +2499,86 @@ mod tests {
             delta: vec!["2".to_string(), "0".to_string()],
             result: "(0,0)(1,1)(2,1)".to_string(),
             candidates: vec![
-                BlockCandidate { column: 1, value: "(1,1)".to_string(), accepted: false },
-                BlockCandidate { column: 0, value: "(0,0)".to_string(), accepted: true },
+                BlockCandidate { column: 1, value: "(1,1)".to_string(), accepted: false, relation: y::CandidateRelation::Equal },
+                BlockCandidate { column: 0, value: "(0,0)".to_string(), accepted: true, relation: y::CandidateRelation::Less },
             ],
         };
         let report = block(SystemId::Pss, googology_rewrite::pss::VERSION, Some("(0,0)(1,1)(2,1)"), &record).unwrap();
         assert_eq!(report.summary.active_row, Some(1));
         assert_eq!(report.summary.edges, 2, "root edge plus exactly one accepted candidate");
         assert!(report.svg.contains("parent-edge"));
-        assert!(report.svg.contains("skipped (equal, rejected; not drawn as a parent edge)"));
+        assert!(report.svg.contains("equal to target"));
+        assert!(report.svg.contains("not drawn as a parent edge"));
         assert!(report.svg.contains("final read-back: (0,0)(1,1)(2,1)"));
+    }
+
+    #[test]
+    fn zero_y_mountain_keeps_the_height_zero_first_column_node() {
+        let report = mountain(SystemId::ZeroY, "1,2").unwrap();
+        assert_eq!(report.summary.nodes, 2);
+        assert_eq!(report.summary.edges, 1);
+        assert_eq!(report.summary.cells, vec![vec!["1".to_string()], vec!["2".to_string()]]);
+        assert_eq!(report.summary.parent_rows, vec![vec![None], vec![Some(0)]]);
+        assert_eq!(report.summary.parents, vec![None, Some(0)]);
+        assert_eq!(report.summary.levels, vec!["1".to_string(), "2".to_string()]);
+    }
+
+    #[test]
+    fn one_y_mountain_preserves_gaps_and_aligns_by_position() {
+        let report = mountain(SystemId::OneY, "1,2,1,3").unwrap();
+        assert_eq!(report.summary.cells.len(), 4);
+        assert_eq!(report.summary.nodes, 6);
+        assert_eq!(report.summary.edges, 2);
+        // Layer 1 keeps its original positions: the middle seam is a gap, the second
+        // leaf stays at position 2 instead of being compressed to 1.
+        assert!(report.summary.cells[1][1].is_empty());
+        assert_eq!(report.summary.cells[2][1], "2");
+        assert_eq!(report.summary.levels, vec!["1".to_string(), "2".to_string(), "1".to_string(), "3".to_string()]);
+        assert!(report.svg.contains("top to bottom"));
+    }
+
+    #[test]
+    fn omega_y_mountain_counts_and_aligns_leaves() {
+        let report = mountain(SystemId::OmegaY, "1,4,16").unwrap();
+        assert_eq!(report.summary.nodes, 12);
+        assert_eq!(report.summary.edges, 4);
+        assert_eq!(report.summary.cells.len(), 3);
+        assert_eq!(report.summary.levels, vec!["1".to_string(), "4".to_string(), "16".to_string()]);
+        assert_eq!(report.summary.parent_rows[2][0], Some(1));
+    }
+
+    #[test]
+    fn wide_one_y_levels_are_kept_as_decimal_strings() {
+        let report = mountain(SystemId::OneY, "1,4294967297").unwrap();
+        assert_eq!(report.summary.cells.len(), 2);
+        assert_eq!(report.summary.levels, vec!["1".to_string(), "4294967297".to_string()]);
+        assert_eq!(report.summary.cells[1][0], "4294967297");
+    }
+
+    #[test]
+    fn zero_y_block_marks_candidate_relation_and_tape_moments() {
+        let record = DiagramBlock {
+            root: Some(1),
+            active_row: Some(1),
+            width: Some(1),
+            good: vec!["()".to_string(), "(2)".to_string()],
+            bad: vec!["(5,3,2)".to_string()],
+            copies: 1,
+            head: Some("(2)".to_string()),
+            removed: Some("(3)".to_string()),
+            added: vec!["(5,3,2)".to_string()],
+            delta: Vec::new(),
+            result: "1,2,5,2,5".to_string(),
+            candidates: vec![
+                BlockCandidate { column: 4, value: "5".to_string(), accepted: false, relation: y::CandidateRelation::Greater },
+                BlockCandidate { column: 3, value: "2".to_string(), accepted: true, relation: y::CandidateRelation::Less },
+            ],
+        };
+        let report = block(SystemId::ZeroY, googology_rewrite::y::VERSION, Some("1,2,5,3"), &record).unwrap();
+        assert!(report.svg.contains("greater than target"));
+        assert!(report.svg.contains("smaller than target"));
+        assert!(report.svg.contains("before the last copy"));
+        assert!(report.svg.contains("post-copy tape, before tail removal"));
+        assert!(report.svg.contains("final read-back: 1,2,5,2,5"));
     }
 }

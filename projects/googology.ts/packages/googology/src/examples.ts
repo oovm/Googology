@@ -78,7 +78,7 @@ export interface BmsStepExample {
     readonly rule: string;
     readonly input: string;
     readonly parents: readonly (number | null)[];
-    readonly levels: readonly number[];
+    readonly levels: readonly string[];
     readonly steps: readonly BmsStepRow[];
     readonly selectedIndex: string;
     readonly mountain: {

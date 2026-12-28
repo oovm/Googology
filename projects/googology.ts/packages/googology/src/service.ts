@@ -321,7 +321,12 @@ export function diagramBlock(
                 added: [...record.added],
                 delta: [...record.delta],
                 result: record.result,
-                candidates: record.candidates.map((candidate) => ({ ...candidate })),
+                candidates: record.candidates.map((candidate) => ({
+                    column: candidate.column,
+                    value: candidate.value,
+                    accepted: candidate.accepted,
+                    relation: candidate.relation ?? 'unknown',
+                })),
             },
         }),
     );

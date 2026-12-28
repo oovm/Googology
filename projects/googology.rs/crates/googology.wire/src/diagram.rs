@@ -145,8 +145,8 @@ pub struct WireDiagramSummary {
     pub stop: Option<WireDiagramStop>,
     /// 该图形使用的规则。
     pub rules: Vec<WireRuleReference>,
-    /// 山图的列条目，按列索引。
-    pub levels: Vec<u32>,
+    /// 山图的列条目，按列索引；十进制文本，避免宽值被 u32 饱和截断。
+    pub levels: Vec<String>,
     /// 山图的父引用，按列索引。
     pub parents: Vec<Option<u32>>,
     /// 展开记录，当该图形是一次展开时。
