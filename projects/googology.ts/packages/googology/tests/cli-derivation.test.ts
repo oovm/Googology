@@ -337,3 +337,54 @@ test('draw --trace renders recorded steps without rerunning the derivation and r
         assert.match(result.stderr, /diagram\/invalid-option/, args.join(' '));
     }
 });
+
+test('the CLI converts, ranks, compares and evaluates canonical PrSS terms', () => {
+    const converted = run(['--json', 'conv', 'prss:1,2,3', '--to', 'cnf']);
+    assert.equal(converted.status, 0, converted.stderr);
+    const conversion = JSON.parse(converted.stdout) as {
+        status: string;
+        term?: { system: string; text: string };
+        bridge?: { id: string };
+        bridges?: { id: string }[];
+    };
+    assert.equal(conversion.status, 'converted');
+    assert.equal(conversion.term?.system, 'cnf');
+    assert.equal(conversion.term?.text, 'ω^ω');
+    assert.ok((conversion.bridges ?? []).some((bridge) => bridge.id === 'prss-to-cnf'));
+
+    const reverse = run(['--json', 'conv', 'cnf:ω^ω + 1', '--to', 'prss']);
+    assert.equal(reverse.status, 0, reverse.stderr);
+    const reversed = JSON.parse(reverse.stdout) as { term?: { text: string } };
+    assert.equal(reversed.term?.text, '1,2,3,1');
+
+    const rank = run(['--json', 'rank', 'prss:1,2,3']);
+    assert.equal(rank.status, 0, rank.stderr);
+    const ranked = JSON.parse(rank.stdout) as { status: string; value?: string };
+    assert.equal(ranked.status, 'exact');
+    assert.equal(ranked.value, 'ω^ω');
+
+    const compared = run(['--json', 'cmp', 'prss:1,2,3', 'cnf:ω^ω']);
+    assert.equal(compared.status, 0, compared.stderr);
+    const comparison = JSON.parse(compared.stdout) as { status: string; order?: string; comparedIn?: string };
+    assert.equal(comparison.status, 'decided');
+    assert.equal(comparison.order, 'equal');
+    assert.equal(comparison.comparedIn, 'cnf');
+
+    const growth = run(['--json', 'hardy', '--system', 'prss', '--index', '2', '1,2']);
+    assert.equal(growth.status, 0, growth.stderr);
+    const evaluated = JSON.parse(growth.stdout) as {
+        status: string;
+        ordinal?: string;
+        bridges?: { id: string }[];
+        rules?: { id: string }[];
+    };
+    assert.equal(evaluated.status, 'evaluated');
+    assert.equal(evaluated.ordinal, 'ω');
+    assert.ok((evaluated.bridges ?? []).some((bridge) => bridge.id === 'prss-to-cnf'));
+    assert.ok((evaluated.rules ?? []).some((rule) => rule.id === 'bridge/prss-to-cnf@1'));
+
+    const rejected = run(['--json', 'conv', 'prss:1,1,2', '--to', 'cnf']);
+    assert.equal(rejected.status, 2);
+    assert.match(rejected.stderr, /bridge\/out-of-domain/);
+    assert.match(rejected.stderr, /canonical form is 1,2/);
+});

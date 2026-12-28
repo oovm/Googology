@@ -3,8 +3,8 @@
     "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Systems that ship a shared behaviour corpus point at it with `corpus`; the fixtures tests replay every corpus on the Rust engine, the Node addon, the WASM module and the TypeScript SDK. `diagrams` records the explicit availability of abyss, expansion and recorded block figures per system; an unavailable entry is an API-level diagram/unsupported refusal, not a guessed shape. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
     "registry": {
         "systems": 13,
-        "rules": 90,
-        "bridges": 21
+        "rules": 93,
+        "bridges": 23
     },
     "consumerPin": {
         "waeCargoRev": "b5beff27109fe2e013337a4a9d165803a164337b",
@@ -776,23 +776,26 @@
         {
             "id": "prss",
             "version": "1",
-            "domain": "standard primitive sequences: a leading 1 followed by positive integers, each at most the previous entry plus one; expanded by nearest-parent verbatim block copying and tail deletion",
-            "outOfDomain": "a first entry other than 1, zero entries, jumps greater than one, words beyond the length or expansion limit; no ordinal order, rank or bridge is registered for this fragment",
+            "domain": "standard primitive sequences: a leading 1 followed by positive integers, each at most the previous entry plus one; expanded by nearest-parent verbatim block copying and tail deletion; the canonical fragment whose offset-one matrix is a canonical primitive sequence carries an ordinal value below epsilon-zero",
+            "outOfDomain": "a first entry other than 1, zero entries, jumps greater than one, words beyond the length or expansion limit; a word whose offset-one matrix is not a canonical primitive-sequence form has no ordinal value and is rejected by the CNF bridges",
             "comparisonKinds": [
                 "notation-order"
             ],
             "operations": [
                 "cmp",
-                "fs"
+                "rank",
+                "fs",
+                "conv"
             ],
-            "ordinalValue": "unavailable",
+            "ordinalValue": "partial",
             "rules": [
                 "prss/syntax@1",
                 "prss/order@1",
                 "prss/fundamental-sequence@1",
+                "prss/ordinal-value@1",
                 "prss/normalize@1"
             ],
-            "oracle": "documentation/rules.md prss section; 1,2,3 at index 1 gives 1,2,2 and 1,2,3,3 at index 0 gives 1,2,3; agrees with height-one BM4 shifted by one on the shared domain",
+            "oracle": "documentation/rules.md prss section; 1,2,3 at index 1 gives 1,2,2 and 1,2,3,3 at index 0 gives 1,2,3; agrees with height-one BM4 shifted by one on the shared canonical domain; 1,2,3 ranks as ω^ω and 1,1,2 is rejected as non-canonical",
             "hosts": [
                 "rust",
                 "node",
@@ -822,6 +825,17 @@
                     "term": "1,2,3,3",
                     "index": 0,
                     "result": "1,2,3"
+                },
+                {
+                    "op": "rank",
+                    "term": "1,2,3",
+                    "value": "ω^ω"
+                },
+                {
+                    "op": "convert",
+                    "term": "1,2,3",
+                    "to": "cnf",
+                    "result": "ω^ω"
                 }
             ],
             "rejections": [
@@ -842,7 +856,7 @@
                 },
                 {
                     "op": "rank",
-                    "term": "1,2,3",
+                    "term": "1,1,2",
                     "code": "rule/unavailable"
                 }
             ],
@@ -853,8 +867,8 @@
                 "continue": "executable",
                 "abyss": "executable",
                 "block": "executable",
-                "rank": "unavailable",
-                "bridge": "unavailable"
+                "rank": "partial",
+                "bridge": "executable"
             }
         },
         {
@@ -1255,6 +1269,20 @@
             "from": "cnf",
             "to": "bms",
             "preservation": "order"
+        },
+        {
+            "id": "prss-to-cnf",
+            "version": "1",
+            "from": "prss",
+            "to": "cnf",
+            "preservation": "ordinal"
+        },
+        {
+            "id": "cnf-to-prss",
+            "version": "1",
+            "from": "cnf",
+            "to": "prss",
+            "preservation": "ordinal"
         },
         {
             "id": "pss-to-bocf",

@@ -596,6 +596,27 @@ test('conversions declare the weakest preservation relation', needsNative, () =>
     assert.equal(accepted.status, 'converted');
     assert.equal(accepted.relation, 'image');
     assert.equal(accepted.result?.normalized, 'ψ_0(1)');
+
+    const prss = api.prss.parse('1,2,3');
+    const prssToCnf = convert({ system: 'prss', term: '1,2,3' }, 'cnf');
+    assert.equal(prssToCnf.status, 'converted');
+    assert.equal(prssToCnf.relation, 'ordinal');
+    assert.equal(prssToCnf.result?.normalized, 'ω^ω');
+    assert.equal(prssToCnf.bridge?.id, 'prss-to-cnf');
+    assert.equal(convert({ system: 'cnf', term: 'ω^ω + 1' }, 'prss').result?.normalized, '1,2,3,1');
+
+    const rank = api.rank(prss);
+    assert.equal(rank.status, 'exact');
+    assert.equal(rank.value, 'ω^ω');
+
+    const notation = api.prss.parse('1,1,2');
+    assert.throws(
+        () => convert({ system: 'prss', term: '1,1,2' }, 'cnf'),
+        (error: unknown) => isGoogologyError(error) && error.code === 'bridge/out-of-domain',
+    );
+    const undetermined = compare(notation, cnf.parse('ω'));
+    assert.equal(undetermined.status, 'undetermined');
+    assert.equal(undetermined.reason?.code, 'bridge/out-of-domain');
 });
 
 test('growth names the basis that actually ran', needsNative, () => {
@@ -777,6 +798,12 @@ test('the fast-growing hierarchy consumes each term ordinal value', needsNative,
     const hydra = api.fgh(api.hydra.parse('(())'), 1n);
     assert.equal(hydra.status, 'evaluated');
     assert.equal(hydra.value, 3n);
+
+    const prss = api.hardy(api.prss.parse('1,2'), 2n);
+    assert.equal(prss.status, 'evaluated');
+    assert.equal(prss.value, 5n);
+    assert.equal(prss.ordinal, 'ω');
+    assert.ok((prss.bridges ?? []).some((bridge) => bridge.id === 'prss-to-cnf'));
 
     const pssBridged = api.fgh(api.pss.parse('(0,0)(1,0)'), 0n);
     assert.equal(pssBridged.status, 'undetermined');

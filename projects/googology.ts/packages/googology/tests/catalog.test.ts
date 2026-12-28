@@ -68,7 +68,8 @@ test('planned and partial schemes do not claim executable expansion', () => {
     assert.equal(CATALOG.scheme('hydra')?.layers.convert, 'supported');
     assert.equal(CATALOG.scheme('hydra')?.layers.diagram, 'supported');
     assert.equal(CATALOG.scheme('prss')?.layers.expand, 'supported');
-    assert.equal(CATALOG.scheme('prss')?.layers.ordinal, 'not-supported');
+    assert.equal(CATALOG.scheme('prss')?.layers.ordinal, 'partial');
+    assert.equal(CATALOG.scheme('prss')?.layers.convert, 'partial');
     assert.equal(CATALOG.scheme('prss')?.layers.diagram, 'supported');
     assert.equal(CATALOG.scheme('pss')?.layers.diagram, 'supported');
     assert.equal(CATALOG.scheme('0-y')?.layers.diagram, 'supported');

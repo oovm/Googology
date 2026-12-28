@@ -229,6 +229,14 @@ pub const RULES: &[RuleMeta] = &[
         description: "Finds the nearest earlier strictly smaller entry as parent, keeps the prefix before it and repeats the verbatim bad part index+1 times (one original part plus index extra copies), then drops the pending tail.",
     },
     RuleMeta {
+        id: "prss/ordinal-value@1",
+        system: "prss",
+        version: "1",
+        domain: "standard primitive sequences whose offset-one height-one matrix is a canonical primitive-sequence form below epsilon-zero",
+        preserves: "the ordinal value below epsilon-zero on the canonical fragment",
+        description: "Shifts each entry down by one and assigns the canonical primitive-sequence ordinal; non-canonical accepted words are refused instead of assigned a guessed value.",
+    },
+    RuleMeta {
         id: "prss/normalize@1",
         system: "prss",
         version: "1",

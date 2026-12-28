@@ -914,6 +914,60 @@ fn a_growth_evaluation_resumes_from_its_state() {
 }
 
 #[test]
+fn prss_terms_convert_rank_compare_and_drive_growth_on_the_canonical_fragment() {
+    let converted = engine().convert(operand("prss", "1,2,3"), SystemId::Cnf).unwrap();
+    assert_eq!(converted.status, "converted");
+    assert_eq!(converted.relation.as_deref(), Some("ordinal"));
+    assert_eq!(converted.result.as_ref().unwrap().normalized, "ω^ω");
+    assert_eq!(converted.bridge.as_ref().unwrap().id, "prss-to-cnf");
+
+    let back = engine().convert(operand("cnf", "ω^ω + 1"), SystemId::Prss).unwrap();
+    assert_eq!(back.status, "converted");
+    assert_eq!(back.result.unwrap().normalized, "1,2,3,1");
+
+    let veblen = engine().convert(operand("prss", "1,2,2"), SystemId::Veblen).unwrap();
+    assert_eq!(veblen.status, "converted");
+    assert_eq!(veblen.result.as_ref().unwrap().normalized, "φ_0(2)");
+    assert_eq!(veblen.bridges.len(), 2);
+
+    let rank = engine().rank(operand("prss", "1,2,3"), Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(rank.status, "exact");
+    assert_eq!(rank.value.as_deref(), Some("ω^ω"));
+    assert!(rank.reasoning.iter().any(|step| step.rule == "prss/ordinal-value@1"));
+
+    let compared = engine().compare(operand("prss", "1,2,3"), operand("cnf", "ω^ω"), None).unwrap();
+    assert_eq!(compared.status, "decided");
+    assert_eq!(compared.relation, Some("eq"));
+    assert_eq!(compared.compared_in.as_deref(), Some("cnf"));
+
+    let via_reverse = engine().compare(operand("prss", "1,2,2"), operand("hydra", "(((())))"), None).unwrap();
+    assert_eq!(via_reverse.status, "decided");
+    assert_eq!(via_reverse.relation, Some("lt"));
+
+    let growth = engine().growth(operand("prss", "1,2"), Hierarchy::Hardy, 2, 10_000).unwrap();
+    assert_eq!(growth.status, "evaluated");
+    assert_eq!(growth.value.as_deref(), Some("5"));
+    assert!(growth.bridges.iter().any(|bridge| bridge.id == "prss-to-cnf"));
+}
+
+#[test]
+fn prss_non_canonical_words_do_not_gain_ordinal_claims() {
+    let error = engine().convert(operand("prss", "1,1,2"), SystemId::Cnf).unwrap_err();
+    assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
+
+    let compared = engine().compare(operand("prss", "1,1,2"), operand("cnf", "ω"), None).unwrap();
+    assert_eq!(compared.status, "undecided");
+    assert_eq!(compared.reason.unwrap().code, "bridge/out-of-domain");
+
+    let rank = engine().rank(operand("prss", "1,1,2"), Some(ComparisonKind::OrdinalOrder)).unwrap();
+    assert_eq!(rank.status, "undecided");
+    assert_eq!(rank.reason.unwrap().code, "rule/unavailable");
+
+    let growth = engine().growth(operand("prss", "1,1,2"), Hierarchy::Hardy, 2, 10_000).unwrap();
+    assert_eq!(growth.status, "undecided");
+}
+
+#[test]
 fn native_execution_never_requires_a_bridge() {
     for (system, term) in [("cnf", "ω^2"), ("bms", "(0)(1)(2)"), ("hydra", "((()))")] {
         let report = engine().run(SystemId::parse(system).unwrap(), term, &[0, 1], 100).unwrap();

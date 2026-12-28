@@ -165,6 +165,22 @@ pub const RULES: &[RuleMeta] = &[
         description: "Maps ω^γ to φ_0(γ), ψ(β) below ε₀ to φ_1(β), and ψ(Ω^{k-1}·(n+1)) to φ_k(n) for k≥2.",
     },
     RuleMeta {
+        id: "bridge/prss-to-cnf@1",
+        system: "bridge",
+        version: "1",
+        domain: "Primitive Sequence words whose offset-one height-one matrix is a canonical primitive-sequence form below epsilon-zero",
+        preserves: "the ordinal value and its order on that canonical fragment",
+        description: "Shifts each entry down by one and reads the canonical primitive sequence as a Cantor normal form ordinal.",
+    },
+    RuleMeta {
+        id: "bridge/cnf-to-prss@1",
+        system: "bridge",
+        version: "1",
+        domain: "Cantor normal form terms below epsilon-zero within the primitive-sequence column limit",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Converts a Cantor normal form term to its canonical primitive sequence and shifts each entry up by one.",
+    },
+    RuleMeta {
         id: "bridge/pss-to-bocf@1",
         system: "bridge",
         version: "1",

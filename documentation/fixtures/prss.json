@@ -1,7 +1,7 @@
 {
     "schema": "googology-fixture/1",
     "system": "prss",
-    "description": "Shared primitive-sequence-system behaviour corpus. Every host must produce the recorded result for each case. Expected values follow documentation/rules.md: the standard primitive-sequence domain, lexicographic notation order, nearest strictly smaller parent, verbatim bad block copied index + 1 times, tail deletion when no parent exists, and no ordinal rank or bridge.",
+    "description": "Shared primitive-sequence-system behaviour corpus. Every host must produce the recorded result for each case. Expected values follow documentation/rules.md: the standard primitive-sequence domain, lexicographic notation order, nearest strictly smaller parent, verbatim bad block copied index + 1 times, tail deletion when no parent exists, and an ordinal bridge to CNF only on the canonical fragment whose offset-one matrix is a Fish canonical primitive sequence.",
     "cases": [
         { "name": "parse-standard", "op": "parse", "term": "1,2,3", "normalized": "1,2,3" },
         { "name": "parse-empty-word", "op": "parse", "term": "0", "normalized": "0" },
@@ -15,8 +15,10 @@
         { "name": "fs-no-parent-deletes-tail", "op": "fs", "term": "1,2,1", "index": 2, "result": "1,2" },
         { "name": "fs-single-entry-to-empty", "op": "fs", "term": "1", "index": 0, "result": "0" },
         { "name": "boundary-empty-word", "op": "fs", "term": "0", "index": 0, "status": "not-applicable", "code": "rule/not-applicable" },
-        { "name": "rank-unregistered", "op": "rank", "term": "1,2,3", "status": "undecided", "code": "rule/unavailable" },
-        { "name": "compare-cross-stays-undecided", "op": "compare", "term": "1,2,3", "right": { "system": "bms", "term": "(0)(1)(2)" }, "status": "undecided", "code": "bridge/unregistered" },
+        { "name": "rank-canonical", "op": "rank", "term": "1,2,3", "value": "ω^ω" },
+        { "name": "rank-noncanonical", "op": "rank", "term": "1,1,2", "status": "undecided", "code": "rule/unavailable" },
+        { "name": "compare-cross-canonical", "op": "compare", "term": "1,2,3", "right": { "system": "bms", "term": "(0)(1)(2)" }, "relation": "eq" },
+        { "name": "compare-cross-noncanonical", "op": "compare", "term": "1,1,2", "right": { "system": "cnf", "term": "ω" }, "status": "undecided", "code": "bridge/out-of-domain" },
         { "name": "reject-first-not-one", "op": "parse", "term": "2,3", "error": "prss/out-of-domain" },
         { "name": "reject-jump", "op": "parse", "term": "1,3", "error": "prss/out-of-domain" },
         { "name": "reject-zero-entry", "op": "parse", "term": "1,0", "error": "prss/out-of-domain" },

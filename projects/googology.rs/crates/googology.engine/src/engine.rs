@@ -672,14 +672,14 @@ impl Engine {
             let result = if convert_left {
                 convert_path(&left.value, left.system, &path).and_then(|converted| {
                     let text = value_display(&converted);
-                    let ordering = compare_values(&converted, &right.value)?;
+                    let ordering = compare_bridged(&converted, &right.value, target)?;
                     Ok((converted, right.value.clone(), Some(text), None, ordering))
                 })
             }
             else {
                 convert_path(&right.value, right.system, &path).and_then(|converted| {
                     let text = value_display(&converted);
-                    let ordering = compare_values(&left.value, &converted)?;
+                    let ordering = compare_bridged(&left.value, &converted, target)?;
                     Ok((left.value.clone(), converted, None, Some(text), ordering))
                 })
             };
@@ -890,16 +890,24 @@ impl Engine {
                         "the reduced pair-sequence fragment has no registered ordinal value; its lexicographic order and fundamental sequences are implemented separately",
                     ),
                 )),
-                Value::Prss(_) => Ok(undecided_rank(
-                    &parsed,
-                    effective,
-                    rules,
-                    reasoning,
-                    Reason::new(
-                        "rule/unavailable",
-                        "the primitive-sequence fragment has no registered ordinal value; its notation order and fundamental sequences are implemented separately",
-                    ),
-                )),
+                Value::Prss(value) => {
+                    if let Ok(ordinal) = bridge::prss_to_cnf(value) {
+                        let rule = "prss/ordinal-value@1";
+                        push_rule(&mut rules, rule);
+                        reasoning.push(exact_step(rule, "canonical-primitive-sequence", &ordinal.display()));
+                        return Ok(exact_rank(&parsed, effective, ordinal.display(), rules, reasoning));
+                    }
+                    Ok(undecided_rank(
+                        &parsed,
+                        effective,
+                        rules,
+                        reasoning,
+                        Reason::new(
+                            "rule/unavailable",
+                            "the primitive-sequence word is not in the canonical fragment assigned an ordinal value; its notation order and fundamental sequences remain available",
+                        ),
+                    ))
+                }
                 Value::ZeroY(_) => Ok(undecided_rank(
                     &parsed,
                     effective,
@@ -2843,6 +2851,22 @@ fn parsed_step(parsed: &Parsed) -> ReasoningStep {
     )
 }
 
+fn compare_bridged(left: &Value, right: &Value, system: SystemId) -> Result<Ordering> {
+    if system == SystemId::Prss {
+        return compare_prss_ordinals(left, right);
+    }
+    compare_values(left, right)
+}
+
+/// PrSS 的记法序只描述写出的词；跨体系比较落到 PrSS 时，
+/// 必须再经规范域桥转成 CNF 比较，不能让非规范词借用记法序。
+fn compare_prss_ordinals(left: &Value, right: &Value) -> Result<Ordering> {
+    match (left, right) {
+        (Value::Prss(left), Value::Prss(right)) => Ok(bridge::prss_to_cnf(left)?.compare(&bridge::prss_to_cnf(right)?)),
+        _ => Err(GogError::new(ErrorCode::Internal, "PrSS ordinal comparison received a non-prss value")),
+    }
+}
+
 fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
     match (left, right) {
         (Value::Nat(left), Value::Nat(right)) => Ok(left.compare(right)),
@@ -2960,6 +2984,14 @@ fn convert_value(value: &Value, from: SystemId, to: SystemId) -> Result<Value> {
         (SystemId::Cnf, SystemId::Bms) => match value {
             Value::Cnf(value) => Ok(Value::Bms(bridge::cnf_to_bms(value)?)),
             _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-bms received a non-cnf value")),
+        },
+        (SystemId::Prss, SystemId::Cnf) => match value {
+            Value::Prss(value) => Ok(Value::Cnf(bridge::prss_to_cnf(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "prss-to-cnf received a non-prss value")),
+        },
+        (SystemId::Cnf, SystemId::Prss) => match value {
+            Value::Cnf(value) => Ok(Value::Prss(bridge::cnf_to_prss(value)?)),
+            _ => Err(GogError::new(ErrorCode::Internal, "cnf-to-prss received a non-cnf value")),
         },
         (SystemId::Pss, SystemId::Bocf) => match value {
             Value::Pss(value) => Ok(Value::Bocf(bridge::pss_to_bocf(value)?)),

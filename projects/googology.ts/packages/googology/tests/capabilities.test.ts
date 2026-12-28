@@ -54,7 +54,8 @@ test('planned rows do not advertise expansion support', () => {
     const prss = capabilityRows().find((row) => row.id === 'prss');
     assert.ok(prss);
     assert.equal(prss.operations.diagram.status, 'supported');
-    assert.equal(prss.operations.convert.status, 'not-supported');
+    assert.equal(prss.operations.convert.status, 'partial');
+    assert.match(prss.operations.convert.note ?? '', /canonical primitive-sequence fragment/);
     assert.equal(prss.operations.step.status, 'not-supported');
     const zeroY = capabilityRows().find((row) => row.id === '0-y');
     assert.ok(zeroY);

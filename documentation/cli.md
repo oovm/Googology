@@ -18,7 +18,7 @@
 | `step` | `service.step` → `mapStep` → `renderStep` | 执行一步确定性推导。九头蛇按书写树解析（`hydra.parse`），保留字面形状；`--copies` 只适用于九头蛇，默认 1。状态为 `stepped`、`finished` 或 `not-applicable`；前两者退出码 0，后者退出码 1。 |
 | `trace` | `hydra.battle` / `goodstein.sequence` → `mapTrace` → `renderTrace`、`toDerivationTraceRecord` | 运行有限步推导轨迹。`--max-steps` 默认 100，范围 1–10000；只接受有确定性推导器的九头蛇与 Goodstein，其他体系返回 `rule/not-applicable`。轨迹完成或达到步数上限都以 0 退出并在 `reason` 中区分。`--out <path>` 把带 `schema: 1` 的推导记录写成格式化 JSON（至少一条已展开步骤）；`--json` 仍输出原轨迹 JSON，仅 `--out` 且非 `--json` 时打印 `wrote <path>`。 |
 | `fgh`、`hardy`、`sgh` | 同名 SDK 函数 → `renderGrowth` | 分别计算快增长、Hardy、慢增长层级的一个值。保留层级、指标、序数和桥接依据。单点求值不能判定增长率的最终支配关系。 |
-| `conv` | `service.convert` → `mapConvert` → `renderConvert` | `--to` 必须指向已注册体系。默认要求序数保持，`--require image` 接受构造像。成功时使用目标体系和正规化结果，保留 `bridge` 与 `bridges`；未转换的报告映射为 `undetermined`。 |
+| `conv` | `service.convert` → `mapConvert` → `renderConvert` | `--to` 必须指向已注册体系。默认要求序数保持，`--require image` 接受构造像。`prss` ↔ `cnf` 只在规范原始序列片段上转换，非规范词返回 `bridge/out-of-domain`（如 `1,1,2` 提示规范词 `1,2`）。成功时使用目标体系和正规化结果，保留 `bridge` 与 `bridges`；未转换的报告映射为 `undetermined`。 |
 
 `kindOption` 负责把 `size`、`ordinal`、`growth`、`notation` 和 `lexicographic` 等别名映射为比较种类。修改比较种类时，核对[适用域和桥接条件](rules.md)。支持转换并不自动意味着保序。
 

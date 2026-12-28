@@ -31,8 +31,11 @@ test('prss parses, compares, expands and keeps its own block record', () => {
         return (error as { code?: string }).code === 'prss/out-of-domain';
     });
     const rank = service.rank('prss', '1,2,3');
-    assert.equal(rank.status, 'undecided');
-    assert.equal(rank.reason?.code, 'rule/unavailable');
+    assert.equal(rank.status, 'exact');
+    assert.equal(rank.value, 'ω^ω');
+    const noncanonical = service.rank('prss', '1,1,2');
+    assert.equal(noncanonical.status, 'undecided');
+    assert.equal(noncanonical.reason?.code, 'rule/unavailable');
 });
 
 test('prss block figure draws the aligned input, copy and output rows', () => {

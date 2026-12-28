@@ -12,7 +12,7 @@ pub mod rules;
 use serde::Serialize;
 
 use googology_ordinal::{bocf, cnf::Cnf, mocf, nat::NatTerm, veblen};
-use googology_rewrite::{bms, goodstein, hydra, pss};
+use googology_rewrite::{bms, goodstein, hydra, prss, pss};
 use googology_types::{
     Diagnostic,
     diagnostic::DiagnosticReport,
@@ -144,7 +144,7 @@ pub fn preservation(id: &str) -> Option<Preservation> {
         "nat-to-cnf" | "cnf-to-nat" | "cnf-to-veblen" | "veblen-to-cnf" | "cnf-to-bocf" | "bocf-to-cnf" | "cnf-to-mocf"
         | "mocf-to-cnf" | "hydra-to-cnf" | "cnf-to-hydra" | "goodstein-to-cnf" | "cnf-to-goodstein" | "veblen-to-mocf"
         | "mocf-to-veblen" | "veblen-to-bocf" | "bocf-to-veblen" | "nat-to-bms" | "bms-to-nat" | "bms-to-cnf"
-        | "cnf-to-bms" => Some(Preservation::Ordinal),
+        | "cnf-to-bms" | "prss-to-cnf" | "cnf-to-prss" => Some(Preservation::Ordinal),
         "pss-to-bocf" => Some(Preservation::Image),
         _ => None,
     }
@@ -365,6 +365,24 @@ pub const BRIDGES: &[BridgeMeta] = &[
         domain: "Cantor normal form terms below epsilon-zero",
         preserves: "the ordinal value and its order below epsilon-zero",
         description: "Builds the canonical primitive sequence by reading each omega power as a block and shifting its exponent sequence up by one.",
+    },
+    BridgeMeta {
+        id: "prss-to-cnf",
+        version: "1",
+        from: "prss",
+        to: "cnf",
+        domain: "Primitive Sequence words whose offset-one height-one matrix is a canonical primitive-sequence form below epsilon-zero",
+        preserves: "the ordinal value and its order on that canonical fragment",
+        description: "Shifts each entry down by one and reads the canonical primitive sequence as a Cantor normal form ordinal.",
+    },
+    BridgeMeta {
+        id: "cnf-to-prss",
+        version: "1",
+        from: "cnf",
+        to: "prss",
+        domain: "Cantor normal form terms below epsilon-zero within the primitive-sequence column limit",
+        preserves: "the ordinal value and its order below epsilon-zero",
+        description: "Converts a Cantor normal form term to its canonical primitive sequence and shifts each entry up by one.",
     },
     BridgeMeta {
         id: "pss-to-bocf",
@@ -626,6 +644,74 @@ fn cnf_to_prss_values(value: &Cnf) -> std::result::Result<Vec<i64>, BridgeError>
         }
     }
     Ok(values)
+}
+
+fn display_prss_word(values: &[i64]) -> String {
+    if values.is_empty() {
+        return "0".to_string();
+    }
+    values.iter().map(|value| (value + 1).to_string()).collect::<Vec<_>>().join(",")
+}
+
+/// 将规范原始序列词转换为其 Cantor 范式序数。
+///
+/// PrSS 项从 1 起算，偏移一后的单行高度矩阵必须恰好等于
+/// Fish 分析器使用的规范原始序列形式。仅满足相邻步长约束、
+/// 但偏移后不是规范形式的词会被作为域外拒绝，从而不会
+/// 折叠出错误的序数解释。
+pub fn prss_to_cnf(value: &prss::Prss) -> std::result::Result<Cnf, BridgeError> {
+    if value.entries.is_empty() {
+        return Ok(Cnf::finite(0));
+    }
+    let mut values = Vec::with_capacity(value.entries.len());
+    for entry in &value.entries {
+        let shifted = entry.checked_sub(1).ok_or_else(|| {
+            BridgeError::term_out_of_domain(
+                value.display(),
+                "a primitive sequence entry is zero and cannot be shifted below one",
+            )
+        })?;
+        values.push(i64::try_from(shifted).map_err(|_| {
+            BridgeError::out_of_domain("the primitive sequence entry does not fit the signed matrix value range")
+        })?);
+    }
+    let standard = bms::standardize_values(&values);
+    if standard != values {
+        return Err(BridgeError::term_out_of_domain(
+            value.display(),
+            format!(
+                "the primitive sequence is not a canonical primitive-sequence form; its canonical form is {}",
+                display_prss_word(&standard)
+            ),
+        ));
+    }
+    let text = prss_ordinal_text(&values).replace('w', "ω");
+    googology_ordinal::cnf::parse(&text).map_err(|error| {
+        BridgeError::Other(GogError::new(
+            ErrorCode::Internal,
+            format!("the primitive-sequence ordinal `{text}` is not a Cantor normal form: {error}"),
+        ))
+    })
+}
+
+/// 将 ε₀ 以下的 Cantor 范式项转换为规范原始序列词。
+pub fn cnf_to_prss(value: &Cnf) -> std::result::Result<prss::Prss, BridgeError> {
+    let values = cnf_to_prss_values(value)?;
+    if values.is_empty() {
+        return Ok(prss::Prss::zero());
+    }
+    let entries = values
+        .into_iter()
+        .map(|value| {
+            u64::try_from(value + 1).map_err(|_| BridgeError::out_of_domain("the shifted primitive sequence entry is negative"))
+        })
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    prss::parse(&entries.iter().map(u64::to_string).collect::<Vec<_>>().join(",")).map_err(|error| {
+        BridgeError::Other(GogError::new(
+            ErrorCode::Internal,
+            format!("the inverse primitive sequence is not valid PrSS: {error}"),
+        ))
+    })
 }
 
 /// 将 ε₀ 以下的 Cantor 范式项嵌入 Veblen 范式。
@@ -1249,6 +1335,44 @@ mod tests {
             let rebuilt = cnf_to_bms(&ordinal).unwrap();
             assert_eq!(rebuilt.display(), matrix.display(), "round trip failed for {:?}", values);
             assert_eq!(bms_to_cnf(&rebuilt).unwrap().display(), ordinal.display(), "ordinal changed for {:?}", values);
+        }
+    }
+
+    #[test]
+    fn prss_bridge_round_trips_the_canonical_fragment() {
+        for (word, ordinal) in [
+            ("0", "0"),
+            ("1", "1"),
+            ("1,1,1", "3"),
+            ("1,2", "ω"),
+            ("1,2,1,2", "ω·2"),
+            ("1,2,2", "ω^2"),
+            ("1,2,3", "ω^ω"),
+            ("1,2,3,2", "ω^(ω + 1)"),
+            ("1,2,3,1", "ω^ω + 1"),
+        ] {
+            let term = prss::parse(word).unwrap();
+            let parsed = prss_to_cnf(&term).unwrap();
+            assert_eq!(parsed.display(), ordinal, "forward bridge failed for {word}");
+            assert_eq!(cnf_to_prss(&parsed).unwrap().display(), word, "reverse bridge failed for {word}");
+        }
+    }
+
+    #[test]
+    fn prss_bridge_excludes_non_canonical_words() {
+        let term = prss::parse("1,1,2").unwrap();
+        let error = GogError::from(prss_to_cnf(&term).unwrap_err());
+        assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
+        assert!(error.message.contains("canonical"), "{}", error.message);
+        assert!(error.message.contains("1,2"), "{}", error.message);
+    }
+
+    #[test]
+    fn prss_bridge_registers_explicit_ordinal_preservation() {
+        for id in ["prss-to-cnf", "cnf-to-prss"] {
+            let bridge = BRIDGES.iter().find(|bridge| bridge.id == id).unwrap_or_else(|| panic!("missing {id}"));
+            assert_eq!(preservation(id), Some(Preservation::Ordinal));
+            assert!(preserves_order(bridge));
         }
     }
 
