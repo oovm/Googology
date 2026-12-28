@@ -7,7 +7,7 @@
  */
 
 /** Registered notation systems. */
-export type SystemId = 'nat' | 'cnf' | 'bms' | 'veblen' | 'bocf' | 'mocf' | 'hydra' | 'goodstein' | 'pss' | '0-y';
+export type SystemId = 'nat' | 'cnf' | 'bms' | 'veblen' | 'bocf' | 'mocf' | 'hydra' | 'goodstein' | 'pss' | 'prss' | '0-y';
 
 /** The comparison kinds this product keeps separate. */
 export type ComparisonKind = 'finite-size' | 'ordinal-order' | 'growth-strength' | 'notation-order';
@@ -237,7 +237,7 @@ export interface ReductionOptions {
 }
 
 /** Figure families implemented by the current build. */
-export type DiagramKind = 'mountain' | 'expansion';
+export type DiagramKind = 'mountain' | 'expansion' | 'block';
 
 /** How an expansion figure reads its edges. */
 export type ExpansionMode = 'fundamental-sequence' | 'continuous';
@@ -265,6 +265,30 @@ export interface DiagramStep {
     readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
 }
 
+/** One checked candidate during block-root selection. */
+export interface BlockCandidate {
+    readonly column: number;
+    readonly value: string;
+    /** `false` marks a skipped equal candidate that must not become a parent edge. */
+    readonly accepted: boolean;
+}
+
+/** Structural block expansion record, shared by PSS, PrSS and 0-Y figures. */
+export interface DiagramBlock {
+    readonly root?: number;
+    readonly activeRow?: number;
+    readonly width?: number;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: bigint;
+    readonly head?: string;
+    readonly removed?: string;
+    readonly added: readonly string[];
+    readonly delta: readonly string[];
+    readonly result: string;
+    readonly candidates: readonly BlockCandidate[];
+}
+
 /** Machine-readable description of one rendered figure. */
 export interface DiagramSummary {
     readonly kind: DiagramKind;
@@ -285,6 +309,14 @@ export interface DiagramSummary {
     readonly parents?: readonly (number | null)[];
     /** Expansion records, for an expansion figure. */
     readonly steps?: readonly DiagramStep[];
+    /** Row cells indexed by column then row, for a lane mountain figure. */
+    readonly cells?: readonly (readonly string[])[];
+    /** Parent addresses indexed by column then row. */
+    readonly parentRows?: readonly (readonly (number | null)[])[];
+    /** Active row marked in a block or multi-row figure. */
+    readonly activeRow?: number;
+    /** Structured block record, for a block figure. */
+    readonly block?: DiagramBlock;
 }
 
 /** Rendered figure and its machine-readable summary. */
@@ -320,6 +352,10 @@ export type {
     TexRequest,
     WireBound,
     WireBridgeInfo,
+    WireBlockCandidate,
+    WireBlockExpansion,
+    WireDiagramCell,
+    WireDiagramParent,
     WireBridgeReference,
     WireBmsExpansion,
     WireBudgetReport,

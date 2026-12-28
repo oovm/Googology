@@ -228,6 +228,10 @@ pub enum FsOutcome {
 /// 好部坏部、副本数与新增列都与已提交结果一致。
 #[derive(Debug, Clone, Serialize)]
 pub struct BlockRecord {
+    /// 选根过程中沿前驱链检查过的候选列；被跳过的等值候选 `accepted = false`，最终父边只连 `accepted = true` 的列。
+    pub candidates: Vec<BlockCandidate>,
+    /// 从纸带删除的待定末列文本。
+    pub removed: Option<String>,
     /// 末列在活动行上的父列，即块根。写成十进制字符串，
     /// 使完整的下标能穿过每一处 JSON 边界。
     pub root: String,
@@ -247,6 +251,72 @@ pub struct BlockRecord {
     pub added: Vec<String>,
     /// 读回后的规范词。
     pub result: String,
+}
+
+/// 选根时的一个候选列。
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct BlockCandidate {
+    /// 候选列下标。
+    pub column: usize,
+    /// 该候选在该行的读回值。
+    pub value: String,
+    /// 是否成为最终父边（块根）；被跳过的等值候选为 false。
+    pub accepted: bool,
+}
+
+/// 读回后的纸带结构视图：行、高度与逐列各行父址。
+#[derive(Debug, Clone, Serialize)]
+pub struct Structure {
+    /// 重建的逐行 `[列, 父地址]` 对。
+    pub rows: Vec<Vec<[usize; 2]>>,
+    /// 每列高度。
+    pub heights: Vec<usize>,
+    /// 每列的数字文本。
+    pub digits: Vec<String>,
+    /// `parents[column][row]`：第 column 列第 row 行的绝对父列。
+    pub parents: Vec<Vec<usize>>,
+    /// `grid[row][column]`：读回的数值，行高不足时读作 1。
+    pub grid: Vec<Vec<u64>>,
+}
+
+/// 只重建纸带结构，不执行任何展开指令。
+pub fn structure(word: &ZeroY, budget: &mut Budget) -> Result<Structure> {
+    let (tape, rows) = mountain(&word.entries, budget)?;
+    let grid = levels(&tape)?;
+    let digits = (0..tape.len()).map(|column| column_digits(&tape, &grid, column)).collect::<Vec<_>>();
+    Ok(Structure {
+        rows,
+        heights: tape.iter().map(Column::height).collect(),
+        digits,
+        parents: tape.iter().map(|column| column.parents.clone()).collect(),
+        grid,
+    })
+}
+
+fn candidate_chain(tape: &[Column], grid: &[Vec<u64>], last: usize, row: usize) -> Vec<BlockCandidate> {
+    let mut out = Vec::new();
+    let target = grid[row][last];
+    let mut cursor = last;
+    loop {
+        let previous = if row == 0 {
+            cursor.checked_sub(1)
+        }
+        else {
+            tape.get(cursor).and_then(|column| column.parents.get(row - 1).copied()).filter(|parent| *parent < cursor)
+        };
+        let Some(candidate) = previous
+        else {
+            break;
+        };
+        let value = grid[row][candidate];
+        if value < target {
+            out.push(BlockCandidate { column: candidate, value: value.to_string(), accepted: true });
+            break;
+        }
+        out.push(BlockCandidate { column: candidate, value: value.to_string(), accepted: false });
+        cursor = candidate;
+    }
+    out
 }
 
 fn too_large(message: impl Into<String>) -> GogError {
@@ -453,6 +523,12 @@ pub fn expand_recorded(
             ));
         }
     }
+    let before_grid = levels(&tape)?;
+    let removed = tape.len().checked_sub(1).map(|last| column_digits(&tape, &before_grid, last));
+    let candidates = match selection {
+        Some((_, row, _)) => tape.len().checked_sub(1).map(|last| candidate_chain(&tape, &before_grid, last, row)).unwrap_or_default(),
+        None => Vec::new(),
+    };
     tape.pop();
     let grid = levels(&tape)?;
     let result = ZeroY { entries: grid.first().cloned().unwrap_or_default() };
@@ -482,6 +558,8 @@ pub fn expand_recorded(
         let head = column_digits(&tape, &grid, head_index);
         let added = (head_index + 1..tape.len()).map(|column| column_digits(&tape, &grid, column)).collect::<Vec<_>>();
         BlockRecord {
+            candidates,
+            removed,
             root: root.to_string(),
             active_row: row.to_string(),
             width: width.to_string(),

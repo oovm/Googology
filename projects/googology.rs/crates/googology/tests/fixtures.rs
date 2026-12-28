@@ -63,6 +63,9 @@ fn every_zero_y_case_matches_the_shared_corpus() {
             for field in ["good", "bad", "added"] {
                 assert_eq!(expected[field], wire[field], "`{name}` record.{field}");
             }
+            if let Some(candidates) = expected.get("candidates") {
+                assert_eq!(candidates, &wire["candidates"], "`{name}` record.candidates");
+            }
         }
         else {
             assert!(report.y.is_none(), "`{name}` must not carry a block record");
@@ -475,6 +478,11 @@ fn every_goodstein_case_matches_the_shared_corpus() {
 #[test]
 fn every_pss_case_matches_the_shared_corpus() {
     assert_coverage("pss");
+}
+
+#[test]
+fn every_prss_case_matches_the_shared_corpus() {
+    assert_coverage("prss");
 }
 
 #[test]

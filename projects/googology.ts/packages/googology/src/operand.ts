@@ -18,6 +18,7 @@ const SYSTEM_IDS: readonly SystemId[] = [
     'hydra',
     'goodstein',
     'pss',
+    'prss',
     '0-y',
 ];
 

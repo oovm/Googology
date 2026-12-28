@@ -54,7 +54,7 @@ const root = findRoot(here);
 const addon = nativeBinding();
 const needsNative = { skip: addon === undefined };
 
-const systems = ['veblen', 'bocf', 'mocf', 'hydra', 'goodstein', 'pss', 'growth'];
+const systems = ['veblen', 'bocf', 'mocf', 'hydra', 'goodstein', 'pss', 'prss', 'growth'];
 
 function loadCorpus(name: string): { system: string; cases: CorpusCase[] } {
     return JSON.parse(readFileSync(path.join(root, 'documentation', 'fixtures', `${name}.json`), 'utf8')) as {

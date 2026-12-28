@@ -133,3 +133,9 @@ export async function diagramReduction(request) {
     const api = await loadGoogologyWasm();
     return api.diagram_reduction(request);
 }
+
+/** Renders a recorded block expansion without re-running expansion. */
+export async function diagramBlock(request) {
+    const api = await loadGoogologyWasm();
+    return api.diagram_block(request);
+}

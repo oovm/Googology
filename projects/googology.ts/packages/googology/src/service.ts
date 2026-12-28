@@ -276,8 +276,8 @@ export function drive(system: SystemId, term: string, request: DriveRequest): Wi
 }
 
 /** Renders a mountain figure from a BM4 term and its derived parent references. */
-export function diagramMountain(term: string): WireDiagramReport {
-    return invoke<WireDiagramReport>(() => binding('diagram_mountain').diagram_mountain({ term }));
+export function diagramMountain(system: SystemId, term: string): WireDiagramReport {
+    return invoke<WireDiagramReport>(() => binding('diagram_mountain').diagram_mountain({ system, term }));
 }
 
 /** Renders already-computed fundamental-sequence samples; no expansion runs here. */
@@ -286,13 +286,43 @@ export function diagramExpansion(
     samples: readonly string[],
     source?: string,
     stop?: { readonly code: string; readonly message: string; readonly at_index?: bigint },
+    indices: readonly bigint[] = [],
 ): WireDiagramReport {
     return invoke<WireDiagramReport>(() =>
         binding('diagram_expansion').diagram_expansion({
             system,
             samples: [...samples],
+            indices: [...indices],
             ...(source === undefined ? {} : { source }),
             ...(stop === undefined ? {} : { stop }),
+        }),
+    );
+}
+
+/** Renders a structured block expansion record; no expansion runs here. */
+export function diagramBlock(
+    system: SystemId,
+    input: string | undefined,
+    record: import('./types.js').DiagramBlock,
+): WireDiagramReport {
+    return invoke<WireDiagramReport>(() =>
+        binding('diagram_block').diagram_block({
+            system,
+            ...(input === undefined ? {} : { input }),
+            record: {
+                ...(record.root === undefined ? {} : { root: record.root }),
+                ...(record.activeRow === undefined ? {} : { activeRow: record.activeRow }),
+                ...(record.width === undefined ? {} : { width: record.width }),
+                good: [...record.good],
+                bad: [...record.bad],
+                copies: record.copies,
+                ...(record.head === undefined ? {} : { head: record.head }),
+                ...(record.removed === undefined ? {} : { removed: record.removed }),
+                added: [...record.added],
+                delta: [...record.delta],
+                result: record.result,
+                candidates: record.candidates.map((candidate) => ({ ...candidate })),
+            },
         }),
     );
 }

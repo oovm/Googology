@@ -22,7 +22,7 @@ use googology::{
     },
 };
 use googology_wire::{
-    CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
+    BlockRequest, CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
     ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport, WireDriveReport,
     WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest,
     WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
@@ -185,10 +185,11 @@ fn growth_resume(request: WireGrowthResumeRequest) -> Result<WireGrowthReport> {
         .and_then(|report| WireGrowthReport::try_from(&report).map_err(internal_error))
 }
 
-/// 由一个 BM4 项渲染山形图。
+/// 由一个记法项渲染山形图。
 #[function]
 fn diagram_mountain(request: MountainRequest) -> Result<WireDiagramReport> {
-    diagram::mountain(&request.term)
+    let system = request_system(&request.system)?;
+    diagram::mountain(system, &request.term)
         .map_err(fail)
         .and_then(|report| WireDiagramReport::try_from(&report).map_err(internal_error))
 }
@@ -198,7 +199,17 @@ fn diagram_mountain(request: MountainRequest) -> Result<WireDiagramReport> {
 fn diagram_expansion(request: ExpansionRequest) -> Result<WireDiagramReport> {
     let system = request_system(&request.system)?;
     let stop = request.stop.map(DiagramStop::try_from).transpose().map_err(argument_error)?;
-    diagram::samples(system, request.source.as_deref(), &request.samples, stop)
+    diagram::samples(system, request.source.as_deref(), &request.samples, &request.indices, stop)
+        .map_err(fail)
+        .and_then(|report| WireDiagramReport::try_from(&report).map_err(internal_error))
+}
+
+/// 由一份已记录的块展开绘制块展开图。
+#[function]
+fn diagram_block(request: BlockRequest) -> Result<WireDiagramReport> {
+    let system = request_system(&request.system)?;
+    let record = diagram::DiagramBlock::from(&request.record);
+    diagram::block(system, request.input.as_deref(), &record)
         .map_err(fail)
         .and_then(|report| WireDiagramReport::try_from(&report).map_err(internal_error))
 }
@@ -294,5 +305,6 @@ register_module![
     tex,
     diagram_mountain,
     diagram_expansion,
+    diagram_block,
     diagram_reduction
 ];

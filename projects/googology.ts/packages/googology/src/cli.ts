@@ -8,7 +8,7 @@
  * display text and the exit-code contract.
  */
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -18,7 +18,8 @@ import { createCli, type CommandContext, type ParsedOptions } from '@wae/command
 import { CAPABILITY_OPERATIONS, capabilityRows } from './capabilities.js';
 import { CATALOG, CATALOG_LAYERS } from './catalog.js';
 import type { NotationFamily, NotationScheme } from './catalog.js';
-import { expansion, mountain, reduction } from './diagram.js';
+import { block, expansion, mountain, reduction } from './diagram.js';
+import type { DiagramBlock } from './types.js';
 import { EXAMPLE_IDS, exampleArtifacts, isExampleId, runExample } from './examples.js';
 import type { ExampleResult } from './examples.js';
 import { GoogologyError } from './errors.js';
@@ -99,6 +100,10 @@ const errorKeys: Record<string, string> = {
     'pss/out-of-domain': 'pssOutOfDomain',
     'pss/value-out-of-range': 'pssValueOutOfRange',
     'pss/too-large': 'tooLarge',
+    'prss/invalid-term': 'invalidTerm',
+    'prss/out-of-domain': 'prssOutOfDomain',
+    'prss/value-out-of-range': 'valueOutOfRange',
+    'prss/too-large': 'tooLarge',
     '0-y/invalid-term': 'invalidTerm',
     '0-y/out-of-domain': 'zeroYOutOfDomain',
     '0-y/value-out-of-range': 'valueOutOfRange',
@@ -220,7 +225,8 @@ function diagramKindOption(options: ParsedOptions, ctx: CommandContext): Diagram
     const normalized = raw.trim().toLowerCase().replace(/_/g, '-');
     if (normalized === 'mountain') return 'mountain';
     if (normalized === 'expansion') return 'expansion';
-    throw new GoogologyError('cli/invalid-option', `unknown figure kind \`${raw}\`; use mountain or expansion`);
+    if (normalized === 'block') return 'block';
+    throw new GoogologyError('cli/invalid-option', `unknown figure kind \`${raw}\`; use mountain, expansion or block`);
 }
 
 function expansionModeOption(options: ParsedOptions): ExpansionMode {
@@ -683,6 +689,7 @@ cli.command('draw', 'cli.cmd.draw')
     .option('--system <system>', 'cli.opt.system')
     .option('--kind <kind>', 'cli.opt.diagramKind')
     .option('--mode <mode>', 'cli.opt.mode')
+    .option('--record <path>', 'cli.opt.record')
     .option('--take <n>', 'cli.opt.take')
     .option('--index <n>', 'cli.opt.index')
     .option('--budget <n>', 'cli.opt.budget')
@@ -693,7 +700,7 @@ cli.command('draw', 'cli.cmd.draw')
                 options,
                 0,
                 ctx,
-                'gog draw <term> --kind mountain|expansion [--system <id>] [--take <n>] [--out <path>]',
+                'gog draw <term> --kind mountain|expansion|block [--system <id>] [--take <n>] [--record <path>] [--out <path>]',
             );
             const parsed = parseInput(raw, systemOption(options));
             const kind = diagramKindOption(options, ctx);
@@ -707,7 +714,9 @@ cli.command('draw', 'cli.cmd.draw')
             const figure =
                 kind === 'mountain'
                     ? drawMountain(parsed)
-                    : drawExpansion(parsed, mode, take, index, budget);
+                    : kind === 'block'
+                      ? await drawBlock(parsed, options)
+                      : drawExpansion(parsed, mode, take, index, budget);
             const out = optionText(options, 'out');
             if (out !== undefined) {
                 await writeFile(out, figure.svg, 'utf8');
@@ -724,12 +733,36 @@ cli.command('draw', 'cli.cmd.draw')
     );
 
 function drawMountain(term: Term) {
-    if (term.system !== 'bms') {
-        throw new GoogologyError('diagram/unsupported', 'a mountain figure requires a term parsed by `bms.parse`', {
-            params: { system: term.system },
-        });
-    }
     return mountain(term);
+}
+
+async function drawBlock(term: Term, options: ParsedOptions) {
+    const path = optionText(options, 'record');
+    if (path === undefined) {
+        throw new GoogologyError('diagram/invalid-option', '`--kind block` requires `--record <path>` pointing to a saved block record JSON');
+    }
+    const raw = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>;
+    const record: DiagramBlock = {
+        ...(typeof raw.root === 'number' ? { root: raw.root } : {}),
+        ...(typeof raw.activeRow === 'number'
+            ? { activeRow: raw.activeRow }
+            : typeof raw.active_row === 'number'
+              ? { activeRow: raw.active_row }
+              : {}),
+        ...(typeof raw.width === 'number' ? { width: raw.width } : {}),
+        good: (raw.good as string[] | undefined) ?? [],
+        bad: (raw.bad as string[] | undefined) ?? [],
+        copies: BigInt(String(raw.copies ?? '0')),
+        ...(typeof raw.head === 'string' ? { head: raw.head } : {}),
+        ...(typeof raw.removed === 'string' ? { removed: raw.removed } : {}),
+        added: (raw.added as string[] | undefined) ?? [],
+        delta: (raw.delta as string[] | undefined) ?? [],
+        result: String(raw.result ?? ''),
+        candidates: ((raw.candidates as { column: number; value: string; accepted: boolean }[] | undefined) ?? []).map(
+            (candidate) => ({ column: candidate.column, value: candidate.value, accepted: candidate.accepted }),
+        ),
+    };
+    return block(term.system, term.text, record);
 }
 
 function drawExpansion(term: Term, mode: ExpansionMode, take: number, index: number, budget: number) {

@@ -29,6 +29,8 @@ pub enum SystemId {
     Goodstein,
     /// 约化的两行对序列（PSS）。
     Pss,
+    /// 原始序列系统（PrSS）：一行规范原始序列，与 BM4 一行偏移一对应。
+    Prss,
     /// 定义在已声明前导一域上的 0-Y 数字词。
     #[serde(rename = "0-y")]
     ZeroY,
@@ -65,6 +67,7 @@ impl SystemId {
             SystemId::Hydra => "hydra",
             SystemId::Goodstein => "goodstein",
             SystemId::Pss => "pss",
+            SystemId::Prss => "prss",
             SystemId::ZeroY => "0-y",
         }
     }
@@ -143,6 +146,7 @@ mod tests {
             (SystemId::Hydra, "hydra"),
             (SystemId::Goodstein, "goodstein"),
             (SystemId::Pss, "pss"),
+            (SystemId::Prss, "prss"),
             (SystemId::ZeroY, "0-y"),
         ];
         for (id, spelling) in cases {

@@ -49,6 +49,14 @@ pub enum ErrorCode {
     PssValueOutOfRange,
     /// 某个对序列元素或展开超出了表示上限。
     PssTooLarge,
+    /// 某个原始序列词格式不正确。
+    PrssInvalidTerm,
+    /// 该原始序列词超出了声明的一行规范域。
+    PrssOutOfDomain,
+    /// 某个原始序列元素不符合表示。
+    PrssValueOutOfRange,
+    /// 某个原始序列词或其展开超出了工作上限。
+    PrssTooLarge,
     /// Veblen 规范形表达式格式不正确。
     VeblenInvalidTerm,
     /// 某个 Veblen 项超出了表示上限。
@@ -138,6 +146,10 @@ impl ErrorCode {
             ErrorCode::PssOutOfDomain => "pss/out-of-domain",
             ErrorCode::PssValueOutOfRange => "pss/value-out-of-range",
             ErrorCode::PssTooLarge => "pss/too-large",
+            ErrorCode::PrssInvalidTerm => "prss/invalid-term",
+            ErrorCode::PrssOutOfDomain => "prss/out-of-domain",
+            ErrorCode::PrssValueOutOfRange => "prss/value-out-of-range",
+            ErrorCode::PrssTooLarge => "prss/too-large",
             ErrorCode::VeblenInvalidTerm => "veblen/invalid-term",
             ErrorCode::VeblenTooLarge => "veblen/too-large",
             ErrorCode::BocfInvalidTerm => "bocf/invalid-term",

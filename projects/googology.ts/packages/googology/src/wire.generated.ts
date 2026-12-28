@@ -7,6 +7,12 @@
  * `bigint` without registering another field path.
  */
 
+export interface BlockRequest {
+    system: string
+    input?: string
+    record: WireBlockExpansion
+}
+
 export interface CompareRequest {
     left: OperandRequest
     right: OperandRequest
@@ -23,10 +29,12 @@ export interface ExpansionRequest {
     system: string
     source?: string
     samples: Array<string>
+    indices: Array<bigint>
     stop?: WireDiagramStop
 }
 
 export interface MountainRequest {
+    system: string
     term: string
 }
 
@@ -56,6 +64,32 @@ export interface TexRequest {
     term: string
 }
 
+export interface WireAscendedCell {
+    column: number
+    row: number
+}
+
+export interface WireBlockCandidate {
+    column: number
+    value: string
+    accepted: boolean
+}
+
+export interface WireBlockExpansion {
+    root?: number
+    activeRow?: number
+    width?: number
+    good: Array<string>
+    bad: Array<string>
+    copies: bigint
+    head?: string
+    removed?: string
+    added: Array<string>
+    delta: Array<string>
+    result: string
+    candidates: Array<WireBlockCandidate>
+}
+
 export interface WireBmsExpansion {
     parent: number
     good: Array<string>
@@ -65,6 +99,7 @@ export interface WireBmsExpansion {
     result: string
     active_row?: string
     delta?: Array<string>
+    ascended: Array<WireAscendedCell>
 }
 
 export interface WireBound {
@@ -136,6 +171,18 @@ export interface WireConvertReport {
     reason?: WireReason
 }
 
+export interface WireDiagramCell {
+    column: number
+    row: number
+    value: string
+}
+
+export interface WireDiagramParent {
+    column: number
+    row: number
+    parent?: number
+}
+
 export interface WireDiagramRange {
     from: bigint
     to: bigint
@@ -177,6 +224,10 @@ export interface WireDiagramSummary {
     levels: Array<number>
     parents: Array<number | undefined>
     steps: Array<WireDiagramStep>
+    cells: Array<WireDiagramCell>
+    parentRows: Array<WireDiagramParent>
+    activeRow?: number
+    block?: WireBlockExpansion
 }
 
 export interface WireDriveEdge {
@@ -228,6 +279,7 @@ export interface WireFsReport {
     reason?: WireReason
     bms?: WireBmsExpansion
     y?: WireYExpansion
+    block?: WireBlockExpansion
 }
 
 export interface WireFsRequest {
@@ -389,4 +441,6 @@ export interface WireYExpansion {
     head: string
     added: Array<string>
     result: string
+    removed?: string
+    candidates: Array<WireBlockCandidate>
 }

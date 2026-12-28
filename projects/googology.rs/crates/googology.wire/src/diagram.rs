@@ -9,7 +9,33 @@ use googology_engine::diagram::{
 };
 use serde::Deserialize;
 
-use crate::report::WireRuleReference;
+use crate::report::{WireBlockExpansion, WireRuleReference};
+
+/// 山图中某一列某一行的条目文本。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireDiagramCell {
+    /// 列下标。
+    pub column: u32,
+    /// 行下标。
+    pub row: u32,
+    /// 该格的条目文本。
+    pub value: String,
+}
+
+/// 山图中某一列某一行的父地址。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireDiagramParent {
+    /// 列下标。
+    pub column: u32,
+    /// 行下标。
+    pub row: u32,
+    /// 该行的父列下标；没有父列时为空。
+    pub parent: Option<u32>,
+}
 
 /// 实际绘制的观察范围。
 #[cfg_attr(feature = "native", wae::object)]
@@ -124,6 +150,14 @@ pub struct WireDiagramSummary {
     pub parents: Vec<Option<u32>>,
     /// 展开记录，当该图形是一次展开时。
     pub steps: Vec<WireDiagramStep>,
+    /// 已绘制列的完整条目（列主序展开，每格一条）。
+    pub cells: Vec<WireDiagramCell>,
+    /// 已绘制列各行的父地址（列主序展开）。
+    pub parent_rows: Vec<WireDiagramParent>,
+    /// 展开记录中的活动行。
+    pub active_row: Option<u32>,
+    /// 块展开记录，当该图形是块展开图时。
+    pub block: Option<WireBlockExpansion>,
 }
 
 /// 已渲染的图形及其机器可读摘要。
@@ -164,6 +198,32 @@ impl TryFrom<&EngineDiagramReport> for WireDiagramReport {
                     .map(|parent| parent.map(|value| count_of(value, "summary.parents[]")).transpose())
                     .collect::<Result<_, _>>()?,
                 steps: summary.steps.iter().map(WireDiagramStep::from).collect(),
+                cells: summary
+                    .cells
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(column, rows)| {
+                        rows.iter().enumerate().map(move |(row, value)| WireDiagramCell {
+                            column: column as u32,
+                            row: row as u32,
+                            value: value.clone(),
+                        })
+                    })
+                    .collect(),
+                parent_rows: summary
+                    .parent_rows
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(column, rows)| {
+                        rows.iter().enumerate().map(move |(row, parent)| WireDiagramParent {
+                            column: column as u32,
+                            row: row as u32,
+                            parent: *parent,
+                        })
+                    })
+                    .collect(),
+                active_row: summary.active_row,
+                block: summary.block.as_ref().map(WireBlockExpansion::from),
             },
         })
     }
@@ -198,6 +258,10 @@ mod tests {
                 levels: Vec::new(),
                 parents: Vec::new(),
                 steps,
+                cells: Vec::new(),
+                parent_rows: Vec::new(),
+                active_row: None,
+                block: None,
             },
         }
     }

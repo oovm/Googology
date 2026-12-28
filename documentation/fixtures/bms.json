@@ -46,6 +46,22 @@
             }
         },
         {
+            "name": "nearest-parent-not-farthest",
+            "term": "(0,0)(1,1)(2,2)(1,1)(2,2)",
+            "index": 0,
+            "result": "(0,0)(1,1)(2,2)(1,1)",
+            "record": {
+                "parent": 3,
+                "active_row": "1",
+                "delta": ["1", "0"],
+                "copies": "1",
+                "good": ["(0,0)", "(1,1)", "(2,2)"],
+                "bad": ["(1,1)"],
+                "added": ["(1,1)"],
+                "result": "(0,0)(1,1)(2,2)(1,1)"
+            }
+        },
+        {
             "name": "zero-column-drop",
             "term": "(0,0)(1,1)(0,0)",
             "index": 3,

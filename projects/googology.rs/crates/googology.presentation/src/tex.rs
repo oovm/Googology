@@ -5,7 +5,7 @@
 //! 仍与核心其余部分一样经由相同的系统规则运行。
 
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
-use googology_rewrite::{bms, goodstein, hydra, pss, y};
+use googology_rewrite::{bms, goodstein, hydra, prss, pss, y};
 use googology_types::{error::Result, system::SystemId};
 
 /// 将一个已解析项渲染为 TeX 片段。
@@ -20,6 +20,7 @@ pub fn render(system: SystemId, term: &str) -> Result<String> {
         SystemId::Hydra => Ok(hydra_tex(&hydra::parse(term)?)),
         SystemId::Goodstein => Ok(goodstein_tex(&goodstein::parse(term)?)),
         SystemId::Pss => Ok(pss_tex(&pss::parse(term)?)),
+        SystemId::Prss => Ok(prss_tex(&prss::parse(term)?)),
         SystemId::ZeroY => Ok(zero_y_tex(&y::parse(term)?)),
     }
 }
@@ -36,6 +37,14 @@ fn pss_tex(term: &pss::Pss) -> String {
     let top = term.columns.iter().map(|column| column[0].to_string()).collect::<Vec<_>>().join(" & ");
     let bottom = term.columns.iter().map(|column| column[1].to_string()).collect::<Vec<_>>().join(" & ");
     format!("\\begin{{pmatrix}}{top} \\\\ {bottom}\\end{{pmatrix}}")
+}
+
+fn prss_tex(term: &prss::Prss) -> String {
+    if term.entries.is_empty() {
+        return "0".to_string();
+    }
+    let entries = term.entries.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+    format!("\\left({entries}\\right)")
 }
 
 fn goodstein_tex(term: &goodstein::Goodstein) -> String {

@@ -14,7 +14,7 @@ use crate::{
 use googology_bridge::{self as bridge, BridgeMeta, BridgeReference};
 use googology_growth as growth;
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
-use googology_rewrite::{bms, goodstein, hydra, pss, y};
+use googology_rewrite::{bms, goodstein, hydra, prss, pss, y};
 use googology_types::{
     budget::{Budget, BudgetReport},
     error::{ErrorCode, GogError, Result},
@@ -49,6 +49,7 @@ enum Value {
     Hydra(hydra::Hydra),
     Goodstein(goodstein::Goodstein),
     Pss(pss::Pss),
+    Prss(prss::Prss),
     ZeroY(y::ZeroY),
 }
 
@@ -70,6 +71,7 @@ impl Parsed {
             Value::Hydra(value) => value.display(),
             Value::Goodstein(value) => value.display(),
             Value::Pss(value) => value.display(),
+            Value::Prss(value) => value.display(),
             Value::ZeroY(value) => value.display(),
         }
     }
@@ -91,6 +93,7 @@ impl Parsed {
             SystemId::Hydra => "hydra/syntax@1",
             SystemId::Goodstein => "goodstein/syntax@1",
             SystemId::Pss => "pss/syntax@1",
+            SystemId::Prss => "prss/syntax@1",
             SystemId::ZeroY => "0-y/syntax@1",
         }
     }
@@ -231,6 +234,9 @@ pub struct FsReport {
     /// 当系统为 `0-y` 时的结构化块复制切分。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub y: Option<y::BlockRecord>,
+    /// 当系统为 `pss` 或 `prss` 时的结构化块展开记录。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub block: Option<googology_presentation::diagram::DiagramBlock>,
 }
 
 /// 一个确定性的推导步。
@@ -878,6 +884,16 @@ impl Engine {
                         "the reduced pair-sequence fragment has no registered ordinal value; its lexicographic order and fundamental sequences are implemented separately",
                     ),
                 )),
+                Value::Prss(_) => Ok(undecided_rank(
+                    &parsed,
+                    effective,
+                    rules,
+                    reasoning,
+                    Reason::new(
+                        "rule/unavailable",
+                        "the primitive-sequence fragment has no registered ordinal value; its notation order and fundamental sequences are implemented separately",
+                    ),
+                )),
                 Value::ZeroY(_) => Ok(undecided_rank(
                     &parsed,
                     effective,
@@ -923,6 +939,7 @@ impl Engine {
                         reason: None,
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Ok(mocf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -937,6 +954,7 @@ impl Engine {
                         reason: Some(reason),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -951,6 +969,7 @@ impl Engine {
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -972,6 +991,7 @@ impl Engine {
                         reason: None,
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Ok(hydra::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -986,6 +1006,7 @@ impl Engine {
                         reason: Some(reason),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1000,6 +1021,7 @@ impl Engine {
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1020,6 +1042,7 @@ impl Engine {
                 )),
                 bms: None,
                 y: None,
+                block: None,
             }),
             Value::Goodstein(_) => Ok(FsReport {
                 status: "not-applicable",
@@ -1037,6 +1060,7 @@ impl Engine {
                 )),
                 bms: None,
                 y: None,
+                block: None,
             }),
             Value::Cnf(value) => {
                 let fs_rule = "cnf/fundamental-sequence@1";
@@ -1055,6 +1079,7 @@ impl Engine {
                         reason: None,
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Ok(cnf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1069,6 +1094,7 @@ impl Engine {
                         reason: Some(reason),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1083,6 +1109,7 @@ impl Engine {
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1104,6 +1131,7 @@ impl Engine {
                         reason: None,
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Ok(veblen::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1118,6 +1146,7 @@ impl Engine {
                         reason: Some(reason),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1132,6 +1161,7 @@ impl Engine {
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1153,6 +1183,7 @@ impl Engine {
                         reason: None,
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Ok(bocf::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1167,6 +1198,7 @@ impl Engine {
                         reason: Some(reason),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1181,6 +1213,7 @@ impl Engine {
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1209,6 +1242,7 @@ impl Engine {
                         reason: None,
                         bms: record,
                         y: None,
+                        block: None,
                     }),
                     Ok((bms::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1223,6 +1257,7 @@ impl Engine {
                         reason: Some(reason),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1237,6 +1272,7 @@ impl Engine {
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -1244,8 +1280,8 @@ impl Engine {
             Value::Pss(value) => {
                 let fs_rule = "pss/fundamental-sequence@1";
                 push_rule(&mut rules, fs_rule);
-                match pss::expand(value, index, &mut budget, &mut reasoning) {
-                    Ok(pss::FsOutcome::Expanded(result)) => Ok(FsReport {
+                match pss::expand_recorded(value, index, &mut budget, &mut reasoning) {
+                    Ok((pss::FsOutcome::Expanded(result), record)) => Ok(FsReport {
                         status: "expanded",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1257,9 +1293,10 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: None,
+                        block: record.map(pss_block),
                         y: None,
                     }),
-                    Ok(pss::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                    Ok((pss::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1271,6 +1308,7 @@ impl Engine {
                         reasoning,
                         reason: Some(reason),
                         bms: None,
+                        block: None,
                         y: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
@@ -1285,6 +1323,59 @@ impl Engine {
                         reasoning,
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
+                        block: None,
+                        y: None,
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
+            Value::Prss(value) => {
+                let fs_rule = "prss/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match prss::expand_recorded(value, index, &mut budget, &mut reasoning) {
+                    Ok((prss::FsOutcome::Expanded(result), record)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: None,
+                        block: record.map(prss_block),
+                        y: None,
+                    }),
+                    Ok((prss::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                        bms: None,
+                        block: None,
+                        y: None,
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::from_error(&error)),
+                        bms: None,
+                        block: None,
                         y: None,
                     }),
                     Err(error) => Err(error),
@@ -1307,6 +1398,7 @@ impl Engine {
                         reason: None,
                         bms: None,
                         y: record,
+                        block: None,
                     }),
                     Ok((y::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
@@ -1321,6 +1413,7 @@ impl Engine {
                         reason: Some(reason),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
                         status: "budget-exhausted",
@@ -1335,6 +1428,7 @@ impl Engine {
                         reason: Some(Reason::from_error(&error)),
                         bms: None,
                         y: None,
+                        block: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -2100,6 +2194,40 @@ impl vm::State for hydra::Hydra {
     }
 }
 
+fn pss_block(record: pss::ExpansionRecord) -> googology_presentation::diagram::DiagramBlock {
+    googology_presentation::diagram::DiagramBlock {
+        root: Some(record.parent),
+        active_row: Some(record.row),
+        width: Some(record.bad.len()),
+        good: record.good,
+        bad: record.bad,
+        copies: record.copies,
+        head: None,
+        removed: record.removed,
+        added: record.added,
+        delta: record.delta,
+        result: record.result,
+        candidates: Vec::new(),
+    }
+}
+
+fn prss_block(record: prss::ExpansionRecord) -> googology_presentation::diagram::DiagramBlock {
+    googology_presentation::diagram::DiagramBlock {
+        root: record.root,
+        active_row: Some(record.active_row),
+        width: Some(record.width),
+        good: record.good,
+        bad: record.bad,
+        copies: record.copies,
+        head: None,
+        removed: record.removed,
+        added: record.added,
+        delta: Vec::new(),
+        result: record.result,
+        candidates: Vec::new(),
+    }
+}
+
 fn fs_rule_id(state: &Value) -> &'static str {
     match state {
         Value::Cnf(_) => "cnf/fundamental-sequence@1",
@@ -2110,6 +2238,7 @@ fn fs_rule_id(state: &Value) -> &'static str {
         Value::Mocf(_) => "mocf/fundamental-sequence@1",
         Value::Hydra(_) => "hydra/fundamental-sequence@1",
         Value::Pss(_) => "pss/fundamental-sequence@1",
+        Value::Prss(_) => "prss/fundamental-sequence@1",
         Value::ZeroY(_) => "0-y/fundamental-sequence@1",
         Value::Nat(_) | Value::Goodstein(_) => "rule/not-applicable",
     }
@@ -2214,17 +2343,35 @@ impl Program for FsProgram {
                 }),
                 hydra::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
             },
-            Value::Pss(value) => match pss::expand(value, index, budget, trace)? {
-                pss::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
-                    event: serde_json::json!({
+            Value::Pss(value) => match pss::expand_recorded(value, index, budget, trace)? {
+                (pss::FsOutcome::Expanded(next), record) => {
+                    let mut event = serde_json::json!({
                         "rule": "pss/fundamental-sequence@1",
                         "index": index.to_string(),
                         "from": value.display(),
                         "to": next.display(),
-                    }),
-                    next: Value::Pss(next),
-                }),
-                pss::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+                    });
+                    if let Some(record) = record {
+                        event["block"] = serde_json::to_value(record).unwrap_or(serde_json::Value::Null);
+                    }
+                    Ok(Outcome::Advanced { event, next: Value::Pss(next) })
+                }
+                (pss::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
+            },
+            Value::Prss(value) => match prss::expand_recorded(value, index, budget, trace)? {
+                (prss::FsOutcome::Expanded(next), record) => {
+                    let mut event = serde_json::json!({
+                        "rule": "prss/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    });
+                    if let Some(record) = record {
+                        event["block"] = serde_json::to_value(record).unwrap_or(serde_json::Value::Null);
+                    }
+                    Ok(Outcome::Advanced { event, next: Value::Prss(next) })
+                }
+                (prss::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
             },
             Value::ZeroY(value) => match y::expand_recorded(value, index, budget, trace)? {
                 (y::FsOutcome::Expanded(next), record) => {
@@ -2325,6 +2472,7 @@ fn parse_operand(operand: &Operand) -> Result<Parsed> {
         SystemId::Hydra => Value::Hydra(hydra::parse(&operand.term)?),
         SystemId::Goodstein => Value::Goodstein(goodstein::parse(&operand.term)?),
         SystemId::Pss => Value::Pss(pss::parse(&operand.term)?),
+        SystemId::Prss => Value::Prss(prss::parse(&operand.term)?),
         SystemId::ZeroY => Value::ZeroY(y::parse(&operand.term)?),
     };
     Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
@@ -2357,6 +2505,7 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Hydra(left), Value::Hydra(right)) => Ok(left.compare(right)),
         (Value::Goodstein(left), Value::Goodstein(right)) => Ok(left.compare(right)),
         (Value::Pss(left), Value::Pss(right)) => Ok(left.compare(right)),
+        (Value::Prss(left), Value::Prss(right)) => Ok(left.compare(right)),
         (Value::ZeroY(left), Value::ZeroY(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
@@ -2491,6 +2640,7 @@ fn value_display(value: &Value) -> String {
         Value::Hydra(value) => value.display(),
         Value::Goodstein(value) => value.display(),
         Value::Pss(value) => value.display(),
+        Value::Prss(value) => value.display(),
         Value::ZeroY(value) => value.display(),
     }
 }
@@ -2506,6 +2656,7 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Hydra => "hydra/order@1",
         SystemId::Goodstein => "goodstein/order@1",
         SystemId::Pss => "pss/order@1",
+        SystemId::Prss => "prss/order@1",
         SystemId::ZeroY => "0-y/order@1",
     }
 }
@@ -2521,6 +2672,7 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Hydra => "hydra/normalize@1",
         SystemId::Goodstein => "goodstein/normalize@1",
         SystemId::Pss => "pss/normalize@1",
+        SystemId::Prss => "prss/normalize@1",
         SystemId::ZeroY => "0-y/normalize@1",
     }
 }

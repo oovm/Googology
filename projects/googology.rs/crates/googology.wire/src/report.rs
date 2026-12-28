@@ -119,6 +119,117 @@ pub struct WireBmsExpansion {
     pub active_row: Option<String>,
     /// 多行展开的升迁偏移；一行展开不携带该字段。
     pub delta: Option<Vec<String>>,
+    /// 多行展开中被升迁的格（坏部列与行）；未被升迁的格不在其中。
+    pub ascended: Vec<WireAscendedCell>,
+}
+
+/// 多行 BM4 展开中被升迁的一个格。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAscendedCell {
+    /// 原始矩阵中的列下标（`root + offset`）。
+    pub column: u32,
+    /// 行下标。
+    pub row: u32,
+}
+
+/// 选根过程中的一个候选列。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+pub struct WireBlockCandidate {
+    /// 候选列下标。
+    pub column: u32,
+    /// 候选在活动行上的值。
+    pub value: String,
+    /// 是否成为最终父边；被跳过的等值候选为 false。
+    pub accepted: bool,
+}
+
+/// 一次块展开的结构化记录（跨系统统一形状）。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+pub struct WireBlockExpansion {
+    /// 选出的块根（末项父列）；删尾时为空。
+    pub root: Option<u32>,
+    /// 活动行。
+    pub active_row: Option<u32>,
+    /// 坏部宽度。
+    pub width: Option<u32>,
+    /// 保留区列文本。
+    pub good: Vec<String>,
+    /// 复制的坏部列文本。
+    pub bad: Vec<String>,
+    /// 追加副本总数。
+    pub copies: u64,
+    /// 新块头文本（0-y）。
+    pub head: Option<String>,
+    /// 被删去的末项/末列文本。
+    pub removed: Option<String>,
+    /// 按顺序追加的列。
+    pub added: Vec<String>,
+    /// 各行的升迁偏移文本。
+    pub delta: Vec<String>,
+    /// 规范结果。
+    pub result: String,
+    /// 选根候选链。
+    pub candidates: Vec<WireBlockCandidate>,
+}
+
+impl From<&googology_engine::diagram::DiagramBlock> for WireBlockExpansion {
+    fn from(record: &googology_engine::diagram::DiagramBlock) -> Self {
+        Self {
+            root: record.root.map(|value| value as u32),
+            active_row: record.active_row.map(|value| value as u32),
+            width: record.width.map(|value| value as u32),
+            good: record.good.clone(),
+            bad: record.bad.clone(),
+            copies: record.copies,
+            head: record.head.clone(),
+            removed: record.removed.clone(),
+            added: record.added.clone(),
+            delta: record.delta.clone(),
+            result: record.result.clone(),
+            candidates: record
+                .candidates
+                .iter()
+                .map(|candidate| WireBlockCandidate {
+                    column: candidate.column as u32,
+                    value: candidate.value.clone(),
+                    accepted: candidate.accepted,
+                })
+                .collect(),
+        }
+    }
+}
+
+impl From<&WireBlockExpansion> for googology_engine::diagram::DiagramBlock {
+    fn from(record: &WireBlockExpansion) -> Self {
+        Self {
+            root: record.root.map(|value| value as usize),
+            active_row: record.active_row.map(|value| value as usize),
+            width: record.width.map(|value| value as usize),
+            good: record.good.clone(),
+            bad: record.bad.clone(),
+            copies: record.copies,
+            head: record.head.clone(),
+            removed: record.removed.clone(),
+            added: record.added.clone(),
+            delta: record.delta.clone(),
+            result: record.result.clone(),
+            candidates: record
+                .candidates
+                .iter()
+                .map(|candidate| googology_engine::diagram::BlockCandidate {
+                    column: candidate.column as usize,
+                    value: candidate.value.clone(),
+                    accepted: candidate.accepted,
+                })
+                .collect(),
+        }
+    }
 }
 
 impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
@@ -136,6 +247,25 @@ impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
             result: record.result.clone(),
             active_row: record.active_row.clone(),
             delta: record.delta.clone(),
+            ascended: record
+                .ascended
+                .as_ref()
+                .map(|rows| {
+                    rows.iter()
+                        .enumerate()
+                        .flat_map(|(offset, flags)| {
+                            flags
+                                .iter()
+                                .enumerate()
+                                .filter(|(_, flag)| **flag)
+                                .map(move |(row, _)| WireAscendedCell {
+                                    column: (record.parent + offset) as u32,
+                                    row: row as u32,
+                                })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
         })
     }
 }
@@ -167,6 +297,10 @@ pub struct WireYExpansion {
     pub added: Vec<String>,
     /// 读回后的规范词。
     pub result: String,
+    /// 从纸带删除的待定末列文本。
+    pub removed: Option<String>,
+    /// 选根候选链；被拒绝的等值候选带 accepted=false。
+    pub candidates: Vec<WireBlockCandidate>,
 }
 
 impl From<&BlockRecord> for WireYExpansion {
@@ -181,6 +315,43 @@ impl From<&BlockRecord> for WireYExpansion {
             head: record.head.clone(),
             added: record.added.clone(),
             result: record.result.clone(),
+            removed: record.removed.clone(),
+            candidates: record
+                .candidates
+                .iter()
+                .map(|candidate| WireBlockCandidate {
+                    column: candidate.column as u32,
+                    value: candidate.value.clone(),
+                    accepted: candidate.accepted,
+                })
+                .collect(),
+        }
+    }
+}
+
+impl From<&BlockRecord> for WireBlockExpansion {
+    fn from(record: &BlockRecord) -> Self {
+        Self {
+            root: record.root.parse::<u32>().ok(),
+            active_row: record.active_row.parse::<u32>().ok(),
+            width: record.width.parse::<u32>().ok(),
+            good: record.good.clone(),
+            bad: record.bad.clone(),
+            copies: record.copies.parse::<u64>().unwrap_or(0),
+            head: Some(record.head.clone()),
+            removed: record.removed.clone(),
+            added: record.added.clone(),
+            delta: Vec::new(),
+            result: record.result.clone(),
+            candidates: record
+                .candidates
+                .iter()
+                .map(|candidate| WireBlockCandidate {
+                    column: candidate.column as u32,
+                    value: candidate.value.clone(),
+                    accepted: candidate.accepted,
+                })
+                .collect(),
         }
     }
 }
@@ -214,6 +385,8 @@ pub struct WireFsReport {
     pub bms: Option<WireBmsExpansion>,
     /// 当系统为 `0-y` 时的结构化块复制切分。
     pub y: Option<WireYExpansion>,
+    /// 当系统为 `pss` 或 `prss` 时的结构化块展开记录。
+    pub block: Option<WireBlockExpansion>,
 }
 
 impl TryFrom<&EngineFsReport> for WireFsReport {
@@ -233,6 +406,7 @@ impl TryFrom<&EngineFsReport> for WireFsReport {
             reason: report.reason.as_ref().map(WireReason::from),
             bms: report.bms.as_ref().map(WireBmsExpansion::try_from).transpose()?,
             y: report.y.as_ref().map(WireYExpansion::from),
+            block: report.block.as_ref().map(WireBlockExpansion::from),
         })
     }
 }
@@ -293,8 +467,10 @@ mod tests {
                 result: "(())".to_string(),
                 active_row: None,
                 delta: None,
+                ascended: None,
             }),
             y: None,
+            block: None,
         }
     }
 

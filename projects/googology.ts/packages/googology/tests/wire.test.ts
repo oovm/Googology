@@ -75,7 +75,7 @@ test('tex renders the parsed term', needsNative, () => {
 });
 
 test('the figure report is typed end to end', needsNative, () => {
-    const ridge = service.diagramMountain('(0)(1)(2)');
+    const ridge = service.diagramMountain('bms', '(0)(1)(2)');
     assert.equal(ridge.summary.kind, 'mountain');
     assert.equal(ridge.summary.system, 'bms');
     assert.equal(ridge.summary.ruleset, 'bms@1');

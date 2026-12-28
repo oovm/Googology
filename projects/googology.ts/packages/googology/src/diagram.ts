@@ -1,22 +1,26 @@
 /**
  * Figures for `@sxo/googology/diagram`.
  *
- * Every function consumes facts the caller already holds: a parsed matrix, the
- * samples of one fundamental sequence, or recorded reduction steps. Nothing
- * here re-runs an expansion; layout and SVG output still come from Boost
- * Plotter through the native core.
+ * Every function consumes facts the caller already holds: a parsed term, the
+ * samples of one fundamental sequence, or recorded expansion/reduction steps.
+ * Nothing here re-runs an expansion; layout and SVG output still come from
+ * Boost Plotter through the native core.
  */
 
 import { GoogologyError } from './errors.js';
 import * as service from './service.js';
-import type { BmsTerm, AnyTerm, OrdinalTerm, ReductionTrace, Sampling } from './terms.js';
+import type { AnyTerm, OrdinalTerm, ReductionTrace, Sampling } from './terms.js';
 import { isTerm } from './terms.js';
 import type {
+    BlockCandidate,
+    DiagramBlock,
+    DiagramKind,
     DiagramResult,
     DiagramStep,
     DiagramSummary,
     Figure,
     SystemId,
+    WireBlockExpansion,
     WireDiagramReport,
     WireDiagramStep,
 } from './types.js';
@@ -31,9 +35,47 @@ function mapStep(step: WireDiagramStep): DiagramStep {
     };
 }
 
-function mapSummary(source: WireDiagramReport['summary']): DiagramSummary {
+function mapBlock(source: WireBlockExpansion): DiagramBlock {
     return {
-        kind: source.kind as DiagramSummary['kind'],
+        root: source.root,
+        activeRow: source.activeRow,
+        width: source.width,
+        good: [...source.good],
+        bad: [...source.bad],
+        copies: source.copies,
+        head: source.head,
+        removed: source.removed,
+        added: [...source.added],
+        delta: [...source.delta],
+        result: source.result,
+        candidates: source.candidates.map((candidate): BlockCandidate => ({ ...candidate })),
+    };
+}
+
+function mapSummary(source: WireDiagramReport['summary']): DiagramSummary {
+    const columns = source.cells.reduce((count, cell) => Math.max(count, cell.column + 1), 0);
+    const cells =
+        columns === 0
+            ? undefined
+            : Array.from({ length: columns }, (_, column) => {
+                  const rows = source.cells.filter((cell) => cell.column === column).sort((a, b) => a.row - b.row);
+                  const length = rows.reduce((count, cell) => Math.max(count, cell.row + 1), 0);
+                  return Array.from({ length }, (_, row) => rows.find((cell) => cell.row === row)?.value ?? '');
+              });
+    const parentColumns = source.parentRows.reduce((count, cell) => Math.max(count, cell.column + 1), 0);
+    const parentRows =
+        parentColumns === 0
+            ? undefined
+            : Array.from({ length: parentColumns }, (_, column) => {
+                  const rows = source.parentRows.filter((cell) => cell.column === column).sort((a, b) => a.row - b.row);
+                  const length = rows.reduce((count, cell) => Math.max(count, cell.row + 1), 0);
+                  return Array.from({ length }, (_, row) => {
+                      const found = rows.find((cell) => cell.row === row);
+                      return found?.parent ?? null;
+                  });
+              });
+    return {
+        kind: source.kind as DiagramKind,
         mode: source.mode as DiagramSummary['mode'],
         system: source.system as SystemId,
         ruleset: source.ruleset,
@@ -51,6 +93,10 @@ function mapSummary(source: WireDiagramReport['summary']): DiagramSummary {
         levels: source.levels,
         parents: source.parents.map((parent) => parent ?? null),
         steps: source.steps.map(mapStep),
+        ...(cells === undefined ? {} : { cells }),
+        ...(parentRows === undefined ? {} : { parentRows }),
+        ...(source.activeRow === undefined ? {} : { activeRow: source.activeRow }),
+        ...(source.block === undefined ? {} : { block: mapBlock(source.block) }),
     };
 }
 
@@ -69,19 +115,24 @@ class RenderedFigure implements Figure {
     }
 }
 
+const MOUNTAIN_SYSTEMS: readonly SystemId[] = ['bms', 'pss', 'prss', '0-y'];
+
 /**
- * Draws the mountain view of a BM4 height-one matrix.
+ * Draws the mountain view of a parsed term.
  *
- * The native core derives the column entries and parent references from the
- * declared rules. A system without a mountain rule is rejected.
+ * BM4 supports one row and multi-row standard matrices (up to 16 rows); PSS
+ * draws both rows' parent tables; PrSS draws its single parent row; 0-Y draws
+ * the reconstructed tape rows as an executable numeric word without claiming
+ * standard generative-domain membership. The native core derives entries and
+ * parent references from the declared rules without expanding the term.
  */
-export function mountain(term: BmsTerm): Figure {
-    if (!isTerm(term) || term.system !== 'bms') {
-        throw new GoogologyError('diagram/unsupported', 'a mountain figure requires a term parsed by `bms.parse`', {
-            params: { expected: 'bms' },
+export function mountain(term: AnyTerm): Figure {
+    if (!isTerm(term) || !MOUNTAIN_SYSTEMS.includes(term.system)) {
+        throw new GoogologyError('diagram/unsupported', 'a mountain figure requires a term parsed by bms, pss, prss or 0-y', {
+            params: { expected: MOUNTAIN_SYSTEMS.join(',') },
         });
     }
-    return new RenderedFigure(service.diagramMountain(term.text));
+    return new RenderedFigure(service.diagramMountain(term.system, term.text));
 }
 
 function isSampling(value: unknown): value is Sampling<OrdinalTerm> {
@@ -92,6 +143,7 @@ function renderExpansion(
     samples: readonly AnyTerm[],
     source: AnyTerm | undefined,
     stop: { code: string; message: string; at_index?: bigint } | undefined,
+    indices?: readonly bigint[],
 ): Figure {
     if (samples.length === 0 && stop === undefined) {
         throw new GoogologyError('diagram/invalid-option', '`expansion` needs at least one computed sample', {
@@ -120,6 +172,7 @@ function renderExpansion(
             samples.map((sample) => sample.text),
             source?.text,
             stop,
+            indices,
         ),
     );
 }
@@ -128,9 +181,10 @@ function renderExpansion(
  * Draws fundamental-sequence samples of one term.
  *
  * Accepts a sample record (`term.fundamentalSequence().sample({ take: 4 })`)
- * or an already-computed array (`take(4)`). Each element is drawn as
- * `alpha[i]`; a recorded stop is drawn as a dashed node. Nothing is expanded
- * again.
+ * or an already-computed array (`take(4)`). Each element is drawn with its
+ * original observation index `alpha[i]` — non-contiguous sample indices keep
+ * their recorded values instead of being renumbered by array position. A
+ * recorded stop is drawn as a dashed node. Nothing is expanded again.
  */
 export function expansion(samples: Sampling<OrdinalTerm>): Figure;
 export function expansion(samples: readonly AnyTerm[], source?: AnyTerm): Figure;
@@ -142,9 +196,20 @@ export function expansion(input: readonly AnyTerm[] | Sampling<OrdinalTerm>, sou
             input.entries.map((entry) => entry.term),
             input.source,
             stop,
+            input.entries.map((entry) => entry.index),
         );
     }
     return renderExpansion(input, source, undefined);
+}
+
+/**
+ * Draws a recorded block expansion (`DiagramBlock` from a fundamental-sequence
+ * report, a sample entry or a run step). The figure reads the record only; it
+ * never re-executes the expansion, and skipped equal candidates stay rejected
+ * dashed markers without a parent edge.
+ */
+export function block(system: SystemId, input: string | undefined, record: DiagramBlock): Figure {
+    return new RenderedFigure(service.diagramBlock(system, input, record));
 }
 
 /**

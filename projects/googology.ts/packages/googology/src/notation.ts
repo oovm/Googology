@@ -16,6 +16,7 @@ export {
     mocf,
     nat,
     pss,
+    prss,
     systems,
     veblen,
     zeroY,
@@ -29,6 +30,7 @@ export {
     MocfTerm,
     NatTerm,
     PssTerm,
+    PrssTerm,
     VeblenTerm,
     ZeroYTerm,
     isTerm,
@@ -38,6 +40,8 @@ export {
 export type {
     AnyTerm,
     BmsExpansion,
+    BlockCandidate,
+    BlockExpansion,
     DerivationOptions,
     DerivationStep,
     DerivationTrace,
@@ -66,4 +70,6 @@ export type {
     ParseOptions,
     SystemId,
     SystemInfo,
+    BlockCandidate as DiagramBlockCandidate,
+    DiagramBlock,
 } from './types.js';

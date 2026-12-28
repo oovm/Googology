@@ -375,6 +375,17 @@ pub struct ExpansionRecord {
     /// 多行展开的升迁偏移，按行写成十进制字符串。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delta: Option<Vec<String>>,
+    /// 多行展开时坏部每一列每一行是否被升迁；一行展开不携带。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ascended: Option<Vec<Vec<bool>>>,
+}
+
+/// 整个矩阵从第 0 行到最高行的逐行父表：`[row][column]`。
+///
+/// 第 0 行取左侧最近的严格更小值（官方 BM4 的 last column before it）；
+/// 更高行只沿上一行的祖先链寻找最近的严格更小值。
+pub fn parent_rows(matrix: &Matrix) -> Vec<Vec<Option<usize>>> {
+    parent_table(matrix, matrix.height().saturating_sub(1))
 }
 
 /// 当矩阵是极限项时，找到最后一列的 0 父列。
@@ -472,6 +483,7 @@ pub fn expand_recorded(
         result: result.display(),
         active_row: None,
         delta: None,
+        ascended: None,
     };
     Ok((FsOutcome::Expanded(result), Some(record)))
 }
@@ -490,7 +502,7 @@ fn ancestors(parents: &[Vec<Option<usize>>], row: usize, start: usize) -> Vec<us
     chain
 }
 
-/// 第 `top` 行以下的逐行父列表。第 0 行取左侧最远的严格更小值；
+/// 第 `top` 行以下的逐行父列表。第 0 行取左侧最近的严格更小值；
 /// 更高行只沿上一行的祖先链寻找最右的严格更小值。
 fn parent_table(matrix: &Matrix, top: usize) -> Vec<Vec<Option<usize>>> {
     let height = matrix.height();
@@ -642,6 +654,7 @@ pub fn expand_multi_recorded(
         result: result.display(),
         active_row: Some(active_row.to_string()),
         delta: Some(delta.iter().map(u32::to_string).collect()),
+        ascended: Some(ascends.clone()),
     };
     Ok((FsOutcome::Expanded(result), Some(record)))
 }

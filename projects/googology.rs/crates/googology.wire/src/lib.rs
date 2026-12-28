@@ -20,14 +20,20 @@ pub mod query;
 pub mod registry;
 pub mod report;
 
-pub use diagram::{WireDiagramRange, WireDiagramReport, WireDiagramStep, WireDiagramStop, WireDiagramSummary};
+pub use diagram::{
+    WireDiagramCell, WireDiagramParent, WireDiagramRange, WireDiagramReport, WireDiagramStep, WireDiagramStop,
+    WireDiagramSummary,
+};
 pub use growth::{
     MAX_STEPS, WireBridgeReference, WireConvertEdge, WireDriveEdge, WireDriveReport, WireGrowthFrame, WireGrowthReport,
     WireGrowthState, WireStepReport,
 };
 pub use query::{WireBound, WireCompareReport, WireConvertReport, WireOperandReport, WireParseReport, WireRankReport};
 pub use registry::{WireBridgeInfo, WireRuleInfo, WireSystemInfo};
-pub use report::{WireBmsExpansion, WireBudgetReport, WireFsReport, WireReason, WireReasoningStep, WireRuleReference};
+pub use report::{
+    WireAscendedCell, WireBlockCandidate, WireBlockExpansion, WireBmsExpansion, WireBudgetReport, WireFsReport, WireReason,
+    WireReasoningStep, WireRuleReference, WireYExpansion,
+};
 
 use serde::Deserialize;
 
@@ -275,8 +281,16 @@ pub struct TexRequest {
 #[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct MountainRequest {
-    /// BM4 项文本。
+    /// 记法系统 id；缺省为 `bms`，支持 `bms`、`pss`、`prss`、`0-y`。
+    #[serde(default = "default_mountain_system")]
+    pub system: String,
+    /// 该项的文本。
     pub term: String,
+}
+
+/// 山图请求缺省系统。
+fn default_mountain_system() -> String {
+    "bms".to_string()
 }
 
 /// `diagram_expansion` 请求。
@@ -291,9 +305,26 @@ pub struct ExpansionRequest {
     pub source: Option<String>,
     /// 已经计算好的取样文本。
     pub samples: Vec<String>,
+    /// 每个取样条目原本的观察指标；缺省时按数组位置 0..n。
+    #[serde(default)]
+    pub indices: Vec<u64>,
     /// 可选停止标记；与报告里的停止记录同一份结构。
     #[serde(default)]
     pub stop: Option<WireDiagramStop>,
+}
+
+/// `diagram_block` 请求：由一份已记录的块展开绘制，不再执行展开。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Deserialize)]
+pub struct BlockRequest {
+    /// 记法系统 id。
+    pub system: String,
+    /// 可选源文本。
+    #[serde(default)]
+    pub input: Option<String>,
+    /// 已记录的块展开。
+    pub record: WireBlockExpansion,
 }
 
 /// `diagram_reduction` 请求。

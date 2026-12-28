@@ -17,6 +17,7 @@ import {
     MocfTerm,
     NatTerm,
     PssTerm,
+    PrssTerm,
     VeblenTerm,
     ZeroYTerm,
     isTerm,
@@ -399,6 +400,32 @@ export const pss = {
     /** Installed rule version. */
     version(): string {
         return systemInfo('pss').version;
+    },
+} as const;
+
+/**
+ * Primitive Sequence System surface (PrSS).
+ *
+ * Exact separate system on the standard primitive-sequence domain; its own
+ * rule ids and records, lexicographic notation order, nearest-parent verbatim
+ * copying with `index + 1` copies, and no registered rank or bridge.
+ */
+export const prss = {
+    /** Parses a standard primitive sequence. */
+    parse(text: string, options?: ParseOptions): PrssTerm {
+        return assertTermOf('prss', parseWith('prss', text, options)) as PrssTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<PrssTerm> {
+        return attempt(() => prss.parse(text, options));
+    },
+    /** Compares two primitive sequences by the declared lexicographic order. */
+    compare(left: PrssTerm, right: PrssTerm): Order {
+        return compareSame('prss', assertTermOf('prss', left), assertTermOf('prss', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('prss').version;
     },
 } as const;
 

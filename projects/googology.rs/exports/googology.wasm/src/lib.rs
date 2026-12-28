@@ -22,7 +22,8 @@ use googology::{
     },
 };
 use googology_wire::{
-    CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
+    BlockRequest, CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest,
+    RankRequest,
     ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport, WireDriveReport,
     WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest,
     WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
@@ -283,7 +284,8 @@ pub fn tex(request: JsValue) -> Result<String, JsValue> {
 #[wasm_bindgen]
 pub fn diagram_mountain(request: JsValue) -> Result<JsValue, JsValue> {
     let request = MountainRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
-    let report = diagram::mountain(&request.term).map_err(fail)?;
+    let system = request_system(&request.system)?;
+    let report = diagram::mountain(system, &request.term).map_err(fail)?;
     to_wasm(WireDiagramReport::try_from(&report).map_err(internal_error)?)
 }
 
@@ -293,7 +295,17 @@ pub fn diagram_expansion(request: JsValue) -> Result<JsValue, JsValue> {
     let request = ExpansionRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
     let stop = request.stop.map(DiagramStop::try_from).transpose().map_err(argument_error)?;
-    let report = diagram::samples(system, request.source.as_deref(), &request.samples, stop).map_err(fail)?;
+    let report = diagram::samples(system, request.source.as_deref(), &request.samples, &request.indices, stop).map_err(fail)?;
+    to_wasm(WireDiagramReport::try_from(&report).map_err(internal_error)?)
+}
+
+/// 由一份已记录的块展开绘制块展开图。
+#[wasm_bindgen]
+pub fn diagram_block(request: JsValue) -> Result<JsValue, JsValue> {
+    let request = BlockRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
+    let system = request_system(&request.system)?;
+    let record = diagram::DiagramBlock::from(&request.record);
+    let report = diagram::block(system, request.input.as_deref(), &record).map_err(fail)?;
     to_wasm(WireDiagramReport::try_from(&report).map_err(internal_error)?)
 }
 

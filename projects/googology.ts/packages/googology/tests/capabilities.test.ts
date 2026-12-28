@@ -18,7 +18,10 @@ test('the support matrix covers all operations and the first two batches', () =>
 
 test('planned rows do not advertise expansion support', () => {
     for (const row of capabilityRows()) {
-        if ((row.batch === 'first' || row.batch === 'second' || row.batch === 'experimental') && row.id !== 'hydra' && row.id !== 'bms') {
+        if (
+            (row.batch === 'first' || row.batch === 'second' || row.batch === 'experimental') &&
+            !['hydra', 'bms', 'pss', 'prss', '0-y'].includes(row.id)
+        ) {
             assert.notEqual(row.operations.expand.status, 'supported', `${row.id} must not claim expansion`);
         }
     }
@@ -43,10 +46,19 @@ test('planned rows do not advertise expansion support', () => {
     assert.equal(pss.operations.expand.status, 'partial');
     assert.equal(pss.operations.compare.status, 'partial');
     assert.equal(pss.operations.convert.status, 'partial');
-    assert.equal(pss.operations.diagram.status, 'not-supported');
+    assert.equal(pss.operations.diagram.status, 'supported');
     assert.equal(pss.operations.step.status, 'not-supported');
     assert.match(pss.scope, /lexicographic/);
     assert.match(pss.scope, /Buchholz/);
+    const prss = capabilityRows().find((row) => row.id === 'prss');
+    assert.ok(prss);
+    assert.equal(prss.operations.diagram.status, 'supported');
+    assert.equal(prss.operations.convert.status, 'not-supported');
+    assert.equal(prss.operations.step.status, 'not-supported');
+    const zeroY = capabilityRows().find((row) => row.id === '0-y');
+    assert.ok(zeroY);
+    assert.equal(zeroY.operations.diagram.status, 'supported');
+    assert.match(zeroY.operations.diagram.note ?? '', /executable numeric word/);
 });
 
 test('baseline systems keep their delivered operations', () => {

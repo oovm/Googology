@@ -177,6 +177,31 @@ export interface YExpansion {
     readonly head: string;
     readonly added: readonly string[];
     readonly result: string;
+    readonly removed?: string;
+    readonly candidates?: readonly BlockCandidate[];
+}
+
+/** One checked block-root candidate; `accepted = false` is a skipped equal candidate. */
+export interface BlockCandidate {
+    readonly column: number;
+    readonly value: string;
+    readonly accepted: boolean;
+}
+
+/** Block expansion record used by PSS, PrSS and 0-Y figures. */
+export interface BlockExpansion {
+    readonly root?: number;
+    readonly activeRow?: number;
+    readonly width?: number;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: bigint;
+    readonly head?: string;
+    readonly removed?: string;
+    readonly added: readonly string[];
+    readonly delta: readonly string[];
+    readonly result: string;
+    readonly candidates: readonly BlockCandidate[];
 }
 
 /** Why a sampling stopped before reaching the requested count. */
@@ -194,6 +219,7 @@ export interface SampleEntry<T extends OrdinalTerm> {
     readonly rule?: string;
     readonly bms?: BmsExpansion;
     readonly y?: YExpansion;
+    readonly block?: BlockExpansion;
 }
 
 /** A finite sample record with its source and truncation state. */
@@ -365,7 +391,7 @@ export class BocfTerm extends TermBase<'bocf'> {
 }
 
 /** Terms that own a fundamental sequence. */
-export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm | PssTerm | ZeroYTerm;
+export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm | PssTerm | PrssTerm | ZeroYTerm;
 
 /**
  * A parsed Madore ψ normal form below ε_{Ω+1}.
@@ -492,6 +518,31 @@ export class PssTerm extends TermBase<'pss'> {
 }
 
 /**
+ * Primitive Sequence System surface.
+ *
+ * A standard primitive sequence is a leading 1 followed by positive integers
+ * each at most the previous entry plus one. Its notation order is lexicographic
+ * and its own fundamental-sequence rule finds the nearest strictly smaller
+ * parent, copies the bad block verbatim `index + 1` times and deletes the tail.
+ * No ordinal value, rank or bridge is registered for this fragment.
+ */
+export class PrssTerm extends TermBase<'prss'> {
+    constructor(ruleset: string, text: string) {
+        super('prss', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<PrssTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new PrssTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
+}
+
+/**
  * A parsed 0-Y numeric word.
  *
  * The word is a leading 1 followed by positive integers. Comparison is the
@@ -527,6 +578,7 @@ export type AnyTerm =
     | HydraTerm
     | GoodsteinTerm
     | PssTerm
+    | PrssTerm
     | ZeroYTerm;
 
 /** Whether `value` is an executable parsed term rather than a plain record. */
@@ -579,6 +631,8 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new GoodsteinTerm(ruleset, text);
         case 'pss':
             return new PssTerm(ruleset, text);
+        case 'prss':
+            return new PrssTerm(ruleset, text);
         case '0-y':
             return new ZeroYTerm(ruleset, text);
     }
@@ -646,6 +700,7 @@ export interface RunStep {
     readonly rule: string;
     readonly bms?: BmsExpansion;
     readonly y?: YExpansion;
+    readonly block?: BlockExpansion;
 }
 
 /** A plan that can be driven continuously. */
@@ -703,6 +758,22 @@ export interface RunStepRecord {
         readonly head: string;
         readonly added: readonly string[];
         readonly result: string;
+        readonly removed?: string;
+        readonly candidates?: readonly BlockCandidate[];
+    };
+    readonly block?: {
+        readonly root?: number;
+        readonly activeRow?: number;
+        readonly width?: number;
+        readonly good: readonly string[];
+        readonly bad: readonly string[];
+        readonly copies: string;
+        readonly head?: string;
+        readonly removed?: string;
+        readonly added: readonly string[];
+        readonly delta?: readonly string[];
+        readonly result: string;
+        readonly candidates?: readonly BlockCandidate[];
     };
 }
 
@@ -1020,6 +1091,7 @@ function scaleOf(system: SystemId): Scale {    switch (system) {
         case 'hydra':
         case 'goodstein':
         case 'pss':
+        case 'prss':
         case '0-y':
             return 'cnf';
     }
@@ -1199,6 +1271,7 @@ export function runPlan(
         rule: step.rule,
         bms: mapBms(step.event?.bms as WireBmsEvent | undefined),
         y: mapY(step.event?.y as WireYEvent | undefined),
+        block: mapBlock((step.event?.block ?? step.event?.y) as WireBlockEvent | undefined),
     }));
     return {
         status: report.status as RunStatus,
@@ -1357,7 +1430,48 @@ type WireYEvent = {
     readonly head: string;
     readonly added: readonly string[];
     readonly result: string;
+    readonly removed?: string;
+    readonly candidates?: readonly BlockCandidate[];
 };
+
+type WireBlockEvent = {
+    readonly root?: number | string;
+    readonly parent?: number | string;
+    readonly active_row?: number | string;
+    readonly row?: number | string;
+    readonly width?: number | string;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: number | string;
+    readonly head?: string;
+    readonly removed?: string;
+    readonly added: readonly string[];
+    readonly delta?: readonly string[];
+    readonly result: string;
+    readonly candidates?: readonly BlockCandidate[];
+};
+
+function mapBlock(value: WireBlockEvent | undefined): BlockExpansion | undefined {
+    if (value === undefined) {
+        return undefined;
+    }
+    const root = value.root ?? value.parent;
+    const active = value.active_row ?? value.row;
+    return {
+        root: root === undefined ? undefined : Number(root),
+        activeRow: active === undefined ? undefined : Number(active),
+        width: value.width === undefined ? undefined : Number(value.width),
+        good: [...value.good],
+        bad: [...value.bad],
+        copies: typeof value.copies === 'bigint' ? value.copies : BigInt(value.copies),
+        head: value.head,
+        removed: value.removed,
+        added: [...value.added],
+        delta: [...(value.delta ?? [])],
+        result: value.result,
+        candidates: [...(value.candidates ?? [])],
+    };
+}
 
 function mapY(value: WireYEvent | undefined): YExpansion | undefined {
     if (value === undefined) {
@@ -1373,6 +1487,8 @@ function mapY(value: WireYEvent | undefined): YExpansion | undefined {
         head: value.head,
         added: [...value.added],
         result: value.result,
+        removed: value.removed,
+        candidates: [...(value.candidates ?? [])],
     };
 }
 
@@ -1488,6 +1604,7 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
             rule: step.rule,
             bms: mapBms(step.event?.bms as WireBmsEvent | undefined),
             y: mapY(step.event?.y as WireYEvent | undefined),
+            block: mapBlock((step.event?.block ?? step.event?.y) as WireBlockEvent | undefined),
         }));
         const truncated = report !== undefined && report.status !== 'completed';
         const stop = truncated && report !== undefined ? driveStop(report) : undefined;

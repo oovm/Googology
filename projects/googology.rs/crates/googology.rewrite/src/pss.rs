@@ -322,25 +322,74 @@ pub struct ExpansionRecord {
     pub copies: u64,
     /// 按顺序追加的列。
     pub added: Vec<String>,
+    /// 被删去的末列文本；单列不适用或删列的零列时按实际分支记录。
+    pub removed: Option<String>,
+    /// 活动行逐行的平移量（仅活动行之前各槽位有非零值）。
+    pub delta: Vec<String>,
     /// 规范结果。
     pub result: String,
+}
+
+/// 两行各自的父地址表 `[row][column]`。
+pub fn parent_table(term: &Pss) -> [Vec<Option<usize>>; 2] {
+    let count = term.columns.len();
+    let row0 = (0..count).map(|index| parent0(&term.columns, index)).collect();
+    let row1 = (0..count).map(|index| parent1(&term.columns, index)).collect();
+    [row0, row1]
 }
 
 /// 描述一次展开的好部、坏部、副本数与追加的列。
 pub fn expansion_record(term: &Pss, index: u64, result: &Pss) -> Option<ExpansionRecord> {
     let last_index = term.columns.len().checked_sub(1)?;
     let last = term.columns[last_index];
+    let cell = |column: &[u32; 2]| format!("({},{})", column[0], column[1]);
     if last == [0, 0] {
-        return None;
+        return Some(ExpansionRecord {
+            row: 0,
+            parent: 0,
+            good: term.columns[..last_index].iter().map(cell).collect(),
+            bad: Vec::new(),
+            copies: 0,
+            added: Vec::new(),
+            removed: Some(cell(&last)),
+            delta: vec!["0".to_string(), "0".to_string()],
+            result: result.display(),
+        });
     }
     let row = if last[1] > 0 { 1 } else { 0 };
-    let parent = if row == 1 { parent1(&term.columns, last_index)? } else { parent0(&term.columns, last_index)? };
-    let good = term.columns[..parent].iter().map(|column| format!("({},{})", column[0], column[1])).collect::<Vec<_>>();
-    let bad =
-        term.columns[parent..last_index].iter().map(|column| format!("({},{})", column[0], column[1])).collect::<Vec<_>>();
+    let parent = if row == 1 { parent1(&term.columns, last_index) } else { parent0(&term.columns, last_index) };
+    let Some(parent) = parent else {
+        return Some(ExpansionRecord {
+            row,
+            parent: 0,
+            good: term.columns[..last_index].iter().map(cell).collect(),
+            bad: Vec::new(),
+            copies: 0,
+            added: Vec::new(),
+            removed: Some(cell(&last)),
+            delta: vec!["0".to_string(), "0".to_string()],
+            result: result.display(),
+        });
+    };
+    let good = term.columns[..parent].iter().map(cell).collect::<Vec<_>>();
+    let bad = term.columns[parent..last_index].iter().map(cell).collect::<Vec<_>>();
     let copies = index.checked_add(1)?;
-    let added = result.columns[parent..].iter().map(|column| format!("({},{})", column[0], column[1])).collect();
-    Some(ExpansionRecord { row, parent, good, bad, copies, added, result: result.display() })
+    let added = result.columns[parent..].iter().map(cell).collect();
+    let mut delta = vec!["0".to_string(), "0".to_string()];
+    for (offset, slot) in delta.iter_mut().enumerate().take(row) {
+        *slot = (u64::from(last[offset]) - u64::from(term.columns[parent][offset])).to_string();
+    }
+    Some(ExpansionRecord {
+        row,
+        parent,
+        good,
+        bad,
+        copies,
+        added,
+        removed: Some(cell(&last)),
+        delta,
+        result: result.display(),
+    })
 }
 
 /// 一次 PSS 展开的结果。
@@ -357,6 +406,25 @@ pub enum FsOutcome {
 /// 这是第 5.3 节的递归规则，其中从 1 开始的 `n` 写作
 /// `index + 1`。
 pub fn expand(term: &Pss, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
+    expand_recorded(term, index, budget, trace).map(|(outcome, _)| outcome)
+}
+
+/// 展开并返回结构化记录（不适用时记录为空）。
+pub fn expand_recorded(
+    term: &Pss,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> Result<(FsOutcome, Option<ExpansionRecord>)> {
+    let outcome = expand_inner(term, index, budget, trace)?;
+    let record = match &outcome {
+        FsOutcome::Expanded(result) => expansion_record(term, index, result),
+        FsOutcome::NotApplicable(_) => None,
+    };
+    Ok((outcome, record))
+}
+
+fn expand_inner(term: &Pss, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> Result<FsOutcome> {
     budget.spend(1)?;
     let last_index = term
         .columns

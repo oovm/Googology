@@ -1,4 +1,5 @@
 import type {
+    BlockRequest,
     CompareRequest,
     ConvertRequest,
     ExpansionRequest,
@@ -45,6 +46,7 @@ export interface WasmBinding {
     diagram_mountain(request: MountainRequest): WireDiagramReport;
     diagram_expansion(request: ExpansionRequest): WireDiagramReport;
     diagram_reduction(request: ReductionRequest): WireDiagramReport;
+    diagram_block(request: BlockRequest): WireDiagramReport;
 }
 
 export function loadGoogologyWasm(input?: { readonly module_or_path?: unknown } | unknown): Promise<WasmBinding>;
@@ -66,3 +68,4 @@ export function tex(request: TexRequest): Promise<string>;
 export function diagramMountain(request: MountainRequest): Promise<WireDiagramReport>;
 export function diagramExpansion(request: ExpansionRequest): Promise<WireDiagramReport>;
 export function diagramReduction(request: ReductionRequest): Promise<WireDiagramReport>;
+export function diagramBlock(request: BlockRequest): Promise<WireDiagramReport>;

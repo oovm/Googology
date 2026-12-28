@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { block, expansion, mountain, reduction } from '../src/diagram.js';
+import { bms, pss, prss, zeroY } from '../src/systems.js';
+import * as service from '../src/service.js';
+
+test('prss parses, compares, expands and keeps its own block record', () => {
+    const term = prss.parse('1,2,3,3');
+    assert.equal(term.system, 'prss');
+    const order = prss.parse('1,2,1').compare(prss.parse('1,2,3'));
+    assert.equal(order.status, 'decided');
+    assert.equal(order.order, 'less');
+    const sampling = term.fundamentalSequence().sample({ take: 2 });
+    assert.equal(sampling.entries[0]?.term.text, '1,2,3');
+    assert.equal(sampling.entries[1]?.term.text, '1,2,3,2,3');
+    const record = sampling.entries[0]?.block;
+    assert.ok(record, 'the prss sample entry carries its own block record');
+    assert.equal(record.root, 1);
+    assert.equal(record.activeRow, 0);
+    assert.equal(record.width, 2);
+    assert.deepEqual(record.bad, ['2', '3']);
+    assert.equal(record.copies, 1n);
+    assert.equal(record.removed, '3');
+    assert.equal(record.result, '1,2,3');
+    assert.throws(() => prss.parse('1,3'), (error: unknown) => {
+        return (error as { code?: string }).code === 'prss/out-of-domain';
+    });
+    assert.throws(() => prss.parse('2,3'), (error: unknown) => {
+        return (error as { code?: string }).code === 'prss/out-of-domain';
+    });
+    const rank = service.rank('prss', '1,2,3');
+    assert.equal(rank.status, 'undecided');
+    assert.equal(rank.reason?.code, 'rule/unavailable');
+});
+
+test('prss block figure draws the accepted parent edge and final read-back', () => {
+    const sampling = prss.parse('1,2,3,3').fundamentalSequence().sample({ take: 1 });
+    const entry = sampling.entries[0]!;
+    const record = entry.block!;
+    const figure = block('prss', entry.term.text, record);
+    assert.equal(figure.summary.kind, 'block');
+    assert.equal(figure.summary.system, 'prss');
+    assert.equal(figure.summary.block?.root, 1);
+    assert.match(figure.svg, /final read-back: 1,2,3/);
+    assert.match(figure.svg, /boundary-root/);
+});
+
+test('a prss mountain points out the nearest-smaller parent row', () => {
+    const figure = mountain(prss.parse('1,2,3,3'));
+    assert.equal(figure.summary.system, 'prss');
+    assert.deepEqual(figure.summary.parentRows?.map((line) => line[0]), [null, 0, 1, 1]);
+    assert.deepEqual(figure.summary.cells, [['1'], ['2'], ['3'], ['3']]);
+    assert.match(figure.svg, /column-3-parent/);
+});
+
+test('a pss mountain shows both parent rows and a non-zero shift on the active row', () => {
+    const term = pss.parse('(0,0)(1,1)(2,1)');
+    const figure = mountain(term);
+    assert.equal(figure.summary.system, 'pss');
+    assert.deepEqual(figure.summary.cells?.[2], ['2', '1']);
+    assert.deepEqual(figure.summary.parentRows?.[2], [1, 0]);
+    assert.match(figure.svg, /r0:p=1 r1:p=0/);
+    const entry = term.fundamentalSequence().sample({ take: 1 }).entries[0]!;
+    const record = entry.block!;
+    assert.equal(record.activeRow, 1);
+    assert.equal(record.root, 0);
+    assert.deepEqual(record.delta, ['2', '0']);
+    const blockFigure = block('pss', entry.term.text, record);
+    assert.match(blockFigure.svg, /delta per row: 2, 0/);
+    assert.equal(blockFigure.summary.activeRow, 1);
+});
+
+test('a zero-y mountain labels the executable numeric word separately from standard-domain membership', () => {
+    const figure = mountain(zeroY.parse('1,3,5'));
+    assert.equal(figure.summary.system, '0-y');
+    assert.equal(figure.summary.cells?.[2]?.[0], '5');
+    assert.deepEqual(figure.summary.parentRows?.[2], [1, 0]);
+    assert.match(figure.svg, /does not assert standard generative-domain/);
+});
+
+test('a multi-row BM4 mountain has one lane per row and per-row parents', () => {
+    const figure = mountain(bms.parse('(0,0)(1,1)(2,2)'));
+    assert.equal(figure.summary.system, 'bms');
+    assert.ok(figure.summary.rules.some((rule) => rule.id === 'bms/syntax@2'), 'multi-row figures cite the @2 rule');
+    assert.deepEqual(figure.summary.cells, [
+        ['0', '0'],
+        ['1', '1'],
+        ['2', '2'],
+    ]);
+    assert.deepEqual(figure.summary.parentRows?.map((line) => line[1]), [null, 0, 1]);
+    assert.match(figure.svg, /cell-r1-c2/);
+});
+
+test('sample figure keeps the original non-contiguous observation indices', () => {
+    const figure = expansion(zeroY.parse('1,3,5').fundamentalSequence().sample({ take: 2 }));
+    assert.equal(figure.summary.steps?.[0]?.index, 0n);
+    assert.equal(figure.summary.steps?.[1]?.index, 1n);
+    const direct = service.diagramExpansion('0-y', ['1,3,4,6'], '1,3,5', undefined, [2n]);
+    assert.equal(direct.summary.steps[0]?.index, 2n);
+    assert.equal(direct.summary.drawn.from, 2n);
+    assert.match(direct.svg, /\[2\]/);
+});
+
+test('a block figure keeps a rejected equal candidate off the parent edges', () => {
+    const figure = block('0-y', '1,3,5', {
+        root: 0,
+        activeRow: 0,
+        width: 1,
+        good: ['(1)'],
+        bad: ['(2)'],
+        copies: 2n,
+        removed: '(3)',
+        added: ['(2)', '(2)'],
+        delta: [],
+        result: '1,3,4,6',
+        candidates: [
+            { column: 1, value: '(2)', accepted: false },
+            { column: 0, value: '(1)', accepted: true },
+        ],
+    });
+    assert.equal(figure.summary.edges, 2);
+    assert.match(figure.svg, /skipped \(equal, rejected; not drawn as a parent edge\)/);
+    assert.match(figure.svg, /final read-back: 1,3,4,6/);
+});
+
+test('zero-y sampling record carries its block record and continuous reduction stops visibly', () => {
+    const sampling = zeroY.parse('1,3,5').fundamentalSequence().sample({ take: 3 });
+    assert.equal(sampling.entries[0]?.term.text, '1,3');
+    assert.equal(sampling.entries[1]?.term.text, '1,3,4,6');
+    assert.equal(sampling.entries[2]?.term.text, '1,3,4,6,7,9');
+    const entry = sampling.entries[1]!;
+    assert.equal(entry.block?.root, 0);
+    assert.equal(entry.block?.activeRow, 1);
+    assert.deepEqual(entry.block?.candidates, [
+        { column: 3, value: '2', accepted: false },
+        { column: 2, value: '1', accepted: true },
+    ]);
+    const blockFigure = block('0-y', entry.term.text, entry.block!);
+    assert.equal(blockFigure.summary.edges, 2, 'one root edge plus the accepted candidate only');
+    assert.match(blockFigure.svg, /skipped \(equal, rejected; not drawn as a parent edge\)/);
+    assert.match(blockFigure.svg, /final read-back: 1,3,4,6/);
+    const trace = zeroY.parse('1,3,5').reduction({ take: 1 });
+    const figure = reduction(trace);
+    assert.equal(figure.summary.mode, 'continuous');
+});

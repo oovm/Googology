@@ -8,6 +8,7 @@
 
 import { createRequire } from 'node:module';
 import type {
+    BlockRequest,
     CompareRequest,
     ConvertRequest,
     ExpansionRequest,
@@ -57,6 +58,7 @@ export interface NativeBinding {
     diagram_mountain(request: MountainRequest): WireDiagramReport;
     diagram_expansion(request: ExpansionRequest): WireDiagramReport;
     diagram_reduction(request: ReductionRequest): WireDiagramReport;
+    diagram_block(request: BlockRequest): WireDiagramReport;
 }
 
 let cached: NativeBinding | null | undefined;

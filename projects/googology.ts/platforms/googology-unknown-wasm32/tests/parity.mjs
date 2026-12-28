@@ -47,15 +47,48 @@ assert.equal(await wasm.tex({ system: 'cnf', term: 'ω^2' }), native.tex({ syste
 assert.deepEqual(await wasm.systems(), native.systems());
 assert.deepEqual(await wasm.rules(), native.rules());
 assert.deepEqual(await wasm.bridges(), native.bridges());
-const ridge = await same('diagram_mountain', { term: '(0)(1)(2)' }, 'diagramMountain');
+const ridge = await same('diagram_mountain', { system: 'bms', term: '(0)(1)(2)' }, 'diagramMountain');
 assert.equal(typeof ridge.summary.drawn.from, 'bigint');
 assert.equal(ridge.summary.kind, 'mountain');
-const figure = await same('diagram_expansion', { system: 'cnf', samples: ['ω', 'ω·2'], source: 'ω^2' }, 'diagramExpansion');
+const multi = await same('diagram_mountain', { system: 'bms', term: '(0,0)(1,1)(2,2)' }, 'diagramMountain');
+assert.equal(multi.summary.cells.length, 6);
+const pssMountain = await same('diagram_mountain', { system: 'pss', term: '(0,0)(1,1)(2,1)' }, 'diagramMountain');
+assert.deepEqual(pssMountain.summary.parentRows.filter((cell) => cell.column === 2).map((cell) => cell.parent), [1, 0]);
+await same('diagram_mountain', { system: 'prss', term: '1,2,3,3' }, 'diagramMountain');
+await same('diagram_mountain', { system: '0-y', term: '1,3,5' }, 'diagramMountain');
+const prssFs = await same('fs', { system: 'prss', term: '1,2,3,3', index: 1n, budget: 1_000_000n });
+assert.equal(prssFs.result, '1,2,3,2,3');
+assert.equal(prssFs.block.copies, 2n);
+const prssBlock = await same(
+    'diagram_block',
+    {
+        system: 'prss',
+        input: '1,2,3,3',
+        record: {
+            root: 1,
+            activeRow: 0,
+            width: 2,
+            good: ['1'],
+            bad: ['2', '3'],
+            copies: 2n,
+            removed: '3',
+            added: ['2', '3', '2', '3'],
+            delta: [],
+            result: '1,2,3,2,3',
+            candidates: [{ column: 1, value: '1', accepted: true }],
+        },
+    },
+    'diagramBlock',
+);
+assert.equal(prssBlock.summary.kind, 'block');
+assert.equal(prssBlock.summary.edges, 2);
+const figure = await same('diagram_expansion', { system: 'cnf', samples: ['ω', 'ω·2'], source: 'ω^2', indices: [] }, 'diagramExpansion');
 assert.equal(figure.summary.mode, 'fundamental-sequence');
 const stopped = await same('diagram_expansion', {
     system: 'cnf',
     samples: ['ω'],
     stop: { code: 'budget/exhausted', message: 'stopped', at_index: exact },
+    indices: [],
 }, 'diagramExpansion');
 assert.equal(stopped.summary.stop.at_index, exact);
 const traced = await same('diagram_reduction', {
@@ -248,7 +281,7 @@ assert.deepEqual(wasmEdges, nativeEdges, 'edge contract');
 // The per-system corpora (veblen, bocf, mocf, hydra, goodstein, pss, growth)
 // must decide identically on both bindings: the same stable error code, the
 // same status and reason, the same exact result, relation, bridge and basis.
-const corpusOps = ['veblen', 'bocf', 'mocf', 'hydra', 'goodstein', 'pss', 'growth'];
+const corpusOps = ['veblen', 'bocf', 'mocf', 'hydra', 'goodstein', 'pss', 'prss', 'growth'];
 
 /** Run one corpus case on one binding and return a comparable decision. */
 async function corpusDecision(host, caseSpec) {
