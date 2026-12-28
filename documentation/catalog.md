@@ -28,7 +28,7 @@
 | OCF 与坍缩函数 | ψ、ψZ、BOCF、MOCF、NOCF 和自定义坍缩方案 |
 | 序列与 Hydra | PrSS、PSS、LPrSS、HPrSS、等待型、可容许型和星型 Hydra，HSS/SSS/ZSS、SGH 和 Catching |
 | 矩阵系统 | BMS4、双行 BMS、BM3.3、TBMS、非递归 BMS、LPMS/LPMS2、UPMS、GBMS、Ω 行 DBMS、IBMS、Martant BMS、BLM |
-| Y 序列 | 0-Y、1-Y、ω-Y、弱 MMS、BrSS、III Y、TBMS 分析和同层深渊图 |
+| Y 序列 | 0-Y、1-Y、ω-Y、弱 MMS、BrSS、III Y、TBMS 分析和同层深渊图；1-Y 与 ω-Y 支持记录驱动的块图，ω-Y 提供 `legBasedAscension` 显式变体 |
 | 反射与稳定性 | Π₁ 至 Πω 反射、满射复合、I/M 函数、不可达基数、Mahlo 基数、弱紧致基数、稳定性及 M 记号 |
 | 投影 | 一、二、三重投影，向上投影、ψH、投影序列和 OCF 内的反射行为 |
 | Worm 与 Cutting | Cutting、BO、超限 Worm、P 记号、复杂度与传递模式、自定义方案 |

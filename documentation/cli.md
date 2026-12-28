@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | `cmp` | `compare(..., { details: true })` → `renderCompare` | 省略种类时使用原生比较。跨体系时保留转换路径和规则依据，记号次序只在同体系内比较。 |
 | `rank` | `service.rank` → `mapRank` → `renderRank` | `nat` 默认取 `finite-size`，其余默认取 `ordinal-order`。核心的 `undecided` 映射为 `undetermined`；区间的上下界分别附依据。 |
-| `fs` | `service.fs` → `mapFs` → `fsExit` | 对同一输入递增指标，逐次传递剩余预算。保留第一条停止报告，随即结束。 |
+| `fs` | `service.fs` → `mapFs` → `fsExit` | 对同一输入递增指标，逐次传递剩余预算。保留第一条停止报告，随即结束。`--leg-based-ascension` 只对 `w-y` 有效并选择规则 `w-y/fundamental-sequence@2`，其他体系传入返回非法参数错误。 |
 | `step` | `service.step` → `mapStep` → `renderStep` | 执行一步确定性推导。九头蛇按书写树解析（`hydra.parse`），保留字面形状；`--copies` 只适用于九头蛇，默认 1。状态为 `stepped`、`finished` 或 `not-applicable`；前两者退出码 0，后者退出码 1。 |
 | `trace` | `hydra.battle` / `goodstein.sequence` → `mapTrace` → `renderTrace` | 运行有限步推导轨迹。`--max-steps` 默认 100，范围 1–10000；只接受有确定性推导器的九头蛇与 Goodstein，其他体系返回 `rule/not-applicable`。轨迹完成或达到步数上限都以 0 退出并在 `reason` 中区分。 |
 | `fgh`、`hardy`、`sgh` | 同名 SDK 函数 → `renderGrowth` | 分别计算快增长、Hardy、慢增长层级的一个值。保留层级、指标、序数和桥接依据。单点求值不能判定增长率的最终支配关系。 |
@@ -28,13 +28,13 @@
 
 | 入口 | 维护位置 | 回归检查 |
 | --- | --- | --- |
-| `draw` | [diagram.ts](../projects/googology.ts/packages/googology/src/diagram.ts)、`drawAbyss`、`drawExpansion`、`drawBlock` | `abyss` 图接受 `bms`、`pss`、`prss`、`0-y`、`1-y` 和 `w-y`；数字本身是节点，保留原始列位与深度层次，竖腿和斜腿连接父项。`--view` 与 `--track` 只用于 `0-y` 与 `bms` 的 `numbers`/`matrix` 原位对读，其他体系传入 `view` 返回 `diagram/invalid-option`。块记录图消费 `--record` 指向的已保存记录，以对齐的输入、副本和输出三行绘制，输入行区分好/坏/删除列，非零 delta 标在受影响的副本格旁，只消费记录不重新展开。基本列模式采样同一项并支持 `--take` 或 `--indices <i,j,...>`；`--index <n>` 保持 `u64` 精确值并作为单指标采样。连续模式将结果作为下次输入，使用一个 `--index` 与 `--take`。`nat` 和 `goodstein` 没有基本列规则，展开图返回 `diagram/unsupported`。图形消费已有记录，保留 `summary.stop` 与 `summary.truncated`：计算停止（规则不适用、预算耗尽、取消、资源上限）用短停止标记，与显示裁剪分别标记；列或切片被裁剪时默认不高亮可见末列，并标明显示窗口不是真实末列。计算停止与裁剪同时发生时保留计算 stop 的 code 与消息，并追加裁剪说明。 |
+| `draw` | [diagram.ts](../projects/googology.ts/packages/googology/src/diagram.ts)、`drawAbyss`、`drawExpansion`、`drawBlock` | `abyss` 图接受 `bms`、`pss`、`prss`、`0-y`、`1-y` 和 `w-y`；数字本身是节点，保留原始列位与深度层次，竖腿和斜腿连接父项。`--view` 与 `--track` 只用于 `0-y` 与 `bms` 的 `numbers`/`matrix` 原位对读，其他体系传入 `view` 返回 `diagram/invalid-option`。块记录图消费 `--record` 指向的已保存记录，或按 `--index <n>` 直接采样术语取得块记录，以对齐的输入、副本和输出三行绘制，输入行区分好/坏/删除列，非零增量标在受影响的副本格旁；直接采样不把绘制重新当作一次展开推理。`--leg-based-ascension` 可配合 `w-y` 的基本列与块图入口，规则版本随之记为 `@2`；只允许 `--kind expansion|block` 且仅限 `w-y`。基本列模式采样同一项并支持 `--take` 或 `--indices <i,j,...>`；`--index <n>` 保持 `u64` 精确值并作为单指标采样。连续模式将结果作为下次输入，使用一个 `--index` 与 `--take`。`nat` 和 `goodstein` 没有基本列规则，展开图返回 `diagram/unsupported`。图形消费已有记录，保留 `summary.stop` 与 `summary.truncated`：计算停止（规则不适用、预算耗尽、取消、资源上限）用短停止标记，与显示裁剪分别标记；列或切片被裁剪时默认不高亮可见末列，并标明显示窗口不是真实末列。计算停止与裁剪同时发生时保留计算 stop 的 code 与消息，并追加裁剪说明。 |
 | `example` | [examples.ts](../projects/googology.ts/packages/googology/src/examples.ts)、[独立预期](../projects/googology.ts/packages/googology/examples/) | 核对 `result.json`、`formula.tex` 和 SVG。TeX 片段不带数学环境分隔符。 |
 | `research` | [研究记录](research.md)、[research-figure.ts](../projects/googology.ts/packages/googology/src/research-figure.ts) | 只输出记录中已有的证据。三行提升案例已由有限 BM4 引擎在指标 2 上计算复制列族与升迁格；复制模型示意图不是实际展开轨迹，序数主张仍未证明；没有复现的差异不填 `firstDivergence`。 |
 | `catalog`、`support` | [记号目录](catalog.md)、[支持矩阵](support.md) | 方案状态、版本和子域必须一致。目录收录不代表可执行。 |
 | `systems`、`rules`、`version` | [systems.ts](../projects/googology.ts/packages/googology/src/systems.ts) | 核对绑定实际返回的体系、桥、规则版本与适用域，避免另存一份常量表。 |
 
-`draw` 默认将 SVG 写到标准输出。`--out` 负责文件写入，`--json` 使标准输出改为摘要。两者同时使用时应能同时得到 SVG 文件与可解析的 JSON。绘图成功即返回 0，即使图中记录了展开停止。`--mode`、`--budget`、`--index` 和 `--indices` 只适用于 `--kind expansion`；`--indices` 与 `--take` 互斥，连续模式只接受单个 `--index`。`--indices`、`--index` 与大整数指标在 JSON 中按十进制字符串输出，不经过 `Number` 截断。
+`draw` 默认将 SVG 写到标准输出。`--out` 负责文件写入，`--json` 使标准输出改为摘要。两者同时使用时应能同时得到 SVG 文件与可解析的 JSON。绘图成功即返回 0，即使图中记录了展开停止。`--mode`、`--budget`、`--index` 和 `--indices` 按图种限制：`--mode` 与 `--indices` 只用于 `--kind expansion`；`--kind abyss` 不接受指标或模式；`--kind block` 接受 `--index`/`--budget` 但拒绝 `--indices` 与 `--mode`；`--leg-based-ascension` 只用于 `w-y` 且仅配 `--kind expansion|block`。`--indices` 与 `--take` 互斥，连续模式只接受单个 `--index`。`--indices`、`--index` 与大整数指标在 JSON 中按十进制字符串输出，不经过 `Number` 截断。
 
 ## 退出码与本地化
 

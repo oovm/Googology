@@ -208,7 +208,7 @@
 
 **基本列。** 按官方参考程序 `naruyoko/whYmountain`（与 `koteitan/googology-lean` 的 1-Y 数值展开一致的有限数值部分）实现：每项解析为山脉单元，按官方 `calcMountain` / `calcDiagonal` / `getBadRoot` / `expand` 建立多层山脉、查找差分行坏根并执行 Mt.Fuji 逐次复制。末项为 1 时直接删除末项（后继）；空词返回 `rule/not-applicable`。`index` 超过 100000 返回 `1-y/too-large`；展开结果超过 100000 项或整数溢出报告 `1-y/too-large` / `1-y/expansion-failed`。不声称 `legBasedAscension`、序数排名、跨体系桥或终止性。
 
-**推导记录与图示。** 展开推理记录保留根、后继标记与每步输入输出。深渊图把官方山脉构造的每一层画成一条深度行，保留原列位（缺位不压缩），竖腿与斜腿连接同层父单元；图中只留数字和父腿，仅是可执行数值展开的只读视图；不使用 0-Y 的块记录，`block` 对 `1-y` 不支持。
+**推导记录与图示。** 展开推理记录保留根、后继标记与每步输入输出。深渊图把官方山脉构造的每一层画成一条深度行，保留原列位（缺位不压缩），竖腿与斜腿连接同层父单元；图中只留数字和父腿，仅是可执行数值展开的只读视图。每次展开同时记录结构化块：根或后继标记、作用行、坏区宽、保留前缀、坏区、副本数、删除末项、新增项与结果串；块记录图按对齐的输入、副本和输出三行呈现，只消费记录，不重新展开。`block` 对 `1-y` 可用，规则身份为 `1-y/fundamental-sequence@1`。
 
 规则：`1-y/syntax@1`、`1-y/order@1`、`1-y/fundamental-sequence@1`、`1-y/normalize@1`。
 
@@ -216,13 +216,13 @@
 
 ### `w-y` 第 1 版：ω-Y 数值词
 
-**适用域。** 输入、规范化与稳定错误码同 1-Y，但规则身份独立：`w-y/out-of-domain`、`w-y/invalid-term`、`w-y/value-out-of-range`、`w-y/too-large`、`w-y/expansion-failed`。比较是书写词的字典序记法次序；只实现官方参考程序 `naruyoko/StudyAndExpandSequence` 的默认设置 `legBasedAscension=false`，不实现 `legBasedAscension=true`，也不声称序数解释、终止性或跨体系桥。
+**适用域。** 输入、规范化与稳定错误码同 1-Y，但规则身份独立：`w-y/out-of-domain`、`w-y/invalid-term`、`w-y/value-out-of-range`、`w-y/too-large`、`w-y/expansion-failed`。比较是书写词的字典序记法次序。实现官方参考程序 `naruyoko/StudyAndExpandSequence` 的两套设置：默认 `legBasedAscension=false`（`w-y/fundamental-sequence@1`）与显式选择 `legBasedAscension=true`（`w-y/fundamental-sequence@2`）。显式变体只对 `w-y` 有效，其他体系传入该选项返回参数/域错误。不声称序数解释、终止性或跨体系桥。
 
-**基本列。** 按官方 `StudyAndExpandSequence` 默认设置移植嵌套山脉构造、差分行计算、坐标定位、坏根、 `findHighestWithPositionBelow` 与 Mt.Fuji 逐次复制；末项为 1 时直接删除末项，空词返回 `rule/not-applicable`。`index` 超过 100000 返回 `w-y/too-large`；结果超过 100000 项或整数溢出报告 `w-y/too-large` / `w-y/expansion-failed`。1-Y 与 ω-Y 必须保持独立：`1,4` 指标 2 分别得 `1,3,9` 与 `1,3,10`，`1,4,16` 指标 1 分别得 `1,4,15` 与 `1,4,15,57`，指标 2 分别得 `1,4,15,54` 与 `1,4,15,57,230,1011`。
+**基本列。** 按官方 `StudyAndExpandSequence` 移植嵌套山脉构造、差分行计算、坐标定位、坏根、 `findHighestWithPositionBelow` 与 Mt.Fuji 逐次复制；末项为 1 时直接删除末项，空词返回 `rule/not-applicable`。显式 `legBasedAscension=true` 变体按官方脚本的 `isAscending` 分支使用 `findHighestWithPosition`、`left_leg` 与 `sumCoord` 查找升支块的坏根，并与默认设置各自产生自己的记录规则版本；两套设置的结果分别按官方参考程序对拍，当前固定样例集合中两者输出相同，但分支判定与规则身份不同。`index` 超过 100000 返回 `w-y/too-large`；结果超过 100000 项或整数溢出报告 `w-y/too-large` / `w-y/expansion-failed`。1-Y 与 ω-Y 必须保持独立：`1,4` 指标 2 分别得 `1,3,9` 与 `1,3,10`，`1,4,16` 指标 1 分别得 `1,4,15` 与 `1,4,15,57`，指标 2 分别得 `1,4,15,54` 与 `1,4,15,57,230,1011`。
 
-**推导记录与图示。** 深渊图按参考程序的 DFS 顺序把每个 `dim=1` 轮廓切片画成一条深度行，行内连接切片中的父单元，顶层维度写在图注中。山脉视图构造上限 4096 个节点，超限在继续分配前返回 `w-y/too-large`（`1,4294967297` 即受此保护）。该图是官方嵌套山脉的只读切片视图，不声称是一维普通山脉，且 `block` 对 `w-y` 不支持。
+**推导记录与图示。** 深渊图按参考程序的 DFS 顺序把每个 `dim=1` 轮廓切片画成一条深度行，行内连接切片中的父单元，顶层维度写在图注中。山脉视图构造上限 4096 个节点，超限在继续分配前返回 `w-y/too-large`（`1,4294967297` 即受此保护）。该图是官方嵌套山脉的只读切片视图，不声称是一维普通山脉。每次展开同时记录结构化块（作用行、根、坏区宽、保留前缀、坏区、副本数、删除末项、新增项与结果串），块记录图只消费记录并标出实际规则版本；`block` 对 `w-y` 可用，默认与显式变体分别把规则写为 `w-y/fundamental-sequence@1` 和 `@2`。
 
-规则：`w-y/syntax@1`、`w-y/order@1`、`w-y/fundamental-sequence@1`、`w-y/normalize@1`。
+规则：`w-y/syntax@1`、`w-y/order@1`、`w-y/fundamental-sequence@1`、`w-y/fundamental-sequence@2`、`w-y/normalize@1`。
 
 示例：`1,3`（指标 2 得 `1,2,4`）、`1,3,5`（指标 2 得 `1,3,4,7,11,18`）、`1,4,16`（指标 1 得 `1,4,15,57`，指标 2 得 `1,4,15,57,230,1011`）。共享语料见 [fixtures/wy.json](fixtures/wy.json)。
 
@@ -301,7 +301,7 @@
 
 图形展示引擎已经判定的事实，不引入额外的数学规则。
 
-- 图种按体系明确登记：深渊图（`abyss`）覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y` 与 `w-y`；展开图覆盖所有具有基本列的体系（`bocf`/`mocf` 仅共尾 ω 部分）；记录驱动的块展开图仅 `bms`、`pss`、`prss` 与 `0-y`。其余组合与没有基本列的 `nat`、`goodstein` 的展开图在 API 与 CLI 返回 `diagram/unsupported`，不绘制猜测形状。能力账本 `features.json`、`gog support` 与官网支持页列出同一份可用性。
+- 图种按体系明确登记：深渊图（`abyss`）覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y` 与 `w-y`；展开图覆盖所有具有基本列的体系（`bocf`/`mocf` 仅共尾 ω 部分）；记录驱动的块展开图覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y` 与 `w-y`。其余组合与没有基本列的 `nat`、`goodstein` 的展开图在 API 与 CLI 返回 `diagram/unsupported`，不绘制猜测形状。能力账本 `features.json`、`gog support` 与官网支持页列出同一份可用性。
 - `bms` 深渊图覆盖一行与多行矩阵，按原位数字与深度行呈现，标出活动行，支持 `numbers`/`matrix` 读法与追踪列；行标是深度或行列位置，不代表序数排名或增长强度。
 - `0-y` 深渊图首行保留原词，向下画出逐层阶差直到整行全为 1 的辅助行，不把辅助行读入 BMS。`pss`、`prss`、`1-y`、`w-y` 深渊图以数字本身作节点，保留原始列位和深度层次，各自画出自己的父关系；`1-y` 按官方山脉构造分层，`w-y` 按官方嵌套山脉的 `dim=1` 轮廓切片分深度行。两者只呈现数值展开构造，不声明标准域或序数解释。
 - 绘图窗口限 32 列与 24 个切片；超过时报告真实总数并置 `truncated=true`，图上把可见部分标为显示窗口并注明剩余裁剪数量，不把可见末列当成真实末列。计算停止与显示裁剪同时发生时保留计算 stop 的 code 与消息，并追加裁剪说明；停止节点使用短标记，不堆叠长图例。

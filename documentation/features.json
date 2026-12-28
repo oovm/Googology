@@ -3,7 +3,7 @@
     "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Systems that ship a shared behaviour corpus point at it with `corpus`; the fixtures tests replay every corpus on the Rust engine, the Node addon, the WASM module and the TypeScript SDK. `diagrams` records the explicit availability of abyss, expansion and recorded block figures per system; an unavailable entry is an API-level diagram/unsupported refusal, not a guessed shape. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
     "registry": {
         "systems": 13,
-        "rules": 89,
+        "rules": 90,
         "bridges": 21
     },
     "consumerPin": {
@@ -23,8 +23,8 @@
         "pss": { "abyss": "supported", "expansion": "partial", "block": "supported" },
         "prss": { "abyss": "supported", "expansion": "supported", "block": "supported" },
         "0-y": { "abyss": "supported", "expansion": "partial", "block": "supported" },
-        "1-y": { "abyss": "supported", "expansion": "partial", "block": "unavailable" },
-        "w-y": { "abyss": "supported", "expansion": "partial", "block": "unavailable" }
+        "1-y": { "abyss": "supported", "expansion": "partial", "block": "supported" },
+        "w-y": { "abyss": "supported", "expansion": "partial", "block": "supported" }
     },
     "systems": [
         {
@@ -1020,7 +1020,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "executable",
-                "block": "unavailable",
+                "block": "executable",
                 "rank": "unavailable",
                 "bridge": "unavailable"
             }
@@ -1028,8 +1028,8 @@
         {
             "id": "w-y",
             "version": "1",
-            "domain": "w-y (omega-Y) numeric words: a leading 1 followed by positive integers, expanded by the official StudyAndExpandSequence default setting (legBasedAscension=false; numerical finite expansion only)",
-            "outOfDomain": "zero entries, a first entry other than 1, words beyond the 4096-entry length limit and indices or results beyond the working limit; legBasedAscension=true and ordinal interpretation are not implemented",
+            "domain": "w-y (omega-Y) numeric words: a leading 1 followed by positive integers, expanded by the official StudyAndExpandSequence setting with default legBasedAscension=false and explicit legBasedAscension=true variant (numerical finite expansion only)",
+            "outOfDomain": "zero entries, a first entry other than 1, words beyond the 4096-entry length limit and indices or results beyond the working limit; ordinal interpretation is not decided",
             "comparisonKinds": [
                 "notation-order"
             ],
@@ -1042,6 +1042,7 @@
                 "w-y/syntax@1",
                 "w-y/order@1",
                 "w-y/fundamental-sequence@1",
+                "w-y/fundamental-sequence@2",
                 "w-y/normalize@1"
             ],
             "oracle": "documentation/rules.md w-y section; official StudyAndExpandSequence reference program; 1,4,16 at index 1 gives 1,4,15,57 and at index 2 gives 1,4,15,57,230,1011",
@@ -1108,7 +1109,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "executable",
-                "block": "unavailable",
+                "block": "executable",
                 "rank": "unavailable",
                 "bridge": "unavailable"
             }

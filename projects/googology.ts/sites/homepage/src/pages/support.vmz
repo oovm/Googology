@@ -133,16 +133,16 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, non-empty words</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">abyss, expansion</td>
+                        <td class="mono">abyss, expansion, block</td>
                     </tr>
                     <tr>
                         <td class="mono">w-y</td>
                         <td class="mono">1</td>
-                        <td>ω-Y numeric words expanded by the official StudyAndExpandSequence default setting (legBasedAscension=false).</td>
+                        <td>ω-Y numeric words expanded by the official StudyAndExpandSequence default setting (legBasedAscension=false) and the explicit legBasedAscension=true variant.</td>
                         <td class="mono">notation-order</td>
                         <td>Yes, non-empty words</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">abyss, expansion</td>
+                        <td class="mono">abyss, expansion, block</td>
                     </tr>
                 </tbody>
             </table>
@@ -402,7 +402,7 @@
             </div>
             <p class="note">
                 That is 65 notation rules, 21 bridge rules and 3 growth rules,
-                89 in total. <code>gog rules</code> prints the same ids with
+                90 in total. <code>gog rules</code> prints the same ids with
                 their domain and preserved relation. An unregistered id is never
                 invented at runtime.
             </p>

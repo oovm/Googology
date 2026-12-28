@@ -1,7 +1,7 @@
 {
     "schema": "googology-fixture/1",
     "system": "w-y",
-    "description": "Shared w-y (omega-Y) behaviour corpus. Every host (Rust engine, Node addon, WASM package, TypeScript SDK and CLI) must produce the recorded expansion, comparison, normalized form and error code for each case. Expected expansions were generated with the official StudyAndExpandSequence reference program with legBasedAscension=false; 1,4,16 at index 1 is 1,4,15,57 and at index 2 is 1,4,15,57,230,1011, distinct from 1-Y.",
+    "description": "Shared w-y (omega-Y) behaviour corpus. Every host (Rust engine, Node addon, WASM package, TypeScript SDK and CLI) must produce the recorded expansion, comparison, normalized form and error code for each case. Expected expansions were generated with the official StudyAndExpandSequence reference program; 1,4,16 at index 1 is 1,4,15,57 and at index 2 is 1,4,15,57,230,1011, distinct from 1-Y. The default legBasedAscension=false and explicit legBasedAscension=true variant are both matched against the official reference program and reported with separate rule versions @1 and @2.",
     "cases": [
         {
             "op": "parse",

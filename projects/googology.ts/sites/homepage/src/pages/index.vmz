@@ -38,7 +38,7 @@
                 </div>
                 <div class="showcase__stats" aria-label="Build scope">
                     <div><b>13</b><span>notation systems</span></div>
-                    <div><b>89</b><span>registered rules</span></div>
+                    <div><b>90</b><span>registered rules</span></div>
                     <div><b>21</b><span>named bridges</span></div>
                 </div>
             </aside>
@@ -1134,7 +1134,7 @@ export default class IndexPage {
         return {
             title: "OpenGoogology — an extensible Googology toolbox",
             description:
-                "Thirteen versioned notation systems, 89 registered rules, 21 bridges, and fundamental sequences observed on demand with rule-named reports and figures.",
+                "Thirteen versioned notation systems, 90 registered rules, 21 bridges, and fundamental sequences observed on demand with rule-named reports and figures.",
         };
     }
 }
