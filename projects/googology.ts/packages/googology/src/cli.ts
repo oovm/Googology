@@ -849,6 +849,7 @@ cli.command('draw', 'cli.cmd.draw')
     .option('--take <n>', 'cli.opt.take')
     .option('--index <n>', 'cli.opt.index')
     .option('--indices <list>', 'cli.opt.indices')
+    .option('--steps <n>', 'cli.opt.drawSteps')
     .option('--budget <n>', 'cli.opt.budget')
     .option('--leg-based-ascension', 'cli.opt.legBasedAscension')
     .option('--out <path>', 'cli.opt.out')
@@ -858,7 +859,7 @@ cli.command('draw', 'cli.cmd.draw')
                 options,
                 0,
                 ctx,
-                'gog draw <term> --kind abyss|expansion|block [--system <id>] [--view numbers|matrix] [--track <n>] [--mode fundamental-sequence|continuous] [--take <n>] [--indices <i,j,...>] [--index <n>] [--budget <n>] [--record <path>] [--out <path>] [--json]',
+                'gog draw <term> --kind abyss|expansion|block [--system <id>] [--view numbers|matrix] [--track <n>] [--mode fundamental-sequence|continuous] [--steps <n>] [--take <n>] [--indices <i,j,...>] [--index <n>] [--budget <n>] [--record <path>] [--out <path>] [--json]',
             );
             const parsed = parseInput(raw, systemOption(options));
             const kind = diagramKindOption(options, ctx);
@@ -897,6 +898,32 @@ cli.command('draw', 'cli.cmd.draw')
             if (indices !== undefined && optionText(options, 'take') !== undefined) {
                 throw new GoogologyError('diagram/invalid-option', '`--indices` and `--take` cannot be combined');
             }
+            const rawSteps = optionText(options, 'steps');
+            let derivationSteps: number | undefined;
+            if (rawSteps !== undefined) {
+                if (kind !== 'expansion') {
+                    throw new GoogologyError('diagram/invalid-option', '`--steps` applies only to `--kind expansion`');
+                }
+                if (parsed.system !== 'goodstein' && parsed.system !== 'hydra') {
+                    throw new GoogologyError('diagram/invalid-option', '`--steps` applies only to the goodstein and hydra derivation systems', {
+                        params: { system: parsed.system },
+                    });
+                }
+                if (
+                    indices !== undefined ||
+                    optionText(options, 'index') !== undefined ||
+                    optionText(options, 'mode') !== undefined ||
+                    optionText(options, 'record') !== undefined ||
+                    optionText(options, 'take') !== undefined ||
+                    optionText(options, 'budget') !== undefined
+                ) {
+                    throw new GoogologyError('diagram/invalid-option', '`--steps` cannot be combined with `--index`, `--indices`, `--mode`, `--record`, `--take` or `--budget`');
+                }
+                derivationSteps = integerOption(options, 'steps', 0);
+                if (derivationSteps < 1) {
+                    throw new GoogologyError('diagram/invalid-option', '`--steps` must be at least 1');
+                }
+            }
             const legBasedAscension = flag(options, 'leg-based-ascension');
             if (legBasedAscension) {
                 if (kind !== 'expansion' && kind !== 'block') {
@@ -911,7 +938,9 @@ cli.command('draw', 'cli.cmd.draw')
                     ? drawAbyss(parsed, options)
                     : kind === 'block'
                       ? await drawBlock(parsed, options, index, budget, legBasedAscension)
-                      : drawExpansion(parsed, mode, take, index, indices, budget, optionText(options, 'index') !== undefined, legBasedAscension);
+                      : derivationSteps !== undefined
+                        ? drawStepChain(parsed, derivationSteps)
+                        : drawExpansion(parsed, mode, take, index, indices, budget, optionText(options, 'index') !== undefined, legBasedAscension);
             const out = optionText(options, 'out');
             if (out !== undefined) {
                 await writeFile(out, figure.svg, 'utf8');
@@ -1171,6 +1200,10 @@ function drawExpansion(
         return expansion(sequence.sample({ indices: [index], budget }));
     }
     return expansion(sequence.sample({ take, budget }));
+}
+
+function drawStepChain(term: Term, steps: number) {
+    return reduction(mapTrace(term, steps));
 }
 
 function legBasedAscensionFlag(options: ParsedOptions, term: Term): boolean {

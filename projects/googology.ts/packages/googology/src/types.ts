@@ -244,7 +244,7 @@ export interface ReductionOptions {
 export type DiagramKind = 'abyss' | 'expansion' | 'block';
 
 /** How an expansion figure reads its edges. */
-export type ExpansionMode = 'fundamental-sequence' | 'continuous';
+export type ExpansionMode = 'fundamental-sequence' | 'continuous' | 'steps';
 
 /** Inclusive range of observations actually drawn. */
 export interface DiagramRange {

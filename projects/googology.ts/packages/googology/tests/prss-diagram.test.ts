@@ -201,11 +201,11 @@ test('undefined expansion figures are rejected for systems without a fundamental
             () => service.diagramExpansion(system, ['1'], '1', undefined, []),
             (error: { code?: string }) => error.code === 'diagram/unsupported',
         );
-        assert.throws(
-            () => service.diagramReduction(system, '1', []),
-            (error: { code?: string }) => error.code === 'diagram/unsupported',
-        );
     }
+    assert.throws(
+        () => service.diagramReduction('nat', '1', []),
+        (error: { code?: string }) => error.code === 'diagram/unsupported',
+    );
 });
 
 test('a 0-y abyss keeps the height-zero first column as a node', () => {

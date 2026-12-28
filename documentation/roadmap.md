@@ -32,7 +32,7 @@
 
 ### Goodstein 遗传进位表示
 
-`goodstein` 的规则包括 `goodstein/syntax@1`、`goodstein/order@1`、`goodstein/ordinal-value@1`、`goodstein/normalize@1` 和确定性步骤 `goodstein/step@1`。在 ε₀ 以下的声明域内可双向桥接 CNF，与此前各体系比较。单步操作属于推导，不作为基本列提供。
+`goodstein` 的规则包括 `goodstein/syntax@1`、`goodstein/order@1`、`goodstein/ordinal-value@1`、`goodstein/normalize@1` 和确定性步骤 `goodstein/step@1`。在 ε₀ 以下的声明域内可双向桥接 CNF，与各体系比较。单步操作属于推导，不作为基本列提供；有界序列记录现可经 `diagram.reduction(trace)` 或 `gog draw ... --kind expansion --steps <n>` 绘制为 `mode=steps` 的步进链，边标签使用步号 `#n`，不绘制基本列指标，也不把步数上限当作数学停机。Hydra 的规则斩首同样进入该步进模式，与基本列展开图分开记录规则。
 
 ### 二元序列
 

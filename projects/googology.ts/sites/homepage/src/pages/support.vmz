@@ -97,7 +97,7 @@
                         <td class="mono">ordinal-order</td>
                         <td>No, step instead</td>
                         <td class="mono">exact ordinal value</td>
-                        <td class="mono">unsupported</td>
+                        <td class="mono">steps (recorded derivation)</td>
                     </tr>
                     <tr>
                         <td class="mono">pss</td>
@@ -186,9 +186,13 @@
                 ledger records: abyss for <code>bms</code>, <code>pss</code>,
                 <code>prss</code>, <code>0-y</code>, <code>1-y</code> and
                 <code>w-y</code>; expansion figures for every system with a
-                fundamental sequence; recorded block figures for <code>bms</code>,
+                fundamental sequence; recorded step chains for
+                <code>hydra</code> chops and <code>goodstein</code> steps using
+                <code>mode=steps</code> and <code>#n</code> labels; recorded block
+                figures for <code>bms</code>,
                 <code>pss</code>, <code>prss</code> and <code>0-y</code>. Any
-                other pair returns <code>diagram/unsupported</code>. Expansion
+                other pair returns <code>diagram/unsupported</code>. Step-limit
+                figures do not draw a terminal stop marker. Expansion
                 figures draw rule stops, budget exhaustion, cancellation and range
                 truncation as distinct markers (<code>truncated=true</code> only
                 when the figure clipped supplied input). <code>gog support</code>
@@ -279,7 +283,7 @@
                     <tr><td class="mono">bocf</td><td>first</td><td>yes</td><td>yes</td><td>part</td><td>part</td><td>no</td><td>part</td><td>yes</td><td>part</td></tr>
                     <tr><td class="mono">mocf</td><td>first</td><td>yes</td><td>yes</td><td>part</td><td>part</td><td>no</td><td>part</td><td>yes</td><td>part</td></tr>
                     <tr><td class="mono">hydra</td><td>first</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
-                    <tr><td class="mono">goodstein</td><td>first</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr>
+                    <tr><td class="mono">goodstein</td><td>first</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
                     <tr><td class="mono">pss</td><td>first</td><td>yes</td><td>part</td><td>part</td><td>part</td><td>no</td><td>yes</td><td>yes</td><td>part</td></tr>
                     <tr><td class="mono">prss</td><td>first</td><td>yes</td><td>part</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>no</td></tr>
                     <tr><td class="mono">bm33</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>

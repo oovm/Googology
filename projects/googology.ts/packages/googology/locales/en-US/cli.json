@@ -20,6 +20,7 @@
             "diagramTrack": "column whose parent chain is highlighted in an abyss figure",
             "record": "saved block-record JSON for --kind block",
             "mode": "expansion reading (fundamental-sequence or continuous)",
+            "drawSteps": "number of deterministic derivation steps to draw (goodstein or hydra)",
             "take": "samples or steps to draw (default 4)",
             "out": "write the SVG to this path instead of stdout",
             "outDir": "write result.json, formula.tex and the figures to this directory"

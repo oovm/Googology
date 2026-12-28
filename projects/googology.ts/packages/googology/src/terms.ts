@@ -105,10 +105,18 @@ export interface ExpansionStep {
 
 /** One observable step of a deterministic derivation. */
 export interface DerivationStep {
-    /** One-based step number. */
+    /** One-based step number, not a fundamental-sequence observation index. */
     readonly index: number;
     /** The term after the step. */
     readonly text: string;
+    /** The term before the step. */
+    readonly from?: string;
+    /** The term after the step (same value as `text` for recorded steps). */
+    readonly result?: string;
+    /** The deterministic rule that produced this step. */
+    readonly rule?: string;
+    /** Whether the step advanced or recorded a rule stop. */
+    readonly status?: ExpansionStepStatus;
     readonly ordinalBefore?: string;
     readonly ordinalAfter?: string;
 }
@@ -116,6 +124,8 @@ export interface DerivationStep {
 /** A bounded deterministic derivation run. */
 export interface DerivationTrace {
     readonly system: SystemId;
+    /** Pinned system ruleset, for example `goodstein@1` or `hydra@1`. */
+    readonly ruleset: string;
     readonly start: string;
     readonly steps: readonly DerivationStep[];
     readonly finished: boolean;
@@ -1643,19 +1653,31 @@ function derive(
 ): DerivationTrace {
     const limit = clampDerivationSteps(options);
     if (limit === 0) {
-        return { system, start, steps: [], finished: false, reason: 'step-limit' };
+        return {
+            system,
+            ruleset: `${system}@${installedVersion(system)}`,
+            start,
+            steps: [],
+            finished: false,
+            reason: 'step-limit',
+        };
     }
     if (system === 'goodstein') {
         const report = service.drive(system, start, { op: 'step', count: limit, budget: DEFAULT_BUDGET });
         const steps: DerivationStep[] = report.steps.map((step, offset) => ({
             index: offset + 1,
             text: step.to,
+            from: step.from,
+            result: step.to,
+            rule: step.rule,
+            status: 'expanded',
             ordinalBefore:
                 typeof step.event?.ordinal_before === 'string' ? step.event.ordinal_before : undefined,
             ordinalAfter: typeof step.event?.ordinal_after === 'string' ? step.event.ordinal_after : undefined,
         }));
         return {
             system,
+            ruleset: `${system}@${report.version}`,
             start,
             steps,
             finished: report.status === 'halted',
@@ -1673,12 +1695,17 @@ function derive(
         const steps: DerivationStep[] = report.steps.map((step, offset) => ({
             index: offset + 1,
             text: step.to,
+            from: step.from,
+            result: step.to,
+            rule: step.rule,
+            status: 'expanded',
             ordinalBefore:
                 typeof step.event?.ordinal_before === 'string' ? step.event.ordinal_before : undefined,
             ordinalAfter: typeof step.event?.ordinal_after === 'string' ? step.event.ordinal_after : undefined,
         }));
         return {
             system,
+            ruleset: `${system}@${report.version}`,
             start,
             steps,
             finished: report.status === 'halted',

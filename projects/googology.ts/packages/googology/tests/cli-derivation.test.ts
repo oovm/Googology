@@ -65,12 +65,18 @@ test('the CLI exposes bounded hydra battle and Goodstein sequence traces', () =>
     assert.equal(hydra.status, 0, hydra.stderr);
     const hydraTrace = JSON.parse(hydra.stdout) as {
         system: string;
-        steps: { index: number; text: string }[];
+        ruleset: string;
+        steps: { index: number; text: string; from?: string; result?: string; rule?: string; status?: string }[];
         finished: boolean;
         reason: string;
     };
     assert.equal(hydraTrace.system, 'hydra');
+    assert.equal(hydraTrace.ruleset, 'hydra@1');
     assert.equal(hydraTrace.steps.length, 3);
+    assert.equal(hydraTrace.steps[0]?.from, '(()(()))');
+    assert.equal(hydraTrace.steps[0]?.result, hydraTrace.steps[0]?.text);
+    assert.equal(hydraTrace.steps[0]?.rule, 'hydra/step@1');
+    assert.equal(hydraTrace.steps[0]?.status, 'expanded');
     assert.deepEqual(hydraTrace.steps.map((step) => step.index), [1, 2, 3]);
     assert.equal(hydraTrace.reason, 'step-limit');
     assert.equal(hydraTrace.finished, false);
@@ -79,12 +85,15 @@ test('the CLI exposes bounded hydra battle and Goodstein sequence traces', () =>
     assert.equal(goodstein.status, 0, goodstein.stderr);
     const goodsteinTrace = JSON.parse(goodstein.stdout) as {
         system: string;
-        steps: { index: number; text: string }[];
+        ruleset: string;
+        steps: { index: number; text: string; rule?: string }[];
         reason: string;
     };
     assert.equal(goodsteinTrace.system, 'goodstein');
+    assert.equal(goodsteinTrace.ruleset, 'goodstein@1');
     assert.equal(goodsteinTrace.steps.length, 2);
     assert.equal(goodsteinTrace.steps[0]?.text, 'g[3](ω)');
+    assert.equal(goodsteinTrace.steps[0]?.rule, 'goodstein/step@1');
     assert.equal(goodsteinTrace.reason, 'step-limit');
 
     const text = run(['trace', 'goodstein:g[2](ω + 1)', '--max-steps', '2']);
@@ -106,4 +115,73 @@ test('trace rejects systems without a derivation driver and invalid bounds', () 
     const tooLarge = run(['trace', 'goodstein:g[2](0)', '--max-steps', '10001']);
     assert.equal(tooLarge.status, 2);
     assert.match(tooLarge.stderr, /cli\/invalid-number/);
+});
+
+test('the CLI draws recorded Goodstein and hydra step chains with --steps', () => {
+    const goodstein = run(['--json', 'draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--steps', '2']);
+    assert.equal(goodstein.status, 0, goodstein.stderr);
+    const goodsteinSummary = JSON.parse(goodstein.stdout) as {
+        kind: string;
+        mode?: string;
+        nodes: number;
+        edges: number;
+        stop?: unknown;
+        rules: { id: string }[];
+        steps: { index: string; from: string; result?: string; rule?: string; status: string }[];
+    };
+    assert.equal(goodsteinSummary.kind, 'expansion');
+    assert.equal(goodsteinSummary.mode, 'steps');
+    assert.equal(goodsteinSummary.nodes, 3);
+    assert.equal(goodsteinSummary.edges, 2);
+    assert.equal(goodsteinSummary.stop, undefined);
+    assert.deepEqual(
+        goodsteinSummary.rules.map((rule) => rule.id),
+        ['goodstein/syntax@1', 'goodstein/step@1'],
+    );
+    assert.equal(goodsteinSummary.steps[0]?.rule, 'goodstein/step@1');
+    assert.equal(goodsteinSummary.steps[0]?.from, 'g[2](ω + 1)');
+    assert.equal(goodsteinSummary.steps[0]?.result, 'g[3](ω)');
+
+    const svg = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--steps', '2']);
+    assert.equal(svg.status, 0, svg.stderr);
+    assert.match(svg.stdout, /#1/);
+    assert.match(svg.stdout, /#2/);
+    assert.doesNotMatch(svg.stdout, /\[1\]/);
+    assert.doesNotMatch(svg.stdout, /chain-\d+-stop/);
+
+    const hydra = run(['--json', 'draw', 'hydra:(()(()))', '--kind', 'expansion', '--steps', '2']);
+    assert.equal(hydra.status, 0, hydra.stderr);
+    const hydraSummary = JSON.parse(hydra.stdout) as { mode?: string; rules: { id: string }[] };
+    assert.equal(hydraSummary.mode, 'steps');
+    assert.deepEqual(
+        hydraSummary.rules.map((rule) => rule.id),
+        ['hydra/syntax@1', 'hydra/step@1'],
+    );
+
+    const continuous = run(['--json', 'draw', 'hydra:(()(()))', '--kind', 'expansion', '--mode', 'continuous', '--take', '2']);
+    assert.equal(continuous.status, 0, continuous.stderr);
+    const continuousSummary = JSON.parse(continuous.stdout) as { mode?: string; rules: { id: string }[] };
+    assert.equal(continuousSummary.mode, 'continuous');
+    assert.deepEqual(
+        continuousSummary.rules.map((rule) => rule.id),
+        ['hydra/syntax@1', 'hydra/fundamental-sequence@1'],
+    );
+});
+
+test('--steps rejects systems, kinds and options outside the derivation figure', () => {
+    const combined = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--steps', '2', '--mode', 'continuous']);
+    assert.equal(combined.status, 2);
+    assert.match(combined.stderr, /diagram\/invalid-option/);
+
+    const zero = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--steps', '0']);
+    assert.equal(zero.status, 2);
+    assert.match(zero.stderr, /diagram\/invalid-option/);
+
+    const unsupportedSystem = run(['draw', 'cnf:ω^ω', '--kind', 'expansion', '--steps', '2']);
+    assert.equal(unsupportedSystem.status, 2);
+    assert.match(unsupportedSystem.stderr, /diagram\/invalid-option/);
+
+    const wrongKind = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'abyss', '--steps', '2']);
+    assert.equal(wrongKind.status, 2);
+    assert.match(wrongKind.stderr, /diagram\/invalid-option/);
 });

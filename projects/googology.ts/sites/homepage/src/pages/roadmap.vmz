@@ -40,7 +40,7 @@
             <ul>
                 <li><span class="mark mark--done">DONE</span> New systems arrive only with versioned rules and reference samples.</li>
                 <li><span class="mark mark--done">DONE</span> A new system supplies its own representation, normalization, expansion rules, capability declaration and necessary bridges.</li>
-                <li><span class="mark mark--done">DONE</span> Existing systems need no rewrite to admit a new one.</li>
+                <li><span class="mark mark--done">DONE</span> Recorded derivation step chains are wired: <code>DerivationTrace</code> records the ruleset and each step's input, result, rule and status; <code>diagram.reduction(trace)</code> accepts derivation traces; and <code>gog draw ... --kind expansion --steps &lt;n&gt;</code> draws bounded Goodstein sequences or Hydra battles in <code>mode=steps</code> with <code>#n</code> step labels and no fabricated fundamental-sequence indices or step-limit stop markers.</li>
                 <li><span class="mark mark--done">DONE</span> The homepage keeps implemented rules and external research claims separate; the rule table lists all 73 rule ids.</li>
             </ul>
             <p class="note">

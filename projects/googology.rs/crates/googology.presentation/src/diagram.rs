@@ -787,13 +787,117 @@ pub fn reduction(
     source: &str,
     steps: &[DiagramStep],
 ) -> std::result::Result<DiagramReport, DiagramError> {
-    if matches!(system, SystemId::Nat | SystemId::Goodstein) {
+    if matches!(system, SystemId::Nat) {
         return Err(DiagramError::unsupported(
             system.as_str(),
-            "the system has no fundamental-sequence rule, so it has no continuous expansion to draw",
+            "the system has no expansion or step rule, so it has no continuous chain to draw",
         ));
     }
-    chain_figure(system, version, source, steps)
+    let mode = match system {
+        SystemId::Goodstein => {
+            for (position, step) in steps.iter().enumerate() {
+                if step.rule.as_deref() != Some("goodstein/step@1") {
+                    return Err(DiagramError::invalid_option(
+                        format!("steps[{position}].rule"),
+                        "a Goodstein step chain must cite goodstein/step@1, not a fundamental-sequence rule",
+                    ));
+                }
+            }
+            ChainMode::Steps
+        }
+        SystemId::Hydra => {
+            let mut has_step = false;
+            let mut has_fundamental = false;
+            for (position, step) in steps.iter().enumerate() {
+                match step.rule.as_deref() {
+                    Some("hydra/step@1") => has_step = true,
+                    Some("hydra/fundamental-sequence@1") | None => has_fundamental = true,
+                    Some(other) => {
+                        return Err(DiagramError::invalid_option(
+                            format!("steps[{position}].rule"),
+                            format!(
+                                "unknown Hydra chain rule `{other}`; use hydra/fundamental-sequence@1 or hydra/step@1"
+                            ),
+                        ));
+                    }
+                }
+            }
+            if has_step && has_fundamental {
+                return Err(DiagramError::invalid_option(
+                    "steps",
+                    "a Hydra chain cannot mix fundamental-sequence expansion with chop steps",
+                ));
+            }
+            if has_step { ChainMode::Steps } else { ChainMode::Continuous }
+        }
+        _ => ChainMode::Continuous,
+    };
+    chain_figure(system, version, source, steps, mode)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ChainMode {
+    Continuous,
+    Steps,
+}
+
+impl ChainMode {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Continuous => "continuous",
+            Self::Steps => "steps",
+        }
+    }
+
+    fn edge_label(self, index: u64) -> String {
+        match self {
+            Self::Continuous => format!("[{index}]"),
+            Self::Steps => format!("#{index}"),
+        }
+    }
+}
+
+fn chain_rules(system: SystemId, steps: &[DiagramStep], mode: ChainMode) -> Vec<RuleReference> {
+    let mut rules = match mode {
+        ChainMode::Continuous => expansion_rules(system),
+        ChainMode::Steps => {
+            let syntax = expansion_rules(system)
+                .into_iter()
+                .next()
+                .unwrap_or_else(|| notation_rule("unknown/syntax@1"));
+            vec![syntax]
+        }
+    };
+    if mode == ChainMode::Steps {
+        let mut pushed = false;
+        for step in steps {
+            if let Some(rule) = step.rule.as_deref() {
+                if !rules.iter().any(|reference| reference.id == rule) {
+                    rules.push(notation_rule(rule));
+                }
+                pushed = true;
+            }
+        }
+        let fallback = match system {
+            SystemId::Goodstein => Some("goodstein/step@1"),
+            SystemId::Hydra => Some("hydra/step@1"),
+            _ => None,
+        };
+        if !pushed {
+            if let Some(rule) = fallback {
+                rules.push(notation_rule(rule));
+            }
+        }
+    } else {
+        for step in steps {
+            if let Some(rule) = step.rule.as_deref() {
+                if !rules.iter().any(|reference| reference.id == rule) {
+                    rules.push(notation_rule(rule));
+                }
+            }
+        }
+    }
+    rules
 }
 
 // -------------------------------------------------------------------------
@@ -1699,6 +1803,7 @@ fn chain_figure(
     version: &str,
     source: &str,
     steps: &[DiagramStep],
+    mode: ChainMode,
 ) -> std::result::Result<DiagramReport, DiagramError> {
     for (position, step) in steps.iter().enumerate() {
         match step.status.as_str() {
@@ -1802,7 +1907,7 @@ fn chain_figure(
                 &format!("edge-{offset}-label"),
                 (previous + center) / 2.0,
                 row_y - 18.0 - if offset % 2 == 0 { 0.0 } else { 12.0 },
-                format!("[{index}]"),
+                mode.edge_label(index),
                 10.0,
                 ABYSS_MUTED,
                 TextAnchor::Middle,
@@ -1839,7 +1944,7 @@ fn chain_figure(
     let drawn_to = drawn_steps.last().map_or(drawn_from, |step| step.index);
     let summary = DiagramSummary {
         kind: "expansion",
-        mode: Some("continuous"),
+        mode: Some(mode.as_str()),
         system: system.as_str().to_string(),
         ruleset: format!("{system_id}@{version}", system_id = system.as_str()),
         input: source.to_string(),
@@ -1849,7 +1954,7 @@ fn chain_figure(
         drawn: DiagramRange { from: drawn_from, to: drawn_to, count: drawn_steps.len() as u32 },
         truncated,
         stop,
-        rules: expansion_rules(system),
+        rules: chain_rules(system, drawn_steps, mode),
         levels: Vec::new(),
         parents: Vec::new(),
         steps: drawn_steps.to_vec(),
@@ -2108,8 +2213,102 @@ mod tests {
         assert_eq!(unsupported.params()["system"], serde_json::json!("nat"));
         let unsupported = samples(SystemId::Goodstein, "1", Some("1"), &[], &[], None, &[]).unwrap_err();
         assert_eq!(unsupported.code(), "diagram/unsupported");
-        let unsupported = reduction(SystemId::Goodstein, "1", "1", &[]).unwrap_err();
+        let unsupported = reduction(SystemId::Nat, "1", "1", &[]).unwrap_err();
         assert_eq!(unsupported.code(), "diagram/unsupported");
+    }
+
+    #[test]
+    fn goodstein_step_chain_uses_step_mode_with_hash_labels() {
+        let steps = vec![
+            DiagramStep {
+                index: 1,
+                from: "g[2](ω)".to_string(),
+                result: Some("g[3](2)".to_string()),
+                rule: Some("goodstein/step@1".to_string()),
+                status: "expanded".to_string(),
+            },
+            DiagramStep {
+                index: 2,
+                from: "g[3](2)".to_string(),
+                result: Some("g[4](1)".to_string()),
+                rule: Some("goodstein/step@1".to_string()),
+                status: "expanded".to_string(),
+            },
+        ];
+        let report = reduction(SystemId::Goodstein, "1", "g[2](ω)", &steps).unwrap();
+        assert_eq!(report.summary.kind, "expansion");
+        assert_eq!(report.summary.mode, Some("steps"));
+        assert_eq!(report.summary.nodes, 3);
+        assert_eq!(report.summary.edges, 2);
+        assert!(report.summary.stop.is_none());
+        assert_eq!(
+            report.summary.rules.iter().map(|rule| rule.id.as_str()).collect::<Vec<_>>(),
+            vec!["goodstein/syntax@1", "goodstein/step@1"]
+        );
+        assert!(report.svg.contains("#1") && report.svg.contains("#2"));
+        assert!(!report.svg.contains("[1]"));
+        assert!(!report.svg.contains("chain-2-stop"));
+    }
+
+    #[test]
+    fn goodstein_chain_rejects_a_fundamental_sequence_rule() {
+        let steps = vec![DiagramStep {
+            index: 1,
+            from: "g[2](ω)".to_string(),
+            result: Some("g[3](2)".to_string()),
+            rule: Some("goodstein/fundamental-sequence@1".to_string()),
+            status: "expanded".to_string(),
+        }];
+        let error = GogError::from(reduction(SystemId::Goodstein, "1", "g[2](ω)", &steps).unwrap_err());
+        assert_eq!(error.code(), "diagram/invalid-option");
+    }
+
+    #[test]
+    fn hydra_step_and_fundamental_chains_keep_distinct_modes() {
+        let step_chain = vec![DiagramStep {
+            index: 1,
+            from: "((()))".to_string(),
+            result: Some("(()())".to_string()),
+            rule: Some("hydra/step@1".to_string()),
+            status: "expanded".to_string(),
+        }];
+        let report = reduction(SystemId::Hydra, "1", "((()))", &step_chain).unwrap();
+        assert_eq!(report.summary.mode, Some("steps"));
+        assert_eq!(
+            report.summary.rules.iter().map(|rule| rule.id.as_str()).collect::<Vec<_>>(),
+            vec!["hydra/syntax@1", "hydra/step@1"]
+        );
+        assert!(report.svg.contains("#1"));
+        assert!(!report.svg.contains("[1]"));
+
+        let fs_chain = vec![DiagramStep {
+            index: 2,
+            from: "((()))".to_string(),
+            result: Some("(()())".to_string()),
+            rule: Some("hydra/fundamental-sequence@1".to_string()),
+            status: "expanded".to_string(),
+        }];
+        let report = reduction(SystemId::Hydra, "1", "((()))", &fs_chain).unwrap();
+        assert_eq!(report.summary.mode, Some("continuous"));
+        assert_eq!(
+            report.summary.rules.iter().map(|rule| rule.id.as_str()).collect::<Vec<_>>(),
+            vec!["hydra/syntax@1", "hydra/fundamental-sequence@1"]
+        );
+        assert!(report.svg.contains("[2]"));
+        assert!(!report.svg.contains("#2"));
+
+        let mixed = vec![
+            fs_chain[0].clone(),
+            DiagramStep {
+                index: 3,
+                from: "(()())".to_string(),
+                result: Some("(())".to_string()),
+                rule: Some("hydra/step@1".to_string()),
+                status: "expanded".to_string(),
+            },
+        ];
+        let error = GogError::from(reduction(SystemId::Hydra, "1", "((()))", &mixed).unwrap_err());
+        assert_eq!(error.code(), "diagram/invalid-option");
     }
 
     #[test]

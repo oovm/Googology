@@ -19,7 +19,7 @@
         "bocf": { "abyss": "unavailable", "expansion": "partial", "block": "unavailable" },
         "mocf": { "abyss": "unavailable", "expansion": "partial", "block": "unavailable" },
         "hydra": { "abyss": "unavailable", "expansion": "supported", "block": "unavailable" },
-        "goodstein": { "abyss": "unavailable", "expansion": "unavailable", "block": "unavailable" },
+        "goodstein": { "abyss": "unavailable", "expansion": "partial", "block": "unavailable" },
         "pss": { "abyss": "supported", "expansion": "partial", "block": "supported" },
         "prss": { "abyss": "supported", "expansion": "supported", "block": "supported" },
         "0-y": { "abyss": "supported", "expansion": "partial", "block": "supported" },

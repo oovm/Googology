@@ -182,7 +182,7 @@ const goodsteinLayers = layers({
     termination: 'evidence-gap',
     ordinal: 'supported',
     convert: 'supported',
-    diagram: 'not-supported',
+    diagram: 'partial',
     export: 'supported',
 });
 

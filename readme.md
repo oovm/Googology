@@ -23,11 +23,11 @@ release chain.
   sourced fundamental sequences for terms of cofinality ω; pure `ω^β` terms
   below ε₀ also convert to CNF.
 - Kirby–Paris hydras below ε₀ (`hydra`): canonical parenthesized trees with
-  exact ordinal comparison, cofinal fundamental sequences and total CNF
-  bridges in both directions.
+  exact ordinal comparison, cofinal fundamental sequences, total CNF bridges
+  and recorded chop chains drawn with the step-chain figure mode.
 - Goodstein hereditary base representations below ε₀ (`goodstein`): exact
-  ordinal rank, total CNF bridges and a one-step derivation that strictly
-  decreases the rank.
+  ordinal rank, total CNF bridges, a one-step derivation that strictly
+  decreases the rank and recorded step-chain figures (no fundamental sequence).
 - Reduced two-row pair sequences (`pss`): lexicographic comparison and the
   section 5.3 fundamental sequence, plus a `pss-to-bocf` translation by `Trans`
   and `Mark` on the fragment whose recursive components are reduced; no ordinal
@@ -185,6 +185,7 @@ pnpm gog sgh cnf:"ω" --index 2
 pnpm gog draw bms:"(0)(1)(2)(1)" --kind abyss --out abyss.svg --json
 pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 --out samples.svg
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
+pnpm gog draw goodstein:"g[2](ω + 1)" --kind expansion --steps 2 --out goodstein-steps.svg --json
 
 pnpm gog example cnf-index-conventions --json
 pnpm gog example bms-single-step --out projects/googology.ts/sites/homepage/public/examples/bms-single-step

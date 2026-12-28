@@ -9,7 +9,7 @@
 
 import { GoogologyError } from './errors.js';
 import * as service from './service.js';
-import type { AnyTerm, OrdinalTerm, ReductionTrace, Sampling } from './terms.js';
+import type { AnyTerm, DerivationTrace, OrdinalTerm, ReductionTrace, Sampling } from './terms.js';
 import { isTerm } from './terms.js';
 import type {
     AbyssLaneCell,
@@ -346,9 +346,33 @@ export function block(system: SystemId, input: string | undefined, record: Diagr
  * exhaustion are visible on the figure. Already-recorded steps are never
  * expanded again.
  */
-export function reduction(trace: ReductionTrace): Figure {
+export function reduction(trace: ReductionTrace | DerivationTrace): Figure {
     if (trace === null || typeof trace !== 'object' || typeof trace.system !== 'string') {
         throw new GoogologyError('diagram/invalid-option', '`reduction` expects a recorded expansion trace');
+    }
+    if ('start' in trace) {
+        if (trace.steps.length === 0) {
+            throw new GoogologyError('diagram/invalid-option', 'a derivation trace must contain at least one step');
+        }
+        let previous = trace.start;
+        const steps: WireDiagramStep[] = trace.steps.map((step, offset) => {
+            if (!Number.isSafeInteger(step.index) || step.index < 1) {
+                throw new GoogologyError('diagram/invalid-option', 'a derivation step index must be a positive integer', {
+                    params: { index: String(step.index) },
+                });
+            }
+            const from = step.from ?? previous;
+            const result = step.result ?? step.text;
+            previous = result;
+            return {
+                index: BigInt(step.index),
+                from,
+                result,
+                rule: step.rule,
+                status: step.status ?? 'expanded',
+            };
+        });
+        return new RenderedFigure(service.diagramReduction(trace.system, trace.start, steps));
     }
     const steps: WireDiagramStep[] = trace.steps.map((step) => {
         if (step.index < 0n) {
