@@ -265,16 +265,32 @@ export interface DiagramStep {
     readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
 }
 
+/** How a checked block-root candidate compared with the target value. */
+export type CandidateRelation = 'less' | 'equal' | 'greater';
+
 /** One checked candidate during block-root selection. */
 export interface BlockCandidate {
     readonly column: number;
     readonly value: string;
-    /** `false` marks a skipped equal candidate that must not become a parent edge. */
+    /** `false` marks a skipped candidate that must not become a parent edge. */
     readonly accepted: boolean;
+    /**
+     * Comparison between the candidate value and the target value.
+     * Absent on legacy records, which cannot tell an equal skip from a greater one.
+     */
+    readonly relation?: CandidateRelation;
+}
+
+/** One matrix cell that receives the ascension offset. */
+export interface AscendedCell {
+    readonly column: number;
+    readonly row: number;
 }
 
 /** Structural block expansion record, shared by PSS, PrSS and 0-Y figures. */
 export interface DiagramBlock {
+    /** The actual fundamental-sequence rule that produced the record. */
+    readonly rule?: string;
     readonly root?: number;
     readonly activeRow?: number;
     readonly width?: number;
@@ -285,6 +301,7 @@ export interface DiagramBlock {
     readonly removed?: string;
     readonly added: readonly string[];
     readonly delta: readonly string[];
+    readonly ascended?: readonly AscendedCell[];
     readonly result: string;
     readonly candidates: readonly BlockCandidate[];
 }

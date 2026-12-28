@@ -9,11 +9,14 @@
 import { GoogologyError, throwIfAborted, type GoogologyErrorCode } from './errors.js';
 import * as service from './service.js';
 import type {
+    AscendedCell,
+    BlockCandidate,
     BridgeReference,
     BudgetReport,
     CompareOptions,
     CompareResult,
     ComparisonKind,
+    CandidateRelation,
     FundamentalAtOptions,
     FundamentalSequenceOptions,
     Order,
@@ -172,7 +175,8 @@ export class ExpansionTrace implements ReductionTrace {
 
 /** The BM4 split behind one expansion. */
 export interface BmsExpansion {
-    readonly parent: number;
+    /** Parent column of the last column (canonical name shared by wire, record and CLI). */
+    readonly root: number;
     readonly good: readonly string[];
     readonly bad: readonly string[];
     readonly copies: bigint;
@@ -182,6 +186,8 @@ export interface BmsExpansion {
     readonly activeRow?: number;
     /** Per-row ascension offsets; present only for multi-row expansions. */
     readonly delta?: readonly string[];
+    /** Cells that receive the ascension offset; present only for multi-row expansions. */
+    readonly ascended?: readonly AscendedCell[];
 }
 
 /** The 0-Y block-copy split behind one expansion. */
@@ -199,15 +205,10 @@ export interface YExpansion {
     readonly candidates?: readonly BlockCandidate[];
 }
 
-/** One checked block-root candidate; `accepted = false` is a skipped equal candidate. */
-export interface BlockCandidate {
-    readonly column: number;
-    readonly value: string;
-    readonly accepted: boolean;
-}
-
-/** Block expansion record used by PSS, PrSS and 0-Y figures. */
+/** Block expansion record used by PSS, PrSS, 0-Y and the block figure. */
 export interface BlockExpansion {
+    /** The actual fundamental-sequence rule that produced the record. */
+    readonly rule?: string;
     readonly root?: number;
     readonly activeRow?: number;
     readonly width?: number;
@@ -218,9 +219,12 @@ export interface BlockExpansion {
     readonly removed?: string;
     readonly added: readonly string[];
     readonly delta: readonly string[];
+    readonly ascended: readonly AscendedCell[];
     readonly result: string;
     readonly candidates: readonly BlockCandidate[];
 }
+
+export type { BlockCandidate } from './types.js';
 
 /** Why a sampling stopped before reaching the requested count. */
 export interface SampleStop {
@@ -801,6 +805,32 @@ export interface RunResult {
     readonly reason?: Reason;
 }
 
+/**
+ * JSON-safe structural block record shared by every block-bearing step.
+ *
+ * Field names and types are the same as the SDK `BlockExpansion` and the
+ * native wire block record; only the wide `copies` counter is written as a
+ * decimal string so the record survives JSON without losing precision.
+ */
+export interface RunBlockRecord {
+    /** Actual fundamental-sequence rule that produced the record. */
+    readonly rule?: string;
+    readonly root?: number;
+    readonly activeRow?: number;
+    readonly width?: number;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    /** Decimal string so the record survives JSON. */
+    readonly copies: string;
+    readonly head?: string;
+    readonly removed?: string;
+    readonly added: readonly string[];
+    readonly delta: readonly string[];
+    readonly ascended: readonly AscendedCell[];
+    readonly result: string;
+    readonly candidates: readonly BlockCandidate[];
+}
+
 /** JSON-safe form of one committed run step. */
 export interface RunStepRecord {
     readonly offset: number;
@@ -808,44 +838,9 @@ export interface RunStepRecord {
     readonly from: string;
     readonly to: string;
     readonly rule: string;
-    readonly bms?: {
-        readonly parent: number;
-        readonly good: readonly string[];
-        readonly bad: readonly string[];
-        /** Decimal string so the record survives JSON. */
-        readonly copies: string;
-        readonly added: readonly string[];
-        readonly result: string;
-        readonly active_row?: string;
-        readonly delta?: readonly string[];
-    };
-    readonly y?: {
-        readonly root: string;
-        readonly active_row: string;
-        readonly width: string;
-        readonly good: readonly string[];
-        readonly bad: readonly string[];
-        readonly copies: string;
-        readonly head: string;
-        readonly added: readonly string[];
-        readonly result: string;
-        readonly removed?: string;
-        readonly candidates?: readonly BlockCandidate[];
-    };
-    readonly block?: {
-        readonly root?: number;
-        readonly activeRow?: number;
-        readonly width?: number;
-        readonly good: readonly string[];
-        readonly bad: readonly string[];
-        readonly copies: string;
-        readonly head?: string;
-        readonly removed?: string;
-        readonly added: readonly string[];
-        readonly delta?: readonly string[];
-        readonly result: string;
-        readonly candidates?: readonly BlockCandidate[];
-    };
+    readonly bms?: RunBlockRecord;
+    readonly y?: RunBlockRecord;
+    readonly block?: RunBlockRecord;
 }
 
 /** JSON-safe plan kept in a run record; wide integers are decimal strings. */
@@ -880,38 +875,70 @@ export interface RunReplay {
     readonly result: RunResult;
     readonly matches: boolean;
     readonly mismatches: readonly string[];
+    /** Legacy fields that were read with a canonical replacement. */
+    readonly normalized: readonly string[];
 }
 
-function recordBms(bms: BmsExpansion | undefined): RunStepRecord['bms'] {
+function recordBms(bms: BmsExpansion | undefined, rule: string): RunBlockRecord | undefined {
     if (bms === undefined) {
         return undefined;
     }
     return {
-        parent: bms.parent,
+        rule,
+        root: bms.root,
+        ...(bms.activeRow === undefined ? {} : { activeRow: bms.activeRow }),
         good: [...bms.good],
         bad: [...bms.bad],
         copies: bms.copies.toString(),
         added: [...bms.added],
+        delta: [...(bms.delta ?? [])],
+        ascended: (bms.ascended ?? []).map((cell) => ({ column: cell.column, row: cell.row })),
         result: bms.result,
-        ...(bms.activeRow === undefined ? {} : { active_row: String(bms.activeRow) }),
-        ...(bms.delta === undefined ? {} : { delta: [...bms.delta] }),
+        candidates: [],
     };
 }
 
-function recordY(y: YExpansion | undefined): RunStepRecord['y'] {
+function recordY(y: YExpansion | undefined, rule: string): RunBlockRecord | undefined {
     if (y === undefined) {
         return undefined;
     }
     return {
-        root: y.root.toString(),
-        active_row: y.activeRow.toString(),
-        width: y.width.toString(),
+        rule,
+        root: y.root,
+        activeRow: y.activeRow,
+        width: y.width,
         good: [...y.good],
         bad: [...y.bad],
         copies: y.copies.toString(),
         head: y.head,
         added: [...y.added],
+        delta: [],
+        ascended: [],
         result: y.result,
+        candidates: (y.candidates ?? []).map((candidate) => ({ ...candidate })),
+        ...(y.removed === undefined ? {} : { removed: y.removed }),
+    };
+}
+
+function recordBlock(block: BlockExpansion | undefined, rule: string): RunBlockRecord | undefined {
+    if (block === undefined) {
+        return undefined;
+    }
+    return {
+        rule: block.rule ?? rule,
+        ...(block.root === undefined ? {} : { root: block.root }),
+        ...(block.activeRow === undefined ? {} : { activeRow: block.activeRow }),
+        ...(block.width === undefined ? {} : { width: block.width }),
+        good: [...block.good],
+        bad: [...block.bad],
+        copies: block.copies.toString(),
+        ...(block.head === undefined ? {} : { head: block.head }),
+        ...(block.removed === undefined ? {} : { removed: block.removed }),
+        added: [...block.added],
+        delta: [...block.delta],
+        ascended: (block.ascended ?? []).map((cell) => ({ column: cell.column, row: cell.row })),
+        result: block.result,
+        candidates: block.candidates.map((candidate) => ({ ...candidate })),
     };
 }
 
@@ -937,8 +964,9 @@ export function toRunRecord(result: RunResult): RunRecord {
             from: step.from,
             to: step.to,
             rule: step.rule,
-            ...(step.bms === undefined ? {} : { bms: recordBms(step.bms)! }),
-            ...(step.y === undefined ? {} : { y: recordY(step.y)! }),
+            ...(step.bms === undefined ? {} : { bms: recordBms(step.bms, step.rule)! }),
+            ...(step.y === undefined ? {} : { y: recordY(step.y, step.rule)! }),
+            ...(step.block === undefined ? {} : { block: recordBlock(step.block, step.rule)! }),
         })),
         rules: result.rules.map((rule) => ({ ...rule })),
         budget: { limit: result.budget.limit, used: result.budget.used, remaining: result.budget.remaining },
@@ -989,51 +1017,263 @@ function planFromRecord(plan: RunPlanRecord): RunPlan {
     }
 }
 
-function bmsMismatch(expected: RunStepRecord['bms'], actual: BmsExpansion | undefined, where: string): string | undefined {
-    if (expected === undefined || actual === undefined) {
-        return expected === actual ? undefined : `${where}.bms: presence differs`;
+/** Stored block after legacy field normalization; callers listed in `legacy` were renamed or retyped. */
+type StoredBlock = Partial<RunBlockRecord> & { readonly [key: string]: unknown };
+
+const CANDIDATE_RELATIONS: readonly CandidateRelation[] = ['less', 'equal', 'greater'];
+
+function storedInteger(raw: unknown, where: string, legacy: string[]): number | undefined {
+    if (raw === undefined || raw === null) {
+        return undefined;
     }
-    if (expected.copies !== actual.copies.toString()) {
-        return `${where}.bms.copies: expected ${expected.copies}, got ${actual.copies.toString()}`;
+    if (typeof raw === 'number' && Number.isSafeInteger(raw) && raw >= 0) {
+        return raw;
     }
-    if (expected.result !== actual.result) {
-        return `${where}.bms.result: expected ${expected.result}, got ${actual.result}`;
+    if (typeof raw === 'string' && /^(0|[1-9]\d*)$/.test(raw)) {
+        const value = Number(raw);
+        if (Number.isSafeInteger(value)) {
+            legacy.push(`${where}: decimal string normalized to number`);
+            return value;
+        }
     }
-    if (expected.good.join('|') !== actual.good.join('|') || expected.bad.join('|') !== actual.bad.join('|')) {
-        return `${where}.bms: columns differ`;
-    }
-    if ((expected.active_row ?? null) !== (actual.activeRow === undefined ? null : String(actual.activeRow))) {
-        return `${where}.bms.active_row: expected ${expected.active_row}, got ${actual.activeRow}`;
-    }
-    if ((expected.delta?.join('|') ?? null) !== (actual.delta === undefined ? null : actual.delta.join('|'))) {
-        return `${where}.bms.delta differs`;
-    }
-    return undefined;
+    throw new GoogologyError('input/out-of-domain', `${where} must be a non-negative integer`, {
+        params: { value: String(raw) },
+    });
 }
 
-function yMismatch(expected: RunStepRecord['y'], actual: YExpansion | undefined, where: string): string | undefined {
-    if (expected === undefined || actual === undefined) {
-        return expected === actual ? undefined : `${where}.y: presence differs`;
+function storedStrings(raw: unknown, where: string): readonly string[] | undefined {
+    if (raw === undefined) {
+        return undefined;
     }
-    if (expected.copies !== actual.copies.toString()) {
-        return `${where}.y.copies: expected ${expected.copies}, got ${actual.copies.toString()}`;
+    if (!Array.isArray(raw) || raw.some((item) => typeof item !== 'string')) {
+        throw new GoogologyError('input/out-of-domain', `${where} must be an array of strings`, {
+            params: { value: String(raw) },
+        });
     }
-    if (expected.result !== actual.result) {
-        return `${where}.y.result: expected ${expected.result}, got ${actual.result}`;
-    }
-    if (expected.root !== actual.root.toString() || expected.active_row !== actual.activeRow.toString()) {
-        return `${where}.y: the split position differs`;
-    }
-    if (expected.head !== actual.head) {
-        return `${where}.y.head: expected ${expected.head}, got ${actual.head}`;
-    }
-    if (expected.good.join('|') !== actual.good.join('|') || expected.bad.join('|') !== actual.bad.join('|')) {
-        return `${where}.y: columns differ`;
-    }
-    return undefined;
+    return [...(raw as string[])];
 }
 
-function runMismatches(record: RunRecord, result: RunResult): string[] {
+function storedCandidates(raw: unknown, where: string): readonly BlockCandidate[] | undefined {
+    if (raw === undefined) {
+        return undefined;
+    }
+    if (!Array.isArray(raw)) {
+        throw new GoogologyError('input/out-of-domain', `${where} must be an array of candidates`);
+    }
+    return raw.map((item, index) => {
+        const at = `${where}[${index}]`;
+        if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+            throw new GoogologyError('input/out-of-domain', `${at} must be an object`);
+        }
+        const candidate = item as Record<string, unknown>;
+        if (typeof candidate.column !== 'number' || !Number.isSafeInteger(candidate.column) || candidate.column < 0) {
+            throw new GoogologyError('input/out-of-domain', `${at}.column must be a non-negative integer`);
+        }
+        if (typeof candidate.value !== 'string') {
+            throw new GoogologyError('input/out-of-domain', `${at}.value must be a string`);
+        }
+        if (typeof candidate.accepted !== 'boolean') {
+            throw new GoogologyError('input/out-of-domain', `${at}.accepted must be a boolean`);
+        }
+        let relation: CandidateRelation | undefined;
+        if (candidate.relation !== undefined) {
+            if (
+                typeof candidate.relation !== 'string' ||
+                !CANDIDATE_RELATIONS.includes(candidate.relation as CandidateRelation)
+            ) {
+                throw new GoogologyError('input/out-of-domain', `${at}.relation must be less, equal or greater`);
+            }
+            relation = candidate.relation as CandidateRelation;
+        }
+        return {
+            column: candidate.column,
+            value: candidate.value,
+            accepted: candidate.accepted,
+            ...(relation === undefined ? {} : { relation }),
+        };
+    });
+}
+
+function storedAscended(raw: unknown, where: string): readonly AscendedCell[] | undefined {
+    if (raw === undefined) {
+        return undefined;
+    }
+    if (!Array.isArray(raw)) {
+        throw new GoogologyError('input/out-of-domain', `${where} must be an array of ascended cells`);
+    }
+    return raw.map((item, index) => {
+        const at = `${where}[${index}]`;
+        if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+            throw new GoogologyError('input/out-of-domain', `${at} must be an object`);
+        }
+        const cell = item as Record<string, unknown>;
+        if (typeof cell.column !== 'number' || !Number.isSafeInteger(cell.column) || cell.column < 0) {
+            throw new GoogologyError('input/out-of-domain', `${at}.column must be a non-negative integer`);
+        }
+        if (typeof cell.row !== 'number' || !Number.isSafeInteger(cell.row) || cell.row < 0) {
+            throw new GoogologyError('input/out-of-domain', `${at}.row must be a non-negative integer`);
+        }
+        return { column: cell.column, row: cell.row };
+    });
+}
+
+function storedBlock(raw: unknown, where: string, legacy: string[]): StoredBlock | undefined {
+    if (raw === undefined || raw === null) {
+        return undefined;
+    }
+    if (typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new GoogologyError('input/out-of-domain', `${where} must be a block record object`);
+    }
+    const source = raw as Record<string, unknown>;
+    let rootRaw = source.root;
+    if (rootRaw === undefined && source.parent !== undefined) {
+        rootRaw = source.parent;
+        legacy.push(`${where}.parent: legacy alias for root`);
+    }
+    let activeRaw = source.activeRow;
+    if (activeRaw === undefined && source.active_row !== undefined) {
+        activeRaw = source.active_row;
+        legacy.push(`${where}.active_row: legacy alias for activeRow`);
+    }
+    const root = storedInteger(rootRaw, `${where}.root`, legacy);
+    const activeRow = storedInteger(activeRaw, `${where}.activeRow`, legacy);
+    const width = storedInteger(source.width, `${where}.width`, legacy);
+    const good = storedStrings(source.good, `${where}.good`);
+    const bad = storedStrings(source.bad, `${where}.bad`);
+    const added = storedStrings(source.added, `${where}.added`);
+    if (good === undefined || bad === undefined || added === undefined) {
+        throw new GoogologyError('input/out-of-domain', `${where} is missing good, bad or added columns`);
+    }
+    if (typeof source.result !== 'string') {
+        throw new GoogologyError('input/out-of-domain', `${where}.result must be a string`);
+    }
+    const copiesRaw = source.copies;
+    let copies: string;
+    if (typeof copiesRaw === 'string' && /^\d+$/.test(copiesRaw)) {
+        copies = copiesRaw;
+    } else if (typeof copiesRaw === 'number' && Number.isSafeInteger(copiesRaw) && copiesRaw >= 0) {
+        copies = String(copiesRaw);
+        legacy.push(`${where}.copies: number normalized to decimal string`);
+    } else {
+        throw new GoogologyError('input/out-of-domain', `${where}.copies must be a decimal integer string or number`);
+    }
+    const delta = storedStrings(source.delta, `${where}.delta`);
+    const ascended = storedAscended(source.ascended, `${where}.ascended`);
+    const candidates = storedCandidates(source.candidates, `${where}.candidates`);
+    return {
+        ...(typeof source.rule === 'string' ? { rule: normalizeLegacyRuleId(source.rule) } : {}),
+        ...(root === undefined ? {} : { root }),
+        ...(activeRow === undefined ? {} : { activeRow }),
+        ...(width === undefined ? {} : { width }),
+        good,
+        bad,
+        copies,
+        ...(typeof source.head === 'string' ? { head: source.head } : {}),
+        ...(typeof source.removed === 'string' ? { removed: source.removed } : {}),
+        added,
+        ...(delta === undefined ? {} : { delta }),
+        ...(ascended === undefined ? {} : { ascended }),
+        result: source.result,
+        ...(candidates === undefined ? {} : { candidates }),
+    };
+}
+
+function candidateKey(candidate: BlockCandidate): string {
+    return `${candidate.column}:${candidate.value}:${candidate.accepted}:${candidate.relation ?? 'unknown'}`;
+}
+
+function ascendedKey(cell: AscendedCell): string {
+    return `${cell.column}:${cell.row}`;
+}
+
+function compareScalar(
+    mismatches: string[],
+    where: string,
+    expected: unknown,
+    actual: unknown,
+): void {
+    if (expected === undefined) {
+        if (actual !== undefined) {
+            mismatches.push(`${where}: missing in record, replay has ${JSON.stringify(actual)}`);
+        }
+        return;
+    }
+    if (actual === undefined) {
+        mismatches.push(`${where}: record has ${JSON.stringify(expected)}, replay has no value`);
+        return;
+    }
+    if (expected !== actual) {
+        mismatches.push(`${where}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    }
+}
+
+function compareList(
+    mismatches: string[],
+    where: string,
+    expected: readonly string[] | undefined,
+    actual: readonly string[],
+): void {
+    if (expected === undefined) {
+        mismatches.push(`${where}: missing in record, replay has ${JSON.stringify(actual)}`);
+        return;
+    }
+    if (expected.join('|') !== actual.join('|')) {
+        mismatches.push(`${where}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    }
+}
+
+function compareStoredBlock(
+    kind: 'bms' | 'y' | 'block',
+    expected: StoredBlock | undefined,
+    actual: RunBlockRecord | undefined,
+    where: string,
+    mismatches: string[],
+): void {
+    const label = `${where}.${kind}`;
+    if (expected === undefined || actual === undefined) {
+        if (expected !== actual) {
+            mismatches.push(
+                expected === undefined
+                    ? `${label}: missing in record, replay produced ${actual === undefined ? 'none' : 'a block'}`
+                    : `${label}: record has a block but replay produced none`,
+            );
+        }
+        return;
+    }
+    for (const field of ['rule', 'root', 'activeRow', 'width', 'head', 'removed', 'copies', 'result'] as const) {
+        compareScalar(mismatches, `${label}.${field}`, expected[field], actual[field]);
+    }
+    compareList(mismatches, `${label}.good`, expected.good, actual.good);
+    compareList(mismatches, `${label}.bad`, expected.bad, actual.bad);
+    compareList(mismatches, `${label}.added`, expected.added, actual.added);
+    compareList(mismatches, `${label}.delta`, expected.delta, actual.delta);
+    if (expected.ascended === undefined) {
+        mismatches.push(`${label}.ascended: missing in record, replay has ${actual.ascended.length} cells`);
+    } else {
+        const left = expected.ascended.map(ascendedKey).join('|');
+        const right = actual.ascended.map(ascendedKey).join('|');
+        if (left !== right) {
+            mismatches.push(`${label}.ascended: expected [${left}], got [${right}]`);
+        }
+    }
+    if (expected.candidates === undefined) {
+        mismatches.push(`${label}.candidates: missing in record, replay has ${actual.candidates.length} candidates`);
+    } else {
+        const left = expected.candidates.map(candidateKey).join('|');
+        const right = actual.candidates.map(candidateKey).join('|');
+        if (left !== right) {
+            mismatches.push(`${label}.candidates: expected [${left}], got [${right}]`);
+        }
+    }
+}
+
+type StoredStep = Omit<RunStepRecord, 'bms' | 'y' | 'block'> & {
+    readonly bms?: StoredBlock;
+    readonly y?: StoredBlock;
+    readonly block?: StoredBlock;
+};
+
+function runMismatches(record: RunRecord, steps: readonly StoredStep[], result: RunResult): string[] {
     const mismatches: string[] = [];
     if (record.ruleset !== result.ruleset) {
         mismatches.push(`ruleset: expected ${record.ruleset}, got ${result.ruleset}`);
@@ -1060,9 +1300,9 @@ function runMismatches(record: RunRecord, result: RunResult): string[] {
     if (record.steps.length !== result.steps.length) {
         mismatches.push(`steps: expected ${record.steps.length}, got ${result.steps.length}`);
     }
-    const shared = Math.min(record.steps.length, result.steps.length);
+    const shared = Math.min(steps.length, result.steps.length);
     for (let index = 0; index < shared; index++) {
-        const expected = record.steps[index]!;
+        const expected = steps[index]!;
         const actual = result.steps[index]!;
         const where = `steps[${index}]`;
         if (expected.offset !== actual.offset) mismatches.push(`${where}.offset: expected ${expected.offset}, got ${actual.offset}`);
@@ -1070,10 +1310,9 @@ function runMismatches(record: RunRecord, result: RunResult): string[] {
         if (expected.from !== actual.from) mismatches.push(`${where}.from: expected ${expected.from}, got ${actual.from}`);
         if (expected.to !== actual.to) mismatches.push(`${where}.to: expected ${expected.to}, got ${actual.to}`);
         if (expected.rule !== actual.rule) mismatches.push(`${where}.rule: expected ${expected.rule}, got ${actual.rule}`);
-        const bms = bmsMismatch(expected.bms, actual.bms, where);
-        if (bms !== undefined) mismatches.push(bms);
-        const y = yMismatch(expected.y, actual.y, where);
-        if (y !== undefined) mismatches.push(y);
+        compareStoredBlock('bms', expected.bms, recordBms(actual.bms, actual.rule), where, mismatches);
+        compareStoredBlock('y', expected.y, recordY(actual.y, actual.rule), where, mismatches);
+        compareStoredBlock('block', expected.block, recordBlock(actual.block, actual.rule), where, mismatches);
     }
     if ((record.reason?.code ?? null) !== (result.reason?.code ?? null)) {
         mismatches.push(`reason: expected ${record.reason?.code ?? 'none'}, got ${result.reason?.code ?? 'none'}`);
@@ -1087,24 +1326,43 @@ function runMismatches(record: RunRecord, result: RunResult): string[] {
  * A stale `ruleset` is rejected by `termFromRecord` before any work runs.
  * Step-level differences are reported in `mismatches` instead of throwing, so
  * a caller can decide whether to fail, warn or keep the replay for inspection.
+ * Legacy field spellings are read with an explicit entry in `normalized`;
+ * fields absent from a record are reported as mismatches, never defaulted.
  */
-/** Rewrites legacy `0y` spellings inside a stored run record without changing its meaning. */
-function normalizeRunRecord(record: RunRecord): RunRecord {
+function normalizeRunRecord(record: RunRecord): { record: RunRecord; steps: StoredStep[]; legacy: string[] } {
+    const legacy: string[] = [];
     const source = record.source;
     const normalizedSource: TermRecord =
         typeof source === 'object' && source !== null && (source.system as string) === '0y'
             ? { ...source, system: '0-y', ruleset: normalizeLegacyRuleId(source.ruleset) }
             : source;
-    return {
+    if (normalizedSource !== source) {
+        legacy.push('source.system: 0y normalized to 0-y');
+    }
+    const steps: StoredStep[] = record.steps.map((step, index) => {
+        const where = `steps[${index}]`;
+        const bms = storedBlock(step.bms, `${where}.bms`, legacy);
+        const y = storedBlock(step.y, `${where}.y`, legacy);
+        const block = storedBlock(step.block, `${where}.block`, legacy);
+        return {
+            ...step,
+            rule: normalizeLegacyRuleId(step.rule),
+            ...(bms === undefined ? { bms: undefined } : { bms }),
+            ...(y === undefined ? { y: undefined } : { y }),
+            ...(block === undefined ? { block: undefined } : { block }),
+        };
+    });
+    const normalized: RunRecord = {
         ...record,
         source: normalizedSource,
         ruleset: normalizeLegacyRuleId(record.ruleset),
-        steps: record.steps.map((step) => ({ ...step, rule: normalizeLegacyRuleId(step.rule) })),
+        steps: steps as unknown as readonly RunStepRecord[],
         rules: record.rules.map((rule) => ({ ...rule, id: normalizeLegacyRuleId(rule.id) })),
         ...(record.reason === undefined
             ? {}
             : { reason: { ...record.reason, code: normalizeLegacyRuleId(record.reason.code) } }),
     };
+    return { record: normalized, steps, legacy };
 }
 
 export function replayRunRecord(record: RunRecord): RunReplay {
@@ -1114,12 +1372,12 @@ export function replayRunRecord(record: RunRecord): RunReplay {
     if (!Array.isArray(record.steps)) {
         throw new GoogologyError('input/out-of-domain', 'the run record has no steps array');
     }
-    const normalized = normalizeRunRecord(record);
+    const { record: normalized, steps, legacy } = normalizeRunRecord(record);
     const source = termFromRecord(normalized.source);
     const plan = planFromRecord(normalized.plan);
     const result = runPlan(source, plan, { budget: normalized.budget.limit });
-    const mismatches = runMismatches(normalized, result);
-    return { result, matches: mismatches.length === 0, mismatches };
+    const mismatches = runMismatches(normalized, steps, result);
+    return { result, matches: mismatches.length === 0, mismatches, normalized: legacy };
 }
 
 /** Ordinal scale used by exact rank readings. */
@@ -1474,52 +1732,96 @@ function alignedTex(lines: readonly string[]): string {
 type WireBmsEvent =
     & Omit<WireBmsExpansion, 'copies'>
     & { readonly copies: bigint | string }
-    & { readonly active_row?: string | null, readonly delta?: readonly string[] | null };
+    & {
+        readonly parent?: number
+        readonly root?: number
+        readonly active_row?: string | number | null
+        readonly activeRow?: number | null
+        readonly delta?: readonly string[] | null
+        readonly ascended?: readonly (readonly boolean[])[] | readonly AscendedCell[] | null
+    };
+
+/** Drive events carry the ascension flag matrix; reports carry its flattened cell list. */
+function normalizeAscended(raw: WireBmsEvent['ascended'], root: number): readonly AscendedCell[] {
+    if (raw === undefined || raw === null) {
+        return [];
+    }
+    const cells: AscendedCell[] = [];
+    for (const [offset, entry] of raw.entries()) {
+        if (Array.isArray(entry)) {
+            entry.forEach((flag, row) => {
+                if (flag === true) {
+                    cells.push({ column: root + offset, row });
+                }
+            });
+        } else if (typeof entry === 'object' && entry !== null) {
+            const cell = entry as AscendedCell;
+            cells.push({ column: cell.column, row: cell.row });
+        }
+    }
+    return cells;
+}
 
 function mapBms(value: WireBmsEvent | undefined): BmsExpansion | undefined {
     if (value === undefined) {
         return undefined;
     }
+    const root = value.root ?? value.parent;
+    if (root === undefined) {
+        throw new GoogologyError('input/out-of-domain', 'the BMS expansion record has no root or parent column');
+    }
+    const active = value.activeRow ?? value.active_row;
+    const activeRow = active === undefined || active === null ? undefined : Number(active);
+    if (activeRow !== undefined && !Number.isSafeInteger(activeRow)) {
+        throw new GoogologyError('input/out-of-domain', 'the BMS active row must be an integer');
+    }
     return {
-        parent: value.parent,
+        root,
         good: [...value.good],
         bad: [...value.bad],
         copies: typeof value.copies === 'bigint' ? value.copies : BigInt(value.copies),
         added: [...value.added],
         result: value.result,
-        ...(value.active_row === undefined || value.active_row === null ? {} : { activeRow: Number(value.active_row) }),
+        ...(activeRow === undefined ? {} : { activeRow }),
         ...(value.delta === undefined || value.delta === null ? {} : { delta: [...value.delta] }),
+        ascended: normalizeAscended(value.ascended, root),
     };
 }
 
-/** 0-Y block split as it appears inside a drive event: every counter is a decimal string. */
+/** 0-Y block split as it appears inside a drive event; counters may be numbers or decimal strings. */
 type WireYEvent = {
-    readonly root: string;
-    readonly active_row: string;
-    readonly width: string;
+    readonly root: number | string;
+    readonly active_row?: number | string;
+    readonly activeRow?: number | string;
+    readonly width: number | string;
     readonly good: readonly string[];
     readonly bad: readonly string[];
-    readonly copies: string;
+    readonly copies: number | string | bigint;
     readonly head: string;
     readonly added: readonly string[];
     readonly result: string;
     readonly removed?: string;
     readonly candidates?: readonly BlockCandidate[];
+    readonly delta?: readonly string[];
+    readonly ascended?: readonly AscendedCell[];
 };
 
 type WireBlockEvent = {
+    readonly rule?: string;
     readonly root?: number | string;
     readonly parent?: number | string;
+    readonly activeRow?: number | string;
     readonly active_row?: number | string;
     readonly row?: number | string;
     readonly width?: number | string;
     readonly good: readonly string[];
     readonly bad: readonly string[];
-    readonly copies: number | string;
+    readonly copies: number | string | bigint;
     readonly head?: string;
     readonly removed?: string;
     readonly added: readonly string[];
     readonly delta?: readonly string[];
+    readonly ascended?: readonly AscendedCell[];
     readonly result: string;
     readonly candidates?: readonly BlockCandidate[];
 };
@@ -1529,18 +1831,21 @@ function mapBlock(value: WireBlockEvent | undefined): BlockExpansion | undefined
         return undefined;
     }
     const root = value.root ?? value.parent;
-    const active = value.active_row ?? value.row;
+    const active = value.activeRow ?? value.active_row ?? value.row;
+    const copies = typeof value.copies === 'bigint' ? value.copies : BigInt(value.copies);
     return {
+        ...(value.rule === undefined ? {} : { rule: value.rule }),
         root: root === undefined ? undefined : Number(root),
         activeRow: active === undefined ? undefined : Number(active),
         width: value.width === undefined ? undefined : Number(value.width),
         good: [...value.good],
         bad: [...value.bad],
-        copies: typeof value.copies === 'bigint' ? value.copies : BigInt(value.copies),
+        copies,
         head: value.head,
         removed: value.removed,
         added: [...value.added],
         delta: [...(value.delta ?? [])],
+        ascended: (value.ascended ?? []).map((cell) => ({ column: cell.column, row: cell.row })),
         result: value.result,
         candidates: [...(value.candidates ?? [])],
     };
@@ -1550,13 +1855,14 @@ function mapY(value: WireYEvent | undefined): YExpansion | undefined {
     if (value === undefined) {
         return undefined;
     }
+    const active = value.activeRow ?? value.active_row;
     return {
         root: Number(value.root),
-        activeRow: Number(value.active_row),
+        activeRow: Number(active),
         width: Number(value.width),
         good: [...value.good],
         bad: [...value.bad],
-        copies: BigInt(value.copies),
+        copies: typeof value.copies === 'bigint' ? value.copies : BigInt(value.copies),
         head: value.head,
         added: [...value.added],
         result: value.result,

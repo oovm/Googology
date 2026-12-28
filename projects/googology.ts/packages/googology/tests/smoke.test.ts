@@ -983,12 +983,13 @@ test('a bms sample carries its good and bad columns', needsNative, () => {
     const sampling = bms.parse('(0)(1)(2)').fundamentalSequence().sample({ take: 2 });
     const record = sampling.entries[1]?.bms;
     assert.deepEqual(record, {
-        parent: 1,
+        root: 1,
         good: ['(0)'],
         bad: ['(1)'],
         copies: 2n,
         added: ['(1)', '(1)'],
         result: '(0)(1)(1)',
+        ascended: [],
     });
 });
 

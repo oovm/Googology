@@ -81,11 +81,17 @@ test('multi-row rank and bridges stay unproven', needsNative, () => {
 test('a persisted multi-row run record replays with its split fields', needsNative, () => {
     const matrix = notation.bms.parse('(0,0)(1,1)(2,2)');
     const result = operations.run(matrix, { op: 'fs', indices: [2n] }, { budget: 100_000 });
+    const step = result.steps[0]!;
     const record = operations.toRunRecord(result);
-    assert.equal(record.steps[0]!.bms?.active_row, '1');
+    assert.equal(record.steps[0]!.bms?.activeRow, 1);
+    assert.equal(record.steps[0]!.bms?.root, 1);
+    assert.equal(record.steps[0]!.bms?.rule, 'bms/fundamental-sequence@2');
     assert.deepEqual(record.steps[0]!.bms?.delta, ['1', '0']);
+    assert.deepEqual(record.steps[0]!.bms?.ascended, step.bms?.ascended);
+    assert.ok((record.steps[0]!.bms?.ascended.length ?? 0) > 0, 'ascension cells are recorded');
     const replay = operations.replayRunRecord(record);
     assert.ok(replay.matches, replay.mismatches.join('; '));
+    assert.deepEqual(replay.normalized, []);
 });
 
 test('every shared BM4 case decides identically through the SDK reader', needsNative, () => {

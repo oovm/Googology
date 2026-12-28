@@ -779,32 +779,182 @@ function drawMountain(term: Term) {
     return mountain(term);
 }
 
+function recordInteger(raw: unknown, where: string, legacy: string[]): number | undefined {
+    if (raw === undefined || raw === null) {
+        return undefined;
+    }
+    if (typeof raw === 'number' && Number.isSafeInteger(raw) && raw >= 0) {
+        return raw;
+    }
+    if (typeof raw === 'string' && /^(0|[1-9]\d*)$/.test(raw)) {
+        const value = Number(raw);
+        if (Number.isSafeInteger(value)) {
+            legacy.push(`${where}: decimal string normalized to number`);
+            return value;
+        }
+    }
+    throw new GoogologyError('diagram/invalid-option', `the block record field \`${where}\` must be a non-negative integer`, {
+        params: { field: where, value: String(raw) },
+    });
+}
+
+function recordStrings(raw: unknown, where: string, required: boolean, legacy: string[]): readonly string[] | undefined {
+    if (raw === undefined) {
+        if (required) {
+            throw new GoogologyError('diagram/invalid-option', `the block record is missing \`${where}\``, {
+                params: { field: where },
+            });
+        }
+        legacy.push(`${where}: absent in record, treated as empty`);
+        return undefined;
+    }
+    if (!Array.isArray(raw) || raw.some((item) => typeof item !== 'string')) {
+        throw new GoogologyError('diagram/invalid-option', `the block record field \`${where}\` must be an array of strings`, {
+            params: { field: where },
+        });
+    }
+    return [...(raw as string[])];
+}
+
+function diagramBlockFromRecord(raw: unknown, where: string, legacy: string[]): DiagramBlock {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+        throw new GoogologyError('diagram/invalid-option', `the ${where} must be a JSON object`);
+    }
+    const source = raw as Record<string, unknown>;
+    let rootRaw = source.root;
+    if (rootRaw === undefined && source.parent !== undefined) {
+        rootRaw = source.parent;
+        legacy.push(`${where}.parent: legacy alias for root`);
+    }
+    let activeRaw = source.activeRow;
+    if (activeRaw === undefined && source.active_row !== undefined) {
+        activeRaw = source.active_row;
+        legacy.push(`${where}.active_row: legacy alias for activeRow`);
+    }
+    const root = recordInteger(rootRaw, `${where}.root`, legacy);
+    const activeRow = recordInteger(activeRaw, `${where}.activeRow`, legacy);
+    const width = recordInteger(source.width, `${where}.width`, legacy);
+    const good = recordStrings(source.good, `${where}.good`, true, legacy)!;
+    const bad = recordStrings(source.bad, `${where}.bad`, true, legacy)!;
+    const added = recordStrings(source.added, `${where}.added`, true, legacy)!;
+    const delta = recordStrings(source.delta, `${where}.delta`, false, legacy) ?? [];
+    const ascendedRaw = source.ascended;
+    if (ascendedRaw === undefined) {
+        legacy.push(`${where}.ascended: absent in record, treated as empty`);
+    }
+    const ascended = (ascendedRaw === undefined ? [] : (ascendedRaw as unknown[])).map((item, index) => {
+        if (typeof item !== 'object' || item === null) {
+            throw new GoogologyError('diagram/invalid-option', `the block record field \`${where}.ascended[${index}]\` is malformed`);
+        }
+        const cell = item as Record<string, unknown>;
+        const column = recordInteger(cell.column, `${where}.ascended[${index}].column`, legacy);
+        const row = recordInteger(cell.row, `${where}.ascended[${index}].row`, legacy);
+        if (column === undefined || row === undefined) {
+            throw new GoogologyError('diagram/invalid-option', `the block record field \`${where}.ascended[${index}]\` needs column and row`);
+        }
+        return { column, row };
+    });
+    const candidatesRaw = source.candidates;
+    if (candidatesRaw === undefined) {
+        legacy.push(`${where}.candidates: absent in record, treated as empty`);
+    }
+    const candidates = (candidatesRaw === undefined ? [] : (candidatesRaw as unknown[])).map((item, index) => {
+        if (typeof item !== 'object' || item === null) {
+            throw new GoogologyError('diagram/invalid-option', `the block record field \`${where}.candidates[${index}]\` is malformed`);
+        }
+        const candidate = item as Record<string, unknown>;
+        if (
+            typeof candidate.column !== 'number' ||
+            !Number.isSafeInteger(candidate.column) ||
+            candidate.column < 0 ||
+            typeof candidate.value !== 'string' ||
+            typeof candidate.accepted !== 'boolean'
+        ) {
+            throw new GoogologyError('diagram/invalid-option', `the block record field \`${where}.candidates[${index}]\` is malformed`);
+        }
+        let relation: 'less' | 'equal' | 'greater' | undefined;
+        if (candidate.relation !== undefined) {
+            if (candidate.relation !== 'less' && candidate.relation !== 'equal' && candidate.relation !== 'greater') {
+                throw new GoogologyError('diagram/invalid-option', `the block record field \`${where}.candidates[${index}].relation\` must be less, equal or greater`);
+            }
+            relation = candidate.relation;
+        }
+        return {
+            column: candidate.column,
+            value: candidate.value,
+            accepted: candidate.accepted,
+            ...(relation === undefined ? {} : { relation }),
+        };
+    });
+    const copiesRaw = source.copies;
+    let copies: bigint;
+    if (typeof copiesRaw === 'string' && /^\d+$/.test(copiesRaw)) {
+        copies = BigInt(copiesRaw);
+    } else if (typeof copiesRaw === 'number' && Number.isSafeInteger(copiesRaw) && copiesRaw >= 0) {
+        copies = BigInt(copiesRaw);
+        legacy.push(`${where}.copies: number normalized to decimal string`);
+    } else {
+        throw new GoogologyError('diagram/invalid-option', `the block record field \`${where}.copies\` must be a decimal integer or string`);
+    }
+    if (typeof source.result !== 'string') {
+        throw new GoogologyError('diagram/invalid-option', `the block record is missing \`${where}.result\``);
+    }
+    if (source.rule !== undefined && typeof source.rule !== 'string') {
+        throw new GoogologyError('diagram/invalid-option', `the block record field \`${where}.rule\` must be a string`);
+    }
+    return {
+        ...(typeof source.rule === 'string' ? { rule: source.rule } : {}),
+        ...(root === undefined ? {} : { root }),
+        ...(activeRow === undefined ? {} : { activeRow }),
+        ...(width === undefined ? {} : { width }),
+        good,
+        bad,
+        copies,
+        ...(typeof source.head === 'string' ? { head: source.head } : {}),
+        ...(typeof source.removed === 'string' ? { removed: source.removed } : {}),
+        added,
+        delta,
+        ascended,
+        result: source.result,
+        candidates,
+    };
+}
+
 async function drawBlock(term: Term, options: ParsedOptions) {
     const path = optionText(options, 'record');
     if (path === undefined) {
         throw new GoogologyError('diagram/invalid-option', '`--kind block` requires `--record <path>` pointing to a saved block record JSON');
     }
-    const raw = JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>;
-    const record: DiagramBlock = {
-        ...(typeof raw.root === 'number' ? { root: raw.root } : {}),
-        ...(typeof raw.activeRow === 'number'
-            ? { activeRow: raw.activeRow }
-            : typeof raw.active_row === 'number'
-              ? { activeRow: raw.active_row }
-              : {}),
-        ...(typeof raw.width === 'number' ? { width: raw.width } : {}),
-        good: (raw.good as string[] | undefined) ?? [],
-        bad: (raw.bad as string[] | undefined) ?? [],
-        copies: BigInt(String(raw.copies ?? '0')),
-        ...(typeof raw.head === 'string' ? { head: raw.head } : {}),
-        ...(typeof raw.removed === 'string' ? { removed: raw.removed } : {}),
-        added: (raw.added as string[] | undefined) ?? [],
-        delta: (raw.delta as string[] | undefined) ?? [],
-        result: String(raw.result ?? ''),
-        candidates: ((raw.candidates as { column: number; value: string; accepted: boolean }[] | undefined) ?? []).map(
-            (candidate) => ({ column: candidate.column, value: candidate.value, accepted: candidate.accepted }),
-        ),
-    };
+    const raw = JSON.parse(await readFile(path, 'utf8')) as unknown;
+    const legacy: string[] = [];
+    let stored: unknown = raw;
+    if (typeof raw === 'object' && raw !== null && Array.isArray((raw as { steps?: unknown }).steps)) {
+        const run = raw as { schema?: unknown; steps: unknown[] };
+        if (run.schema !== 1) {
+            throw new GoogologyError('diagram/invalid-option', 'the run record must have schema 1');
+        }
+        const picked = run.steps.find(
+            (step) =>
+                typeof step === 'object' &&
+                step !== null &&
+                ((step as { bms?: unknown }).bms !== undefined ||
+                    (step as { y?: unknown }).y !== undefined ||
+                    (step as { block?: unknown }).block !== undefined),
+        ) as { bms?: unknown; y?: unknown; block?: unknown; rule?: unknown } | undefined;
+        if (picked === undefined) {
+            throw new GoogologyError('diagram/invalid-option', 'the run record has no step carrying a block record');
+        }
+        const kind = picked.bms !== undefined ? 'bms' : picked.block !== undefined ? 'block' : 'y';
+        stored = picked[kind as 'bms' | 'y' | 'block'];
+        if (typeof stored === 'object' && stored !== null && (stored as { rule?: unknown }).rule === undefined && typeof picked.rule === 'string') {
+            stored = { ...(stored as Record<string, unknown>), rule: picked.rule };
+        }
+        legacy.push(`run record: block read from steps[0].${kind}`);
+    }
+    const record = diagramBlockFromRecord(stored, 'block', legacy);
+    if (legacy.length > 0) {
+        process.stderr.write(`legacy or derived record fields: ${legacy.join('; ')}\n`);
+    }
     return block(term.system, term.text, record);
 }
 
@@ -853,7 +1003,7 @@ function renderExample(result: ExampleResult, ctx: CommandContext): void {
             ctx.stdout(`  [${step.index}] => ${step.text}`);
             if (step.bms !== undefined) {
                 ctx.stdout(
-                    `    parent=${step.bms.parent} good=${step.bms.good.join('')} bad=${step.bms.bad.join('')} copies=${step.bms.copies}`,
+                    `    root=${step.bms.root} good=${step.bms.good.join('')} bad=${step.bms.bad.join('')} copies=${step.bms.copies}`,
                 );
             }
         }
