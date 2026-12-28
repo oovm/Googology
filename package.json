@@ -33,6 +33,7 @@
         "reset": "git reset Head~ --soft"
     },
     "devDependencies": {
+        "@doki-land/nifty": "0.1.10",
         "@types/node": "22.20.5",
         "@wae/wae": "0.0.8",
         "typescript": "5.9.3"
