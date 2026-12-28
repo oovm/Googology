@@ -115,7 +115,7 @@ class RenderedFigure implements Figure {
     }
 }
 
-const MOUNTAIN_SYSTEMS: readonly SystemId[] = ['bms', 'pss', 'prss', '0-y'];
+const MOUNTAIN_SYSTEMS: readonly SystemId[] = ['bms', 'pss', 'prss', '0-y', '1-y', 'w-y'];
 
 /**
  * Draws the mountain view of a parsed term.
@@ -128,7 +128,7 @@ const MOUNTAIN_SYSTEMS: readonly SystemId[] = ['bms', 'pss', 'prss', '0-y'];
  */
 export function mountain(term: AnyTerm): Figure {
     if (!isTerm(term) || !MOUNTAIN_SYSTEMS.includes(term.system)) {
-        throw new GoogologyError('diagram/unsupported', 'a mountain figure requires a term parsed by bms, pss, prss or 0-y', {
+        throw new GoogologyError('diagram/unsupported', 'a mountain figure requires a term parsed by bms, pss, prss, 0-y, 1-y or w-y', {
             params: { expected: MOUNTAIN_SYSTEMS.join(',') },
         });
     }

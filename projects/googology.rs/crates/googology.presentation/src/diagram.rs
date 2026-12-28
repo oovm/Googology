@@ -16,7 +16,7 @@ use plotter_scene::{
     Color, DisplayScene, NodeKind, Point, Rect, SceneNode, SemanticRole, ShapeStyle, Size, TextAnchor, TextStyle,
 };
 
-use googology_rewrite::{bms, prss, pss, y};
+use googology_rewrite::{bms, one_y, omega_y, prss, pss, y};
 use googology_types::{
     Diagnostic,
     budget::Budget,
@@ -108,6 +108,8 @@ const STOP_WASH: Color = Color::rgb(254, 242, 242);
 
 /// 单个山图中绘制的最大列数。
 const MAX_MOUNTAIN_COLUMNS: usize = 32;
+/// 单个多切片山图绘制的最大层数（避免 1-Y/ω-Y 展开层数使 SVG 过大）。
+const MAX_MOUNTAIN_LAYERS: usize = 24;
 /// 单个基本列图中绘制的最大取样数。
 const MAX_EXPANSION_SAMPLES: u32 = 8;
 /// 单个连续展开图中绘制的最大步数。
@@ -276,9 +278,11 @@ pub fn mountain(system: SystemId, term: &str) -> std::result::Result<DiagramRepo
         SystemId::Pss => pss_mountain(term),
         SystemId::Prss => prss_mountain(term),
         SystemId::ZeroY => zero_y_mountain(term),
+        SystemId::OneY => one_y_mountain(term),
+        SystemId::OmegaY => omega_y_mountain(term),
         other => Err(DiagramError::unsupported(
             other.as_str(),
-            "this system has no mountain figure rule; only bms, pss, prss and 0-y define one",
+            "this system has no mountain figure rule; only bms, pss, prss, 0-y, 1-y and w-y define one",
         )),
     }
 }
@@ -707,6 +711,120 @@ fn zero_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErro
         levels,
         parents,
         note: Some("0-y mountain: executable numeric word drawn from tape reconstruction; this does not assert standard generative-domain membership".to_string()),
+    })
+}
+
+fn one_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
+    let view = one_y::mountain_view(term).map_err(GogError::from)?;
+    let total_layers = view.layers.len();
+    let layer_count = total_layers.min(MAX_MOUNTAIN_LAYERS);
+    let total_columns = view.layers.iter().take(layer_count).map(|layer| layer.len()).max().unwrap_or(0);
+    let drawn = total_columns.min(MAX_MOUNTAIN_COLUMNS);
+    let cells: Vec<Vec<String>> = (0..drawn)
+        .map(|column| {
+            (0..layer_count)
+                .filter_map(|row| view.layers[row].get(column).map(|cell| cell.value.to_string()))
+                .collect()
+        })
+        .collect();
+    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
+        .map(|column| {
+            (0..layer_count)
+                .map(|row| {
+                    view.layers[row]
+                        .get(column)
+                        .and_then(|cell| cell.parent)
+                        .filter(|parent| *parent < column)
+                        .map(|parent| parent as u32)
+                })
+                .collect()
+        })
+        .collect();
+    let bottom = view.layers.first().cloned().unwrap_or_default();
+    let levels: Vec<u32> = (0..drawn)
+        .map(|column| bottom.get(column).map(|cell| u32::try_from(cell.value).unwrap_or(u32::MAX)).unwrap_or(0))
+        .collect();
+    let parents: Vec<Option<usize>> = (0..drawn).map(|column| bottom.get(column).and_then(|cell| cell.parent)).collect();
+    let mut note = "1-Y mountain: layers are the rows built by the official whYmountain mountain construction; an edge joins a cell to its parent in the same layer".to_string();
+    if total_layers > layer_count {
+        note.push_str(&format!(" (showing first {layer_count} of {total_layers} layers)"));
+    }
+    draw_lanes(LaneFigure {
+        system: SystemId::OneY.as_str(),
+        version: one_y::VERSION,
+        heading: "Mountain view · 1-y",
+        subtitle_kind: "official whYmountain mountain construction · layers from bottom to top".to_string(),
+        input: term.to_string(),
+        normalized: view.normalized,
+        cells: &cells,
+        parent_rows: &parent_rows,
+        row_count: layer_count,
+        active_row: None,
+        total_columns,
+        rules: vec![notation_rule("1-y/syntax@1"), notation_rule("1-y/order@1")],
+        levels,
+        parents,
+        note: Some(note),
+    })
+}
+
+fn omega_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
+    let view = omega_y::mountain_view(term).map_err(GogError::from)?;
+    let total_slices = view.slices.len();
+    let slice_count = total_slices.min(MAX_MOUNTAIN_LAYERS);
+    let total_columns = view.slices.iter().take(slice_count).map(|slice| slice.leaves.len()).max().unwrap_or(0);
+    let drawn = total_columns.min(MAX_MOUNTAIN_COLUMNS);
+    let cells: Vec<Vec<String>> = (0..drawn)
+        .map(|column| {
+            (0..slice_count)
+                .filter_map(|lane| view.slices[lane].leaves.get(column).map(|leaf| leaf.value.to_string()))
+                .collect()
+        })
+        .collect();
+    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
+        .map(|column| {
+            (0..slice_count)
+                .map(|lane| {
+                    view.slices[lane].leaves.get(column).and_then(|leaf| leaf.parent).filter(|parent| *parent < column).map(|parent| parent as u32)
+                })
+                .collect()
+        })
+        .collect();
+    let bottom_slice = view.slices.first();
+    let levels: Vec<u32> = (0..drawn)
+        .map(|column| {
+            bottom_slice
+                .and_then(|slice| slice.leaves.get(column))
+                .map(|leaf| u32::try_from(leaf.value).unwrap_or(u32::MAX))
+                .unwrap_or(0)
+        })
+        .collect();
+    let parents: Vec<Option<usize>> = (0..drawn)
+        .map(|column| bottom_slice.and_then(|slice| slice.leaves.get(column)).and_then(|leaf| leaf.parent))
+        .collect();
+    let mut note = format!(
+        "w-y mountain: {} dim-1 contour slices in reference DFS order (outer dimension {}); each lane is one slice, edges are within-slice parent links",
+        total_slices, view.dimension
+    );
+    if total_slices > slice_count {
+        note.push_str(&format!(" (showing first {slice_count} of {total_slices} slices)"));
+    }
+    draw_lanes(LaneFigure {
+        system: SystemId::OmegaY.as_str(),
+        version: omega_y::VERSION,
+        heading: "Mountain view · w-y",
+        subtitle_kind: "official StudyAndExpandSequence nested mountain · dim-1 contour slices".to_string(),
+        input: term.to_string(),
+        normalized: view.normalized,
+        cells: &cells,
+        parent_rows: &parent_rows,
+        row_count: slice_count,
+        active_row: None,
+        total_columns,
+        rules: vec![notation_rule("w-y/syntax@1"), notation_rule("w-y/order@1")],
+        levels,
+        parents,
+        note: Some(note),
     })
 }
 
@@ -1775,6 +1893,8 @@ fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
         SystemId::Pss => "pss/syntax@1",
         SystemId::Prss => "prss/syntax@1",
         SystemId::ZeroY => "0-y/syntax@1",
+        SystemId::OneY => "1-y/syntax@1",
+        SystemId::OmegaY => "w-y/syntax@1",
     };
     let mut rules = vec![notation_rule(syntax)];
     if !matches!(system, SystemId::Nat | SystemId::Bocf | SystemId::Goodstein) {
@@ -1794,6 +1914,8 @@ fn fundamental_sequence_rule(system: SystemId) -> &'static str {
         SystemId::Pss => "pss/fundamental-sequence@1",
         SystemId::Prss => "prss/fundamental-sequence@1",
         SystemId::ZeroY => "0-y/fundamental-sequence@1",
+        SystemId::OneY => "1-y/fundamental-sequence@1",
+        SystemId::OmegaY => "w-y/fundamental-sequence@1",
     }
 }
 

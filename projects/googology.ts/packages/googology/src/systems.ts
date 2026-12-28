@@ -16,6 +16,8 @@ import {
     HydraTerm,
     MocfTerm,
     NatTerm,
+    OmegaYTerm,
+    OneYTerm,
     PssTerm,
     PrssTerm,
     VeblenTerm,
@@ -50,7 +52,10 @@ const SYSTEM_IDS: readonly SystemId[] = [
     'hydra',
     'goodstein',
     'pss',
+    'prss',
     '0-y',
+    '1-y',
+    'w-y',
 ];
 
 /** Whether `value` is a registered system id. */
@@ -455,6 +460,46 @@ export const zeroY = {
     /** Installed rule version. */
     version(): string {
         return systemInfo('0-y').version;
+    },
+} as const;
+
+/** 1-Y numeric word surface (official whYmountain expansion, notation order only). */
+export const oneY = {
+    /** Parses a 1-Y numeric word. */
+    parse(text: string, options?: ParseOptions): OneYTerm {
+        return assertTermOf('1-y', parseWith('1-y', text, options)) as OneYTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<OneYTerm> {
+        return attempt(() => oneY.parse(text, options));
+    },
+    /** Compares two words by the declared lexicographic order. */
+    compare(left: OneYTerm, right: OneYTerm): Order {
+        return compareSame('1-y', assertTermOf('1-y', left), assertTermOf('1-y', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('1-y').version;
+    },
+} as const;
+
+/** ω-Y numeric word surface (official StudyAndExpandSequence default setting, notation order only). */
+export const omegaY = {
+    /** Parses an ω-Y numeric word. */
+    parse(text: string, options?: ParseOptions): OmegaYTerm {
+        return assertTermOf('w-y', parseWith('w-y', text, options)) as OmegaYTerm;
+    },
+    /** Parses user input without throwing for invalid text. */
+    tryParse(text: string, options?: ParseOptions): ParseAttempt<OmegaYTerm> {
+        return attempt(() => omegaY.parse(text, options));
+    },
+    /** Compares two words by the declared lexicographic order. */
+    compare(left: OmegaYTerm, right: OmegaYTerm): Order {
+        return compareSame('w-y', assertTermOf('w-y', left), assertTermOf('w-y', right));
+    },
+    /** Installed rule version. */
+    version(): string {
+        return systemInfo('w-y').version;
     },
 } as const;
 

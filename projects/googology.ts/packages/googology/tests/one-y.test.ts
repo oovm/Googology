@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { mountain } from '../src/diagram.js';
+import { GoogologyError, omegaY, oneY } from '../src/notation.js';
+import * as service from '../src/service.js';
+
+function repositoryRoot(): string {
+    let current = path.dirname(fileURLToPath(import.meta.url));
+    for (let depth = 0; depth < 8; depth += 1) {
+        if (existsSync(path.join(current, 'documentation', 'features.json'))) return current;
+        current = path.dirname(current);
+    }
+    throw new Error('could not locate the repository root');
+}
+
+test('1-y and w-y parse, compare and keep distinct official expansions', () => {
+    const one = oneY.parse('1,4,16');
+    assert.equal(one.system, '1-y');
+    assert.equal(one.ruleset, '1-y@1');
+    const omega = omegaY.parse('1,4,16');
+    assert.equal(omega.system, 'w-y');
+    assert.equal(omega.ruleset, 'w-y@1');
+    const less = oneY.parse('1,2,3').compare(oneY.parse('1,3'));
+    assert.equal(less.status, 'decided');
+    assert.equal(less.order, 'less');
+    const same = omegaY.parse('1,4,16').compare(omegaY.parse('1,4,16'));
+    assert.equal(same.status, 'decided');
+    assert.equal(same.order, 'equal');
+    assert.deepEqual(
+        one.fundamentalSequence().sample({ take: 2 }).entries.map((entry) => entry.term.text),
+        ['1,4', '1,4,15'],
+    );
+    assert.deepEqual(
+        omega.fundamentalSequence().sample({ take: 2 }).entries.map((entry) => entry.term.text),
+        ['1,4', '1,4,15,57'],
+    );
+    assert.equal(service.fs('1-y', '1,4,16', 2n, 1_000_000).result, '1,4,15,54');
+    assert.equal(service.fs('w-y', '1,4,16', 2n, 1_000_000).result, '1,4,15,57,230,1011');
+    assert.equal(service.fs('1-y', '1,4', 2n, 1_000_000).result, '1,3,9');
+    assert.equal(service.fs('w-y', '1,4', 2n, 1_000_000).result, '1,3,10');
+    assert.throws(
+        () => oneY.parse('2,3'),
+        (error: unknown) => error instanceof GoogologyError && error.code === '1-y/out-of-domain',
+    );
+    assert.throws(
+        () => omegaY.parse('1,0'),
+        (error: unknown) => error instanceof GoogologyError && error.code === 'w-y/out-of-domain',
+    );
+    for (const [system, result] of [
+        ['1-y', '1,4'],
+        ['w-y', '1,4'],
+    ] as const) {
+        const rank = service.rank(system, '1,4,16');
+        assert.equal(rank.status, 'undecided');
+        assert.equal(rank.reason?.code, 'rule/unavailable');
+        const empty = service.fs(system, '0', 0n, 1_000_000);
+        assert.equal(empty.status, 'not-applicable');
+        assert.equal(empty.reason?.code, 'rule/not-applicable');
+        assert.ok(result.length > 0);
+    }
+});
+
+test('1-y and w-y mountain figures expose the official construction and contour slices', () => {
+    const one = mountain(oneY.parse('1,4,16'));
+    assert.equal(one.summary.system, '1-y');
+    assert.deepEqual(one.summary.cells, [
+        ['1', '3', '9'],
+        ['4', '12'],
+        ['16'],
+    ]);
+    assert.deepEqual(one.summary.parentRows?.[1], [0, 0, null]);
+    assert.equal(one.summary.edges, 3);
+    assert.ok(one.summary.rules.some((rule) => rule.id === '1-y/fundamental-sequence@1') === false);
+    assert.ok(one.svg.includes('official whYmountain'));
+    const omega = mountain(omegaY.parse('1,4,16'));
+    assert.equal(omega.summary.system, 'w-y');
+    assert.deepEqual(omega.summary.cells?.[0], ['1', '3', '9', '2', '4', '2', '1']);
+    assert.equal(omega.summary.edges, 4);
+    assert.ok(omega.svg.includes('dim-1 contour slices'));
+});
+
+test('the CLI accepts the 1-y and w-y operands', () => {
+    const root = repositoryRoot();
+    const cli = path.join(root, 'projects', 'googology.ts', 'packages', 'googology', 'dist', 'cli.js');
+    for (const [system, result] of [
+        ['1-y', '1,4,15,54'],
+        ['w-y', '1,4,15,57,230,1011'],
+    ]) {
+        const run = spawnSync(process.execPath, [cli, '--json', 'fs', `${system}:1,4,16`, '--index', '2', '--budget', '1000000'], {
+            encoding: 'utf8',
+        });
+        assert.equal(run.status, 0, run.stderr);
+        const view = JSON.parse(run.stdout) as { status: string; result?: string };
+        assert.equal(view.status, 'expanded');
+        assert.equal(view.result, result);
+        const figure = spawnSync(process.execPath, [cli, '--json', 'draw', '--kind', 'mountain', '--system', system, '1,4,16'], {
+            encoding: 'utf8',
+        });
+        assert.equal(figure.status, 0, figure.stderr);
+        const viewFigure = JSON.parse(figure.stdout) as { system: string; edges: number };
+        assert.equal(viewFigure.system, system);
+        assert.equal(viewFigure.edges, system === '1-y' ? 3 : 4);
+    }
+});

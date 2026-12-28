@@ -1,0 +1,135 @@
+{
+    "schema": "googology-fixture/1",
+    "system": "1-y",
+    "description": "Shared 1-Y behaviour corpus. Every host (Rust engine, Node addon, WASM package, TypeScript SDK and CLI) must produce the recorded expansion, comparison, normalized form and error code for each case. Expected expansions were generated with the official whYmountain reference program (koteitan/googology-lean OneY.Numeric); 1,4,16 at index 2 is 1,4,15,54.",
+    "cases": [
+        {
+            "op": "parse",
+            "name": "parse-with-spaces",
+            "term": " 1,4,16 ",
+            "normalized": "1,4,16"
+        },
+        {
+            "op": "parse",
+            "name": "empty-word-zero",
+            "term": "0",
+            "normalized": "0"
+        },
+        {
+            "op": "compare",
+            "name": "lexicographic-smaller",
+            "term": "1,2,3",
+            "right": "1,3",
+            "relation": "lt"
+        },
+        {
+            "op": "compare",
+            "name": "identical-words",
+            "term": "1,4,16",
+            "right": "1,4,16",
+            "relation": "eq"
+        },
+        {
+            "op": "fs",
+            "name": "stair-index-2",
+            "term": "1,3",
+            "index": 2,
+            "result": "1,2,4"
+        },
+        {
+            "op": "fs",
+            "name": "raised-word-index-2",
+            "term": "1,3,5",
+            "index": 2,
+            "result": "1,3,4,7,11,18"
+        },
+        {
+            "op": "fs",
+            "name": "mt-fuji-index-1",
+            "term": "1,3,5",
+            "index": 1,
+            "result": "1,3,4,7"
+        },
+        {
+            "op": "fs",
+            "name": "stair-four-index-2",
+            "term": "1,4",
+            "index": 2,
+            "result": "1,3,9"
+        },
+        {
+            "op": "fs",
+            "name": "mt-fuji-high-index-1",
+            "term": "1,4,16",
+            "index": 1,
+            "result": "1,4,15"
+        },
+        {
+            "op": "fs",
+            "name": "mt-fuji-high-index-2",
+            "term": "1,4,16",
+            "index": 2,
+            "result": "1,4,15,54"
+        },
+        {
+            "op": "fs",
+            "name": "successor-drops-tail",
+            "term": "1,2,3",
+            "index": 0,
+            "result": "1,2"
+        },
+        {
+            "op": "fs",
+            "name": "single-entry-drops-to-empty",
+            "term": "1",
+            "index": 3,
+            "result": "0"
+        },
+        {
+            "op": "fs",
+            "name": "empty-word-not-applicable",
+            "term": "0",
+            "index": 0,
+            "status": "not-applicable",
+            "code": "rule/not-applicable"
+        },
+        {
+            "op": "fs",
+            "name": "index-beyond-working-limit",
+            "term": "1,3",
+            "index": 100001,
+            "error": "1-y/too-large"
+        },
+        {
+            "op": "rank",
+            "name": "rank-unavailable",
+            "term": "1,3",
+            "status": "undecided",
+            "code": "rule/unavailable"
+        },
+        {
+            "op": "parse",
+            "name": "leading-entry-must-be-one",
+            "term": "2,3",
+            "error": "1-y/out-of-domain"
+        },
+        {
+            "op": "parse",
+            "name": "zero-entry-rejected",
+            "term": "1,0",
+            "error": "1-y/out-of-domain"
+        },
+        {
+            "op": "parse",
+            "name": "non-numeric-entry",
+            "term": "1,x",
+            "error": "1-y/invalid-term"
+        },
+        {
+            "op": "parse",
+            "name": "entry-beyond-u64",
+            "term": "1,18446744073709551616",
+            "error": "1-y/value-out-of-range"
+        }
+    ]
+}

@@ -486,6 +486,16 @@ fn every_prss_case_matches_the_shared_corpus() {
 }
 
 #[test]
+fn every_one_y_case_matches_the_shared_corpus() {
+    assert_coverage("1y");
+}
+
+#[test]
+fn every_omega_y_case_matches_the_shared_corpus() {
+    assert_coverage("wy");
+}
+
+#[test]
 fn every_growth_case_matches_the_shared_corpus() {
     assert_coverage("growth");
 }

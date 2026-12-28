@@ -20,7 +20,7 @@ test('planned rows do not advertise expansion support', () => {
     for (const row of capabilityRows()) {
         if (
             (row.batch === 'first' || row.batch === 'second' || row.batch === 'experimental') &&
-            !['hydra', 'bms', 'pss', 'prss', '0-y'].includes(row.id)
+            !['hydra', 'bms', 'pss', 'prss', '0-y', '1-y', 'w-y'].includes(row.id)
         ) {
             assert.notEqual(row.operations.expand.status, 'supported', `${row.id} must not claim expansion`);
         }
@@ -59,6 +59,14 @@ test('planned rows do not advertise expansion support', () => {
     assert.ok(zeroY);
     assert.equal(zeroY.operations.diagram.status, 'supported');
     assert.match(zeroY.operations.diagram.note ?? '', /executable numeric word/);
+    for (const id of ['1-y', 'w-y']) {
+        const row = capabilityRows().find((item) => item.id === id);
+        assert.ok(row, `missing ${id}`);
+        assert.equal(row.operations.expand.status, 'partial');
+        assert.equal(row.operations.diagram.status, 'supported');
+        assert.equal(row.operations.convert.status, 'not-supported');
+        assert.equal(row.operations.step.status, 'not-supported');
+    }
 });
 
 test('baseline systems keep their delivered operations', () => {

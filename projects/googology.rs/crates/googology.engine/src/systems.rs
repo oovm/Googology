@@ -21,6 +21,8 @@ pub const fn version(system: SystemId) -> &'static str {
         SystemId::Pss => googology_rewrite::pss::VERSION,
         SystemId::Prss => googology_rewrite::prss::VERSION,
         SystemId::ZeroY => googology_rewrite::y::VERSION,
+        SystemId::OneY => googology_rewrite::one_y::VERSION,
+        SystemId::OmegaY => googology_rewrite::omega_y::VERSION,
     }
 }
 
@@ -48,6 +50,12 @@ pub(crate) const fn domain(system: SystemId) -> &'static str {
         SystemId::ZeroY => {
             "0-Y numeric words: a leading 1 followed by positive integers, expanded by the block-copy instruction rebuilt from the BM4 tape; the standard generated domain of the cited formalization is a subset of the accepted words"
         }
+        SystemId::OneY => {
+            "1-Y numeric words: a leading 1 followed by positive integers, expanded by the official whYmountain mountain, diagonal bad-root and Mt.Fuji rules (numerical finite expansion only)"
+        }
+        SystemId::OmegaY => {
+            "w-y (omega-Y) numeric words: a leading 1 followed by positive integers, expanded by the official StudyAndExpandSequence default setting (legBasedAscension=false; numerical finite expansion only)"
+        }
     }
 }
 
@@ -65,6 +73,8 @@ pub(crate) const fn native_kind(system: SystemId) -> ComparisonKind {
         SystemId::Pss => ComparisonKind::NotationOrder,
         SystemId::Prss => ComparisonKind::NotationOrder,
         SystemId::ZeroY => ComparisonKind::NotationOrder,
+        SystemId::OneY => ComparisonKind::NotationOrder,
+        SystemId::OmegaY => ComparisonKind::NotationOrder,
     }
 }
 
@@ -82,6 +92,8 @@ pub(crate) const fn ordinal_value(system: SystemId) -> &'static str {
         SystemId::Pss => "unavailable",
         SystemId::Prss => "unavailable",
         SystemId::ZeroY => "unavailable",
+        SystemId::OneY => "unavailable",
+        SystemId::OmegaY => "unavailable",
     }
 }
 
@@ -135,6 +147,8 @@ fn rules(system: SystemId) -> Vec<RuleReference> {
         SystemId::Pss => &["pss/syntax@1", "pss/order@1", "pss/fundamental-sequence@1", "pss/normalize@1"],
         SystemId::Prss => &["prss/syntax@1", "prss/order@1", "prss/fundamental-sequence@1", "prss/normalize@1"],
         SystemId::ZeroY => &["0-y/syntax@1", "0-y/order@1", "0-y/fundamental-sequence@1", "0-y/normalize@1"],
+        SystemId::OneY => &["1-y/syntax@1", "1-y/order@1", "1-y/fundamental-sequence@1", "1-y/normalize@1"],
+        SystemId::OmegaY => &["w-y/syntax@1", "w-y/order@1", "w-y/fundamental-sequence@1", "w-y/normalize@1"],
     };
     ids.iter().map(|id| reference(id)).collect()
 }
@@ -251,6 +265,26 @@ pub fn systems() -> Vec<SystemInfo> {
             fundamental_sequence: true,
             ordinal_value: ordinal_value(SystemId::ZeroY),
             rules: rules(SystemId::ZeroY),
+        },
+        SystemInfo {
+            id: SystemId::OneY.as_str(),
+            version: version(SystemId::OneY),
+            domain: domain(SystemId::OneY),
+            comparison_kinds: vec![ComparisonKind::NotationOrder.as_str()],
+            operations: vec!["cmp", "fs"],
+            fundamental_sequence: true,
+            ordinal_value: ordinal_value(SystemId::OneY),
+            rules: rules(SystemId::OneY),
+        },
+        SystemInfo {
+            id: SystemId::OmegaY.as_str(),
+            version: version(SystemId::OmegaY),
+            domain: domain(SystemId::OmegaY),
+            comparison_kinds: vec![ComparisonKind::NotationOrder.as_str()],
+            operations: vec!["cmp", "fs"],
+            fundamental_sequence: true,
+            ordinal_value: ordinal_value(SystemId::OmegaY),
+            rules: rules(SystemId::OmegaY),
         },
     ]
 }

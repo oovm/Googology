@@ -14,7 +14,7 @@ use crate::{
 use googology_bridge::{self as bridge, BridgeMeta, BridgeReference};
 use googology_growth as growth;
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
-use googology_rewrite::{bms, goodstein, hydra, prss, pss, y};
+use googology_rewrite::{bms, goodstein, hydra, one_y, omega_y, prss, pss, y};
 use googology_types::{
     budget::{Budget, BudgetReport},
     error::{ErrorCode, GogError, Result},
@@ -51,6 +51,8 @@ enum Value {
     Pss(pss::Pss),
     Prss(prss::Prss),
     ZeroY(y::ZeroY),
+    OneY(one_y::OneY),
+    OmegaY(omega_y::OmegaY),
 }
 
 struct Parsed {
@@ -73,6 +75,8 @@ impl Parsed {
             Value::Pss(value) => value.display(),
             Value::Prss(value) => value.display(),
             Value::ZeroY(value) => value.display(),
+            Value::OneY(value) => value.display(),
+            Value::OmegaY(value) => value.display(),
         }
     }
 
@@ -95,6 +99,8 @@ impl Parsed {
             SystemId::Pss => "pss/syntax@1",
             SystemId::Prss => "prss/syntax@1",
             SystemId::ZeroY => "0-y/syntax@1",
+            SystemId::OneY => "1-y/syntax@1",
+            SystemId::OmegaY => "w-y/syntax@1",
         }
     }
 }
@@ -904,6 +910,26 @@ impl Engine {
                         "0-Y has no registered ordinal value; its lexicographic order and numeric instruction are implemented separately",
                     ),
                 )),
+                Value::OneY(_) => Ok(undecided_rank(
+                    &parsed,
+                    effective,
+                    rules,
+                    reasoning,
+                    Reason::new(
+                        "rule/unavailable",
+                        "1-Y has no registered ordinal value; its notation order and official finite expansion are implemented separately",
+                    ),
+                )),
+                Value::OmegaY(_) => Ok(undecided_rank(
+                    &parsed,
+                    effective,
+                    rules,
+                    reasoning,
+                    Reason::new(
+                        "rule/unavailable",
+                        "w-y has no registered ordinal value; its notation order and official finite expansion are implemented separately",
+                    ),
+                )),
             },
             ComparisonKind::GrowthStrength => unreachable!("growth strength is handled before the match"),
             ComparisonKind::NotationOrder => Err(GogError::new(
@@ -1377,6 +1403,110 @@ impl Engine {
                         bms: None,
                         block: None,
                         y: None,
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
+            Value::OneY(value) => {
+                let fs_rule = "1-y/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match one_y::expand_recorded(value, index, &mut budget, &mut reasoning) {
+                    Ok(one_y::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: None,
+                        y: None,
+                        block: None,
+                    }),
+                    Ok(one_y::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                        bms: None,
+                        y: None,
+                        block: None,
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::from_error(&error)),
+                        bms: None,
+                        y: None,
+                        block: None,
+                    }),
+                    Err(error) => Err(error),
+                }
+            }
+            Value::OmegaY(value) => {
+                let fs_rule = "w-y/fundamental-sequence@1";
+                push_rule(&mut rules, fs_rule);
+                match omega_y::expand_recorded(value, index, &mut budget, &mut reasoning) {
+                    Ok(omega_y::FsOutcome::Expanded(result)) => Ok(FsReport {
+                        status: "expanded",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: Some(result.display()),
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: None,
+                        bms: None,
+                        y: None,
+                        block: None,
+                    }),
+                    Ok(omega_y::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                        status: "not-applicable",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(reason),
+                        bms: None,
+                        y: None,
+                        block: None,
+                    }),
+                    Err(error) if error.code == ErrorCode::BudgetExhausted => Ok(FsReport {
+                        status: "budget-exhausted",
+                        system: system.as_str().to_string(),
+                        input: parsed.input.clone(),
+                        normalized: parsed.normalized(),
+                        index,
+                        result: None,
+                        budget: budget.report(),
+                        rules,
+                        reasoning,
+                        reason: Some(Reason::from_error(&error)),
+                        bms: None,
+                        y: None,
+                        block: None,
                     }),
                     Err(error) => Err(error),
                 }
@@ -2240,6 +2370,8 @@ fn fs_rule_id(state: &Value) -> &'static str {
         Value::Pss(_) => "pss/fundamental-sequence@1",
         Value::Prss(_) => "prss/fundamental-sequence@1",
         Value::ZeroY(_) => "0-y/fundamental-sequence@1",
+        Value::OneY(_) => "1-y/fundamental-sequence@1",
+        Value::OmegaY(_) => "w-y/fundamental-sequence@1",
         Value::Nat(_) | Value::Goodstein(_) => "rule/not-applicable",
     }
 }
@@ -2373,6 +2505,30 @@ impl Program for FsProgram {
                 }
                 (prss::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
             },
+            Value::OneY(value) => match one_y::expand_recorded(value, index, budget, trace)? {
+                one_y::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
+                    event: serde_json::json!({
+                        "rule": "1-y/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    }),
+                    next: Value::OneY(next),
+                }),
+                one_y::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
+            Value::OmegaY(value) => match omega_y::expand_recorded(value, index, budget, trace)? {
+                omega_y::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
+                    event: serde_json::json!({
+                        "rule": "w-y/fundamental-sequence@1",
+                        "index": index.to_string(),
+                        "from": value.display(),
+                        "to": next.display(),
+                    }),
+                    next: Value::OmegaY(next),
+                }),
+                omega_y::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            },
             Value::ZeroY(value) => match y::expand_recorded(value, index, budget, trace)? {
                 (y::FsOutcome::Expanded(next), record) => {
                     let mut event = serde_json::json!({
@@ -2474,6 +2630,8 @@ fn parse_operand(operand: &Operand) -> Result<Parsed> {
         SystemId::Pss => Value::Pss(pss::parse(&operand.term)?),
         SystemId::Prss => Value::Prss(prss::parse(&operand.term)?),
         SystemId::ZeroY => Value::ZeroY(y::parse(&operand.term)?),
+        SystemId::OneY => Value::OneY(one_y::parse(&operand.term)?),
+        SystemId::OmegaY => Value::OmegaY(omega_y::parse(&operand.term)?),
     };
     Ok(Parsed { system: operand.system, input: operand.term.clone(), value })
 }
@@ -2507,6 +2665,8 @@ fn compare_values(left: &Value, right: &Value) -> Result<Ordering> {
         (Value::Pss(left), Value::Pss(right)) => Ok(left.compare(right)),
         (Value::Prss(left), Value::Prss(right)) => Ok(left.compare(right)),
         (Value::ZeroY(left), Value::ZeroY(right)) => Ok(left.compare(right)),
+        (Value::OneY(left), Value::OneY(right)) => Ok(left.compare(right)),
+        (Value::OmegaY(left), Value::OmegaY(right)) => Ok(left.compare(right)),
         _ => Err(GogError::new(ErrorCode::Internal, "compared values from different systems without a registered bridge")),
     }
 }
@@ -2642,6 +2802,8 @@ fn value_display(value: &Value) -> String {
         Value::Pss(value) => value.display(),
         Value::Prss(value) => value.display(),
         Value::ZeroY(value) => value.display(),
+        Value::OneY(value) => value.display(),
+        Value::OmegaY(value) => value.display(),
     }
 }
 
@@ -2658,6 +2820,8 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Pss => "pss/order@1",
         SystemId::Prss => "prss/order@1",
         SystemId::ZeroY => "0-y/order@1",
+        SystemId::OneY => "1-y/order@1",
+        SystemId::OmegaY => "w-y/order@1",
     }
 }
 
@@ -2674,6 +2838,8 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Pss => "pss/normalize@1",
         SystemId::Prss => "prss/normalize@1",
         SystemId::ZeroY => "0-y/normalize@1",
+        SystemId::OneY => "1-y/normalize@1",
+        SystemId::OmegaY => "w-y/normalize@1",
     }
 }
 

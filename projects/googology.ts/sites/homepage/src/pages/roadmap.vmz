@@ -52,14 +52,18 @@
                 section 5.3 expansion and a conversion-only Buchholz translation.
                 Extension 4: <code>0-y</code>, 0-Y numeric words, with the
                 block-copy instruction rebuilt from the BM4 tape and no ordinal
-                value or bridge. The derivation layer <code>fgh@1</code>,
+                Extension 5: <code>prss</code>, independent primitive sequences with
+                their own block record. Extension 6: <code>1-y</code> and
+                <code>w-y</code>, official finite numerical expansions with
+                separate rule ids, error codes and mountain figures, but no
+                ordinal value or bridge. The derivation layer <code>fgh@1</code>,
                 <code>hardy@1</code> and <code>sgh@1</code> runs over the bridged
                 ordinal values.
             </p>
             <p class="note">
-                Further Y systems such as 1-Y and ω-Y enter only after their rules
-                are pinned and sampled. They are catalog entries, not shipped
-                systems.
+                1-Y and ω-Y finite numerical expansion is now shipped; ordinal value,
+                termination and standard-domain membership remain open, and further
+                Y systems enter only after their rules are pinned and sampled.
             </p>
         </section>
 

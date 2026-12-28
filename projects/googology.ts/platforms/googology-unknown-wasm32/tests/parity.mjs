@@ -56,6 +56,12 @@ const pssMountain = await same('diagram_mountain', { system: 'pss', term: '(0,0)
 assert.deepEqual(pssMountain.summary.parentRows.filter((cell) => cell.column === 2).map((cell) => cell.parent), [1, 0]);
 await same('diagram_mountain', { system: 'prss', term: '1,2,3,3' }, 'diagramMountain');
 await same('diagram_mountain', { system: '0-y', term: '1,3,5' }, 'diagramMountain');
+await same('diagram_mountain', { system: '1-y', term: '1,4,16' }, 'diagramMountain');
+await same('diagram_mountain', { system: 'w-y', term: '1,4,16' }, 'diagramMountain');
+for (const [system, result] of [['1-y', '1,4,15,54'], ['w-y', '1,4,15,57,230,1011']]) {
+    const expanded = await same('fs', { system, term: '1,4,16', index: 2n, budget: 1_000_000n });
+    assert.equal(expanded.result, result);
+}
 const prssFs = await same('fs', { system: 'prss', term: '1,2,3,3', index: 1n, budget: 1_000_000n });
 assert.equal(prssFs.result, '1,2,3,2,3');
 assert.equal(prssFs.block.copies, 2n);
@@ -281,7 +287,7 @@ assert.deepEqual(wasmEdges, nativeEdges, 'edge contract');
 // The per-system corpora (veblen, bocf, mocf, hydra, goodstein, pss, growth)
 // must decide identically on both bindings: the same stable error code, the
 // same status and reason, the same exact result, relation, bridge and basis.
-const corpusOps = ['veblen', 'bocf', 'mocf', 'hydra', 'goodstein', 'pss', 'prss', 'growth'];
+const corpusOps = ['veblen', 'bocf', 'mocf', 'hydra', 'goodstein', 'pss', 'prss', '1y', 'wy', 'growth'];
 
 /** Run one corpus case on one binding and return a comparable decision. */
 async function corpusDecision(host, caseSpec) {

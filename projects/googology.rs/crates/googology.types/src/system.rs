@@ -34,6 +34,12 @@ pub enum SystemId {
     /// 定义在已声明前导一域上的 0-Y 数字词。
     #[serde(rename = "0-y")]
     ZeroY,
+    /// 定义在已声明前导一域上的 1-Y 数字词（官方 whYmountain 展开）。
+    #[serde(rename = "1-y")]
+    OneY,
+    /// 定义在已声明前导一域上的 ω-Y（w-y）数字词（官方 StudyAndExpandSequence 默认设置展开）。
+    #[serde(rename = "w-y")]
+    OmegaY,
 }
 
 impl SystemId {
@@ -69,6 +75,8 @@ impl SystemId {
             SystemId::Pss => "pss",
             SystemId::Prss => "prss",
             SystemId::ZeroY => "0-y",
+            SystemId::OneY => "1-y",
+            SystemId::OmegaY => "w-y",
         }
     }
 }
@@ -148,6 +156,8 @@ mod tests {
             (SystemId::Pss, "pss"),
             (SystemId::Prss, "prss"),
             (SystemId::ZeroY, "0-y"),
+            (SystemId::OneY, "1-y"),
+            (SystemId::OmegaY, "w-y"),
         ];
         for (id, spelling) in cases {
             assert_eq!(id.as_str(), spelling);

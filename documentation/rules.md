@@ -202,6 +202,30 @@
 
 示例：`1,3`（种子；指标 2 得 `1,2,3`）、`1,2,3`（指标 1 得 `1,2,2`）、`1,3,5`（指标 2 得 `1,3,4,6,7,9`）。
 
+### `1-y` 第 1 版：1-Y 数值词
+
+**适用域。** 输入与 0-Y 相同：以逗号或空白分隔的正整数词，首项必须为 1，单独的 `0` 是空词，词长上限 4096。零项和首位不是 1 报告 `1-y/out-of-domain`，非数字字符报告 `1-y/invalid-term`，超出 `u64` 的项报告 `1-y/value-out-of-range`。比较是书写词的字典序记法次序，不声明序数解释、标准生成域成员性或全域终止。
+
+**基本列。** 按官方参考程序 `naruyoko/whYmountain`（与 `koteitan/googology-lean` 的 1-Y 数值展开一致的有限数值部分）实现：每项解析为山脉单元，按官方 `calcMountain` / `calcDiagonal` / `getBadRoot` / `expand` 建立多层山脉、查找差分行坏根并执行 Mt.Fuji 逐次复制。末项为 1 时直接删除末项（后继）；空词返回 `rule/not-applicable`。`index` 超过 100000 返回 `1-y/too-large`；展开结果超过 100000 项或整数溢出报告 `1-y/too-large` / `1-y/expansion-failed`。不声称 `legBasedAscension`、序数排名、跨体系桥或终止性。
+
+**推导记录与图示。** 展开推理记录保留根、后继标记与每步输入输出。山形图把官方山脉构造的每一层画成一条泳道，边连接同层父单元，仅是可执行数值展开的只读视图；不使用 0-Y 的块记录，`block` 对 `1-y` 不支持。
+
+规则：`1-y/syntax@1`、`1-y/order@1`、`1-y/fundamental-sequence@1`、`1-y/normalize@1`。
+
+示例：`1,3`（指标 2 得 `1,2,4`）、`1,3,5`（指标 2 得 `1,3,4,7,11,18`）、`1,4`（指标 2 得 `1,3,9`）、`1,4,16`（指标 1 得 `1,4,15`，指标 2 得 `1,4,15,54`）。共享语料见 [fixtures/1y.json](fixtures/1y.json)。
+
+### `w-y` 第 1 版：ω-Y 数值词
+
+**适用域。** 输入、规范化与稳定错误码同 1-Y，但规则身份独立：`w-y/out-of-domain`、`w-y/invalid-term`、`w-y/value-out-of-range`、`w-y/too-large`、`w-y/expansion-failed`。比较是书写词的字典序记法次序；只实现官方参考程序 `naruyoko/StudyAndExpandSequence` 的默认设置 `legBasedAscension=false`，不实现 `legBasedAscension=true`，也不声称序数解释、终止性或跨体系桥。
+
+**基本列。** 按官方 `StudyAndExpandSequence` 默认设置移植嵌套山脉构造、差分行计算、坐标定位、坏根、 `findHighestWithPositionBelow` 与 Mt.Fuji 逐次复制；末项为 1 时直接删除末项，空词返回 `rule/not-applicable`。`index` 超过 100000 返回 `w-y/too-large`；结果超过 100000 项或整数溢出报告 `w-y/too-large` / `w-y/expansion-failed`。1-Y 与 ω-Y 必须保持独立：`1,4` 指标 2 分别得 `1,3,9` 与 `1,3,10`，`1,4,16` 指标 1 分别得 `1,4,15` 与 `1,4,15,57`，指标 2 分别得 `1,4,15,54` 与 `1,4,15,57,230,1011`。
+
+**推导记录与图示。** 山形图按参考程序的 DFS 顺序把每个 `dim=1` 轮廓切片画成一条泳道，每条泳道内连接切片内父单元；顶层维度写在图注中。该图是官方嵌套山脉的只读切片视图，不声称是一维普通山脉，且 `block` 对 `w-y` 不支持。
+
+规则：`w-y/syntax@1`、`w-y/order@1`、`w-y/fundamental-sequence@1`、`w-y/normalize@1`。
+
+示例：`1,3`（指标 2 得 `1,2,4`）、`1,3,5`（指标 2 得 `1,3,4,7,11,18`）、`1,4,16`（指标 1 得 `1,4,15,57`，指标 2 得 `1,4,15,57,230,1011`）。共享语料见 [fixtures/wy.json](fixtures/wy.json)。
+
 ## 推导层：快增长、Hardy 和慢增长层级
 
 `fgh/definition@1`、`hardy/definition@1` 和 `sgh/definition@1` 使用 ε₀ 以下的标准 CNF 项、标准 Buchholz 项、标准 Madore ψ 项或二元 Veblen 项。它们是推导规则，共用极限处的递归形式：
@@ -254,7 +278,7 @@
 | --- | --- | --- |
 | `finite-size` | 有限整数大小 | 仅 `nat` |
 | `ordinal-order` | 序数项次序 | `cnf`、`bms`、`veblen`、`bocf`、`mocf`、`hydra`、`goodstein` 及适用的桥接对 |
-| `notation-order` | 不依赖序数解释的记号次序 | `pss`、`prss`、`0-y` |
+| `notation-order` | 不依赖序数解释的记号次序 | `pss`、`prss`、`0-y`、`1-y`、`w-y` |
 | `growth-strength` | 函数增长强度 | 当前版本没有判定规则 |
 
 请求体系不支持的比较种类会产生 `compare/kind-not-supported` 错误。增长强度请求单独返回 `undecided`，不推测上下界。
@@ -278,6 +302,7 @@
 图形展示引擎已经判定的事实，不引入额外的数学规则。
 
 - `bms` 山形图使用 `bms/fundamental-sequence@1` 的一行父列关系。纵坐标表示列中的单个值，不代表序数排名或增长强度。
+- `pss`、`prss`、`0-y` 山形图各自画出自己的父关系；`1-y` 山形图按官方山脉构造分层，`w-y` 山形图按官方嵌套山脉的 `dim=1` 轮廓切片分泳道。两者只呈现数值展开构造，不声明标准域或序数解释。
 - 展开图使用 `cnf/fundamental-sequence@1` 或 `bms/fundamental-sequence@1`。可对同一项分别采样，也可把上一步的结果作为下一步输入。缺少规则或预算耗尽时显示停止节点，不虚构边。绘图上限导致截断时须在图中标出。
 - 比较图和排名图依赖 `cmp` 与 `rank` 能力。只展示实际可用的规则和界，不能把偏序画成全序。
 

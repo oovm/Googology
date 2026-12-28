@@ -41,7 +41,10 @@ const SYSTEM_IDS: readonly SystemId[] = [
     'hydra',
     'goodstein',
     'pss',
+    'prss',
     '0-y',
+    '1-y',
+    'w-y',
 ];
 
 let installedVersions: ReadonlyMap<SystemId, string> | undefined;
@@ -391,7 +394,18 @@ export class BocfTerm extends TermBase<'bocf'> {
 }
 
 /** Terms that own a fundamental sequence. */
-export type OrdinalTerm = CnfTerm | BmsTerm | VeblenTerm | BocfTerm | MocfTerm | HydraTerm | PssTerm | PrssTerm | ZeroYTerm;
+export type OrdinalTerm =
+    | CnfTerm
+    | BmsTerm
+    | VeblenTerm
+    | BocfTerm
+    | MocfTerm
+    | HydraTerm
+    | PssTerm
+    | PrssTerm
+    | ZeroYTerm
+    | OneYTerm
+    | OmegaYTerm;
 
 /**
  * A parsed Madore ψ normal form below ε_{Ω+1}.
@@ -567,6 +581,40 @@ export class ZeroYTerm extends TermBase<'0-y'> {
     }
 }
 
+/** A parsed 1-Y numeric word (official whYmountain expansion, notation order only). */
+export class OneYTerm extends TermBase<'1-y'> {
+    constructor(ruleset: string, text: string) {
+        super('1-y', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<OneYTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new OneYTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
+}
+
+/** A parsed ω-Y numeric word (official StudyAndExpandSequence default setting, notation order only). */
+export class OmegaYTerm extends TermBase<'w-y'> {
+    constructor(ruleset: string, text: string) {
+        super('w-y', ruleset, text);
+    }
+
+    /** Fundamental sequence of this term. */
+    fundamentalSequence(options: FundamentalSequenceOptions = {}): FundamentalSequence<OmegaYTerm> {
+        return new SequenceImpl(this, (ruleset, text) => new OmegaYTerm(ruleset, text), options);
+    }
+
+    /** Continuous expansion starting from this term. */
+    reduction(options: ReductionOptions = {}): ExpansionTrace {
+        return reduce(this, options);
+    }
+}
+
 /** Every parsed term. */
 export type AnyTerm =
     | NatTerm
@@ -579,7 +627,9 @@ export type AnyTerm =
     | GoodsteinTerm
     | PssTerm
     | PrssTerm
-    | ZeroYTerm;
+    | ZeroYTerm
+    | OneYTerm
+    | OmegaYTerm;
 
 /** Whether `value` is an executable parsed term rather than a plain record. */
 export function isTerm(value: unknown): value is AnyTerm {
@@ -635,6 +685,10 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new PrssTerm(ruleset, text);
         case '0-y':
             return new ZeroYTerm(ruleset, text);
+        case '1-y':
+            return new OneYTerm(ruleset, text);
+        case 'w-y':
+            return new OmegaYTerm(ruleset, text);
     }
 }
 
@@ -1093,13 +1147,15 @@ function scaleOf(system: SystemId): Scale {    switch (system) {
         case 'pss':
         case 'prss':
         case '0-y':
+        case '1-y':
+        case 'w-y':
             return 'cnf';
     }
 }
 
 function nativeKind(system: SystemId): ComparisonKind {
     if (system === 'nat') return 'finite-size';
-    if (system === 'pss' || system === '0-y') return 'notation-order';
+    if (system === 'pss' || system === '0-y' || system === '1-y' || system === 'w-y') return 'notation-order';
     return 'ordinal-order';
 }
 

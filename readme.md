@@ -36,6 +36,14 @@ release chain.
   comparison, a block-copy expansion rebuilt from the BM4 tape and TeX output.
   The standard generated domain is a subset of the accepted words; membership is
   not decided and no ordinal value or bridge is registered.
+- 1-Y numeric words (`1-y`): leading-one positive words expanded by the official
+  `whYmountain` mountain, diagonal bad-root and Mt.Fuji numerical rules, with
+  lexicographic notation order and a layered mountain figure. Only finite
+  numerical expansion is claimed; no ordinal value or bridge is registered.
+- ω-Y numeric words (`w-y`): leading-one positive words expanded by the official
+  `StudyAndExpandSequence` default setting (`legBasedAscension=false`), kept
+  distinct from 0-Y and 1-Y, with lexicographic notation order and a `dim=1`
+  contour-slice mountain figure. No ordinal value or bridge is registered.
 - Derivation hierarchies (`fgh@1`, `hardy@1`, `sgh@1`): `F_α(n)`, `H_α(n)` and
   `G_α(n)` evaluated on CNF below ε₀, Buchholz/Madore terms beyond it or direct
   Veblen terms, with explicit overflow, depth, missing-fundamental-sequence and
@@ -55,8 +63,9 @@ release chain.
 - `rank` as an exact size or ordinal value, or an explicit refusal.
 - `fs` as a bounded, on-demand fundamental-sequence observation.
 - `conv` as same-system normalization or a registered bridge.
-- `diagram` as deterministic SVG plus a machine-readable summary, for BMS
-  mountains and the two expansion readings (samples and continuous chain).
+- `diagram` as deterministic SVG plus a machine-readable summary, for BMS,
+  PSS, PrSS, 0-Y, 1-Y and ω-Y mountains, recorded block figures and the two
+  expansion readings (samples and continuous chain).
 - Every report names its rule ids, domains and derivation steps.
 - The first stable SDK path is per-system imports:
   `cnf.parse → cnf.compare` (or the generic `compare`),

@@ -5,7 +5,7 @@
 //! 仍与核心其余部分一样经由相同的系统规则运行。
 
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
-use googology_rewrite::{bms, goodstein, hydra, prss, pss, y};
+use googology_rewrite::{bms, goodstein, hydra, one_y, omega_y, prss, pss, y};
 use googology_types::{error::Result, system::SystemId};
 
 /// 将一个已解析项渲染为 TeX 片段。
@@ -22,6 +22,8 @@ pub fn render(system: SystemId, term: &str) -> Result<String> {
         SystemId::Pss => Ok(pss_tex(&pss::parse(term)?)),
         SystemId::Prss => Ok(prss_tex(&prss::parse(term)?)),
         SystemId::ZeroY => Ok(zero_y_tex(&y::parse(term)?)),
+        SystemId::OneY => Ok(prss_tex(&prss::Prss { entries: one_y::parse(term)?.entries })),
+        SystemId::OmegaY => Ok(prss_tex(&prss::Prss { entries: omega_y::parse(term)?.entries })),
     }
 }
 

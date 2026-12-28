@@ -20,6 +20,8 @@ const SYSTEM_IDS: readonly SystemId[] = [
     'pss',
     'prss',
     '0-y',
+    '1-y',
+    'w-y',
 ];
 
 const LEGACY_SYSTEM_ALIASES: Readonly<Record<string, SystemId>> = { '0y': '0-y' };

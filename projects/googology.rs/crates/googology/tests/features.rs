@@ -306,9 +306,11 @@ fn comparison_kinds_stay_separate_in_the_ledger() {
         .collect();
     assert_eq!(kinds.iter().find(|(id, _)| id == "pss").unwrap().1, vec!["notation-order".to_string()]);
     assert_eq!(kinds.iter().find(|(id, _)| id == "0-y").unwrap().1, vec!["notation-order".to_string()]);
+    assert_eq!(kinds.iter().find(|(id, _)| id == "1-y").unwrap().1, vec!["notation-order".to_string()]);
+    assert_eq!(kinds.iter().find(|(id, _)| id == "w-y").unwrap().1, vec!["notation-order".to_string()]);
     assert_eq!(kinds.iter().find(|(id, _)| id == "nat").unwrap().1, vec!["finite-size".to_string()]);
     for (id, kinds) in &kinds {
-        if id == "nat" || id == "pss" || id == "prss" || id == "0-y" {
+        if id == "nat" || id == "pss" || id == "prss" || id == "0-y" || id == "1-y" || id == "w-y" {
             continue;
         }
         assert_eq!(*kinds, vec!["ordinal-order".to_string()], "`{id}` must keep the ordinal kind");

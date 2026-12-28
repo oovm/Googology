@@ -93,6 +93,26 @@ pub enum ErrorCode {
     ZeroYValueOutOfRange,
     /// 某个 0-Y 词或其重建纸带超出了工作上限。
     ZeroYTooLarge,
+    /// 某个 1-Y 词格式不正确。
+    OneYInvalidTerm,
+    /// 该 1-Y 词超出了已声明的前导一域。
+    OneYOutOfDomain,
+    /// 某个 1-Y 元素不符合表示。
+    OneYValueOutOfRange,
+    /// 某个 1-Y 词或其展开超出了工作上限。
+    OneYTooLarge,
+    /// 1-Y 展开时整数溢出或山脉不完整。
+    OneYExpansionFailed,
+    /// 某个 ω-Y 词格式不正确。
+    OmegaYInvalidTerm,
+    /// 该 ω-Y 词超出了已声明的前导一域。
+    OmegaYOutOfDomain,
+    /// 某个 ω-Y 元素不符合表示。
+    OmegaYValueOutOfRange,
+    /// 某个 ω-Y 词或其展开超出了工作上限。
+    OmegaYTooLarge,
+    /// ω-Y 展开时整数溢出、结构越界或山脉不完整。
+    OmegaYExpansionFailed,
     /// 请求的比较类别不适用于该系统或该对。
     CompareKindNotSupported,
     /// 请求的图形族对该系统没有对应规则。
@@ -168,6 +188,16 @@ impl ErrorCode {
             ErrorCode::ZeroYOutOfDomain => "0-y/out-of-domain",
             ErrorCode::ZeroYValueOutOfRange => "0-y/value-out-of-range",
             ErrorCode::ZeroYTooLarge => "0-y/too-large",
+            ErrorCode::OneYInvalidTerm => "1-y/invalid-term",
+            ErrorCode::OneYOutOfDomain => "1-y/out-of-domain",
+            ErrorCode::OneYValueOutOfRange => "1-y/value-out-of-range",
+            ErrorCode::OneYTooLarge => "1-y/too-large",
+            ErrorCode::OneYExpansionFailed => "1-y/expansion-failed",
+            ErrorCode::OmegaYInvalidTerm => "w-y/invalid-term",
+            ErrorCode::OmegaYOutOfDomain => "w-y/out-of-domain",
+            ErrorCode::OmegaYValueOutOfRange => "w-y/value-out-of-range",
+            ErrorCode::OmegaYTooLarge => "w-y/too-large",
+            ErrorCode::OmegaYExpansionFailed => "w-y/expansion-failed",
             ErrorCode::CompareKindNotSupported => "compare/kind-not-supported",
             ErrorCode::DiagramUnsupported => "diagram/unsupported",
             ErrorCode::DiagramInvalidOption => "diagram/invalid-option",
