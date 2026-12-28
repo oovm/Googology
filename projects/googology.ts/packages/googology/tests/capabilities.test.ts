@@ -71,13 +71,13 @@ test('planned rows do not advertise expansion support', () => {
 
 test('the capability table states figure availability per system', () => {
     for (const id of ['nat', 'goodstein']) {
-        assert.deepEqual(DIAGRAM_AVAILABILITY[id], { mountain: 'unavailable', expansion: 'unavailable', block: 'unavailable' });
+        assert.deepEqual(DIAGRAM_AVAILABILITY[id], { abyss: 'unavailable', expansion: 'unavailable', block: 'unavailable' });
         const row = capabilityRows().find((item) => item.id === id);
         assert.deepEqual(row?.figures, DIAGRAM_AVAILABILITY[id]);
     }
-    assert.deepEqual(DIAGRAM_AVAILABILITY.prss, { mountain: 'supported', expansion: 'supported', block: 'supported' });
+    assert.deepEqual(DIAGRAM_AVAILABILITY.prss, { abyss: 'supported', expansion: 'supported', block: 'supported' });
     for (const id of ['1-y', 'w-y']) {
-        assert.deepEqual(DIAGRAM_AVAILABILITY[id], { mountain: 'supported', expansion: 'partial', block: 'unavailable' });
+        assert.deepEqual(DIAGRAM_AVAILABILITY[id], { abyss: 'supported', expansion: 'partial', block: 'unavailable' });
     }
 });
 

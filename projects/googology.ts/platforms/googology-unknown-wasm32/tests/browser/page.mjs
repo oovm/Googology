@@ -7,7 +7,7 @@
 import {
     diagramBlock,
     diagramExpansion,
-    diagramMountain,
+    diagramAbyss,
     diagramReduction,
     drive,
     fs,
@@ -44,22 +44,22 @@ try {
     });
     // The whole figure family crosses the HTTP-loaded WASM boundary with the
     // same shapes as the Node addon: small, multi-row, wide-index, stop and block.
-    const oneY = await diagramMountain({ system: '1-y', term: '1,4,16' });
+    const oneY = await diagramAbyss({ system: '1-y', term: '1,4,16' });
     if (
         oneY.summary.system !== '1-y' ||
         new Set(oneY.summary.cells.map((cell) => cell.column)).size !== 3 ||
         oneY.summary.cells.length !== 9 ||
         oneY.summary.cells.filter((cell) => cell.value !== '').length !== 6
     ) {
-        throw new Error(`1-y mountain came back malformed: ${JSON.stringify(oneY.summary.cells)}`);
+        throw new Error(`1-y abyss came back malformed: ${JSON.stringify(oneY.summary.cells)}`);
     }
-    const wy = await diagramMountain({ system: 'w-y', term: '1,4,16' });
+    const wy = await diagramAbyss({ system: 'w-y', term: '1,4,16' });
     if (wy.summary.system !== 'w-y' || wy.summary.cells.length === 0) {
-        throw new Error(`w-y mountain came back malformed: ${JSON.stringify(wy.summary.cells)}`);
+        throw new Error(`w-y abyss came back malformed: ${JSON.stringify(wy.summary.cells)}`);
     }
-    const multi = await diagramMountain({ system: 'bms', term: '(0,0)(1,1)(2,2)' });
+    const multi = await diagramAbyss({ system: 'bms', term: '(0,0)(1,1)(2,2)' });
     if (multi.summary.cells.length !== 6 || multi.summary.parentRows.length !== 6 || !multi.svg.includes('cell-r1-c2')) {
-        throw new Error('multi-row BM4 mountain is missing a row lane or parent cell');
+        throw new Error('multi-row BM4 abyss is missing a row lane or parent cell');
     }
     const sampled = await diagramExpansion({
         system: 'cnf',

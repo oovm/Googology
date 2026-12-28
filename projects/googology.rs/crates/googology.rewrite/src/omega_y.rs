@@ -349,7 +349,7 @@ impl Node {
 }
 
 /// 山脉构造允许的最大节点数；超出即在继续分配前拒绝。
-pub const MAX_MOUNTAIN_NODES: usize = 1_000_000;
+pub const MAX_MOUNTAIN_NODES: usize = 4_096;
 
 fn add_vector(a: &[isize], b: &[isize]) -> Coord {
     let length = a.len().max(b.len());
@@ -1670,5 +1670,9 @@ mod tests {
             panic!("expected a TooLarge rejection under the tiny node limit");
         };
         assert!(mountain_view("1,4,16").is_ok(), "the normal mountain must still build under the default limit");
+        let Err(OmegaYError::TooLarge { .. }) = mountain_view("1,4294967297")
+        else {
+            panic!("the huge word must be rejected under the default node budget");
+        };
     }
 }

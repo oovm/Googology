@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { mountain } from '../src/diagram.js';
+import { abyss } from '../src/diagram.js';
 import { GoogologyError, omegaY, oneY } from '../src/notation.js';
 import * as service from '../src/service.js';
 
@@ -19,7 +19,7 @@ function repositoryRoot(): string {
 }
 
 test('1-y keeps original positions in sparse layers instead of compressing gaps', () => {
-    const figure = mountain(oneY.parse('1,2,1,3'));
+    const figure = abyss(oneY.parse('1,2,1,3'));
     assert.deepEqual(figure.summary.cells, [
         ['1', '1'],
         ['2', ''],
@@ -38,7 +38,7 @@ test('1-y keeps original positions in sparse layers instead of compressing gaps'
 });
 
 test('w-y 1,4,16 slices keep original positions and slice-local parent edges', () => {
-    const figure = mountain(omegaY.parse('1,4,16'));
+    const figure = abyss(omegaY.parse('1,4,16'));
     assert.deepEqual(figure.summary.cells, [
         ['1', '', '', '', '', '', ''],
         ['4', '3', '', '2', '', '', '1'],
@@ -107,7 +107,7 @@ test('1-y and w-y parse, compare and keep distinct official expansions', () => {
 });
 
 test('1-y and w-y mountain figures expose the official construction and contour slices', () => {
-    const one = mountain(oneY.parse('1,4,16'));
+    const one = abyss(oneY.parse('1,4,16'));
     assert.equal(one.summary.system, '1-y');
     assert.deepEqual(one.summary.cells, [
         ['1', '3', '9'],
@@ -120,7 +120,7 @@ test('1-y and w-y mountain figures expose the official construction and contour 
     assert.ok(one.summary.rules.some((rule) => rule.id === '1-y/fundamental-sequence@1') === false);
     assert.ok(one.svg.includes('official whY mountain construction'));
     assert.ok(one.svg.includes('top to bottom'));
-    const omega = mountain(omegaY.parse('1,4,16'));
+    const omega = abyss(omegaY.parse('1,4,16'));
     assert.equal(omega.summary.system, 'w-y');
     assert.deepEqual(omega.summary.cells, [
         ['1', '', '', '', '', '', ''],
@@ -133,9 +133,14 @@ test('1-y and w-y mountain figures expose the official construction and contour 
     assert.ok(omega.svg.includes('dim-1 contour slices'));
 });
 
-test('the CLI accepts the 1-y and w-y operands', () => {
+test('the CLI accepts the 1-y and w-y operands and removes the old mountain kind', () => {
     const root = repositoryRoot();
     const cli = path.join(root, 'projects', 'googology.ts', 'packages', 'googology', 'dist', 'cli.js');
+    const legacy = spawnSync(process.execPath, [cli, 'draw', '--kind', 'mountain', '--system', '1-y', '1,4,16'], {
+        encoding: 'utf8',
+    });
+    assert.notEqual(legacy.status, 0);
+    assert.match(`${legacy.stdout}${legacy.stderr}`, /unknown figure kind/);
     for (const [system, result] of [
         ['1-y', '1,4,15,54'],
         ['w-y', '1,4,15,57,230,1011'],
@@ -147,11 +152,12 @@ test('the CLI accepts the 1-y and w-y operands', () => {
         const view = JSON.parse(run.stdout) as { status: string; result?: string };
         assert.equal(view.status, 'expanded');
         assert.equal(view.result, result);
-        const figure = spawnSync(process.execPath, [cli, '--json', 'draw', '--kind', 'mountain', '--system', system, '1,4,16'], {
+        const figure = spawnSync(process.execPath, [cli, '--json', 'draw', '--kind', 'abyss', '--system', system, '1,4,16'], {
             encoding: 'utf8',
         });
         assert.equal(figure.status, 0, figure.stderr);
-        const viewFigure = JSON.parse(figure.stdout) as { system: string; edges: number };
+        const viewFigure = JSON.parse(figure.stdout) as { kind: string; system: string; edges: number };
+        assert.equal(viewFigure.kind, 'abyss');
         assert.equal(viewFigure.system, system);
         assert.equal(viewFigure.edges, system === '1-y' ? 3 : 4);
     }
@@ -204,7 +210,7 @@ test('the CLI keeps wide and non-contiguous figure indices exact and rejects und
 
     const rejectedMode = spawnSync(
         process.execPath,
-        [cli, 'draw', '--kind', 'mountain', '--system', 'cnf', 'ω', '--mode', 'continuous'],
+        [cli, 'draw', '--kind', 'abyss', '--system', 'cnf', 'ω', '--mode', 'continuous'],
         { encoding: 'utf8' },
     );
     assert.notEqual(rejectedMode.status, 0);

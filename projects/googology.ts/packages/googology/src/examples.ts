@@ -6,7 +6,7 @@
  * same TeX, SVGs and explanation.
  */
 
-import { expansion, mountain } from './diagram.js';
+import { abyss, expansion } from './diagram.js';
 import { bms, cnf } from './systems.js';
 import type { BmsExpansion, OrdinalTerm, Sampling } from './terms.js';
 import type { DiagramSummary, Figure } from './types.js';
@@ -69,7 +69,7 @@ function jsonDrawn(range: DiagramSummary['drawn']): JsonDiagramRange {
     return { from: range.from.toString(), to: range.to.toString(), count: range.count };
 }
 
-/** One BMS expansion with its mountain view. */
+/** One BMS expansion with its abyss view. */
 export interface BmsStepExample {
     readonly id: 'bms-single-step';
     readonly title: string;
@@ -81,7 +81,7 @@ export interface BmsStepExample {
     readonly levels: readonly string[];
     readonly steps: readonly BmsStepRow[];
     readonly selectedIndex: string;
-    readonly mountain: {
+    readonly abyss: {
         readonly nodes: number;
         readonly edges: number;
         readonly drawn: JsonDiagramRange;
@@ -170,7 +170,7 @@ export function runCnfIndexConventions(): CnfConventionExample {
 function bmsContext() {
     const matrix = bms.parse('(0)(1)(2)');
     const sampling = matrix.fundamentalSequence().sample({ take: 2 });
-    const ridge = mountain(matrix);
+    const ridge = abyss(matrix);
     const samples = expansion(sampling);
     return { matrix, sampling, ridge, samples };
 }
@@ -194,7 +194,7 @@ export function runBmsSingleStep(): BmsStepExample {
         levels: ridge.summary.levels ?? [],
         steps,
         selectedIndex: selected.index,
-        mountain: {
+        abyss: {
             nodes: ridge.summary.nodes,
             edges: ridge.summary.edges,
             drawn: jsonDrawn(ridge.summary.drawn),
@@ -258,7 +258,7 @@ export function exampleArtifacts(id: ExampleId): ExampleArtifacts {
         result: runBmsSingleStep(),
         tex: sampling.toTex(),
         figures: artifactFigures([
-            ['mountain', ridge],
+            ['abyss', ridge],
             ['expansion', samples],
         ]),
     };

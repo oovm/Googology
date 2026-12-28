@@ -101,8 +101,9 @@ fn non_standard_multi_row_forms_are_rejected() {
 }
 
 #[test]
-fn the_mountain_figure_covers_multiple_rows() {
-    let report = googology::presentation::diagram::mountain(SystemId::Bms, "(0,0)(1,1)(2,2)").unwrap();
+fn the_abyss_figure_covers_multiple_rows() {
+    let report = googology::presentation::diagram::abyss(SystemId::Bms, "(0,0)(1,1)(2,2)").unwrap();
+    assert_eq!(report.summary.kind, "abyss");
     assert_eq!(report.summary.system, "bms");
     assert_eq!(report.summary.cells.len(), 3);
     assert_eq!(report.summary.cells[2], vec!["2".to_string(), "2".to_string()]);
@@ -118,8 +119,8 @@ fn the_mountain_figure_covers_multiple_rows() {
     assert!(rule_ids.contains(&"bms/fundamental-sequence@2"));
     assert!(rule_ids.contains(&"bms/order@2"));
     assert!(!rule_ids.contains(&"bms/order@1"));
-    assert!(report.svg.contains("cell-r1-c2"));
-    assert!(googology::presentation::diagram::mountain(SystemId::Bms, "(0)(1)(2)").is_ok());
-    let unsupported = googology::presentation::diagram::mountain(SystemId::Nat, "7").unwrap_err();
+    assert!(report.svg.contains("abyss-cell-1-2"));
+    assert!(googology::presentation::diagram::abyss(SystemId::Bms, "(0)(1)(2)").is_ok());
+    let unsupported = googology::presentation::diagram::abyss(SystemId::Nat, "7").unwrap_err();
     assert_eq!(googology::types::error::GogError::from(unsupported).code, ErrorCode::DiagramUnsupported);
 }

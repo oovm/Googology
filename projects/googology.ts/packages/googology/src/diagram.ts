@@ -12,6 +12,13 @@ import * as service from './service.js';
 import type { AnyTerm, OrdinalTerm, ReductionTrace, Sampling } from './terms.js';
 import { isTerm } from './terms.js';
 import type {
+    AbyssCellRef,
+    AbyssNumber,
+    AbyssParent,
+    AbyssSummary,
+    AbyssTrackedLeg,
+    AbyssValue,
+    AbyssView,
     BlockCandidate,
     CandidateRelation,
     DiagramBlock,
@@ -21,6 +28,8 @@ import type {
     DiagramSummary,
     Figure,
     SystemId,
+    WireAbyssNumber,
+    WireAbyssSummary,
     WireBlockExpansion,
     WireDiagramReport,
     WireDiagramStep,
@@ -61,6 +70,64 @@ function mapBlock(source: WireBlockExpansion): DiagramBlock {
             accepted: candidate.accepted,
             ...(isRelation(candidate.relation) ? { relation: candidate.relation } : {}),
         })),
+    };
+}
+
+function mapAbyssNumber(source: WireAbyssNumber): AbyssNumber {
+    return { row: source.row, column: source.column, value: source.value };
+}
+
+function mapAbyss(source: WireAbyssSummary): AbyssSummary {
+    const structure = source.structure;
+    return {
+        view: source.view as AbyssView,
+        structure: {
+            columns: structure.columns,
+            depths: structure.depths,
+            pairable: structure.pairable,
+            ...(structure.matrix === undefined ? {} : { matrix: structure.matrix }),
+            ...(structure.pairBlock === undefined ? {} : { pairBlock: structure.pairBlock }),
+            ...(structure.values === undefined
+                ? {}
+                : {
+                      values: structure.values.map(
+                          (value): AbyssValue => ({
+                              row: value.row,
+                              column: value.column,
+                              value: value.value,
+                              kind: value.kind as AbyssValue['kind'],
+                          }),
+                      ),
+                  }),
+            levels: structure.levels.map(mapAbyssNumber),
+            parents: structure.parents.map(
+                (parent): AbyssParent => ({
+                    depth: parent.depth,
+                    column: parent.column,
+                    ...(parent.parent === undefined ? {} : { parent: parent.parent }),
+                }),
+            ),
+        },
+        cells: source.cells.map(mapAbyssNumber),
+        rowSlots: source.rowSlots,
+        ...(source.tracked === undefined ? {} : { tracked: source.tracked }),
+        trackedLegs: source.trackedLegs.map(
+            (leg): AbyssTrackedLeg => ({
+                depth: leg.depth,
+                child: leg.child,
+                parent: leg.parent,
+                ...(leg.difference === undefined ? {} : { difference: leg.difference }),
+            }),
+        ),
+        trackedCells: source.trackedCells.map(
+            (cell): AbyssCellRef => ({
+                row: cell.row,
+                column: cell.column,
+            }),
+        ),
+        drawnNumbers: source.drawnNumbers,
+        matrixCells: source.matrixCells,
+        legs: source.legs,
     };
 }
 
@@ -109,6 +176,7 @@ function mapSummary(source: WireDiagramReport['summary']): DiagramSummary {
         ...(parentRows === undefined ? {} : { parentRows }),
         ...(source.activeRow === undefined ? {} : { activeRow: source.activeRow }),
         ...(source.block === undefined ? {} : { block: mapBlock(source.block) }),
+        ...(source.abyss === undefined ? {} : { abyss: mapAbyss(source.abyss) }),
     };
 }
 
@@ -127,24 +195,34 @@ class RenderedFigure implements Figure {
     }
 }
 
-const MOUNTAIN_SYSTEMS: readonly SystemId[] = ['bms', 'pss', 'prss', '0-y', '1-y', 'w-y'];
+const ABYSS_SYSTEMS: readonly SystemId[] = ['bms', 'pss', 'prss', '0-y', '1-y', 'w-y'];
+
+/** Options accepted by `abyss`. */
+export interface AbyssOptions {
+    /** `numbers` for value differences or `matrix` for sequence levels; defaults by system. */
+    readonly view?: AbyssView;
+    /** Column whose parent chain is highlighted; defaults to the last column. */
+    readonly track?: number;
+}
 
 /**
- * Draws the mountain view of a parsed term.
+ * Draws the abyss diagram of a parsed term.
  *
- * BM4 supports one row and multi-row standard matrices (up to 16 rows); PSS
- * draws both rows' parent tables; PrSS draws its single parent row; 0-Y draws
- * the reconstructed tape rows as an executable numeric word without claiming
- * standard generative-domain membership. The native core derives entries and
- * parent references from the declared rules without expanding the term.
+ * The original sequence runs left to right with differences below it. Each
+ * leg descends from a node and returns diagonally up-left to its parent.
+ * Switching `view` between `numbers` and `matrix` keeps every cell address and
+ * leg unchanged. 0-Y defaults to the numbers view and BMS to the matrix view;
+ * both are defined through the same rule layer. 1-Y, w-Y, PSS and PrSS use
+ * sparse rows with their original positions; `view` is refused for those
+ * systems because they have one abyss reading.
  */
-export function mountain(term: AnyTerm): Figure {
-    if (!isTerm(term) || !MOUNTAIN_SYSTEMS.includes(term.system)) {
-        throw new GoogologyError('diagram/unsupported', 'a mountain figure requires a term parsed by bms, pss, prss, 0-y, 1-y or w-y', {
-            params: { expected: MOUNTAIN_SYSTEMS.join(',') },
+export function abyss(term: AnyTerm, options: AbyssOptions = {}): Figure {
+    if (!isTerm(term) || !ABYSS_SYSTEMS.includes(term.system)) {
+        throw new GoogologyError('diagram/unsupported', 'an abyss figure requires a term parsed by bms, pss, prss, 0-y, 1-y or w-y', {
+            params: { expected: ABYSS_SYSTEMS.join(',') },
         });
     }
-    return new RenderedFigure(service.diagramMountain(term.system, term.text));
+    return new RenderedFigure(service.diagramAbyss(term.system, term.text, options.view, options.track));
 }
 
 function isSampling(value: unknown): value is Sampling<OrdinalTerm> {

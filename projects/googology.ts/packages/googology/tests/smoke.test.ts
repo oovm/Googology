@@ -6,7 +6,7 @@ import * as notation from '../src/notation.js';
 import * as operations from '../src/operations.js';
 import { bms, bocf, cnf, isGoogologyError, nat, veblen } from '../src/notation.js';
 import { compare } from '../src/operations.js';
-import { expansion, mountain, reduction } from '../src/diagram.js';
+import { abyss, expansion, reduction } from '../src/diagram.js';
 import { nativeBinding } from '../src/native.js';
 import { parseOperand } from '../src/operand.js';
 import { convert } from '../src/service.js';
@@ -1005,18 +1005,18 @@ test('reduction records already-computed steps', needsNative, () => {
     assert.match(trace.toTex(), /\\left\(\\omega\^\{2\}\\right\)\[0\] &= \\omega/);
 });
 
-test('the mountain figure draws a bms matrix', needsNative, () => {
-    const ridge = mountain(bms.parse('(0)(1)(2)(1)'));
+test('the abyss figure draws a bms matrix', needsNative, () => {
+    const ridge = abyss(bms.parse('(0)(1)(2)(1)'));
     assert.deepEqual(ridge.summary.parents, [null, 0, 1, 0]);
     assert.deepEqual(ridge.summary.levels, ['0', '1', '2', '1']);
     assert.equal(ridge.summary.ruleset, 'bms@1');
     assert.equal(ridge.summary.nodes, 4);
     assert.equal(ridge.summary.edges, 3);
     assert.equal(ridge.summary.stop, undefined);
-    assert.ok(ridge.toSvg().includes('column-3'));
+    assert.ok(ridge.toSvg().includes('abyss-cell-0-3'));
 
     assert.throws(
-        () => mountain(cnf.parse('ω^2') as unknown as BmsTerm),
+        () => abyss(cnf.parse('ω^2') as unknown as BmsTerm),
         (error: unknown) => isGoogologyError(error) && error.code === 'diagram/unsupported',
     );
 });

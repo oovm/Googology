@@ -28,7 +28,7 @@ pnpm gog example cnf-index-conventions --json
 pnpm gog example bms-single-step --out projects/googology.ts/sites/homepage/public/examples/bms-single-step
 ```
 
-`--out` writes `result.json`, `formula.tex` and every figure (`mountain.svg`,
+`--out` writes `result.json`, `formula.tex` and every figure (`abyss.svg`,
 `expansion.svg`).
 
 ## Provenance policy

@@ -3,7 +3,7 @@
  *
  * One executable script, one independent expectation. The public SDK path is
  * `bms.parse → fundamentalSequence().sample({ take: 2 })` plus
- * `mountain(matrix)`; the sample record carries the BM4 good/bad split.
+ * `abyss(matrix)`; the sample record carries the BM4 good/bad split.
  */
 
 import { runBmsSingleStep } from '../src/examples.js';

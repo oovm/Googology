@@ -86,10 +86,10 @@ Figures live on a subpath and consume facts the caller already holds:
 
 ```ts
 import { bms, cnf } from '@sxo/googology';
-import { expansion, mountain, reduction } from '@sxo/googology/diagram';
+import { abyss, expansion, reduction } from '@sxo/googology/diagram';
 
 const matrix = bms.parse('(0)(1)(2)(1)');
-const ridge = mountain(matrix);
+const ridge = abyss(matrix);
 const samples = expansion(cnf.parse('ω^2').fundamentalSequence().sample({ take: 4 }));
 const steps = reduction(cnf.parse('ω^2').reduction({ take: 4 }));
 
@@ -98,7 +98,7 @@ samples.toSvg();
 steps.toSvg();
 ```
 
-`mountain` accepts terms from `bms` (single or multi-row), `pss`, `prss`, `0-y`, `1-y` and `w-y` and derives each lane's parent references from the declared rules. `expansion` accepts a sample record or a plain array and draws supplied samples with their original indices, including wide or non-contiguous ones; `reduction` draws recorded steps and stop markers; `block(system, input, record)` draws a supplied block-expansion record without re-running it. None of them re-runs an expansion, so a script can filter, check or save the records first. Each figure exposes `toSvg()` and a readable `summary` with the ruleset, drawn range, stop and truncation state. A computation stop (`not-applicable`, `budget-exhausted`, `cancelled` or `resource-limit`) keeps `truncated` false and uses its own stop code; only clipping the drawn range sets `truncated` true with `diagram/truncated`. SVG output still goes through Boost Plotter; its scene types are not public.
+`abyss` accepts terms from `bms` (single or multi-row), `pss`, `prss`, `0-y`, `1-y` and `w-y`. BMS and 0-Y use the depth-labelled abyss layout with explicit cells and auxiliary read-back nodes; the other systems use sparse lanes that keep original column positions and map parent edges to visible columns. `abyss(term, { view, track })` switches the BMS matrix/numbers readings or highlights a visible column's parent chain; `view` is rejected on lane systems. The drawing window is bounded (32 columns, 24 slices) and reports both true totals and `truncated`, marking a cutoff as a display window rather than the real end. `expansion` accepts a sample record or a plain array and draws supplied samples with their original indices, including wide or non-contiguous ones; `reduction` draws recorded steps and stop markers; `block(system, input, record)` draws a supplied block-expansion record without re-running it in four layers (original good/bad/removed columns, rule card with delta and ascension cells, numbered copies, final result) and never calls a nonzero delta verbatim. None of them re-runs an expansion, so a script can filter, check or save the records first. Each figure exposes `toSvg()` and a readable `summary` with the ruleset, drawn range, stop and truncation state. A computation stop (`not-applicable`, `budget-exhausted`, `cancelled` or `resource-limit`) keeps `truncated` false and uses its own stop code; if display clipping happens too, the computation stop and its code are preserved and the clipping note is appended. SVG output still goes through Boost Plotter; its scene types are not public.
 
 `ExpansionTrace.toTex()` and `Sampling.toTex()` align a whole derivation into
 one fragment. TeX is mathematical content only; KaTeX or MathJax is the host's
@@ -181,7 +181,7 @@ gog fs cnf:"ω^2" --index 2
 gog fs bms:"(0)(1)(2)" --index 2 --steps 3
 gog rank cnf:"ω^2 + 1" --kind ordinal
 gog conv nat:42 --to cnf
-gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
+gog draw bms:"(0)(1)(2)(1)" --kind abyss --out abyss.svg --json
 gog example cnf-index-conventions
 gog research
 gog support

@@ -2388,7 +2388,7 @@ fn bms_block(record: &bms::ExpansionRecord, rule: &str) -> googology_presentatio
         bad: record.bad.clone(),
         copies: record.copies,
         head: None,
-        removed: None,
+        removed: Some(record.removed.clone()),
         added: record.added.clone(),
         delta: record.delta.clone().unwrap_or_default(),
         result: record.result.clone(),

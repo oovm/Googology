@@ -60,7 +60,7 @@ export interface ResearchCopyModel {
         };
     };
     readonly parentChain: {
-        readonly status: 'not-exported';
+        readonly status: 'exported-finite' | 'not-exported';
         readonly question: string;
         readonly note: string;
     };
@@ -90,7 +90,7 @@ export interface ResearchCase {
         readonly kind: 'implementation-note' | 'community-claim' | 'editorial-warning';
     };
     readonly reproduction: {
-        readonly status: 'blocked' | 'not-run';
+        readonly status: 'blocked' | 'not-run' | 'computed-finite';
         readonly blocker?: string;
         readonly note: string;
     };
@@ -136,7 +136,7 @@ export const RESEARCH_CASES: readonly ResearchCase[] = [
         system: 'BM4 / third row',
         question:
             'Why does appending (1,1,1) to this context not add a fixed Ω_ω term?',
-        input: '(0)(1,1,1)(2,1,0)(1,1,1)',
+        input: '(0,0,0)(1,1,1)(2,1,0)(1,1,1)',
         ruleVersion: 'BM4, community column notation; the three-row rule version is not frozen in this build',
         ruleStatus: 'not-frozen',
         claim: {
@@ -145,9 +145,8 @@ export const RESEARCH_CASES: readonly ResearchCase[] = [
             kind: 'community-claim',
         },
         reproduction: {
-            status: 'blocked',
-            blocker: heightOneBlocker,
-            note: 'This build implements only BM4 height-one. (0)(1,1,1) is rejected before any expansion, so no step or parent edge is exported.',
+            status: 'computed-finite',
+            note: 'The finite BM4 rules run at index 2 and export the block record. The copied projection of (2,1,0) is (3,2,0), then (4,3,0), with Delta = (1,1,0) applied only at the ascension cells. This checks the finite copy family, not the ordinal claim.',
         },
         whatItWouldRefute:
             'A reproducible step where appending (1,1,1) adds one fixed Ω_ω term would refute the fixed-increment sentence. It would not by itself prove or refute the claimed ψ((Ω_ω)²) calibration.',
@@ -161,7 +160,7 @@ export const RESEARCH_CASES: readonly ResearchCase[] = [
             { id: 'source', label: 'Public source pinned', state: 'done' },
             { id: 'rule-version', label: 'Three-row rule version frozen', state: 'pending' },
             { id: 'reference-expansion', label: 'Reference expansion transcribed', state: 'pending' },
-            { id: 'ancestor-trace', label: 'Ancestor, copy and column-change trace exported', state: 'pending' },
+            { id: 'ancestor-trace', label: 'Ancestor, copy and column-change trace exported', state: 'done' },
             { id: 'first-divergence', label: 'First divergence recorded', state: 'pending' },
             { id: 'cofinality', label: 'Cofinality of the expansion family checked', state: 'pending' },
             { id: 'verdict', label: 'Independent verdict on the specific claim', state: 'pending' },
@@ -169,8 +168,8 @@ export const RESEARCH_CASES: readonly ResearchCase[] = [
         sources: bmsSources,
         notes: [
             'The community table is a claim, not a theorem in this build.',
-            'The mechanism described by the source is that copied (2,1) columns become (3,2), (4,3), and so on. That description still needs a rule-version and reference-expansion check.',
-            'Finite agreement of expansions is not a proof of cofinality.',
+            'The finite BM4 engine at index 2 reproduces the copied projection (2,1,0), (3,2,0), (4,3,0) with per-row delta (1,1,0) at the ascension cells.',
+            'Finite agreement of expansions is not a proof of cofinality or of the claimed ordinal calibration.',
         ],
         copyModel: {
             column: '(2,1,0)',
@@ -193,9 +192,9 @@ export const RESEARCH_CASES: readonly ResearchCase[] = [
                 },
             },
             parentChain: {
-                status: 'not-exported',
+                status: 'exported-finite',
                 question: 'Which ancestor chain forces the second row to add 1 on each copy?',
-                note: 'The public note gives the copied columns but not the chain. This build has no three-row BM4 parent engine, so the chain is left open rather than guessed.',
+                note: 'The finite BM4 engine exports the copied columns and ascension cells. Which ordinal ancestor forces the row increase, and whether it yields the community ordinal, remain open.',
             },
             ordinalParameter: {
                 naive: 'ψ(Ω_ω · Ω + Ω_ω)',

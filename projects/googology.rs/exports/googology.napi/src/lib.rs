@@ -22,7 +22,7 @@ use googology::{
     },
 };
 use googology_wire::{
-    BlockRequest, CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest,
+    AbyssRequest, BlockRequest, CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, OperandRequest, ParseRequest,
     RankRequest, ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport,
     WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest,
     WireGrowthResumeRequest, WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
@@ -185,11 +185,12 @@ fn growth_resume(request: WireGrowthResumeRequest) -> Result<WireGrowthReport> {
         .and_then(|report| WireGrowthReport::try_from(&report).map_err(internal_error))
 }
 
-/// 由一个记法项渲染山形图。
+/// 由一个记法项渲染深渊图。
 #[function]
-fn diagram_mountain(request: MountainRequest) -> Result<WireDiagramReport> {
+fn diagram_abyss(request: AbyssRequest) -> Result<WireDiagramReport> {
     let system = request_system(&request.system)?;
-    diagram::mountain(system, &request.term)
+    let view = request.view.as_deref().map(diagram::parse_abyss_view).transpose().map_err(fail)?;
+    diagram::abyss(system, &request.term, view, request.track)
         .map_err(fail)
         .and_then(|report| WireDiagramReport::try_from(&report).map_err(internal_error))
 }
@@ -303,7 +304,7 @@ register_module![
     drive,
     convert,
     tex,
-    diagram_mountain,
+    diagram_abyss,
     diagram_expansion,
     diagram_block,
     diagram_reduction

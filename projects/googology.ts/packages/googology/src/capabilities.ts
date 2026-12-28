@@ -19,26 +19,26 @@ export interface CapabilityCell {
 }
 
 /** Figure families shown beside the operation matrix. */
-export type DiagramKind = 'mountain' | 'expansion' | 'block';
+export type DiagramKind = 'abyss' | 'expansion' | 'block';
 
 /** Availability of one figure family for one notation system. */
 export type DiagramAvailability = 'supported' | 'partial' | 'unavailable';
 
 /** Explicit figure-family availability; missing entries mean all unavailable. */
 export const DIAGRAM_AVAILABILITY: Readonly<Record<string, Readonly<Record<DiagramKind, DiagramAvailability>>>> = {
-    nat: { mountain: 'unavailable', expansion: 'unavailable', block: 'unavailable' },
-    cnf: { mountain: 'unavailable', expansion: 'supported', block: 'unavailable' },
-    veblen: { mountain: 'unavailable', expansion: 'supported', block: 'unavailable' },
-    bms: { mountain: 'supported', expansion: 'supported', block: 'supported' },
-    bocf: { mountain: 'unavailable', expansion: 'partial', block: 'unavailable' },
-    mocf: { mountain: 'unavailable', expansion: 'partial', block: 'unavailable' },
-    hydra: { mountain: 'unavailable', expansion: 'supported', block: 'unavailable' },
-    goodstein: { mountain: 'unavailable', expansion: 'unavailable', block: 'unavailable' },
-    pss: { mountain: 'supported', expansion: 'partial', block: 'supported' },
-    prss: { mountain: 'supported', expansion: 'supported', block: 'supported' },
-    '0-y': { mountain: 'supported', expansion: 'partial', block: 'supported' },
-    '1-y': { mountain: 'supported', expansion: 'partial', block: 'unavailable' },
-    'w-y': { mountain: 'supported', expansion: 'partial', block: 'unavailable' },
+    nat: { abyss: 'unavailable', expansion: 'unavailable', block: 'unavailable' },
+    cnf: { abyss: 'unavailable', expansion: 'supported', block: 'unavailable' },
+    veblen: { abyss: 'unavailable', expansion: 'supported', block: 'unavailable' },
+    bms: { abyss: 'supported', expansion: 'supported', block: 'supported' },
+    bocf: { abyss: 'unavailable', expansion: 'partial', block: 'unavailable' },
+    mocf: { abyss: 'unavailable', expansion: 'partial', block: 'unavailable' },
+    hydra: { abyss: 'unavailable', expansion: 'supported', block: 'unavailable' },
+    goodstein: { abyss: 'unavailable', expansion: 'unavailable', block: 'unavailable' },
+    pss: { abyss: 'supported', expansion: 'partial', block: 'supported' },
+    prss: { abyss: 'supported', expansion: 'supported', block: 'supported' },
+    '0-y': { abyss: 'supported', expansion: 'partial', block: 'supported' },
+    '1-y': { abyss: 'supported', expansion: 'partial', block: 'unavailable' },
+    'w-y': { abyss: 'supported', expansion: 'partial', block: 'unavailable' },
 };
 
 /** One notation row. */
@@ -62,7 +62,7 @@ export const CAPABILITY_OPERATIONS: readonly { readonly id: CapabilityOperation;
     { id: 'expand', label: 'expand / fundamental sequence' },
     { id: 'trace', label: 'expansion trace' },
     { id: 'step', label: 'one derivation step' },
-    { id: 'diagram', label: 'mountain / expansion figure' },
+    { id: 'diagram', label: 'abyss / expansion figure' },
     { id: 'tex', label: 'toTex' },
     { id: 'convert', label: 'cross-notation conversion' },
 ];
@@ -149,7 +149,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             compare: { status: 'partial', note: 'ordinal-order for height one; lexicographic notation-order for multi-row' },
             expand: { status: 'supported', note: 'height one @1; multi-row @2 with the official ascension matrix' },
             trace: { status: 'supported', note: 'parent, active row, per-row offsets, good/bad split and added columns' },
-            diagram: { status: 'supported', note: 'height-one and multi-row lane mountain; expansion and recorded block figures' },
+            diagram: { status: 'supported', note: 'height-one and multi-row lane abyss; expansion and recorded block figures' },
             tex: { status: 'partial', note: 'height-one matrices' },
             convert: { status: 'partial', note: 'canonical primitive sequences to CNF; zero-row matrices also to nat; multi-row rejected' },
             step: { status: 'not-supported' },
@@ -178,7 +178,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             compare: { status: 'partial', note: 'notation-order only: lexicographic order on the written word; no ordinal-order claim' },
             expand: { status: 'partial', note: 'the numeric instruction; the empty word is not-applicable and tapes beyond the working limit are rejected' },
             trace: { status: 'supported', note: 'reconstruction rows, per-copy block roots and heads, final read-back digits and a structured block split; the standard generated domain is not checked' },
-            diagram: { status: 'supported', note: 'lane mountain of the reconstructed tape rows (labelled executable numeric word, not a standard-domain claim), expansion samples and recorded block figures with skipped equal candidates' },
+            diagram: { status: 'supported', note: 'lane abyss of the reconstructed tape rows (labelled executable numeric word, not a standard-domain claim), expansion samples and recorded block figures with skipped equal candidates' },
             tex: { status: 'supported' },
             convert: { status: 'not-supported' },
             step: { status: 'not-supported' },
@@ -199,7 +199,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             trace: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
             diagram: {
                 status: 'partial',
-                note: 'expansion samples and continuous chain for cofinality-ω terms; uncountable cofinality is not-applicable; no mountain or block figure',
+                note: 'expansion samples and continuous chain for cofinality-ω terms; uncountable cofinality is not-applicable; no abyss or block figure',
             },
             tex: { status: 'supported' },
             convert: { status: 'partial', note: 'CNF below ε₀; Veblen on the indexed φ_0/φ_1 fragment and finite Ω-power chains' },
@@ -222,7 +222,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             trace: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
             diagram: {
                 status: 'partial',
-                note: 'expansion samples and continuous chain for cofinality-ω terms; uncountable cofinality is not-applicable; no mountain or block figure',
+                note: 'expansion samples and continuous chain for cofinality-ω terms; uncountable cofinality is not-applicable; no abyss or block figure',
             },
             tex: { status: 'supported' },
             convert: { status: 'partial', note: 'CNF below ε₀ for pure ω^β terms; Veblen for countable ω/ψ sums below ε₀ and ψ over uniform finite Ω-power sums; no bare Ω principals' },
@@ -242,7 +242,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             compare: { status: 'supported' },
             expand: { status: 'supported', note: 'limit ordinals below ε₀; zero and successors report not-applicable' },
             trace: { status: 'supported' },
-            diagram: { status: 'supported', note: 'expansion samples and continuous chain; no mountain or block figure' },
+            diagram: { status: 'supported', note: 'expansion samples and continuous chain; no abyss or block figure' },
             tex: { status: 'supported' },
             convert: { status: 'supported', note: 'hydra-to-cnf@1 and cnf-to-hydra@1 below ε₀' },
             step: { status: 'supported', note: 'chops the rightmost head and copies the parent subtree' },
@@ -280,7 +280,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             compare: { status: 'partial', note: 'notation-order only: lexicographic order on the declared fragment; no ordinal-order claim' },
             expand: { status: 'partial', note: 'proper-parent columns only; zero-like and one-column terms are not-applicable' },
             trace: { status: 'partial', note: 'one expansion at a time; not a deterministic chop game' },
-            diagram: { status: 'supported', note: 'two-row lane mountain with both rows of parent addresses, expansion samples and recorded block figures with per-row delta' },
+            diagram: { status: 'supported', note: 'two-row lane abyss with both rows of parent addresses, expansion samples and recorded block figures with per-row delta' },
             tex: { status: 'supported' },
             convert: { status: 'partial', note: 'pss-to-bocf@1 (Trans from section 7.3) as a translation; components that need the section 6.5 reduction map are rejected and no order-preservation claim is made' },
             step: { status: 'not-supported' },
@@ -298,7 +298,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             compare: { status: 'partial', note: 'notation-order only: lexicographic order on the written word' },
             expand: { status: 'supported', note: 'nearest strictly smaller parent; bad block [parent, last) copied index + 1 times verbatim; no parent deletes the tail' },
             trace: { status: 'supported', note: 'root, active row, width, good/bad split, copies, removed tail, added columns and result' },
-            diagram: { status: 'supported', note: 'one-row lane mountain with parent addresses, expansion indices and recorded block figures' },
+            diagram: { status: 'supported', note: 'one-row lane abyss with parent addresses, expansion indices and recorded block figures' },
             tex: { status: 'supported' },
             convert: { status: 'not-supported' },
             step: { status: 'not-supported' },
@@ -310,7 +310,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         batch: 'second',
         definition: '1-Y numeric words: a leading 1 followed by positive integers, expanded by the official whYmountain mountain, diagonal bad-root and Mt.Fuji rules.',
         version: '1-y@1, leading-one numeric words, finite numerical expansion',
-        scope: 'Parse, compare, expand numerical words with the official whYmountain construction, and draw a layered mountain view. Order is lexicographic notation order. Only the numerical finite expansion is claimed: membership in the generated domain, termination and ordinal value are not decided and no conversion or step game is registered.',
+        scope: 'Parse, compare, expand numerical words with the official whYmountain construction, and draw a layered abyss view. Order is lexicographic notation order. Only the numerical finite expansion is claimed: membership in the generated domain, termination and ordinal value are not decided and no conversion or step game is registered.',
         source: 'https://zhuanlan.zhihu.com/p/1977173571437609075',
         operations: {
             parse: { status: 'supported', note: 'leading-one words only; literal 0 is the empty word' },
@@ -318,7 +318,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             expand: { status: 'partial', note: 'official whYmountain mountain, diagonal bad-root and Mt.Fuji numerical expansion; empty word is not-applicable' },
             trace: { status: 'supported', note: 'root, successor flag and recorded expansion steps' },
             step: { status: 'not-supported' },
-            diagram: { status: 'supported', note: 'layered mountain of the official mountain construction and expansion samples' },
+            diagram: { status: 'supported', note: 'layered abyss of the official mountain construction and expansion samples' },
             tex: { status: 'supported' },
             convert: { status: 'not-supported' },
         },
@@ -336,7 +336,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             expand: { status: 'partial', note: 'official StudyAndExpandSequence default legBasedAscension=false numerical expansion; empty word is not-applicable' },
             trace: { status: 'supported', note: 'successor flag and recorded expansion steps' },
             step: { status: 'not-supported' },
-            diagram: { status: 'supported', note: 'lane mountain of dim-1 contour slices in reference DFS order and expansion samples' },
+            diagram: { status: 'supported', note: 'lane abyss of dim-1 contour slices in reference DFS order and expansion samples' },
             tex: { status: 'supported' },
             convert: { status: 'not-supported' },
         },

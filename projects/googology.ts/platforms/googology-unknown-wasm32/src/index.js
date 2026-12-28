@@ -116,10 +116,10 @@ export async function tex(request) {
     return api.tex(request);
 }
 
-/** Renders a mountain figure. */
-export async function diagramMountain(request) {
+/** Renders an abyss figure. */
+export async function diagramAbyss(request) {
     const api = await loadGoogologyWasm();
-    return api.diagram_mountain(request);
+    return api.diagram_abyss(request);
 }
 
 /** Renders already-computed expansion samples. */

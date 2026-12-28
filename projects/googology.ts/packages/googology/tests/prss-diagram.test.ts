@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { block, expansion, mountain, reduction } from '../src/diagram.js';
+import { abyss, block, expansion, reduction } from '../src/diagram.js';
 import { bms, cnf, pss, prss, zeroY } from '../src/systems.js';
 import { ExpansionTrace } from '../src/terms.js';
 import * as service from '../src/service.js';
@@ -44,11 +44,11 @@ test('prss block figure draws the accepted parent edge and final read-back', () 
     assert.equal(figure.summary.system, 'prss');
     assert.equal(figure.summary.block?.root, 1);
     assert.match(figure.svg, /final read-back: 1,2,3/);
-    assert.match(figure.svg, /boundary-root/);
+    assert.match(figure.svg, /boundary-root|root-divider/);
 });
 
 test('a prss mountain points out the nearest-smaller parent row', () => {
-    const figure = mountain(prss.parse('1,2,3,3'));
+    const figure = abyss(prss.parse('1,2,3,3'));
     assert.equal(figure.summary.system, 'prss');
     assert.deepEqual(figure.summary.parentRows?.map((line) => line[0]), [null, 0, 1, 1]);
     assert.deepEqual(figure.summary.cells, [['1'], ['2'], ['3'], ['3']]);
@@ -57,7 +57,7 @@ test('a prss mountain points out the nearest-smaller parent row', () => {
 
 test('a pss mountain shows both parent rows and a non-zero shift on the active row', () => {
     const term = pss.parse('(0,0)(1,1)(2,1)');
-    const figure = mountain(term);
+    const figure = abyss(term);
     assert.equal(figure.summary.system, 'pss');
     assert.deepEqual(figure.summary.cells?.[2], ['2', '1']);
     assert.deepEqual(figure.summary.parentRows?.[2], [1, 0]);
@@ -68,20 +68,20 @@ test('a pss mountain shows both parent rows and a non-zero shift on the active r
     assert.equal(record.root, 0);
     assert.deepEqual(record.delta, ['2', '0']);
     const blockFigure = block('pss', entry.term.text, record);
-    assert.match(blockFigure.svg, /delta per row: 2, 0/);
+    assert.match(blockFigure.svg, /Delta per row = \(2, 0\)/);
     assert.equal(blockFigure.summary.activeRow, 1);
 });
 
 test('a zero-y mountain labels the executable numeric word separately from standard-domain membership', () => {
-    const figure = mountain(zeroY.parse('1,3,5'));
+    const figure = abyss(zeroY.parse('1,3,5'));
     assert.equal(figure.summary.system, '0-y');
     assert.equal(figure.summary.cells?.[2]?.[0], '5');
     assert.deepEqual(figure.summary.parentRows?.[2], [1, 0]);
-    assert.match(figure.svg, /does not assert standard generative-domain/);
+    assert.doesNotMatch(figure.svg, /does not assert standard generative-domain/);
 });
 
 test('a multi-row BM4 mountain has one lane per row and per-row parents', () => {
-    const figure = mountain(bms.parse('(0,0)(1,1)(2,2)'));
+    const figure = abyss(bms.parse('(0,0)(1,1)(2,2)'));
     assert.equal(figure.summary.system, 'bms');
     assert.ok(figure.summary.rules.some((rule) => rule.id === 'bms/syntax@2'), 'multi-row figures cite the @2 rule');
     assert.deepEqual(
@@ -97,7 +97,7 @@ test('a multi-row BM4 mountain has one lane per row and per-row parents', () => 
         ['2', '2'],
     ]);
     assert.deepEqual(figure.summary.parentRows?.map((line) => line[1]), [null, 0, 1]);
-    assert.match(figure.svg, /cell-r1-c2/);
+    assert.match(figure.svg, /abyss-cell-1-2/);
     assert.match(figure.svg, /active row 1/);
 });
 
@@ -196,15 +196,17 @@ test('undefined expansion figures are rejected for systems without a fundamental
     }
 });
 
-test('a 0-y mountain keeps the height-zero first column as a node', () => {
-    const figure = mountain(zeroY.parse('1,2'));
-    assert.deepEqual(figure.summary.cells, [['1'], ['2']]);
+test('a 0-y abyss keeps the height-zero first column as a node', () => {
+    const figure = abyss(zeroY.parse('1,2'));
+    assert.deepEqual(figure.summary.cells, [['1', '1'], ['2', '1']]);
     assert.deepEqual(figure.summary.parentRows, [[null], [0]]);
-    assert.equal(figure.summary.nodes, 2);
+    assert.equal(figure.summary.nodes, 4);
     assert.equal(figure.summary.edges, 1);
-    assert.match(figure.svg, /id="cell-r0-c0"/);
-    assert.match(figure.svg, /id="cell-r0-c0-value"[^>]*>1</);
-    assert.match(figure.svg, /id="edge-r0-c1"/);
+    assert.match(figure.svg, /id="abyss-cell-0-0"/);
+    assert.match(figure.svg, /id="abyss-cell-0-1"/);
+    assert.match(figure.svg, /id="abyss-depth-0"/);
+    assert.equal(figure.summary.kind, 'abyss');
+    assert.equal(figure.summary.abyss?.view, 'numbers');
 });
 
 test('a 0-y block figure separates candidate relation and tape moments', () => {
@@ -217,13 +219,17 @@ test('a 0-y block figure separates candidate relation and tape moments', () => {
     const figure = block('0-y', entry.term.text, entry.block!);
     assert.match(figure.svg, /value 5 · greater than target · rejected/);
     assert.doesNotMatch(figure.svg, /value 5 · equal/);
-    assert.match(figure.svg, /selected on the reconstructed tape before the last copy/);
     assert.match(figure.svg, /post-copy tape, before tail removal/);
-    const good = figure.svg.indexOf('>good 0<');
-    const bad = figure.svg.indexOf('>bad 0<');
-    const head = figure.svg.indexOf('>block head<');
-    const added = figure.svg.indexOf('>added 0<');
-    assert.ok(good >= 0 && bad > good && head > bad && added > head, 'stages are laid out good → bad → head → added');
+    assert.match(figure.svg, /evaluated before the last copy is appended/);
+    const original = figure.svg.indexOf('id="original-label"');
+    const rule = figure.svg.indexOf('id="rule-section-label"');
+    const copies = figure.svg.indexOf('id="copies-label"');
+    const final = figure.svg.indexOf('id="final-label"');
+    assert.ok(original >= 0 && rule > original && copies > rule && final > copies, 'layers are ordered original → rule → copies → final');
+    assert.match(figure.svg, /good \(2\)/);
+    assert.match(figure.svg, /bad \/ copy template \(1\)/);
+    assert.match(figure.svg, /removed tail/);
+    assert.match(figure.svg, /new block head/);
 });
 
 test('a block figure keeps a rejected equal candidate off the parent edges', () => {
@@ -244,7 +250,8 @@ test('a block figure keeps a rejected equal candidate off the parent edges', () 
         ],
     });
     assert.equal(figure.summary.edges, 2);
-    assert.match(figure.svg, /equal to target · rejected \(post-copy tape, before tail removal; not drawn as a parent edge\)/);
+    assert.match(figure.svg, /equal to target · rejected/);
+    assert.match(figure.svg, /not drawn as a parent edge/);
     assert.match(figure.svg, /final read-back: 1,3,4,6/);
 });
 
@@ -262,7 +269,8 @@ test('zero-y sampling record carries its block record and continuous reduction s
     ]);
     const blockFigure = block('0-y', entry.term.text, entry.block!);
     assert.equal(blockFigure.summary.edges, 2, 'one root edge plus the accepted candidate only');
-    assert.match(blockFigure.svg, /equal to target · rejected \(post-copy tape, before tail removal; not drawn as a parent edge\)/);
+    assert.match(blockFigure.svg, /equal to target · rejected/);
+    assert.match(blockFigure.svg, /not drawn as a parent edge/);
     assert.match(blockFigure.svg, /final read-back: 1,3,4,6/);
     const trace = zeroY.parse('1,3,5').reduction({ take: 1 });
     const figure = reduction(trace);

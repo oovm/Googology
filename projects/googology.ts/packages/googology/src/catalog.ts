@@ -70,7 +70,7 @@ export const CATALOG_LAYERS: readonly { readonly id: CatalogLayer; readonly labe
     { id: 'termination', label: 'termination / well-order evidence' },
     { id: 'ordinal', label: 'ordinal interpretation' },
     { id: 'convert', label: 'conversion / fidelity' },
-    { id: 'diagram', label: 'mountain / expansion / dependency figure' },
+    { id: 'diagram', label: 'abyss / expansion / dependency figure' },
     { id: 'export', label: 'TeX / JSON / shareable case' },
 ];
 
@@ -408,7 +408,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                 id: '1-y',
                 name: '1-Y',
                 version: '1-y@1, leading-one numeric words, finite numerical expansion',
-                scope: 'Parse, compare and expand leading-one numeric words under the official whYmountain mountain, diagonal bad-root and Mt.Fuji numerical rules. Order is lexicographic notation order. Only finite numerical expansion and a layered mountain view are claimed; ordinal value, termination and conversion are not claimed.',
+                scope: 'Parse, compare and expand leading-one numeric words under the official whYmountain mountain, diagonal bad-root and Mt.Fuji numerical rules. Order is lexicographic notation order. Only finite numerical expansion and a layered abyss view are claimed; ordinal value, termination and conversion are not claimed.',
                 layers: layers({
                     syntax: 'partial',
                     construct: 'partial',

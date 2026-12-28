@@ -7,6 +7,13 @@
  * `bigint` without registering another field path.
  */
 
+export interface AbyssRequest {
+    system: string
+    term: string
+    view?: string
+    track?: bigint
+}
+
 export interface BlockRequest {
     system: string
     input?: string
@@ -34,11 +41,6 @@ export interface ExpansionRequest {
     rules: Array<string>
 }
 
-export interface MountainRequest {
-    system: string
-    term: string
-}
-
 export interface OperandRequest {
     system: string
     term: string
@@ -63,6 +65,61 @@ export interface ReductionRequest {
 export interface TexRequest {
     system: string
     term: string
+}
+
+export interface WireAbyssCellRef {
+    row: number
+    column: number
+}
+
+export interface WireAbyssNumber {
+    row: number
+    column: number
+    value: string
+}
+
+export interface WireAbyssParent {
+    depth: number
+    column: number
+    parent?: number
+}
+
+export interface WireAbyssStructure {
+    columns: number
+    depths: number
+    pairable: boolean
+    matrix?: string
+    pairBlock?: string
+    values: Array<WireAbyssValue>
+    levels: Array<WireAbyssNumber>
+    parents: Array<WireAbyssParent>
+}
+
+export interface WireAbyssSummary {
+    view: string
+    structure: WireAbyssStructure
+    cells: Array<WireAbyssNumber>
+    rowSlots: number
+    tracked?: number
+    trackedLegs: Array<WireAbyssTrackedLeg>
+    trackedCells: Array<WireAbyssCellRef>
+    drawnNumbers: number
+    matrixCells: number
+    legs: number
+}
+
+export interface WireAbyssTrackedLeg {
+    depth: number
+    child: number
+    parent: number
+    difference?: string
+}
+
+export interface WireAbyssValue {
+    row: number
+    column: number
+    value: string
+    kind: string
 }
 
 export interface WireAscendedCell {
@@ -101,6 +158,7 @@ export interface WireBmsExpansion {
     copies: bigint
     added: Array<string>
     result: string
+    removed?: string
     active_row?: number
     delta?: Array<string>
     ascended: Array<WireAscendedCell>
@@ -232,6 +290,7 @@ export interface WireDiagramSummary {
     parentRows: Array<WireDiagramParent>
     activeRow?: number
     block?: WireBlockExpansion
+    abyss?: WireAbyssSummary
 }
 
 export interface WireDriveEdge {

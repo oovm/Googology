@@ -289,25 +289,6 @@ pub struct DiagramReport {
     pub summary: DiagramSummary,
 }
 
-/// 渲染某个记法系统的山图视图。
-///
-/// 父引用与列条目只来自所声明的系统规则；`bms` 支持多行（每行一条父链），
-/// `pss` 两行各自画父边，`prss` 画唯一一行，`0-y` 画重建的纸带行与父址。
-pub fn mountain(system: SystemId, term: &str) -> std::result::Result<DiagramReport, DiagramError> {
-    match system {
-        SystemId::Bms => bms_mountain(term),
-        SystemId::Pss => pss_mountain(term),
-        SystemId::Prss => prss_mountain(term),
-        SystemId::ZeroY => zero_y_mountain(term),
-        SystemId::OneY => one_y_mountain(term),
-        SystemId::OmegaY => omega_y_mountain(term),
-        other => Err(DiagramError::unsupported(
-            other.as_str(),
-            "this system has no mountain figure rule; only bms, pss, prss, 0-y, 1-y and w-y define one",
-        )),
-    }
-}
-
 /// 单个深渊图绘制的最大列数；超出时直接拒绝，不静默裁剪。
 const MAX_ABYSS_COLUMNS: usize = 64;
 /// 深渊图正文、弱色与追踪红。
@@ -383,9 +364,24 @@ pub fn abyss_with(
 ) -> std::result::Result<DiagramReport, DiagramError> {
     match system {
         SystemId::ZeroY | SystemId::Bms => abyss_figure(system, term, view, track),
+        SystemId::Pss | SystemId::Prss | SystemId::OneY | SystemId::OmegaY => {
+            if view.is_some() {
+                return Err(DiagramError::invalid_option(
+                    "view",
+                    "this system has one abyss reading; switchable numbers/matrix views exist only for 0-y and bms",
+                ));
+            }
+            match system {
+                SystemId::Pss => pss_abyss(term, track),
+                SystemId::Prss => prss_abyss(term, track),
+                SystemId::OneY => one_y_abyss(term, track),
+                SystemId::OmegaY => omega_y_abyss(term, track),
+                _ => unreachable!("the outer match restricts lane systems"),
+            }
+        }
         other => Err(DiagramError::unsupported(
             other.as_str(),
-            "this system has no abyss figure rule in this batch; only 0-y and bms define one",
+            "this system has no abyss figure rule; only bms, pss, prss, 0-y, 1-y and w-y define one",
         )),
     }
 }
@@ -463,6 +459,12 @@ fn abyss_figure(
         return render(scene, summary);
     }
 
+    let active_row = if system == SystemId::Bms && structure.depths >= 2 {
+        structure.levels.iter().rposition(|row| row.last().copied().unwrap_or(0) > 0).map(|row| row as u32)
+    }
+    else {
+        None
+    };
     let numbers_available = structure.values.is_some();
     let matrix_available = structure.matrix.is_some() && structure.depths > 0;
     match view {
@@ -542,6 +544,18 @@ fn abyss_figure(
 
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
+    if let Some(row) = active_row {
+        scene.push(label(
+            "abyss-active-row",
+            width - 20.0,
+            26.0,
+            format!("active row {row}"),
+            12.0,
+            ABYSS_MUTED,
+            TextAnchor::End,
+            SemanticRole::Label,
+        ));
+    }
 
     let line_width = if compact { 2.1 } else { 1.8 };
     let tracked_width = 3.0;
@@ -644,7 +658,7 @@ fn abyss_figure(
         steps: Vec::new(),
         cells: column_cells,
         parent_rows,
-        active_row: None,
+        active_row,
         block: None,
         abyss: Some(AbyssSummary {
             view,
@@ -746,276 +760,7 @@ pub fn reduction(
 // 山图
 // -------------------------------------------------------------------------
 
-fn bms_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
-    let matrix = bms::parse(term).map_err(GogError::from)?;
-    if matrix.height() >= 2 { bms_multi_figure(term, &matrix) } else { bms_one_row_figure(term, &matrix) }
-}
-
-/// 高度一的 BM4 山图（一列一个节点，纵向位置即列条目）。
-fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<DiagramReport, DiagramError> {
-    let normalized = matrix.display();
-    let mut level_values: Vec<u32> = matrix.columns.iter().map(|column| column.first().copied().unwrap_or(0)).collect();
-    let mut parents = matrix.parents();
-    let total = level_values.len();
-    let truncated = total > MAX_MOUNTAIN_COLUMNS;
-    level_values.truncate(MAX_MOUNTAIN_COLUMNS);
-    parents.truncate(MAX_MOUNTAIN_COLUMNS);
-    let drawn = level_values.len();
-
-    let width = 760.0f64.max(128.0 + drawn.saturating_sub(1) as f64 * 84.0);
-    let height = 440.0;
-    let left = 68.0;
-    let right = 28.0;
-    let top = 100.0;
-    let bottom = 150.0;
-    let plot_width = width - left - right;
-    let plot_height = height - top - bottom;
-    let max_level = level_values.iter().copied().max().unwrap_or(0).max(1);
-    let step = plot_height / max_level as f64;
-
-    let mut scene = DisplayScene::new(Size::new(width, height));
-    scene.push(background(width, height));
-    scene.push(title("title", 32.0, 36.0, "Mountain view"));
-    scene.push(label(
-        "subtitle",
-        32.0,
-        58.0,
-        format!("bms@1 · BM4 height-one · {normalized} · {drawn} columns"),
-        12.0,
-        MUTED,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-    if truncated {
-        scene.push(label(
-            "truncated",
-            width - 28.0,
-            36.0,
-            format!("truncated: {drawn} of {total} columns drawn"),
-            10.0,
-            LAST,
-            TextAnchor::End,
-            SemanticRole::Label,
-        ));
-    }
-    if drawn == 0 {
-        scene.push(label(
-            "empty",
-            left + plot_width / 2.0,
-            top + plot_height / 2.0,
-            "zero matrix: no columns to draw",
-            13.0,
-            MUTED,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-    }
-
-    let grid_step = max_level.div_ceil(12).max(1);
-    let mut level = 0u32;
-    while level <= max_level {
-        let y = top + plot_height - level as f64 * step;
-        scene.push(line(
-            &format!("grid-{level}"),
-            Point::new(left - 8.0, y),
-            Point::new(left + plot_width + 8.0, y),
-            GRID,
-            1.0,
-            None,
-            SemanticRole::Axis,
-        ));
-        scene.push(label(
-            &format!("level-{level}"),
-            left - 14.0,
-            y + 4.0,
-            level.to_string(),
-            10.0,
-            MUTED,
-            TextAnchor::End,
-            SemanticRole::Tick,
-        ));
-        if level > max_level - grid_step {
-            break;
-        }
-        level += grid_step;
-    }
-    scene.push(label("level-axis", left - 14.0, top - 14.0, "level", 10.0, MUTED, TextAnchor::End, SemanticRole::Tick));
-
-    let x_of = |index: usize| column_x(index, drawn, left, plot_width);
-    let y_of = |index: usize| top + plot_height - level_values[index] as f64 * step;
-
-    if drawn > 1 {
-        let boundary = x_of(drawn - 1) - 30.0;
-        scene.push(line(
-            "boundary-last",
-            Point::new(boundary, top - 8.0),
-            Point::new(boundary, top + plot_height + 8.0),
-            ACCENT,
-            1.2,
-            Some([4.0, 4.0]),
-            SemanticRole::Cluster,
-        ));
-        scene.push(label(
-            "boundary-last-label",
-            boundary - 5.0,
-            top - 12.0,
-            "last column boundary",
-            9.0,
-            ACCENT,
-            TextAnchor::End,
-            SemanticRole::Label,
-        ));
-    }
-
-    for (index, parent) in parents.iter().enumerate().skip(1) {
-        let Some(parent) = parent
-        else {
-            continue;
-        };
-        scene.push(line(
-            &format!("edge-{index}"),
-            Point::new(x_of(*parent), y_of(*parent)),
-            Point::new(x_of(index), y_of(index)),
-            EDGE,
-            1.6,
-            None,
-            SemanticRole::Edge,
-        ));
-    }
-
-    for index in 0..drawn {
-        let is_last = index + 1 == drawn;
-        let fill = if is_last { LAST } else { NODE };
-        scene.push(
-            SceneNode::new(NodeKind::Ellipse {
-                center: Point::new(x_of(index), y_of(index)),
-                radii: Size::new(12.0, 12.0),
-                style: ShapeStyle::filled(fill),
-            })
-            .with_id(format!("column-{index}"))
-            .with_role(SemanticRole::Node),
-        );
-        scene.push(label(
-            &format!("column-{index}-value"),
-            x_of(index),
-            y_of(index) + 4.0,
-            level_values[index].to_string(),
-            11.0,
-            PAPER,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-        scene.push(label(
-            &format!("column-{index}-name"),
-            x_of(index),
-            y_of(index) + 25.0,
-            format!("c{index}"),
-            10.0,
-            INK,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-        let parent_text = parents[index].map_or_else(|| "p=—".to_string(), |parent| format!("p={parent}"));
-        scene.push(label(
-            &format!("column-{index}-parent"),
-            x_of(index),
-            y_of(index) + 38.0,
-            parent_text,
-            9.0,
-            MUTED,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-    }
-
-    legend(
-        &mut scene,
-        height,
-        &[
-            (
-                LegendMark::Dot(NODE),
-                "column: vertical position is its entry (level); height is not ordinal size or growth strength",
-            ),
-            (LegendMark::Line, "edge: parent = rightmost earlier column with a smaller entry"),
-            (LegendMark::Dot(LAST), "red last column: the key boundary; each node shows its index c0..cn and its parent p=.."),
-        ],
-    );
-
-    let stop = truncated.then(|| DiagramStop {
-        code: "diagram/truncated".to_string(),
-        message: format!("the matrix has {total} columns; the figure draws the first {drawn}"),
-        at_index: Some(drawn as u64),
-    });
-    let edges = parents.iter().flatten().count();
-    let cells: Vec<Vec<String>> = level_values.iter().map(|value| vec![value.to_string()]).collect();
-    let parent_rows: Vec<Vec<Option<u32>>> =
-        parents.iter().map(|parent| vec![parent.and_then(|value| u32::try_from(value).ok())]).collect();
-    let summary = DiagramSummary {
-        kind: "mountain",
-        mode: None,
-        system: SystemId::Bms.as_str().to_string(),
-        ruleset: format!("{}@{}", SystemId::Bms.as_str(), bms::VERSION),
-        input: term.to_string(),
-        normalized,
-        nodes: drawn,
-        edges,
-        drawn: DiagramRange { from: 0, to: drawn.saturating_sub(1) as u64, count: drawn as u32 },
-        truncated,
-        stop,
-        rules: vec![notation_rule("bms/syntax@1"), notation_rule("bms/fundamental-sequence@1"), notation_rule("bms/order@1")],
-        levels: level_values.iter().map(u32::to_string).collect(),
-        parents,
-        steps: Vec::new(),
-        cells,
-        parent_rows,
-        active_row: None,
-        block: None,
-        abyss: None,
-    };
-    render(scene, summary)
-}
-
-/// 多行 BM4 山图：每行一条独立的父链与升迁信息。
-fn bms_multi_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<DiagramReport, DiagramError> {
-    let normalized = matrix.display();
-    let row_count = matrix.height();
-    let total = matrix.columns.len();
-    let drawn = total.min(MAX_MOUNTAIN_COLUMNS);
-    let table = bms::parent_rows(matrix);
-    let cells: Vec<Vec<String>> =
-        matrix.columns.iter().take(drawn).map(|column| column.iter().map(u32::to_string).collect::<Vec<_>>()).collect();
-    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
-        .map(|column| {
-            (0..row_count)
-                .map(|row| table.get(row).and_then(|line| line.get(column).copied().flatten()).map(|p| p as u32))
-                .collect()
-        })
-        .collect();
-    let levels: Vec<String> =
-        matrix.columns.iter().take(drawn).map(|column| column.first().copied().unwrap_or(0).to_string()).collect();
-    let parents: Vec<Option<usize>> = table.first().map(|line| line.iter().take(drawn).copied().collect()).unwrap_or_default();
-    let active_row = matrix.columns.last().and_then(|tip| tip.iter().rposition(|&value| value > 0)).map(|row| row as u32);
-    let rules = vec![notation_rule("bms/syntax@2"), notation_rule("bms/fundamental-sequence@2"), notation_rule("bms/order@2")];
-    draw_lanes(LaneFigure {
-        system: SystemId::Bms.as_str(),
-        version: bms::VERSION,
-        heading: "Mountain view · multi-row BM4",
-        subtitle_kind: format!("BM4 · {row_count} rows"),
-        input: term.to_string(),
-        normalized,
-        cells: &cells,
-        parent_rows: &parent_rows,
-        row_count,
-        active_row,
-        total_columns: total,
-        rules,
-        levels,
-        parents,
-        note: None,
-    })
-}
-
-fn pss_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
+fn pss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
     let parsed = pss::parse(term).map_err(GogError::from)?;
     let normalized = parsed.display();
     let total = parsed.columns.len();
@@ -1030,15 +775,17 @@ fn pss_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> 
     draw_lanes(LaneFigure {
         system: SystemId::Pss.as_str(),
         version: pss::VERSION,
-        heading: "Mountain view · PSS",
+        heading: "Abyss view · PSS",
         subtitle_kind: "pair sequence system · two rows".to_string(),
         input: term.to_string(),
         normalized,
         cells: &cells,
         parent_rows: &parent_rows,
         row_count: 2,
+        total_rows: 2,
         active_row: None,
         total_columns: total,
+        requested_track: track,
         rules: vec![notation_rule("pss/syntax@1"), notation_rule("pss/order@1")],
         levels,
         parents,
@@ -1046,7 +793,7 @@ fn pss_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> 
     })
 }
 
-fn prss_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
+fn prss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
     let parsed = prss::parse(term).map_err(GogError::from)?;
     let normalized = parsed.display();
     let total = parsed.entries.len();
@@ -1058,56 +805,21 @@ fn prss_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError>
     draw_lanes(LaneFigure {
         system: SystemId::Prss.as_str(),
         version: prss::VERSION,
-        heading: "Mountain view · PrSS",
+        heading: "Abyss view · PrSS",
         subtitle_kind: "primitive sequence system · one row".to_string(),
         input: term.to_string(),
         normalized,
         cells: &cells,
         parent_rows: &parent_rows,
         row_count: 1,
+        total_rows: 1,
         active_row: None,
         total_columns: total,
+        requested_track: track,
         rules: vec![notation_rule("prss/syntax@1"), notation_rule("prss/order@1")],
         levels,
         parents,
         note: None,
-    })
-}
-
-fn zero_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
-    let word = y::parse(term).map_err(GogError::from)?;
-    let normalized = word.display();
-    let mut budget = Budget::new(1_000_000);
-    let structure = y::structure(&word, &mut budget)?;
-    let view = structure.mountain_view();
-    let total = view.columns.len();
-    let drawn = total.min(MAX_MOUNTAIN_COLUMNS);
-    let row_count = view.row_count;
-    let cells: Vec<Vec<String>> =
-        (0..drawn).map(|column| view.columns[column].iter().map(|node| node.value.clone()).collect()).collect();
-    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
-        .map(|column| view.columns[column].iter().map(|node| node.parent.map(|parent| parent as u32)).collect())
-        .collect();
-    let levels: Vec<String> =
-        (0..drawn).map(|column| view.columns[column].first().map(|node| node.value.clone()).unwrap_or_default()).collect();
-    let parents: Vec<Option<usize>> =
-        (0..drawn).map(|column| view.columns[column].first().and_then(|node| node.parent)).collect();
-    draw_lanes(LaneFigure {
-        system: SystemId::ZeroY.as_str(),
-        version: y::VERSION,
-        heading: "Mountain view · 0-y",
-        subtitle_kind: "executable numeric word · reconstructed tape rows".to_string(),
-        input: term.to_string(),
-        normalized,
-        cells: &cells,
-        parent_rows: &parent_rows,
-        row_count,
-        active_row: None,
-        total_columns: total,
-        rules: vec![notation_rule("0-y/syntax@1"), notation_rule("0-y/order@1")],
-        levels,
-        parents,
-        note: Some("0-y mountain: executable numeric word drawn from tape reconstruction; this does not assert standard generative-domain membership".to_string()),
     })
 }
 
@@ -1118,32 +830,38 @@ struct SparseCell {
     parent: Option<usize>,
 }
 
-/// 稀疏车道排布结果：格子、各行父址、首层条目、首层父引用与总列数。
-type SparseLayout = (Vec<Vec<String>>, Vec<Vec<Option<u32>>>, Vec<String>, Vec<Option<usize>>, usize);
+/// 稀疏车道排布结果：格子、各行父址、首层条目、首层父引用、总列数与可见列数。
+type SparseLayout = (Vec<Vec<String>>, Vec<Vec<Option<u32>>>, Vec<String>, Vec<Option<usize>>, usize, usize);
 
 /// 按原始位置把多条车道排布到全局列：缺位保留，跨层对齐按原位置；
 /// 父下标是车道内局部序号，这里只按原位置映射到全局列，不回推父链。
-fn sparse_lane_layout(lanes: &[Vec<SparseCell>]) -> SparseLayout {
+/// 超过 `max_columns` 时只保留按原始位置排序后的前若干列，同时返回真实总列数。
+fn sparse_lane_layout(lanes: &[Vec<SparseCell>], max_columns: usize) -> SparseLayout {
     let lane_count = lanes.len();
     let mut positions: Vec<isize> = lanes.iter().flat_map(|lane| lane.iter().map(|cell| cell.position)).collect();
     positions.sort_unstable();
     positions.dedup();
-    let col_of = |position: isize| positions.binary_search(&position).expect("position collected from lanes");
     let total_columns = positions.len();
-    let mut cells: Vec<Vec<String>> = (0..total_columns).map(|_| vec![String::new(); lane_count]).collect();
-    let mut parent_rows: Vec<Vec<Option<u32>>> = (0..total_columns).map(|_| vec![None; lane_count]).collect();
+    let drawn = total_columns.min(max_columns);
+    let visible = &positions[..drawn];
+    let col_of = |position: isize| visible.binary_search(&position).ok();
+    let mut cells: Vec<Vec<String>> = (0..drawn).map(|_| vec![String::new(); lane_count]).collect();
+    let mut parent_rows: Vec<Vec<Option<u32>>> = (0..drawn).map(|_| vec![None; lane_count]).collect();
     for (lane_index, lane) in lanes.iter().enumerate() {
         for cell in lane {
-            let col = col_of(cell.position);
+            let Some(col) = col_of(cell.position)
+            else {
+                continue;
+            };
             cells[col][lane_index] = cell.value.clone();
-            let parent_col = cell.parent.map(|parent| col_of(lane[parent].position));
+            let parent_col = cell.parent.and_then(|parent| col_of(lane[parent].position));
             parent_rows[col][lane_index] = parent_col.map(|parent| parent as u32);
         }
     }
     let levels: Vec<String> = lanes
         .first()
         .map(|lane| {
-            positions
+            visible
                 .iter()
                 .map(|&position| {
                     lane.iter().find(|cell| cell.position == position).map(|cell| cell.value.clone()).unwrap_or_default()
@@ -1154,16 +872,16 @@ fn sparse_lane_layout(lanes: &[Vec<SparseCell>]) -> SparseLayout {
     let parents: Vec<Option<usize>> = lanes
         .first()
         .map(|lane| {
-            positions
+            visible
                 .iter()
                 .map(|&position| lane.iter().find(|cell| cell.position == position).and_then(|cell| cell.parent))
                 .collect()
         })
         .unwrap_or_default();
-    (cells, parent_rows, levels, parents, total_columns)
+    (cells, parent_rows, levels, parents, total_columns, drawn)
 }
 
-fn one_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
+fn one_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
     let view = one_y::mountain_view(term).map_err(GogError::from)?;
     let total_layers = view.layers.len();
     let layer_count = total_layers.min(MAX_MOUNTAIN_LAYERS);
@@ -1178,23 +896,28 @@ fn one_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError
                 .collect()
         })
         .collect();
-    let (cells, parent_rows, levels, parents, total_columns) = sparse_lane_layout(&lanes);
-    let mut note = "1-Y mountain: lanes are drawn top to bottom, layer 0 is the input word (the bottom of the mountain); an edge joins a cell to its parent in the same layer".to_string();
+    let (cells, parent_rows, levels, parents, total_columns, drawn_columns) = sparse_lane_layout(&lanes, MAX_MOUNTAIN_COLUMNS);
+    let mut note = "1-Y abyss: lanes are drawn top to bottom, layer 0 is the input word (the bottom of the mountain); an edge joins a cell to its parent in the same layer".to_string();
     if total_layers > layer_count {
         note.push_str(&format!(" (showing first {layer_count} of {total_layers} layers)"));
+    }
+    if total_columns > drawn_columns {
+        note.push_str(&format!(" (showing first {drawn_columns} of {total_columns} columns)"));
     }
     draw_lanes(LaneFigure {
         system: SystemId::OneY.as_str(),
         version: one_y::VERSION,
-        heading: "Mountain view · 1-y",
+        heading: "Abyss view · 1-y",
         subtitle_kind: "official whY mountain construction · layers listed top to bottom".to_string(),
         input: term.to_string(),
         normalized: view.normalized,
         cells: &cells,
         parent_rows: &parent_rows,
         row_count: layer_count,
+        total_rows: total_layers,
         active_row: None,
         total_columns,
+        requested_track: track,
         rules: vec![notation_rule("1-y/syntax@1"), notation_rule("1-y/order@1")],
         levels,
         parents,
@@ -1202,7 +925,7 @@ fn one_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError
     })
 }
 
-fn omega_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> {
+fn omega_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
     let view = omega_y::mountain_view(term).map_err(GogError::from)?;
     let total_slices = view.slices.len();
     let slice_count = total_slices.min(MAX_MOUNTAIN_LAYERS);
@@ -1218,26 +941,31 @@ fn omega_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErr
                 .collect()
         })
         .collect();
-    let (cells, parent_rows, levels, parents, total_columns) = sparse_lane_layout(&lanes);
+    let (cells, parent_rows, levels, parents, total_columns, drawn_columns) = sparse_lane_layout(&lanes, MAX_MOUNTAIN_COLUMNS);
     let mut note = format!(
-        "w-y mountain: {} dim-1 contour slices in reference DFS order (outer dimension {}); lanes are drawn top to bottom, edges are within-slice parent links",
+        "w-y abyss: {} dim-1 contour slices in reference DFS order (outer dimension {}); lanes are drawn top to bottom; only within-slice parent links whose both endpoints are in the visible window are drawn",
         total_slices, view.dimension
     );
     if total_slices > slice_count {
         note.push_str(&format!(" (showing first {slice_count} of {total_slices} slices)"));
     }
+    if total_columns > drawn_columns {
+        note.push_str(&format!(" (showing first {drawn_columns} of {total_columns} columns)"));
+    }
     draw_lanes(LaneFigure {
         system: SystemId::OmegaY.as_str(),
         version: omega_y::VERSION,
-        heading: "Mountain view · w-y",
+        heading: "Abyss view · w-y",
         subtitle_kind: "official StudyAndExpandSequence nested mountain · dim-1 contour slices".to_string(),
         input: term.to_string(),
         normalized: view.normalized,
         cells: &cells,
         parent_rows: &parent_rows,
         row_count: slice_count,
+        total_rows: total_slices,
         active_row: None,
         total_columns,
+        requested_track: track,
         rules: vec![notation_rule("w-y/syntax@1"), notation_rule("w-y/order@1")],
         levels,
         parents,
@@ -1255,8 +983,10 @@ struct LaneFigure<'a> {
     cells: &'a [Vec<String>],
     parent_rows: &'a [Vec<Option<u32>>],
     row_count: usize,
+    total_rows: usize,
     active_row: Option<u32>,
     total_columns: usize,
+    requested_track: Option<usize>,
     rules: Vec<RuleReference>,
     levels: Vec<String>,
     parents: Vec<Option<usize>>,
@@ -1274,8 +1004,10 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
         cells,
         parent_rows,
         row_count,
+        total_rows,
         active_row,
         total_columns,
+        requested_track,
         rules,
         levels,
         parents,
@@ -1283,7 +1015,23 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
     } = input;
     let rows = row_count.max(1);
     let drawn = cells.len();
-    let truncated = total_columns > drawn;
+    let column_truncated = total_columns > drawn;
+    let row_truncated = total_rows > rows;
+    let truncated = column_truncated || row_truncated;
+    let tracked = match requested_track {
+        Some(column) if column >= total_columns => {
+            return Err(DiagramError::invalid_option("track", format!("track column {column} is outside 0..{total_columns}")));
+        }
+        Some(column) if column >= drawn => {
+            return Err(DiagramError::invalid_option(
+                "track",
+                format!("track column {column} is outside the displayed range 0..{drawn}"),
+            ));
+        }
+        Some(column) => Some(column),
+        None if !column_truncated => total_columns.checked_sub(1),
+        None => None,
+    };
     let width = 760.0f64.max(128.0 + drawn.saturating_sub(1) as f64 * 84.0);
     let lane = 92.0f64;
     let top = 112.0f64;
@@ -1319,11 +1067,18 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
         ));
     }
     if truncated {
+        let mut parts = Vec::new();
+        if column_truncated {
+            parts.push(format!("{drawn} of {total_columns} columns"));
+        }
+        if row_truncated {
+            parts.push(format!("{rows} of {total_rows} rows"));
+        }
         scene.push(label(
             "truncated",
             width - 28.0,
             36.0,
-            format!("truncated: {drawn} of {total_columns} columns drawn"),
+            format!("truncated: {} drawn", parts.join(", ")),
             10.0,
             LAST,
             TextAnchor::End,
@@ -1401,35 +1156,60 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
             if parent >= drawn || parent >= column {
                 continue;
             }
+            let tracked_edge = Some(column) == tracked;
             scene.push(line(
                 &format!("edge-r{row}-c{column}"),
                 Point::new(x_of(parent), y_of(parent)),
                 Point::new(x_of(column), y_of(column)),
-                EDGE,
-                1.5,
+                if tracked_edge { LAST } else { EDGE },
+                if tracked_edge { 2.0 } else { 1.5 },
                 None,
                 SemanticRole::Edge,
             ));
         }
     }
 
-    if drawn > 1 {
-        let boundary = x_of(drawn - 1) - 30.0;
+    if let Some(column) = tracked {
+        if column > 0 {
+            let boundary = x_of(column) - 30.0;
+            scene.push(line(
+                "boundary-last",
+                Point::new(boundary, top - 8.0),
+                Point::new(boundary, top + plot_height - 4.0),
+                ACCENT,
+                1.2,
+                Some([4.0, 4.0]),
+                SemanticRole::Cluster,
+            ));
+        }
+    }
+    else if column_truncated {
+        let cutoff = left + plot_width + 20.0;
         scene.push(line(
-            "boundary-last",
-            Point::new(boundary, top - 8.0),
-            Point::new(boundary, top + plot_height - 4.0),
-            ACCENT,
+            "display-cutoff",
+            Point::new(cutoff, top - 8.0),
+            Point::new(cutoff, top + plot_height - 4.0),
+            MUTED,
             1.2,
             Some([4.0, 4.0]),
             SemanticRole::Cluster,
+        ));
+        scene.push(label(
+            "display-cutoff-label",
+            cutoff,
+            top - 14.0,
+            "display window (not the end)",
+            9.0,
+            MUTED,
+            TextAnchor::End,
+            SemanticRole::Label,
         ));
     }
 
     let mut edges = 0usize;
     let mut nodes = 0usize;
     for column in 0..drawn {
-        let is_last = column + 1 == drawn;
+        let is_tracked = Some(column) == tracked;
         for row in 0..rows {
             let Some(value) = cells[column].get(row).filter(|text| !text.is_empty())
             else {
@@ -1444,7 +1224,7 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
             let lane_top = top + row as f64 * lane;
             let y = lane_top + 74.0 - (value.parse::<f64>().unwrap_or(0.0) / max_value).clamp(0.0, 1.0) * 46.0;
             let x = x_of(column);
-            let fill = if is_last { LAST } else { NODE };
+            let fill = if is_tracked { LAST } else { NODE };
             scene.push(
                 SceneNode::new(NodeKind::Ellipse {
                     center: Point::new(x, y),
@@ -1492,11 +1272,12 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
                 if parts.is_empty() { "p=—".to_string() } else { parts.join(" ") }
             })
             .unwrap_or_else(|| "p=—".to_string());
+        let column_step = if drawn > 1 { plot_width / (drawn - 1) as f64 } else { plot_width };
         scene.push(label(
             &format!("column-{column}-parent"),
             x_of(column),
             top + plot_height + 27.0,
-            fit_text(&parent_text, 120.0, 9.0),
+            fit_text(&parent_text, (column_step - 6.0).max(30.0), 9.0),
             9.0,
             MUTED,
             TextAnchor::Middle,
@@ -1518,18 +1299,25 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
             ),
             (
                 LegendMark::Dot(LAST),
-                "red last column: the key column; per-column labels list the parent in every row (r0:p=.. r1:p=..)",
+                "red column: the tracked column (default: the true last column when fully shown); per-column labels list parents in every row",
             ),
         ],
     );
 
+    let mut stop_message = Vec::new();
+    if column_truncated {
+        stop_message.push(format!("{total_columns} columns exist and the figure draws the first {drawn}"));
+    }
+    if row_truncated {
+        stop_message.push(format!("{total_rows} rows exist and the figure draws the first {rows}"));
+    }
     let stop = truncated.then(|| DiagramStop {
         code: "diagram/truncated".to_string(),
-        message: format!("the term has {total_columns} columns; the figure draws the first {drawn}"),
-        at_index: Some(drawn as u64),
+        message: stop_message.join("; "),
+        at_index: Some(if column_truncated { drawn as u64 } else { rows as u64 }),
     });
     let summary = DiagramSummary {
-        kind: "mountain",
+        kind: "abyss",
         mode: None,
         system: system.to_string(),
         ruleset: format!("{system}@{version}"),
@@ -1569,14 +1357,53 @@ fn block_figure(
     let label_text = input.unwrap_or("").to_string();
     let block_rule = record.rule.clone().unwrap_or_else(|| resolve_fs_rule(system, &[], Some(&label_text), &[]));
     let normalized = record.result.clone();
-    let groups: Vec<(&str, &[String], Color, Color)> =
-        vec![("good", record.good.as_slice(), WASH, EDGE), ("bad", record.bad.as_slice(), NODE_WASH, ACCENT)];
-    let added_group: (&str, &[String], Color, Color) = ("added", record.added.as_slice(), NODE_WASH, NODE);
-    let box_count = record.good.len() + record.bad.len() + record.added.len() + usize::from(record.head.is_some());
-    let candidate_count = record.candidates.len();
-    let columns = (box_count + candidate_count).max(1);
-    let width = 760.0f64.max(96.0 + columns as f64 * 96.0);
-    let height = 540.0 + if record.candidates.is_empty() { 0.0 } else { 60.0 };
+
+    let mut original: Vec<String> = record.good.iter().chain(record.bad.iter()).cloned().collect();
+    if let Some(removed) = &record.removed {
+        original.extend(split_columns(removed));
+    }
+    else if let Some(text) = input {
+        // Legacy BMS records did not carry the removed tail; the supplied input can
+        // still name it when the recorded good+bad prefix matches the input columns.
+        let supplied = split_columns(text);
+        if supplied.len() > original.len() && supplied.starts_with(&original) {
+            original = supplied;
+        }
+    }
+    let good_len = record.good.len();
+    let bad_len = record.bad.len();
+    let copy_width = if bad_len == 0 { 1 } else { bad_len };
+    let max_added = 12usize;
+    let added_shown = record.added.len().min(max_added);
+    let added_truncated = record.added.len() > added_shown;
+    let final_tokens = split_columns(&normalized);
+    let max_final = 12usize;
+    let final_shown = final_tokens.len().min(max_final);
+    let final_truncated = final_tokens.len() > final_shown;
+    let truncated = added_truncated || final_truncated;
+
+    let box_w = 82.0f64;
+    let box_h = 46.0f64;
+    let gap = 10.0f64;
+    let group_gap = 24.0f64;
+    let label_x = 32.0f64;
+    let content_x = 164.0f64;
+    let max_cols = original.len().max(added_shown).max(final_shown).max(1);
+    let row_width = max_cols as f64 * (box_w + gap) - gap + if original.len() > good_len + bad_len { group_gap } else { 0.0 };
+    let longest_candidate =
+        record.candidates.iter().map(|candidate| text_width(&candidate_text(candidate), 11.0)).fold(0.0f64, f64::max);
+    let width = 760.0f64.max(content_x + row_width + 44.0).max((longest_candidate + 132.0).min(1400.0));
+
+    let original_top = 120.0f64;
+    let rule_top = 208.0f64;
+    let rule_h = 80.0f64;
+    let copies_top = rule_top + rule_h + 44.0;
+    let final_top = copies_top + box_h + 72.0;
+    let facts_top = final_top + box_h + 48.0;
+    let candidate_step = 28.0f64;
+    let facts_end = facts_top + 40.0 + record.candidates.len() as f64 * candidate_step;
+    let height = (facts_end + 112.0).max(560.0);
+
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
     scene.push(title("title", 32.0, 36.0, heading));
@@ -1584,227 +1411,492 @@ fn block_figure(
         "subtitle",
         32.0,
         58.0,
-        format!(
-            "{system_id}@{version} · {} · {label_text} · root={} active_row={} width={} copies={}",
-            system_id,
-            record.root.map_or_else(|| "—".to_string(), |value| value.to_string()),
-            record.active_row.map_or_else(|| "—".to_string(), |value| value.to_string()),
-            record.width.map_or_else(|| "—".to_string(), |value| value.to_string()),
-            record.copies
+        fit_text(
+            &format!(
+                "{system_id}@{version} · {} · root={} active_row={} width={} copies={}",
+                if label_text.is_empty() { record.result.clone() } else { label_text.clone() },
+                record.root.map_or_else(|| "—".to_string(), |value| value.to_string()),
+                record.active_row.map_or_else(|| "—".to_string(), |value| value.to_string()),
+                record.width.map_or_else(|| "—".to_string(), |value| value.to_string()),
+                record.copies
+            ),
+            width - 64.0,
+            12.0,
         ),
         12.0,
         MUTED,
         TextAnchor::Start,
         SemanticRole::Label,
     ));
+    if truncated {
+        scene.push(label(
+            "truncated",
+            width - 28.0,
+            36.0,
+            "truncated: block columns clipped to the drawn range".to_string(),
+            10.0,
+            LAST,
+            TextAnchor::End,
+            SemanticRole::Label,
+        ));
+    }
 
-    let box_w = 78.0f64;
-    let box_h = 42.0f64;
-    let row_y = 140.0f64;
-    let mut x_cursor = 32.0f64;
-    let draw_group = |name: &str,
-                      items: &[String],
-                      fill: Color,
-                      stroke: Color,
-                      x_cursor: &mut f64,
-                      scene: &mut DisplayScene| {
-        for (index, item) in items.iter().enumerate() {
-            let id = format!("{name}-{index}");
-            scene.push(box_node(&id, *x_cursor, row_y, box_w, box_h, Some(fill), Some(stroke), None, 8.0, SemanticRole::Node));
-            scene.push(label(
-                &format!("{id}-text"),
-                *x_cursor + box_w / 2.0,
-                row_y + 25.0,
-                fit_text(item, box_w - 10.0, 11.0),
-                11.0,
-                INK,
-                TextAnchor::Middle,
-                SemanticRole::Label,
-            ));
+    let mut drawn_boxes = 0usize;
+    let draw_token_box = |scene: &mut DisplayScene,
+                          id: &str,
+                          token: &str,
+                          x: f64,
+                          y: f64,
+                          width: f64,
+                          fill: Color,
+                          stroke: Color,
+                          dash: Option<[f64; 2]>,
+                          sublabel: Option<String>,
+                          sublabel_color: Color| {
+        scene.push(box_node(id, x, y, width, box_h, Some(fill), Some(stroke), dash, 8.0, SemanticRole::Node));
+        scene.push(label(
+            &format!("{id}-text"),
+            x + width / 2.0,
+            y + box_h / 2.0 + 4.0,
+            fit_text(token, width - 10.0, 11.0),
+            11.0,
+            INK,
+            TextAnchor::Middle,
+            SemanticRole::Label,
+        ));
+        if let Some(sublabel) = sublabel {
             scene.push(label(
                 &format!("{id}-name"),
-                *x_cursor + box_w / 2.0,
-                row_y - 6.0,
-                format!("{name} {index}"),
+                x + width / 2.0,
+                y - 7.0,
+                sublabel,
                 9.0,
-                MUTED,
+                sublabel_color,
                 TextAnchor::Middle,
                 SemanticRole::Label,
             ));
-            *x_cursor += box_w + 12.0;
         }
     };
-    for (name, items, fill, stroke) in &groups {
-        draw_group(name, items, *fill, *stroke, &mut x_cursor, &mut scene);
-    }
-    if let Some(head) = &record.head {
-        scene.push(box_node("head", x_cursor, row_y, box_w, box_h, Some(WASH), Some(ACCENT), None, 8.0, SemanticRole::Node));
-        scene.push(label(
-            "head-text",
-            x_cursor + box_w / 2.0,
-            row_y + 25.0,
-            fit_text(head, box_w - 10.0, 11.0),
-            11.0,
-            INK,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-        scene.push(label(
-            "head-name",
-            x_cursor + box_w / 2.0,
-            row_y - 6.0,
-            "block head",
-            9.0,
-            ACCENT,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-        x_cursor += box_w + 12.0;
-    }
-    draw_group(added_group.0, added_group.1, added_group.2, added_group.3, &mut x_cursor, &mut scene);
-    if let Some(removed) = &record.removed {
-        let x = (x_cursor + 12.0).min(width - box_w - 16.0);
-        scene.push(box_node(
-            "removed",
-            x,
-            row_y + 74.0,
-            box_w,
-            box_h,
-            Some(STOP_WASH),
-            Some(LAST),
-            Some([5.0, 4.0]),
-            8.0,
-            SemanticRole::Node,
-        ));
-        scene.push(label(
-            "removed-text",
-            x + box_w / 2.0,
-            row_y + 74.0 + 25.0,
-            fit_text(removed, box_w - 10.0, 11.0),
-            11.0,
-            LAST,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-        scene.push(label(
-            "removed-name",
-            x + box_w / 2.0,
-            row_y + 74.0 - 6.0,
-            "removed tail",
-            9.0,
-            LAST,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-    }
 
-    // Good-to-bad and bad-to-copies arrows (block boundaries).
-    let mut facts_y = row_y + 150.0;
-    if record.root.is_some() {
-        let edge_x0 = 32.0 + (record.good.len().saturating_sub(1)) as f64 * (box_w + 12.0) + box_w;
-        let edge_x1 = 32.0 + record.good.len() as f64 * (box_w + 12.0);
-        scene.push(line(
-            "boundary-root",
-            Point::new(edge_x0, row_y + box_h / 2.0),
-            Point::new(edge_x1, row_y + box_h / 2.0),
-            ACCENT,
-            1.6,
-            None,
-            SemanticRole::Edge,
-        ));
-        scene.push(label(
-            "root-label",
-            32.0,
-            facts_y,
-            format!(
-                "root c{} · selected on the reconstructed tape before the last copy · active row = {} · width = {} · copies = {}",
-                record.root.map_or_else(|| "—".to_string(), |value| value.to_string()),
-                record.active_row.map_or_else(|| "—".to_string(), |value| value.to_string()),
-                record.width.map_or_else(|| "—".to_string(), |value| value.to_string()),
-                record.copies
-            ),
-            12.0,
-            INK,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-        facts_y += 24.0;
-    }
-    else {
-        scene.push(label(
-            "root-label",
-            32.0,
-            facts_y,
-            "no parent: the rule only deletes the tail and adds no copies (copies = 0)",
-            12.0,
-            INK,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-        facts_y += 24.0;
-    }
+    // 1. Original matrix: good / bad / removed tail.
     scene.push(label(
-        "rule-label",
-        32.0,
-        facts_y,
-        format!("rule: {block_rule}"),
-        11.0,
-        MUTED,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-    facts_y += 22.0;
-    if !record.delta.is_empty() {
-        scene.push(label(
-            "delta-label",
-            32.0,
-            facts_y,
-            format!(
-                "delta per row: {} (only the active row and below shift; which row moved is visible here)",
-                record.delta.join(", ")
-            ),
-            11.0,
-            ACCENT,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-        facts_y += 22.0;
-    }
-    scene.push(label(
-        "result-label",
-        32.0,
-        facts_y,
-        format!("final read-back: {}", fit_text(&normalized, width - 64.0, 12.0)),
+        "original-label",
+        label_x,
+        original_top + 28.0,
+        "original matrix",
         12.0,
         INK,
         TextAnchor::Start,
         SemanticRole::Label,
     ));
-    facts_y += 30.0;
-
-    // Root-selection candidates: evaluated on the post-copy tape, before the tail is removed;
-    // rejected candidates are annotated with their relation and never drawn as parent edges.
-    for (index, candidate) in record.candidates.iter().enumerate() {
-        let y = facts_y + index as f64 * 24.0;
-        let color = if candidate.accepted { ACCENT } else { LAST };
-        let relation_text = match candidate.relation {
-            y::CandidateRelation::Less => "smaller than target",
-            y::CandidateRelation::Equal => "equal to target",
-            y::CandidateRelation::Greater => "greater than target",
-            y::CandidateRelation::Unknown => "relation unknown (legacy record)",
-        };
-        let verdict = if candidate.accepted {
-            format!(
-                "candidate c{}: value {} · {} · accepted → root {} (post-copy tape, before tail removal; final parent edge)",
-                candidate.column, candidate.value, relation_text, candidate.column
-            )
+    scene.push(label(
+        "good-label",
+        content_x,
+        original_top - 10.0,
+        format!("good ({good_len})"),
+        9.0,
+        MUTED,
+        TextAnchor::Start,
+        SemanticRole::Label,
+    ));
+    if bad_len > 0 {
+        let bad_x = content_x + (good_len as f64) * (box_w + gap);
+        scene.push(label(
+            "bad-label",
+            bad_x,
+            original_top - 10.0,
+            format!("bad / copy template ({bad_len})"),
+            9.0,
+            ACCENT,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
+    }
+    let mut cursor = content_x;
+    for (index, token) in original.iter().enumerate() {
+        let (fill, stroke, dash, sub, sub_color) = if index < good_len {
+            (WASH, EDGE, None, Some("good".to_string()), MUTED)
+        }
+        else if index < good_len + bad_len {
+            (NODE_WASH, ACCENT, None, Some("bad".to_string()), ACCENT)
         }
         else {
-            format!(
-                "candidate c{}: value {} · {} · rejected (post-copy tape, before tail removal; not drawn as a parent edge)",
-                candidate.column, candidate.value, relation_text
-            )
+            (STOP_WASH, LAST, Some([5.0, 4.0]), Some("removed".to_string()), LAST)
         };
+        if index == good_len + bad_len {
+            cursor += group_gap;
+        }
+        draw_token_box(
+            &mut scene,
+            &format!("original-{index}"),
+            token,
+            cursor,
+            original_top,
+            box_w,
+            fill,
+            stroke,
+            dash,
+            sub,
+            sub_color,
+        );
+        drawn_boxes += 1;
+        cursor += box_w + gap;
+    }
+    if original.is_empty() {
+        scene.push(label(
+            "original-empty",
+            content_x,
+            original_top + 28.0,
+            "no columns recorded".to_string(),
+            11.0,
+            MUTED,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
+    }
+    if let Some(root) = record.root {
+        if good_len > 0 && root >= good_len && root < good_len + bad_len {
+            let root_x = content_x + (root as f64) * (box_w + gap) - gap * 0.5;
+            scene.push(line(
+                "root-divider",
+                Point::new(root_x, original_top - 18.0),
+                Point::new(root_x, original_top + box_h + 8.0),
+                ACCENT,
+                1.6,
+                Some([4.0, 3.0]),
+                SemanticRole::Cluster,
+            ));
+            scene.push(label(
+                "root-label",
+                root_x,
+                original_top - 34.0,
+                format!("root c{root}"),
+                10.0,
+                ACCENT,
+                TextAnchor::Middle,
+                SemanticRole::Label,
+            ));
+        }
+    }
+    if let Some(removed) = &record.removed {
+        scene.push(label(
+            "removed-note",
+            width - 32.0,
+            original_top - 34.0,
+            format!("removed tail: {removed}"),
+            10.0,
+            LAST,
+            TextAnchor::End,
+            SemanticRole::Label,
+        ));
+    }
+
+    // 2. Copy rule and ascension delta.
+    scene.push(label(
+        "rule-section-label",
+        label_x,
+        rule_top + 34.0,
+        "copy rule",
+        12.0,
+        INK,
+        TextAnchor::Start,
+        SemanticRole::Label,
+    ));
+    scene.push(box_node(
+        "rule-card",
+        content_x,
+        rule_top,
+        width - content_x - 32.0,
+        rule_h,
+        Some(WASH),
+        Some(EDGE),
+        None,
+        10.0,
+        SemanticRole::Cluster,
+    ));
+    let rule_text_w = width - content_x - 56.0;
+    let facts = format!(
+        "rule: {block_rule} · root c{} · active row {} · width {} · copies {}",
+        record.root.map_or_else(|| "—".to_string(), |value| value.to_string()),
+        record.active_row.map_or_else(|| "—".to_string(), |value| value.to_string()),
+        record.width.map_or_else(|| "—".to_string(), |value| value.to_string()),
+        record.copies
+    );
+    scene.push(label(
+        "rule-label",
+        content_x + 12.0,
+        rule_top + 22.0,
+        fit_text(&facts, rule_text_w, 11.0),
+        11.0,
+        INK,
+        TextAnchor::Start,
+        SemanticRole::Label,
+    ));
+    if !record.delta.is_empty() {
+        let delta_text = format!("Delta per row = ({})", record.delta.join(", "));
+        let nonzero = record.delta.iter().any(|value| value.trim() != "0");
+        let ascension = if record.ascended.is_empty() {
+            String::new()
+        }
+        else {
+            let mut cells: Vec<String> = record.ascended.iter().map(|cell| format!("c{}r{}", cell.column, cell.row)).collect();
+            cells.sort();
+            format!(" · ascension cells: {}", cells.join(" "))
+        };
+        scene.push(label(
+            "delta-label",
+            content_x + 12.0,
+            rule_top + 42.0,
+            fit_text(
+                &format!(
+                    "{delta_text} · {} · {}",
+                    if nonzero { "nonzero lift applied only at ascension cells" } else { "zero lift" },
+                    if record.ascended.is_empty() {
+                        "no ascension cells recorded".to_string()
+                    }
+                    else {
+                        ascension.trim_start_matches(" · ").to_string()
+                    }
+                ),
+                rule_text_w,
+                10.0,
+            ),
+            10.0,
+            ACCENT,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
+    }
+    else {
+        scene.push(label(
+            "delta-label",
+            content_x + 12.0,
+            rule_top + 42.0,
+            "Delta per row: not recorded; the figure does not claim the copies are verbatim".to_string(),
+            10.0,
+            MUTED,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
+    }
+    let mut detail_parts = Vec::new();
+    if let Some(head) = &record.head {
+        detail_parts.push(format!("new block head {head}"));
+    }
+    if !record.good.is_empty() {
+        detail_parts.push(format!("good = {}", record.good.join("")));
+    }
+    if !record.bad.is_empty() {
+        detail_parts.push(format!("copy template = {}", record.bad.join("")));
+    }
+    if detail_parts.is_empty() {
+        detail_parts.push("good = (empty)".to_string());
+    }
+    scene.push(label(
+        "template-label",
+        content_x + 12.0,
+        rule_top + 62.0,
+        fit_text(&detail_parts.join(" · "), rule_text_w, 10.0),
+        10.0,
+        MUTED,
+        TextAnchor::Start,
+        SemanticRole::Label,
+    ));
+
+    // 3. Copies with their own copy number.
+    scene.push(label("copies-label", label_x, copies_top + 28.0, "copies", 12.0, INK, TextAnchor::Start, SemanticRole::Label));
+    if record.added.is_empty() {
+        scene.push(label(
+            "copies-empty",
+            content_x,
+            copies_top + 28.0,
+            "no appended columns (copies = 0)".to_string(),
+            11.0,
+            MUTED,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
+    }
+    else {
+        // One connector from the rule card to the copy row.
+        let connector_x = content_x + box_w / 2.0;
+        scene.push(line(
+            "rule-to-copies",
+            Point::new(connector_x, rule_top + rule_h),
+            Point::new(connector_x, copies_top - 18.0),
+            EDGE,
+            1.5,
+            None,
+            SemanticRole::Edge,
+        ));
+        let mut groups_marked = std::collections::BTreeSet::new();
+        let mut cursor = content_x;
+        for (index, token) in record.added.iter().take(added_shown).enumerate() {
+            let copy_index = index / copy_width;
+            let copy_end = ((copy_index + 1) * copy_width).min(added_shown);
+            if groups_marked.insert(copy_index) {
+                let group_start = content_x + (copy_index * copy_width) as f64 * (box_w + gap);
+                let group_span = (copy_end - copy_index * copy_width) as f64 * (box_w + gap) - gap;
+                scene.push(label(
+                    &format!("copy-{copy_index}-label"),
+                    group_start + group_span / 2.0,
+                    copies_top - 8.0,
+                    format!("copy {copy_index}"),
+                    9.0,
+                    ACCENT,
+                    TextAnchor::Middle,
+                    SemanticRole::Label,
+                ));
+            }
+            draw_token_box(
+                &mut scene,
+                &format!("added-{index}"),
+                token,
+                cursor,
+                copies_top,
+                box_w,
+                NODE_WASH,
+                NODE,
+                None,
+                None,
+                ACCENT,
+            );
+            drawn_boxes += 1;
+            cursor += box_w + gap;
+        }
+        if added_truncated {
+            scene.push(label(
+                "added-truncated",
+                width - 32.0,
+                copies_top + 28.0,
+                format!("… +{} more appended columns (record total {})", record.added.len() - added_shown, record.added.len()),
+                10.0,
+                LAST,
+                TextAnchor::End,
+                SemanticRole::Label,
+            ));
+        }
+        let groups_total = if record.added.is_empty() { 0 } else { record.added.len().div_ceil(copy_width) };
+        if groups_total as u64 != record.copies {
+            scene.push(label(
+                "copies-count-note",
+                content_x,
+                copies_top + box_h + 16.0,
+                format!(
+                    "record copies = {}; appended columns in record = {} ({} copy group(s)); both are shown as recorded",
+                    record.copies,
+                    record.added.len(),
+                    groups_total
+                ),
+                9.0,
+                MUTED,
+                TextAnchor::Start,
+                SemanticRole::Label,
+            ));
+        }
+    }
+
+    // 4. Final read-back matrix.
+    scene.push(label(
+        "final-label",
+        label_x,
+        final_top + 28.0,
+        "final result",
+        12.0,
+        INK,
+        TextAnchor::Start,
+        SemanticRole::Label,
+    ));
+    scene.push(line(
+        "copies-to-final",
+        Point::new(content_x + box_w / 2.0, copies_top + box_h + 24.0),
+        Point::new(content_x + box_w / 2.0, final_top - 14.0),
+        EDGE,
+        1.5,
+        None,
+        SemanticRole::Edge,
+    ));
+    if final_tokens.is_empty() {
+        draw_token_box(
+            &mut scene,
+            "final-0",
+            &normalized,
+            content_x,
+            final_top,
+            (width - content_x - 44.0).min(360.0),
+            WASH,
+            EDGE,
+            None,
+            None,
+            MUTED,
+        );
+        drawn_boxes += 1;
+    }
+    else if final_tokens.len() <= max_final {
+        for (index, token) in final_tokens.iter().enumerate() {
+            draw_token_box(
+                &mut scene,
+                &format!("final-{index}"),
+                token,
+                content_x + index as f64 * (box_w + gap),
+                final_top,
+                box_w,
+                WASH,
+                EDGE,
+                None,
+                None,
+                MUTED,
+            );
+            drawn_boxes += 1;
+        }
+    }
+    else {
+        draw_token_box(
+            &mut scene,
+            "final-0",
+            &normalized,
+            content_x,
+            final_top,
+            width - content_x - 44.0,
+            WASH,
+            EDGE,
+            None,
+            Some(format!("first {final_shown} of {} tokens recorded; full text shown", final_tokens.len())),
+            MUTED,
+        );
+        drawn_boxes += 1;
+    }
+    scene.push(label(
+        "result-label",
+        content_x,
+        final_top + box_h + 24.0,
+        fit_text(&format!("final read-back: {normalized}"), width - content_x - 40.0, 12.0),
+        12.0,
+        INK,
+        TextAnchor::Start,
+        SemanticRole::Label,
+    ));
+
+    // 5. Candidate chain (evaluated on the post-copy tape, before tail removal).
+    let mut facts_y = facts_top;
+    scene.push(label("tape-label", label_x, facts_y, "candidate columns", 12.0, INK, TextAnchor::Start, SemanticRole::Label));
+    facts_y += 22.0;
+    if record.candidates.is_empty() {
+        scene.push(label(
+            "candidates-empty",
+            label_x,
+            facts_y,
+            "no candidate chain recorded for this block".to_string(),
+            10.0,
+            MUTED,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
+    }
+    for (index, candidate) in record.candidates.iter().enumerate() {
+        let y = facts_y + index as f64 * candidate_step;
+        let color = if candidate.accepted { ACCENT } else { LAST };
+        let verdict = candidate_text(candidate);
         scene.push(line(
             &format!("candidate-{index}-mark"),
             Point::new(38.0, y - 4.0),
@@ -1844,11 +1936,11 @@ fn block_figure(
         &[
             (
                 LegendMark::Dot(NODE),
-                "blue/grey boxes: retained good part; accent boxes: bad part copied verbatim; head/added: new block head and appended columns",
+                "top to bottom: original (good / bad / removed) → copy rule, delta and ascension → numbered copies → final result",
             ),
             (
                 LegendMark::Dot(LAST),
-                "dashed red: removed tail or a rejected candidate (relation shown: smaller/equal/greater/unknown; never a parent edge)",
+                "dashed red: removed tail or a rejected candidate; accepted candidates are the only parent edges",
             ),
             (LegendMark::Line, "the figure draws only this supplied record; no expansion is executed while drawing"),
         ],
@@ -1867,11 +1959,19 @@ fn block_figure(
         ruleset: format!("{system_id}@{version}", system_id = system.as_str()),
         input: label_text,
         normalized,
-        nodes: box_count + candidate_count,
+        nodes: drawn_boxes + record.candidates.len(),
         edges: usize::from(record.root.is_some()) + record.candidates.iter().filter(|candidate| candidate.accepted).count(),
         drawn: DiagramRange { from: 0, to: 0, count: 0 },
-        truncated: false,
-        stop: None,
+        truncated,
+        stop: truncated.then(|| DiagramStop {
+            code: "diagram/truncated".to_string(),
+            message: format!(
+                "the block record has {} appended columns and {} result tokens; the figure clips long rows",
+                record.added.len(),
+                final_tokens.len()
+            ),
+            at_index: Some(added_shown.max(final_shown) as u64),
+        }),
         rules,
         levels: Vec::new(),
         parents: Vec::new(),
@@ -1883,6 +1983,71 @@ fn block_figure(
         abyss: None,
     };
     render(scene, summary)
+}
+
+/// 把矩阵/序列文本拆成列记号：括号组整体成一项，其余按顶层逗号分隔。
+fn split_columns(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.trim().chars().collect();
+    let mut tokens = Vec::new();
+    let mut index = 0usize;
+    while index < chars.len() {
+        while index < chars.len() && (chars[index] == ',' || chars[index].is_whitespace()) {
+            index += 1;
+        }
+        if index >= chars.len() {
+            break;
+        }
+        let start = index;
+        if chars[index] == '(' {
+            let mut depth = 0i32;
+            while index < chars.len() {
+                match chars[index] {
+                    '(' => depth += 1,
+                    ')' => depth -= 1,
+                    _ => {}
+                }
+                index += 1;
+                if depth == 0 {
+                    break;
+                }
+            }
+        }
+        else {
+            while index < chars.len() && chars[index] != ',' {
+                index += 1;
+            }
+        }
+        let token: String = chars[start..index].iter().collect::<String>().trim().to_string();
+        if !token.is_empty() {
+            tokens.push(token);
+        }
+    }
+    tokens
+}
+
+fn relation_label(relation: y::CandidateRelation) -> &'static str {
+    match relation {
+        y::CandidateRelation::Less => "smaller than target",
+        y::CandidateRelation::Equal => "equal to target",
+        y::CandidateRelation::Greater => "greater than target",
+        y::CandidateRelation::Unknown => "relation unknown (legacy record)",
+    }
+}
+
+fn candidate_text(candidate: &BlockCandidate) -> String {
+    let relation = relation_label(candidate.relation);
+    if candidate.accepted {
+        format!(
+            "candidate c{}: value {} · {} · accepted → root {} (post-copy tape, before tail removal; evaluated before the last copy is appended; final parent edge)",
+            candidate.column, candidate.value, relation, candidate.column
+        )
+    }
+    else {
+        format!(
+            "candidate c{}: value {} · {} · rejected (post-copy tape, before tail removal; evaluated before the last copy is appended; not drawn as a parent edge)",
+            candidate.column, candidate.value, relation
+        )
+    }
 }
 
 // -------------------------------------------------------------------------
@@ -1937,15 +2102,17 @@ fn samples_figure(
         .map(|(position, text)| Sample::Term { text: text.clone(), index: index_of(position) })
         .collect();
     let was_truncated = requested > limit;
-    let stop = if was_truncated {
-        Some(DiagramStop {
+    let stop = match (was_truncated, stop) {
+        (false, stop) => stop,
+        (true, None) => Some(DiagramStop {
             code: "diagram/truncated".to_string(),
             message: format!("the figure draws at most {MAX_EXPANSION_SAMPLES} samples; {requested} were supplied"),
             at_index: Some(index_of(limit)),
-        })
-    }
-    else {
-        stop
+        }),
+        (true, Some(existing)) => Some(DiagramStop {
+            message: format!("{}; display clipped to the first {} of {} samples", existing.message, limit, requested),
+            ..existing
+        }),
     };
     if let Some(stop) = &stop {
         let (label, step_status) = match stop.code.as_str() {
@@ -2064,9 +2231,11 @@ fn samples_figure(
             None,
             SemanticRole::Edge,
         ));
-        let label_x = width / 2.0 + (center - width / 2.0) * 0.55;
-        let label_y = root_y + 23.0 + (top_y - (root_y + 23.0)) * 0.55 + 4.0;
-        edge_label(&mut scene, &format!("edge-{offset}-label"), label_x, label_y, format!("[{index}]"));
+        let tier = (offset % 3) as f64;
+        let t = 0.34 + tier * 0.13;
+        let label_x = width / 2.0 + (center - width / 2.0) * t;
+        let label_y = root_y + 23.0 + (top_y - (root_y + 23.0)) * t + 4.0;
+        edge_label(&mut scene, &format!("edge-{offset}-label"), label_x, label_y, format!("[{index}]"), 128.0);
 
         match sample {
             Sample::Term { text, .. } => {
@@ -2250,33 +2419,36 @@ fn chain_figure(
                 .push(ChainNode::Stop { label: "not applicable".to_string(), detail: step.result.clone().unwrap_or_default() }),
         }
     }
+    let computational_stop = steps.last().and_then(|step| match step.status.as_str() {
+        "expanded" => None,
+        status => Some(DiagramStop {
+            code: match status {
+                "budget-exhausted" => "budget/exhausted",
+                "cancelled" => "operation/aborted",
+                "resource-limit" => "resource/output-limit",
+                _ => "rule/not-applicable",
+            }
+            .to_string(),
+            message: step.result.clone().unwrap_or_else(|| match status {
+                "cancelled" => "the operation was aborted before the next step".to_string(),
+                "resource-limit" => "the output recorded limit was reached".to_string(),
+                _ => "the rule stopped before this step".to_string(),
+            }),
+            at_index: Some(step.index),
+        }),
+    });
     let truncated = requested > limit;
-    let stop = if truncated {
-        Some(DiagramStop {
+    let stop = match (truncated, computational_stop) {
+        (false, stop) => stop,
+        (true, None) => Some(DiagramStop {
             code: "diagram/truncated".to_string(),
             message: format!("the figure draws at most {MAX_CONTINUOUS_STEPS} steps; {requested} were supplied"),
             at_index: Some(steps[limit].index),
-        })
-    }
-    else {
-        drawn_steps.last().and_then(|step| match step.status.as_str() {
-            "expanded" => None,
-            status => Some(DiagramStop {
-                code: match status {
-                    "budget-exhausted" => "budget/exhausted",
-                    "cancelled" => "operation/aborted",
-                    "resource-limit" => "resource/output-limit",
-                    _ => "rule/not-applicable",
-                }
-                .to_string(),
-                message: step.result.clone().unwrap_or_else(|| match status {
-                    "cancelled" => "the operation was aborted before the next step".to_string(),
-                    "resource-limit" => "the output recorded limit was reached".to_string(),
-                    _ => "the rule stopped before this step".to_string(),
-                }),
-                at_index: Some(step.index),
-            }),
-        })
+        }),
+        (true, Some(existing)) => Some(DiagramStop {
+            message: format!("{}; display clipped to the first {} of {} steps", existing.message, drawn_steps.len(), requested),
+            ..existing
+        }),
     };
 
     let count = chain.len();
@@ -2335,8 +2507,9 @@ fn chain_figure(
                 &mut scene,
                 &format!("edge-{offset}-label"),
                 (previous + center) / 2.0,
-                row_y - 9.0,
+                row_y - 12.0 - if offset % 2 == 0 { 0.0 } else { 13.0 },
                 format!("[{}]", drawn_steps[offset - 1].index),
+                (box_width + 30.0 - 14.0).max(48.0),
             );
         }
         match node {
@@ -2415,7 +2588,11 @@ fn chain_figure(
             "truncated-note",
             width / 2.0,
             row_y + 86.0,
-            format!("only {} of {requested} supplied steps are drawn; the summary reports truncated=true", drawn_steps.len()),
+            format!(
+                "only {} of {requested} supplied steps are drawn; the summary reports truncated=true{}",
+                drawn_steps.len(),
+                stop.as_ref().map(|stop| format!("; stop: {}", stop.code)).unwrap_or_default()
+            ),
             10.0,
             LAST,
             TextAnchor::Middle,
@@ -2652,8 +2829,10 @@ fn box_node(
     SceneNode::new(NodeKind::RoundedRect { rect: Rect::new(x, y, width, height), radius, style }).with_id(id).with_role(role)
 }
 
-fn edge_label(scene: &mut DisplayScene, id: &str, center_x: f64, baseline_y: f64, content: String) {
-    let width = text_width(&content, 10.0) + 8.0;
+fn edge_label(scene: &mut DisplayScene, id: &str, center_x: f64, baseline_y: f64, content: String, max_width: f64) {
+    let size = (max_width / text_width(&content, 1.0)).clamp(6.5, 10.0);
+    let content = fit_text(&content, (max_width / 0.56 * 1.0).max(max_width), size);
+    let width = (text_width(&content, size) + 8.0).min(max_width.max(24.0));
     scene.push(box_node(
         &format!("{id}-bg"),
         center_x - width / 2.0,
@@ -2666,7 +2845,7 @@ fn edge_label(scene: &mut DisplayScene, id: &str, center_x: f64, baseline_y: f64
         3.0,
         SemanticRole::EdgeLabelBackdrop,
     ));
-    scene.push(label(id, center_x, baseline_y, content, 10.0, ACCENT, TextAnchor::Middle, SemanticRole::EdgeLabel));
+    scene.push(label(id, center_x, baseline_y, content, size, ACCENT, TextAnchor::Middle, SemanticRole::EdgeLabel));
 }
 
 enum LegendMark {
@@ -2764,19 +2943,19 @@ mod tests {
 
     #[test]
     fn mountain_records_parents_and_draws_an_svg() {
-        let report = mountain(SystemId::Bms, "(0)(1)(2)(1)").unwrap();
+        let report = abyss(SystemId::Bms, "(0)(1)(2)(1)").unwrap();
         assert_eq!(report.summary.parents, vec![None, Some(0), Some(1), Some(0)]);
         assert_eq!(report.summary.levels, vec!["0".to_string(), "1".to_string(), "2".to_string(), "1".to_string()]);
         assert_eq!(report.summary.system, "bms");
         assert_eq!(report.summary.nodes, 4);
         assert_eq!(report.summary.edges, 3);
-        assert!(report.svg.contains("column-3"));
+        assert!(report.svg.contains("abyss-cell-0-3"));
         assert!(report.svg.starts_with("<svg"));
     }
 
     #[test]
     fn mountain_requires_a_matrix() {
-        let error = GogError::from(mountain(SystemId::Bms, "omega^2").unwrap_err());
+        let error = GogError::from(abyss(SystemId::Bms, "omega^2").unwrap_err());
         assert_eq!(error.code, ErrorCode::BmsInvalidTerm);
     }
 
@@ -2933,17 +3112,30 @@ mod tests {
     }
 
     #[test]
-    fn a_long_mountain_is_truncated_and_labelled() {
-        let term: String = (0..=32).map(|value| format!("({value})")).collect();
-        let report = mountain(SystemId::Bms, &term).unwrap();
+    fn a_long_lane_abyss_is_truncated_without_calling_the_window_end_the_real_end() {
+        let term: String = (1..=33).map(|value| value.to_string()).collect::<Vec<_>>().join(",");
+        let report = abyss(SystemId::Prss, &term).unwrap();
         assert!(report.summary.truncated);
+        assert_eq!(report.summary.kind, "abyss");
         assert_eq!(report.summary.nodes, MAX_MOUNTAIN_COLUMNS);
+        assert_eq!(report.summary.drawn.to, (MAX_MOUNTAIN_COLUMNS - 1) as u64);
         assert!(report.svg.contains("truncated:"));
+        assert!(report.svg.contains("display window (not the end)"));
+        let columns: Vec<&str> = report.svg.lines().filter(|line| line.contains("-parent\"")).collect();
+        assert!(!columns.is_empty());
+    }
+
+    #[test]
+    fn abyss_rejects_terms_wider_than_its_hard_limit() {
+        let term: String = (0..65).map(|value| format!("({value})")).collect();
+        let error = GogError::from(abyss(SystemId::Bms, &term).unwrap_err());
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+        assert!(error.message.contains("at most 64 columns"), "{}", error.message);
     }
 
     #[test]
     fn a_prss_mountain_points_out_parents_and_rows() {
-        let report = mountain(SystemId::Prss, "1,2,3,3").unwrap();
+        let report = abyss(SystemId::Prss, "1,2,3,3").unwrap();
         assert_eq!(report.summary.system, "prss");
         assert_eq!(report.summary.cells.len(), 4);
         let parents: Vec<Option<u32>> = report.summary.parent_rows.iter().map(|line| line[0]).collect();
@@ -2953,7 +3145,7 @@ mod tests {
 
     #[test]
     fn a_pss_mountain_shows_both_row_parent_tables_and_a_nonzero_shift() {
-        let report = mountain(SystemId::Pss, "(0,0)(1,1)(2,1)").unwrap();
+        let report = abyss(SystemId::Pss, "(0,0)(1,1)(2,1)").unwrap();
         assert_eq!(report.summary.system, "pss");
         assert_eq!(report.summary.cells[2], vec!["2".to_string(), "1".to_string()]);
         assert_eq!(report.summary.parent_rows[2], vec![Some(1), Some(0)]);
@@ -2961,12 +3153,15 @@ mod tests {
     }
 
     #[test]
-    fn a_zero_y_mountain_uses_the_executable_numeric_word_without_claiming_the_standard_domain() {
-        let report = mountain(SystemId::ZeroY, "1,3,5").unwrap();
+    fn a_zero_y_abyss_uses_the_executable_numeric_word_without_claiming_the_standard_domain() {
+        let report = abyss(SystemId::ZeroY, "1,3,5").unwrap();
+        assert_eq!(report.summary.kind, "abyss");
         assert_eq!(report.summary.system, "0-y");
         assert_eq!(report.summary.cells[2][0], "5");
-        assert!(report.svg.contains("standard generative-domain"));
         assert_eq!(report.summary.parent_rows[2][0], Some(1));
+        let figure = report.summary.abyss.expect("0-y abyss carries structured summary");
+        assert_eq!(figure.view, AbyssView::Numbers);
+        assert!(report.summary.rules.iter().all(|rule| rule.id.starts_with("0-y/")));
     }
 
     #[test]
@@ -3006,10 +3201,10 @@ mod tests {
 
     #[test]
     fn zero_y_mountain_keeps_the_height_zero_first_column_node() {
-        let report = mountain(SystemId::ZeroY, "1,2").unwrap();
-        assert_eq!(report.summary.nodes, 2);
+        let report = abyss(SystemId::ZeroY, "1,2").unwrap();
+        assert_eq!(report.summary.nodes, 4, "two columns each carry the explicit value and its auxiliary read-back 1");
         assert_eq!(report.summary.edges, 1);
-        assert_eq!(report.summary.cells, vec![vec!["1".to_string()], vec!["2".to_string()]]);
+        assert_eq!(report.summary.cells, vec![vec!["1".to_string(), "1".to_string()], vec!["2".to_string(), "1".to_string()]]);
         assert_eq!(report.summary.parent_rows, vec![vec![None], vec![Some(0)]]);
         assert_eq!(report.summary.parents, vec![None, Some(0)]);
         assert_eq!(report.summary.levels, vec!["1".to_string(), "2".to_string()]);
@@ -3017,7 +3212,7 @@ mod tests {
 
     #[test]
     fn one_y_mountain_preserves_gaps_and_aligns_by_position() {
-        let report = mountain(SystemId::OneY, "1,2,1,3").unwrap();
+        let report = abyss(SystemId::OneY, "1,2,1,3").unwrap();
         assert_eq!(report.summary.cells.len(), 4);
         assert_eq!(report.summary.nodes, 6);
         assert_eq!(report.summary.edges, 2);
@@ -3031,7 +3226,7 @@ mod tests {
 
     #[test]
     fn omega_y_mountain_counts_and_aligns_leaves() {
-        let report = mountain(SystemId::OmegaY, "1,4,16").unwrap();
+        let report = abyss(SystemId::OmegaY, "1,4,16").unwrap();
         assert_eq!(report.summary.nodes, 12);
         assert_eq!(report.summary.edges, 4);
         assert_eq!(report.summary.cells.len(), 3);
@@ -3041,7 +3236,7 @@ mod tests {
 
     #[test]
     fn wide_one_y_levels_are_kept_as_decimal_strings() {
-        let report = mountain(SystemId::OneY, "1,4294967297").unwrap();
+        let report = abyss(SystemId::OneY, "1,4294967297").unwrap();
         assert_eq!(report.summary.cells.len(), 2);
         assert_eq!(report.summary.levels, vec!["1".to_string(), "4294967297".to_string()]);
         assert_eq!(report.summary.cells[1][0], "4294967297");
@@ -3417,5 +3612,112 @@ mod tests {
         let error = GogError::from(abyss(SystemId::ZeroY, &columns).unwrap_err());
         assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
         assert_eq!(error.params()["option"], serde_json::json!("columns"));
+    }
+
+    #[test]
+    fn lane_abyss_rejects_a_view_switch_and_tracks_a_visible_column() {
+        let error = GogError::from(abyss_with(SystemId::OneY, "1,2,1,3", Some(AbyssView::Matrix), None).unwrap_err());
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+        assert_eq!(error.params()["option"], serde_json::json!("view"));
+        let report = abyss_with(SystemId::OneY, "1,2,1,3", None, Some(2)).unwrap();
+        assert_eq!(report.summary.kind, "abyss");
+        assert!(report.svg.contains("boundary-last"));
+        let error = GogError::from(abyss_with(SystemId::OneY, "1,2,1,3", None, Some(99)).unwrap_err());
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+        assert_eq!(error.params()["option"], serde_json::json!("track"));
+    }
+
+    #[test]
+    fn lane_abyss_reports_row_truncation_without_losing_the_true_row_count() {
+        let cells: Vec<Vec<String>> = (0..MAX_MOUNTAIN_LAYERS).map(|row| vec![format!("v{row}")]).collect();
+        let parent_rows: Vec<Vec<Option<u32>>> = (0..MAX_MOUNTAIN_LAYERS).map(|_| vec![None]).collect();
+        let report = draw_lanes(LaneFigure {
+            system: "1-y",
+            version: "1",
+            heading: "Abyss view · 1-y",
+            subtitle_kind: "test".to_string(),
+            input: "1".to_string(),
+            normalized: "1".to_string(),
+            cells: &cells,
+            parent_rows: &parent_rows,
+            row_count: cells.len(),
+            total_rows: 26,
+            active_row: None,
+            total_columns: 1,
+            requested_track: None,
+            rules: Vec::new(),
+            levels: vec!["v0".to_string()],
+            parents: vec![None],
+            note: Some("test".to_string()),
+        })
+        .unwrap();
+        assert!(report.summary.truncated);
+        assert_eq!(report.summary.nodes, MAX_MOUNTAIN_LAYERS);
+        assert!(report.summary.stop.as_ref().unwrap().message.contains("26 rows exist"));
+        assert!(report.svg.contains("24 of 26 rows"));
+    }
+
+    #[test]
+    fn a_budget_stop_survives_simultaneous_sample_truncation() {
+        let inputs: Vec<String> = (0..20).map(|value| format!("s{value}")).collect();
+        let stop = DiagramStop {
+            code: "budget/exhausted".to_string(),
+            message: "budget limit reached after 3 samples".to_string(),
+            at_index: Some(3),
+        };
+        let report =
+            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[], Some(stop), &[]).unwrap();
+        assert!(report.summary.truncated);
+        let preserved = report.summary.stop.as_ref().unwrap();
+        assert_eq!(preserved.code, "budget/exhausted");
+        assert!(preserved.message.contains("budget limit reached"));
+        assert!(preserved.message.contains("display clipped"));
+        assert!(report.svg.contains("truncated:"));
+        assert!(report.svg.contains("stopped at index"));
+    }
+
+    #[test]
+    fn a_continuous_chain_keeps_its_budget_stop_when_display_is_truncated() {
+        let mut steps: Vec<DiagramStep> =
+            (0..MAX_CONTINUOUS_STEPS as u64).map(|value| step(value, "x", Some("y"), "expanded")).collect();
+        steps.push(step(MAX_CONTINUOUS_STEPS as u64, "y", Some("budget reached"), "budget-exhausted"));
+        let report = reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap();
+        assert!(report.summary.truncated);
+        assert_eq!(report.summary.stop.as_ref().unwrap().code, "budget/exhausted");
+        assert_eq!(report.summary.steps.len(), MAX_CONTINUOUS_STEPS as usize);
+        assert!(report.svg.contains("truncated:"));
+    }
+
+    #[test]
+    fn bms_block_figure_is_layered_and_never_claims_a_nonzero_delta_is_verbatim() {
+        let record = DiagramBlock {
+            root: Some(1),
+            good: vec!["(0,0)".to_string()],
+            bad: vec!["(1,1)".to_string()],
+            copies: 3,
+            head: None,
+            removed: Some("(2,2)".to_string()),
+            added: vec!["(1,1)".to_string(), "(2,1)".to_string(), "(3,1)".to_string()],
+            delta: vec!["1".to_string(), "0".to_string()],
+            result: "(0,0)(1,1)(2,1)(3,1)".to_string(),
+            active_row: Some(1),
+            width: Some(1),
+            candidates: Vec::new(),
+            rule: Some("bms/fundamental-sequence@2".to_string()),
+            ascended: vec![DiagramAscendedCell { column: 1, row: 0 }],
+        };
+        let report = block(SystemId::Bms, "2", Some("(0,0)(1,1)(2,2)"), &record).unwrap();
+        assert_eq!(report.summary.kind, "block");
+        assert_eq!(report.summary.active_row, Some(1));
+        assert!(report.summary.rules.iter().any(|rule| rule.id == "bms/fundamental-sequence@2"));
+        assert!(report.svg.contains("bms/fundamental-sequence@2"));
+        assert!(report.svg.contains("copy 0"));
+        assert!(report.svg.contains("copy 1"));
+        assert!(report.svg.contains("copy 2"));
+        assert!(report.svg.contains("Delta per row = (1, 0)"));
+        assert!(report.svg.contains("nonzero lift"));
+        assert!(!report.svg.contains("copied verbatim"));
+        assert!(report.svg.contains("removed tail: (2,2)"));
+        assert!(report.svg.contains("final read-back: (0,0)(1,1)(2,1)(3,1)"));
     }
 }

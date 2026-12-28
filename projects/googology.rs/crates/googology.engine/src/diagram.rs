@@ -2,13 +2,35 @@
 
 use crate::systems;
 pub use googology_presentation::diagram::{
-    BlockCandidate, DiagramAscendedCell, DiagramBlock, DiagramRange, DiagramReport, DiagramStep, DiagramStop, DiagramSummary,
+    AbyssSummary, AbyssTrackedLeg, AbyssView, BlockCandidate, DiagramAscendedCell, DiagramBlock, DiagramRange, DiagramReport,
+    DiagramStep, DiagramStop, DiagramSummary,
 };
 use googology_types::{error::Result, system::SystemId};
 
-/// 绘制某个记法系统的山视图。
-pub fn mountain(system: SystemId, term: &str) -> Result<DiagramReport> {
-    Ok(googology_presentation::diagram::mountain(system, term)?)
+/// 解析调用方给出的深渊视图名；未知名称属于图的非法选项。
+pub fn parse_abyss_view(raw: &str) -> Result<AbyssView> {
+    match raw {
+        "numbers" => Ok(AbyssView::Numbers),
+        "matrix" => Ok(AbyssView::Matrix),
+        other => Err(googology_presentation::diagram::DiagramError::invalid_option(
+            "view",
+            format!("unknown abyss view `{other}`; use numbers or matrix"),
+        ))?,
+    }
+}
+
+/// 绘制某个记法系统的深渊图。
+pub fn abyss(system: SystemId, term: &str, view: Option<AbyssView>, track: Option<i64>) -> Result<DiagramReport> {
+    let track = match track {
+        None => None,
+        Some(value) => Some(usize::try_from(value).map_err(|_| {
+            googology_presentation::diagram::DiagramError::invalid_option(
+                "track",
+                format!("track column {value} is outside the valid column range"),
+            )
+        })?),
+    };
+    Ok(googology_presentation::diagram::abyss_with(system, term, view, track)?)
 }
 
 /// 绘制记录下来的基本列取样；`indices` 是每个取样条目携带的原观察指标。

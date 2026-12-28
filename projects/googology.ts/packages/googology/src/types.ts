@@ -237,7 +237,7 @@ export interface ReductionOptions {
 }
 
 /** Figure families implemented by the current build. */
-export type DiagramKind = 'mountain' | 'expansion' | 'block';
+export type DiagramKind = 'abyss' | 'expansion' | 'block';
 
 /** How an expansion figure reads its edges. */
 export type ExpansionMode = 'fundamental-sequence' | 'continuous';
@@ -306,6 +306,79 @@ export interface DiagramBlock {
     readonly candidates: readonly BlockCandidate[];
 }
 
+/** The two readings of one abyss figure; switching keeps every leg and cell address. */
+export type AbyssView = 'numbers' | 'matrix';
+
+/** One tracked parent relation in an abyss figure. */
+export interface AbyssTrackedLeg {
+    readonly depth: number;
+    readonly child: number;
+    readonly parent: number;
+    /** Difference in the numbers view; absent in the matrix view. */
+    readonly difference?: string;
+}
+
+/** One cell address in an abyss figure. */
+export interface AbyssCellRef {
+    readonly row: number;
+    readonly column: number;
+}
+
+/** One cell of the numbers view. */
+export interface AbyssValue {
+    readonly row: number;
+    readonly column: number;
+    readonly value: string;
+    readonly kind: 'explicit' | 'unit' | 'auxiliary';
+}
+
+/** One displayed number in an abyss figure. */
+export interface AbyssNumber {
+    readonly row: number;
+    readonly column: number;
+    readonly value: string;
+}
+
+/** One parent address in an abyss figure. */
+export interface AbyssParent {
+    readonly depth: number;
+    readonly column: number;
+    readonly parent?: number;
+}
+
+/** Rule-layer structure shared by both readings of an abyss figure. */
+export interface AbyssStructure {
+    readonly columns: number;
+    readonly depths: number;
+    /** Whether the numbers and matrix readings can be switched in place. */
+    readonly pairable: boolean;
+    /** Canonical BMS matrix; absent for an all-ones word or zero matrix. */
+    readonly matrix?: string;
+    /** Why the two readings cannot be paired. */
+    readonly pairBlock?: string;
+    /** Per-cell numeric readings when verified. */
+    readonly values?: readonly AbyssValue[];
+    /** Per-cell sequence indices. */
+    readonly levels: readonly AbyssNumber[];
+    /** Parent column addresses by depth and column. */
+    readonly parents: readonly AbyssParent[];
+}
+
+/** Machine-readable abyss figure summary. */
+export interface AbyssSummary {
+    readonly view: AbyssView;
+    readonly structure: AbyssStructure;
+    readonly cells: readonly AbyssNumber[];
+    /** Row slots including the trailing auxiliary all-ones row. */
+    readonly rowSlots: number;
+    readonly tracked?: number;
+    readonly trackedLegs: readonly AbyssTrackedLeg[];
+    readonly trackedCells: readonly AbyssCellRef[];
+    readonly drawnNumbers: number;
+    readonly matrixCells: number;
+    readonly legs: number;
+}
+
 /** Machine-readable description of one rendered figure. */
 export interface DiagramSummary {
     readonly kind: DiagramKind;
@@ -320,13 +393,13 @@ export interface DiagramSummary {
     readonly truncated: boolean;
     readonly stop?: DiagramStop;
     readonly rules: readonly RuleReference[];
-    /** Column entries, indexed by column, for a mountain figure; exact decimals. */
+    /** Column entries, indexed by column, for a block or expansion figure. */
     readonly levels?: readonly string[];
-    /** Parent references, indexed by column, for a mountain figure. */
+    /** Parent references, indexed by column, for a block or expansion figure. */
     readonly parents?: readonly (number | null)[];
     /** Expansion records, for an expansion figure. */
     readonly steps?: readonly DiagramStep[];
-    /** Row cells indexed by column then row, for a lane mountain figure. */
+    /** Row cells indexed by column then row, for a lane figure. */
     readonly cells?: readonly (readonly string[])[];
     /** Parent addresses indexed by column then row. */
     readonly parentRows?: readonly (readonly (number | null)[])[];
@@ -334,6 +407,8 @@ export interface DiagramSummary {
     readonly activeRow?: number;
     /** Structured block record, for a block figure. */
     readonly block?: DiagramBlock;
+    /** Structured abyss summary, for an abyss figure. */
+    readonly abyss?: AbyssSummary;
 }
 
 /** Rendered figure and its machine-readable summary. */
@@ -358,15 +433,22 @@ export interface Figure extends DiagramResult {
 // Node addon, the WASM package and TypeScript share one source.
 // `pnpm types:wire` rewrites them; `--check` fails on drift.
 export type {
+    AbyssRequest,
     CompareRequest,
     ConvertRequest,
     ExpansionRequest,
-    MountainRequest,
     OperandRequest,
     ParseRequest,
     RankRequest,
     ReductionRequest,
     TexRequest,
+    WireAbyssCellRef,
+    WireAbyssNumber,
+    WireAbyssParent,
+    WireAbyssStructure,
+    WireAbyssSummary,
+    WireAbyssTrackedLeg,
+    WireAbyssValue,
     WireBound,
     WireBridgeInfo,
     WireBlockCandidate,

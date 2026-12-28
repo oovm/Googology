@@ -8,11 +8,11 @@
 
 import { createRequire } from 'node:module';
 import type {
+    AbyssRequest,
     BlockRequest,
     CompareRequest,
     ConvertRequest,
     ExpansionRequest,
-    MountainRequest,
     ParseRequest,
     RankRequest,
     ReductionRequest,
@@ -55,7 +55,7 @@ export interface NativeBinding {
     drive(request: WireDriveRequest): WireDriveReport;
     convert(request: ConvertRequest): WireConvertReport;
     tex(request: TexRequest): string;
-    diagram_mountain(request: MountainRequest): WireDiagramReport;
+    diagram_abyss(request: AbyssRequest): WireDiagramReport;
     diagram_expansion(request: ExpansionRequest): WireDiagramReport;
     diagram_reduction(request: ReductionRequest): WireDiagramReport;
     diagram_block(request: BlockRequest): WireDiagramReport;

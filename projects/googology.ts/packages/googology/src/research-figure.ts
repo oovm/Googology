@@ -55,7 +55,7 @@ export function researchFigure(record: ResearchCase): string | undefined {
     parts.push(box(32, 82, 270, 250));
     parts.push(text(48, 108, '1 · original matrix', 13, ink, sans, 650));
     parts.push(text(48, 128, 'select the column from B', 10, muted, mono));
-    const columns = ['(0)', '(1,1,1)', model.column, '(1,1,1)'];
+    const columns = ['(0,0,0)', '(1,1,1)', model.column, '(1,1,1)'];
     columns.forEach((column, index) => {
         const x = 46 + index * 61;
         const selected = index === model.columnIndex;
@@ -65,8 +65,8 @@ export function researchFigure(record: ResearchCase): string | undefined {
     parts.push(text(48, 214, `column index ${model.columnIndex}`, 10, muted, mono));
     parts.push(text(48, 236, 'parent chain for row 2:', 10, muted, mono));
     parts.push(text(48, 254, model.parentChain.status, 11, accent, mono, 700));
-    parts.push(text(48, 282, 'The public note gives the copies,', 9.5, muted, sans));
-    parts.push(text(48, 298, 'not the ancestor chain.', 9.5, muted, sans));
+    parts.push(text(48, 282, 'Finite BM4 engine exports the copy columns', 9.5, muted, sans));
+    parts.push(text(48, 298, 'and ascension cells; ordinal reading stays open.', 9.5, muted, sans));
 
     parts.push(box(318, 82, 310, 250));
     parts.push(text(334, 108, '2 · copy family F(k)', 13, ink, sans, 650));
@@ -114,7 +114,7 @@ export function researchFigure(record: ResearchCase): string | undefined {
     parts.push(text(664, 506, model.ordinalParameter.question, 9.5, muted, sans));
     parts.push(text(664, 522, 'status: open', 10, accent, mono, 700));
 
-    parts.push(text(32, 580, 'Transcribed copy columns from the public note. Parent chain not exported by this build. Not a counterexample.', 9.5, muted, mono));
+    parts.push(text(32, 580, 'Finite copy family computed by the BM4 engine at index 2. The ordinal claim remains unproved.', 9.5, muted, mono));
     parts.push('</svg>');
     return parts.join('\n');
 }

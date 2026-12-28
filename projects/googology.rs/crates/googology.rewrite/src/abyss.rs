@@ -186,14 +186,11 @@ pub fn from_zero_y(text: &str, budget: &mut Budget) -> Result<Abyss> {
         return Err(GogError::new(ErrorCode::Internal, "the 0-Y tape reconstruction returned too few value rows"));
     }
     let mut values: Vec<Vec<AbyssValue>> = Vec::with_capacity(depths + 1);
-    for depth in 0..depths {
+    for (depth, parent_line) in parents.iter().take(depths).enumerate() {
         let mut row = Vec::with_capacity(columns);
-        for (column, parent_row) in parents[depth].iter().enumerate() {
+        for (column, parent_row) in parent_line.iter().enumerate() {
             let value = structure.grid.get(depth).and_then(|line| line.get(column)).copied().unwrap_or(1);
-            let kind = if depth == 0 {
-                AbyssValueKind::Explicit
-            }
-            else if parents[depth - 1][column].is_some() {
+            let kind = if depth == 0 || parents[depth - 1][column].is_some() {
                 AbyssValueKind::Explicit
             }
             else {
@@ -209,9 +206,9 @@ pub fn from_zero_y(text: &str, budget: &mut Budget) -> Result<Abyss> {
     values.push((0..columns).map(|_| AbyssValue { value: "1".to_string(), kind: AbyssValueKind::Auxiliary }).collect());
 
     let mut levels: Vec<Vec<u64>> = Vec::with_capacity(depths);
-    for depth in 0..depths {
+    for parent_line in parents.iter().take(depths) {
         let mut row = vec![0u64; columns];
-        for (column, parent) in parents[depth].iter().enumerate() {
+        for (column, parent) in parent_line.iter().enumerate() {
             if let Some(parent) = *parent {
                 if parent >= column {
                     return Err(GogError::new(

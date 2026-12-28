@@ -26,8 +26,8 @@ test('a source-marked or blocked case does not claim a counterexample', () => {
     const lifting = researchCase('bms-three-row-lifting');
     assert.ok(lifting);
     assert.equal(lifting?.state, 'community-claim-unverified');
-    assert.equal(lifting?.reproduction.status, 'blocked');
-    assert.equal(lifting?.reproduction.blocker, 'bms/out-of-domain');
+    assert.equal(lifting?.reproduction.status, 'computed-finite');
+    assert.equal(lifting?.reproduction.blocker, undefined);
     assert.equal(lifting?.firstDivergence, undefined);
     assert.match(lifting?.claim.text ?? '', /Ω_ω/);
 
@@ -52,7 +52,7 @@ test('the three-row copy model records the first constant-fold difference', () =
     assert.equal(model.constantFold.firstDifference.k, 1);
     assert.equal(model.constantFold.firstDifference.predicted, 1);
     assert.equal(model.constantFold.firstDifference.observed, 2);
-    assert.equal(model.parentChain.status, 'not-exported');
+    assert.equal(model.parentChain.status, 'exported-finite');
     assert.equal(model.ordinalParameter.status, 'open');
 
     const svg = researchFigure(record);
@@ -60,8 +60,9 @@ test('the three-row copy model records the first constant-fold difference', () =
     assert.ok(svg.startsWith('<svg'));
     assert.ok(svg.includes('(3,2,0)'));
     assert.ok(svg.includes('first difference at k=1, row 2'));
-    assert.ok(svg.includes('Not a counterexample.'));
+    assert.ok(svg.includes('The ordinal claim remains unproved.'));
     assert.ok(svg.includes('community claim (unverified)'));
+    assert.ok(svg.includes('Finite BM4 engine exports the copy columns'));
 });
 
 test('implementation retractions stay separate from mathematical claims', () => {

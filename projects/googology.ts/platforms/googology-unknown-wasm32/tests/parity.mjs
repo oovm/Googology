@@ -47,17 +47,17 @@ assert.equal(await wasm.tex({ system: 'cnf', term: 'ω^2' }), native.tex({ syste
 assert.deepEqual(await wasm.systems(), native.systems());
 assert.deepEqual(await wasm.rules(), native.rules());
 assert.deepEqual(await wasm.bridges(), native.bridges());
-const ridge = await same('diagram_mountain', { system: 'bms', term: '(0)(1)(2)' }, 'diagramMountain');
+const ridge = await same('diagram_abyss', { system: 'bms', term: '(0)(1)(2)' }, 'diagramAbyss');
 assert.equal(typeof ridge.summary.drawn.from, 'bigint');
-assert.equal(ridge.summary.kind, 'mountain');
-const multi = await same('diagram_mountain', { system: 'bms', term: '(0,0)(1,1)(2,2)' }, 'diagramMountain');
+assert.equal(ridge.summary.kind, 'abyss');
+const multi = await same('diagram_abyss', { system: 'bms', term: '(0,0)(1,1)(2,2)' }, 'diagramAbyss');
 assert.equal(multi.summary.cells.length, 6);
-const pssMountain = await same('diagram_mountain', { system: 'pss', term: '(0,0)(1,1)(2,1)' }, 'diagramMountain');
-assert.deepEqual(pssMountain.summary.parentRows.filter((cell) => cell.column === 2).map((cell) => cell.parent), [1, 0]);
-await same('diagram_mountain', { system: 'prss', term: '1,2,3,3' }, 'diagramMountain');
-await same('diagram_mountain', { system: '0-y', term: '1,3,5' }, 'diagramMountain');
-await same('diagram_mountain', { system: '1-y', term: '1,4,16' }, 'diagramMountain');
-await same('diagram_mountain', { system: 'w-y', term: '1,4,16' }, 'diagramMountain');
+const pssAbyss = await same('diagram_abyss', { system: 'pss', term: '(0,0)(1,1)(2,1)' }, 'diagramAbyss');
+assert.deepEqual(pssAbyss.summary.parentRows.filter((cell) => cell.column === 2).map((cell) => cell.parent), [1, 0]);
+await same('diagram_abyss', { system: 'prss', term: '1,2,3,3' }, 'diagramAbyss');
+await same('diagram_abyss', { system: '0-y', term: '1,3,5' }, 'diagramAbyss');
+await same('diagram_abyss', { system: '1-y', term: '1,4,16' }, 'diagramAbyss');
+await same('diagram_abyss', { system: 'w-y', term: '1,4,16' }, 'diagramAbyss');
 for (const [system, result] of [['1-y', '1,4,15,54'], ['w-y', '1,4,15,57,230,1011']]) {
     const expanded = await same('fs', { system, term: '1,4,16', index: 2n, budget: 1_000_000n });
     assert.equal(expanded.result, result);

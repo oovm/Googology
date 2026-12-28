@@ -58,7 +58,7 @@ const root = findRoot(here);
 const ledger = JSON.parse(readFileSync(path.join(root, 'documentation', 'features.json'), 'utf8')) as {
     registry: { systems: number; rules: number; bridges: number };
     consumerPin: { waeCargoRev: string; waeNpm: string };
-    diagrams: Record<string, { mountain: string; expansion: string; block: string }>;
+    diagrams: Record<string, { abyss: string; expansion: string; block: string }>;
     systems: LedgerSystem[];
     bridges: LedgerBridge[];
 };

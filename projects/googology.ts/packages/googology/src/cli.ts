@@ -18,8 +18,8 @@ import { createCli, type CommandContext, type ParsedOptions } from '@wae/command
 import { CAPABILITY_OPERATIONS, capabilityRows } from './capabilities.js';
 import { CATALOG, CATALOG_LAYERS } from './catalog.js';
 import type { NotationFamily, NotationScheme } from './catalog.js';
-import { block, expansion, mountain, reduction } from './diagram.js';
-import type { DiagramBlock } from './types.js';
+import { abyss, block, expansion, reduction } from './diagram.js';
+import type { AbyssView, DiagramBlock } from './types.js';
 import { EXAMPLE_IDS, exampleArtifacts, isExampleId, runExample } from './examples.js';
 import type { ExampleResult } from './examples.js';
 import { GoogologyError } from './errors.js';
@@ -249,10 +249,10 @@ function scaleOf(kind: ComparisonKind | undefined): RankScale {
 function diagramKindOption(options: ParsedOptions, ctx: CommandContext): DiagramKind {
     const raw = requiredOption(options, ctx, 'kind');
     const normalized = raw.trim().toLowerCase().replace(/_/g, '-');
-    if (normalized === 'mountain') return 'mountain';
+    if (normalized === 'abyss') return 'abyss';
     if (normalized === 'expansion') return 'expansion';
     if (normalized === 'block') return 'block';
-    throw new GoogologyError('cli/invalid-option', `unknown figure kind \`${raw}\`; use mountain, expansion or block`);
+    throw new GoogologyError('cli/invalid-option', `unknown figure kind \`${raw}\`; use abyss, expansion or block`);
 }
 
 function expansionModeOption(options: ParsedOptions): ExpansionMode {
@@ -714,6 +714,8 @@ cli.command('conv', 'cli.cmd.conv')
 cli.command('draw', 'cli.cmd.draw')
     .option('--system <system>', 'cli.opt.system')
     .option('--kind <kind>', 'cli.opt.diagramKind')
+    .option('--view <view>', 'cli.opt.diagramView')
+    .option('--track <n>', 'cli.opt.diagramTrack')
     .option('--mode <mode>', 'cli.opt.mode')
     .option('--record <path>', 'cli.opt.record')
     .option('--take <n>', 'cli.opt.take')
@@ -727,7 +729,7 @@ cli.command('draw', 'cli.cmd.draw')
                 options,
                 0,
                 ctx,
-                'gog draw <term> --kind mountain|expansion|block [--system <id>] [--mode fundamental-sequence|continuous] [--take <n>] [--indices <i,j,...>] [--index <n>] [--budget <n>] [--record <path>] [--out <path>] [--json]',
+                'gog draw <term> --kind abyss|expansion|block [--system <id>] [--view numbers|matrix] [--track <n>] [--mode fundamental-sequence|continuous] [--take <n>] [--indices <i,j,...>] [--index <n>] [--budget <n>] [--record <path>] [--out <path>] [--json]',
             );
             const parsed = parseInput(raw, systemOption(options));
             const kind = diagramKindOption(options, ctx);
@@ -748,6 +750,12 @@ cli.command('draw', 'cli.cmd.draw')
             ) {
                 throw new GoogologyError('diagram/invalid-option', '`--index`, `--indices`, `--mode` and `--budget` apply only to `--kind expansion`');
             }
+            if (
+                kind !== 'abyss' &&
+                (optionText(options, 'view') !== undefined || optionText(options, 'track') !== undefined)
+            ) {
+                throw new GoogologyError('diagram/invalid-option', '`--view` and `--track` apply only to `--kind abyss`');
+            }
             if (indices !== undefined && mode === 'continuous') {
                 throw new GoogologyError('diagram/invalid-option', '`--indices` applies only to fundamental-sequence sampling; continuous expansion uses one `--index`');
             }
@@ -755,8 +763,8 @@ cli.command('draw', 'cli.cmd.draw')
                 throw new GoogologyError('diagram/invalid-option', '`--indices` and `--take` cannot be combined');
             }
             const figure =
-                kind === 'mountain'
-                    ? drawMountain(parsed)
+                kind === 'abyss'
+                    ? drawAbyss(parsed, options)
                     : kind === 'block'
                       ? await drawBlock(parsed, options)
                       : drawExpansion(parsed, mode, take, index, indices, budget, optionText(options, 'index') !== undefined);
@@ -775,8 +783,23 @@ cli.command('draw', 'cli.cmd.draw')
         }),
     );
 
-function drawMountain(term: Term) {
-    return mountain(term);
+function trackOption(options: ParsedOptions): number | undefined {
+    const raw = optionText(options, 'track');
+    if (raw === undefined) return undefined;
+    const text = raw.trim();
+    if (!/^-?\d+$/.test(text)) {
+        throw new GoogologyError('cli/invalid-number', '`--track` must be an integer column index');
+    }
+    const value = Number(text);
+    if (!Number.isSafeInteger(value)) {
+        throw new GoogologyError('cli/invalid-number', '`--track` is too large');
+    }
+    return value;
+}
+
+function drawAbyss(term: Term, options: ParsedOptions) {
+    const view = optionText(options, 'view') as AbyssView | undefined;
+    return abyss(term, { view, track: trackOption(options) });
 }
 
 function recordInteger(raw: unknown, where: string, legacy: string[]): number | undefined {
@@ -1152,11 +1175,11 @@ function figureMark(status: string | undefined): string {
 
 function renderSupport(ctx: CommandContext): void {
     const rows = capabilityRows();
-    const head = ['id', 'batch', ...CAPABILITY_OPERATIONS.map((operation) => operation.id), 'mountain', 'expansion-figure', 'block'];
+    const head = ['id', 'batch', ...CAPABILITY_OPERATIONS.map((operation) => operation.id), 'abyss', 'expansion-figure', 'block'];
     ctx.stdout(head.join('\t'));
     for (const row of rows) {
         const cells = CAPABILITY_OPERATIONS.map((operation) => statusMark(row.operations[operation.id].status));
-        const figures = [row.figures?.mountain, row.figures?.expansion, row.figures?.block].map(figureMark);
+        const figures = [row.figures?.abyss, row.figures?.expansion, row.figures?.block].map(figureMark);
         ctx.stdout([row.id, row.batch, ...cells, ...figures].join('\t'));
     }
     ctx.stdout('');
@@ -1165,7 +1188,7 @@ function renderSupport(ctx: CommandContext): void {
         ctx.stdout(`  version: ${row.version}`);
         ctx.stdout(`  scope: ${row.scope}`);
         if (row.figures !== undefined) {
-            ctx.stdout(`  figures: mountain=${row.figures.mountain}, expansion=${row.figures.expansion}, block=${row.figures.block}`);
+            ctx.stdout(`  figures: abyss=${row.figures.abyss}, expansion=${row.figures.expansion}, block=${row.figures.block}`);
         }
         if (row.source !== undefined) {
             ctx.stdout(`  source: ${row.source}`);

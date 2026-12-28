@@ -117,6 +117,8 @@ pub struct WireBmsExpansion {
     pub added: Vec<String>,
     /// 规范结果。
     pub result: String,
+    /// 从原矩阵末尾删除的最后一列文本。
+    pub removed: Option<String>,
     /// 多行展开的活动行；一行展开不携带该字段。
     #[js_name = "active_row"]
     pub active_row: Option<u32>,
@@ -284,6 +286,7 @@ impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
             copies: record.copies,
             added: record.added.clone(),
             result: record.result.clone(),
+            removed: Some(record.removed.clone()),
             active_row: record.active_row,
             delta: record.delta.clone(),
             ascended: record
@@ -499,6 +502,7 @@ mod tests {
                 bad: vec!["(2)".to_string()],
                 copies,
                 added: vec!["(2)".to_string()],
+                removed: "(3)".to_string(),
                 result: "(())".to_string(),
                 active_row: None,
                 delta: None,

@@ -22,7 +22,7 @@ use googology::{
     },
 };
 use googology_wire::{
-    BlockRequest, CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest,
+    AbyssRequest, BlockRequest, CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, OperandRequest, ParseRequest,
     RankRequest, ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport,
     WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest,
     WireGrowthResumeRequest, WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
@@ -279,12 +279,13 @@ pub fn tex(request: JsValue) -> Result<String, JsValue> {
     render_tex(request_system(&request.system)?, &request.term).map_err(fail)
 }
 
-/// 由一个 BM4 项渲染山形图。
+/// 由一个记法项渲染深渊图。
 #[wasm_bindgen]
-pub fn diagram_mountain(request: JsValue) -> Result<JsValue, JsValue> {
-    let request = MountainRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
+pub fn diagram_abyss(request: JsValue) -> Result<JsValue, JsValue> {
+    let request = AbyssRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
-    let report = diagram::mountain(system, &request.term).map_err(fail)?;
+    let view = request.view.as_deref().map(diagram::parse_abyss_view).transpose().map_err(fail)?;
+    let report = diagram::abyss(system, &request.term, view, request.track).map_err(fail)?;
     to_wasm(WireDiagramReport::try_from(&report).map_err(internal_error)?)
 }
 

@@ -5,11 +5,237 @@
 //! `steps` 是渲染器写出的记录回读，形状与报告侧完全同一份结构。
 
 use googology_engine::diagram::{
-    DiagramReport as EngineDiagramReport, DiagramStep as EngineDiagramStep, DiagramStop as EngineDiagramStop,
+    AbyssSummary as EngineAbyssSummary, AbyssView as EngineAbyssView, DiagramReport as EngineDiagramReport,
+    DiagramStep as EngineDiagramStep, DiagramStop as EngineDiagramStop,
 };
+use googology_rewrite::abyss::AbyssValueKind;
 use serde::Deserialize;
 
 use crate::report::{WireBlockExpansion, WireRuleReference};
+
+/// 深渊图追踪的一条父关系。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssTrackedLeg {
+    /// 深度行号。
+    pub depth: u32,
+    /// 子列。
+    pub child: u32,
+    /// 父列。
+    pub parent: u32,
+    /// 数值视图中的差；矩阵视图没有。
+    pub difference: Option<String>,
+}
+
+/// 深渊图的一个格地址。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssCellRef {
+    /// 行号（数值视图含辅助行）。
+    pub row: u32,
+    /// 列号。
+    pub column: u32,
+}
+
+/// 深渊数值视图的一个格。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssValue {
+    /// 深度行号。
+    pub row: u32,
+    /// 列号。
+    pub column: u32,
+    /// 十进制精确文本。
+    pub value: String,
+    /// 来源：`explicit`、`unit` 或 `auxiliary`。
+    pub kind: String,
+}
+
+/// 深渊矩阵或显示行中的一个数字格。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssNumber {
+    /// 行号。
+    pub row: u32,
+    /// 列号。
+    pub column: u32,
+    /// 十进制文本。
+    pub value: String,
+}
+
+/// 深渊图的一个父地址。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssParent {
+    /// 深度行号。
+    pub depth: u32,
+    /// 列号。
+    pub column: u32,
+    /// 父列；没有父项时为空。
+    pub parent: Option<u32>,
+}
+
+/// 深渊图的规则层结构。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssStructure {
+    /// 列数。
+    pub columns: u32,
+    /// 含父关系的层数。
+    pub depths: u32,
+    /// 数值视图与矩阵视图是否可对读切换。
+    pub pairable: bool,
+    /// 规范 BMS 文本；全 1 原词或零矩阵为空。
+    pub matrix: Option<String>,
+    /// 不能对读的原因。
+    pub pair_block: Option<String>,
+    /// 数值视图逐格数值；没有经核验的数值读数时为空。
+    pub values: Vec<WireAbyssValue>,
+    /// 阶数矩阵逐格数值。
+    pub levels: Vec<WireAbyssNumber>,
+    /// 每层每列的父列地址。
+    pub parents: Vec<WireAbyssParent>,
+}
+
+/// 深渊图的机器可读摘要。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssSummary {
+    /// 当前视图：`numbers` 或 `matrix`。
+    pub view: String,
+    /// 规则层结构。
+    pub structure: WireAbyssStructure,
+    /// 当前视图逐行数字文本。
+    pub cells: Vec<WireAbyssNumber>,
+    /// 行槽数（含末层辅助槽）。
+    pub row_slots: u32,
+    /// 红色追踪列。
+    pub tracked: Option<u32>,
+    /// 被追踪的父关系。
+    pub tracked_legs: Vec<WireAbyssTrackedLeg>,
+    /// 被红色强化的数字格。
+    pub tracked_cells: Vec<WireAbyssCellRef>,
+    /// 当前视图绘制的数字个数。
+    pub drawn_numbers: u32,
+    /// 有效矩阵格数。
+    pub matrix_cells: u32,
+    /// 父关系总数。
+    pub legs: u32,
+}
+
+fn abyss_view_text(view: EngineAbyssView) -> &'static str {
+    match view {
+        EngineAbyssView::Numbers => "numbers",
+        EngineAbyssView::Matrix => "matrix",
+    }
+}
+
+fn abyss_kind_text(kind: AbyssValueKind) -> &'static str {
+    match kind {
+        AbyssValueKind::Explicit => "explicit",
+        AbyssValueKind::Unit => "unit",
+        AbyssValueKind::Auxiliary => "auxiliary",
+    }
+}
+
+impl TryFrom<&EngineAbyssSummary> for WireAbyssSummary {
+    type Error = String;
+
+    fn try_from(summary: &EngineAbyssSummary) -> Result<Self, Self::Error> {
+        let structure = &summary.structure;
+        let mut values = Vec::new();
+        if let Some(rows) = &structure.values {
+            for (row, line) in rows.iter().enumerate() {
+                for (column, cell) in line.iter().enumerate() {
+                    values.push(WireAbyssValue {
+                        row: count_of(row, "abyss.structure.values[].row")?,
+                        column: count_of(column, "abyss.structure.values[].column")?,
+                        value: cell.value.clone(),
+                        kind: abyss_kind_text(cell.kind).to_string(),
+                    });
+                }
+            }
+        }
+        let mut levels = Vec::new();
+        for (row, line) in structure.levels.iter().enumerate() {
+            for (column, value) in line.iter().enumerate() {
+                levels.push(WireAbyssNumber {
+                    row: count_of(row, "abyss.structure.levels[].row")?,
+                    column: count_of(column, "abyss.structure.levels[].column")?,
+                    value: value.to_string(),
+                });
+            }
+        }
+        let mut parents = Vec::new();
+        for (depth, line) in structure.parents.iter().enumerate() {
+            for (column, parent) in line.iter().enumerate() {
+                parents.push(WireAbyssParent {
+                    depth: count_of(depth, "abyss.structure.parents[].depth")?,
+                    column: count_of(column, "abyss.structure.parents[].column")?,
+                    parent: parent.map(|value| count_of(value, "abyss.structure.parents[].parent")).transpose()?,
+                });
+            }
+        }
+        let mut cells = Vec::new();
+        for (row, line) in summary.cells.iter().enumerate() {
+            for (column, value) in line.iter().enumerate() {
+                cells.push(WireAbyssNumber {
+                    row: count_of(row, "abyss.cells[].row")?,
+                    column: count_of(column, "abyss.cells[].column")?,
+                    value: value.clone(),
+                });
+            }
+        }
+        Ok(Self {
+            view: abyss_view_text(summary.view).to_string(),
+            structure: WireAbyssStructure {
+                columns: count_of(structure.columns, "abyss.structure.columns")?,
+                depths: count_of(structure.depths, "abyss.structure.depths")?,
+                pairable: structure.pairable,
+                matrix: structure.matrix.clone(),
+                pair_block: structure.pair_block.clone(),
+                values,
+                levels,
+                parents,
+            },
+            cells,
+            row_slots: count_of(summary.row_slots, "abyss.row_slots")?,
+            tracked: summary.tracked.map(|value| count_of(value, "abyss.tracked")).transpose()?,
+            tracked_legs: summary
+                .tracked_legs
+                .iter()
+                .map(|leg| {
+                    Ok(WireAbyssTrackedLeg {
+                        depth: count_of(leg.depth, "abyss.tracked_legs[].depth")?,
+                        child: count_of(leg.child, "abyss.tracked_legs[].child")?,
+                        parent: count_of(leg.parent, "abyss.tracked_legs[].parent")?,
+                        difference: leg.difference.clone(),
+                    })
+                })
+                .collect::<Result<Vec<_>, String>>()?,
+            tracked_cells: summary
+                .tracked_cells
+                .iter()
+                .map(|(row, column)| {
+                    Ok(WireAbyssCellRef {
+                        row: count_of(*row, "abyss.tracked_cells[].row")?,
+                        column: count_of(*column, "abyss.tracked_cells[].column")?,
+                    })
+                })
+                .collect::<Result<Vec<_>, String>>()?,
+            drawn_numbers: count_of(summary.drawn_numbers, "abyss.drawn_numbers")?,
+            matrix_cells: count_of(summary.matrix_cells, "abyss.matrix_cells")?,
+            legs: count_of(summary.legs, "abyss.legs")?,
+        })
+    }
+}
 
 /// 山图中某一列某一行的条目文本。
 #[cfg_attr(feature = "native", wae::object)]
@@ -159,6 +385,8 @@ pub struct WireDiagramSummary {
     pub active_row: Option<u32>,
     /// 块展开记录，当该图形是块展开图时。
     pub block: Option<WireBlockExpansion>,
+    /// 深渊图摘要，当该图形是深渊图时。
+    pub abyss: Option<WireAbyssSummary>,
 }
 
 /// 已渲染的图形及其机器可读摘要。
@@ -225,6 +453,7 @@ impl TryFrom<&EngineDiagramReport> for WireDiagramReport {
                     .collect(),
                 active_row: summary.active_row,
                 block: summary.block.as_ref().map(WireBlockExpansion::from),
+                abyss: summary.abyss.as_ref().map(WireAbyssSummary::try_from).transpose()?,
             },
         })
     }

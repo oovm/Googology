@@ -366,6 +366,8 @@ pub struct ExpansionRecord {
     pub copies: u64,
     /// 按顺序追加的列。
     pub added: Vec<String>,
+    /// 从原矩阵末尾删除的最后一列文本。
+    pub removed: String,
     /// 规范结果。
     pub result: String,
     /// 多行展开的活动行；一行展开不携带该字段。
@@ -479,6 +481,7 @@ pub fn expand_recorded(
         bad: bad_text,
         copies,
         added,
+        removed: column_text(last),
         result: result.display(),
         active_row: None,
         delta: None,
@@ -650,6 +653,7 @@ pub fn expand_multi_recorded(
         bad: bad_text,
         copies,
         added,
+        removed: column_text(&matrix.columns[last]),
         result: result.display(),
         active_row: Some(active_row as u32),
         delta: Some(delta.iter().map(u32::to_string).collect()),

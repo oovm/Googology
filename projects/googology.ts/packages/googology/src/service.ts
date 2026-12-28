@@ -9,6 +9,7 @@
 import { GoogologyError, NotImplementedError, errorCodes, type GoogologyErrorCode } from './errors.js';
 import { nativeBinding } from './native.js';
 import type {
+    AbyssView,
     BridgeInfo,
     ComparisonKind,
     GrowthState,
@@ -275,9 +276,21 @@ export function drive(system: SystemId, term: string, request: DriveRequest): Wi
     );
 }
 
-/** Renders a mountain figure from a BM4 term and its derived parent references. */
-export function diagramMountain(system: SystemId, term: string): WireDiagramReport {
-    return invoke<WireDiagramReport>(() => binding('diagram_mountain').diagram_mountain({ system, term }));
+/** Renders an abyss figure from one term; both views share the same rule layer. */
+export function diagramAbyss(
+    system: SystemId,
+    term: string,
+    view?: AbyssView,
+    track?: number,
+): WireDiagramReport {
+    return invoke<WireDiagramReport>(() =>
+        binding('diagram_abyss').diagram_abyss({
+            system,
+            term,
+            ...(view === undefined ? {} : { view }),
+            ...(track === undefined ? {} : { track: BigInt(track) }),
+        }),
+    );
 }
 
 /** Renders already-computed fundamental-sequence samples; no expansion runs here. */
