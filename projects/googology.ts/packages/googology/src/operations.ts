@@ -13,14 +13,18 @@ import {
     compareTerms,
     parseDerivationTraceRecord,
     parseExpansionTraceRecord,
+    parseSamplingRecord,
     replayRunRecord,
     runPlan,
     toDerivationTraceRecord,
     toExpansionTraceRecord,
     toRunRecord,
+    toSamplingRecord,
 } from './terms.js';
 import type {
     AnyTerm,
+    BmsExpansionRecord,
+    BlockExpansionRecord,
     ConversionResult,
     DerivationTraceRecord,
     ExpansionStepRecord,
@@ -34,6 +38,10 @@ import type {
     RunResult,
     RunPlanRecord,
     RunStepRecord,
+    SamplingEntryRecord,
+    SamplingRecord,
+    SamplingStopRecord,
+    YExpansionRecord,
 } from './terms.js';
 import type { FundamentalSequenceOptions } from './types.js';
 import { bridges, fgh, hardy, resumeGrowth, rules, sgh } from './systems.js';
@@ -42,7 +50,10 @@ export { compareTerms as compare, rankTerm as rank, convertTerm as convert };
 export { bridges, fgh, hardy, resumeGrowth, rules, sgh };
 export { replayRunRecord, toRunRecord };
 export { parseDerivationTraceRecord, parseExpansionTraceRecord, toDerivationTraceRecord, toExpansionTraceRecord };
+export { parseSamplingRecord, toSamplingRecord };
 export type {
+    BmsExpansionRecord,
+    BlockExpansionRecord,
     DerivationTraceRecord,
     ExpansionStepRecord,
     ExpansionTraceRecord,
@@ -50,6 +61,10 @@ export type {
     RunRecord,
     RunReplay,
     RunStepRecord,
+    SamplingEntryRecord,
+    SamplingRecord,
+    SamplingStopRecord,
+    YExpansionRecord,
 };
 
 /** Returns the fundamental sequence of a term that supports expansion. */

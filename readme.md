@@ -116,6 +116,7 @@ generated `pkg/` directory is a build artifact.
 ```ts
 import { bms, cnf, compare, fgh, hardy, sgh, veblen } from '@sxo/googology';
 import { abyss, expansion, reduction } from '@sxo/googology/diagram';
+import { parseSamplingRecord, toSamplingRecord } from '@sxo/googology/operations';
 
 const a = cnf.parse('ω^2 + 3');
 const b = cnf.parse('ω^3');
@@ -132,6 +133,8 @@ sgh(cnf.parse('ω'), 2n); // G_ω(2) = 3
 
 const sampling = b.fundamentalSequence().sample({ take: 4 });
 sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));
+const samplingRecord = toSamplingRecord(sampling);
+expansion(parseSamplingRecord(JSON.parse(JSON.stringify(samplingRecord)))).toSvg();
 
 const plain = b.fundamentalSequence().take(4); // still a normal array
 const ridge = abyss(bms.parse('(0)(1)(2)(1)')); // toSvg() draws it
@@ -187,6 +190,8 @@ pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 -
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --trace-out expansion-trace.json --out chain.svg --json
 pnpm gog draw cnf:"ω^2" --kind expansion --trace expansion-trace.json --out replayed-chain.svg --json
+pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --indices 2,7 --sampling-out sampling-record.json --out samples.svg --json
+pnpm gog draw cnf:"ω^2" --kind expansion --sampling sampling-record.json --out replayed-samples.svg --json
 pnpm gog draw w-y:"1,2,4,5,4" --kind expansion --mode continuous --index 2 --take 3 --leg-based-ascension --trace-out omega-y-trace.json --out omega-y-chain.svg
 pnpm gog draw goodstein:"g[2](ω + 1)" --kind expansion --steps 2 --out goodstein-steps.svg --json
 

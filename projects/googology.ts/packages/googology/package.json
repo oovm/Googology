@@ -37,7 +37,7 @@
     "scripts": {
         "build": "tsc -p tsconfig.json",
         "typecheck": "tsc -p tsconfig.test.json --noEmit",
-        "test": "tsc -p tsconfig.test.json && node --test dist-test/tests/smoke.test.js dist-test/tests/contract.test.js dist-test/tests/wire.test.js dist-test/tests/examples.test.js dist-test/tests/research.test.js dist-test/tests/capabilities.test.js dist-test/tests/catalog.test.js dist-test/tests/features.test.js dist-test/tests/zero-y.test.js dist-test/tests/bms-multi.test.js dist-test/tests/corpora.test.js dist-test/tests/prss-diagram.test.js dist-test/tests/one-y.test.js dist-test/tests/run-record.test.js dist-test/tests/cli-derivation.test.js dist-test/tests/derivation-diagram.test.js dist-test/tests/expansion-record.test.js dist-test/tests/y-block-variant.test.js",
+        "test": "tsc -p tsconfig.test.json && node --test dist-test/tests/smoke.test.js dist-test/tests/contract.test.js dist-test/tests/wire.test.js dist-test/tests/examples.test.js dist-test/tests/research.test.js dist-test/tests/capabilities.test.js dist-test/tests/catalog.test.js dist-test/tests/features.test.js dist-test/tests/zero-y.test.js dist-test/tests/bms-multi.test.js dist-test/tests/corpora.test.js dist-test/tests/prss-diagram.test.js dist-test/tests/one-y.test.js dist-test/tests/run-record.test.js dist-test/tests/cli-derivation.test.js dist-test/tests/derivation-diagram.test.js dist-test/tests/expansion-record.test.js dist-test/tests/sampling-record.test.js dist-test/tests/y-block-variant.test.js",
         "example:cnf": "tsc -p tsconfig.test.json && node dist-test/examples/cnf-index-conventions.js",
         "example:bms": "tsc -p tsconfig.test.json && node dist-test/examples/bms-single-step.js"
     },

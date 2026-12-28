@@ -17,8 +17,9 @@ import type {
     OrdinalTerm,
     ReductionTrace,
     Sampling,
+    SamplingRecord,
 } from './terms.js';
-import { isTerm, parseExpansionTraceRecord, validateDerivationTrace } from './terms.js';
+import { isTerm, parseExpansionTraceRecord, parseSamplingRecord, validateDerivationTrace } from './terms.js';
 import type {
     AbyssLaneCell,
     AbyssLaneRow,
@@ -258,7 +259,20 @@ export function abyss(term: AnyTerm, options: AbyssOptions = {}): Figure {
 }
 
 function isSampling(value: unknown): value is Sampling<OrdinalTerm> {
-    return typeof value === 'object' && value !== null && Array.isArray((value as { entries?: unknown }).entries);
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        Array.isArray((value as { entries?: unknown }).entries) &&
+        isTerm((value as { source?: unknown }).source)
+    );
+}
+
+function isSamplingRecord(value: unknown): value is SamplingRecord {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        (typeof (value as { source?: unknown }).source === 'string' || 'schema' in value)
+    );
 }
 
 function renderExpansion(
@@ -321,8 +335,15 @@ function sampleRules(entries: readonly { readonly rule?: string }[]): readonly s
  * recorded stop is drawn as a dashed node. Nothing is expanded again.
  */
 export function expansion(samples: Sampling<OrdinalTerm>): Figure;
+export function expansion(samples: SamplingRecord): Figure;
 export function expansion(samples: readonly AnyTerm[], source?: AnyTerm): Figure;
-export function expansion(input: readonly AnyTerm[] | Sampling<OrdinalTerm>, source?: AnyTerm): Figure {
+export function expansion(
+    input: readonly AnyTerm[] | Sampling<OrdinalTerm> | SamplingRecord,
+    source?: AnyTerm,
+): Figure {
+    if (Array.isArray(input)) {
+        return renderExpansion(input, source, undefined);
+    }
     if (isSampling(input)) {
         const stop =
             input.stop === undefined ? undefined : { code: input.stop.code, message: input.stop.message, at_index: input.stop.atIndex };
@@ -334,7 +355,28 @@ export function expansion(input: readonly AnyTerm[] | Sampling<OrdinalTerm>, sou
             sampleRules(input.entries),
         );
     }
-    return renderExpansion(input, source, undefined);
+    if (isSamplingRecord(input)) {
+        const record = parseSamplingRecord(input);
+        const stop =
+            record.stop === undefined
+                ? undefined
+                : {
+                      code: record.stop.code,
+                      message: record.stop.message,
+                      ...(record.stop.atIndex === undefined ? {} : { at_index: BigInt(record.stop.atIndex) }),
+                  };
+        return new RenderedFigure(
+            service.diagramExpansion(
+                record.system,
+                record.entries.map((entry) => entry.term),
+                record.source,
+                stop,
+                record.entries.map((entry) => BigInt(entry.index)),
+                sampleRules(record.entries),
+            ),
+        );
+    }
+    throw new GoogologyError('diagram/invalid-option', '`expansion` expects a parsed term array, sampling result or sampling record');
 }
 
 /**

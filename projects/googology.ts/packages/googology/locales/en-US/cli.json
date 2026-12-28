@@ -21,6 +21,8 @@
             "record": "saved block-record JSON for --kind block",
             "traceRecord": "saved derivation or continuous expansion record JSON for --kind expansion",
             "drawTraceOut": "write the continuous expansion record JSON to this path (requires --mode continuous)",
+            "samplingRecord": "saved fundamental-sequence sampling record JSON for --kind expansion",
+            "drawSamplingOut": "write the sampling record JSON to this path (requires --mode fundamental-sequence)",
             "mode": "expansion reading (fundamental-sequence or continuous)",
             "drawSteps": "number of deterministic derivation steps to draw (goodstein or hydra)",
             "take": "samples or steps to draw (default 4)",

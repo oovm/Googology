@@ -260,6 +260,80 @@ export interface BlockExpansion {
 
 export type { BlockCandidate } from './types.js';
 
+/** The BM4 split snapshot stored inside a saved sampling entry. */
+export interface BmsExpansionRecord {
+    readonly root: number;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: string;
+    readonly added: readonly string[];
+    readonly result: string;
+    readonly activeRow?: number;
+    readonly delta?: readonly string[];
+    readonly ascended?: readonly AscendedCell[];
+}
+
+/** The 0-Y block-copy split snapshot stored inside a saved sampling entry. */
+export interface YExpansionRecord {
+    readonly root: number;
+    readonly activeRow: number;
+    readonly width: number;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: string;
+    readonly head: string;
+    readonly added: readonly string[];
+    readonly result: string;
+    readonly removed?: string;
+    readonly candidates?: readonly BlockCandidate[];
+}
+
+/** The structural block snapshot stored inside a saved sampling entry. */
+export interface BlockExpansionRecord {
+    readonly rule?: string;
+    readonly root?: number;
+    readonly activeRow?: number;
+    readonly width?: number;
+    readonly good: readonly string[];
+    readonly bad: readonly string[];
+    readonly copies: string;
+    readonly head?: string;
+    readonly removed?: string;
+    readonly added: readonly string[];
+    readonly delta: readonly string[];
+    readonly ascended: readonly AscendedCell[];
+    readonly result: string;
+    readonly candidates: readonly BlockCandidate[];
+}
+
+/** One saved fundamental-sequence sample with exact decimal observation fields. */
+export interface SamplingEntryRecord {
+    readonly index: string;
+    readonly term: string;
+    readonly rule: string;
+    readonly bms?: BmsExpansionRecord;
+    readonly y?: YExpansionRecord;
+    readonly block?: BlockExpansionRecord;
+}
+
+/** Stop details stored in a saved sampling record. */
+export interface SamplingStopRecord {
+    readonly code: string;
+    readonly message: string;
+    readonly atIndex?: string;
+}
+
+/** A saved fundamental-sequence sampling record with an explicit schema version. */
+export interface SamplingRecord {
+    readonly schema: 1;
+    readonly system: SystemId;
+    readonly ruleset: string;
+    readonly source: string;
+    readonly entries: readonly SamplingEntryRecord[];
+    readonly truncated: boolean;
+    readonly stop?: SamplingStopRecord;
+}
+
 /** Why a sampling stopped before reaching the requested count. */
 export interface SampleStop {
     readonly code: string;
@@ -2065,6 +2139,426 @@ export function toExpansionTraceRecord(trace: ExpansionTrace): ExpansionTraceRec
         ruleset: trace.ruleset,
         source: trace.source,
         steps,
+    });
+}
+
+const SAMPLING_STOP_CODES: ReadonlySet<string> = new Set([
+    'budget/exhausted',
+    'rule/not-applicable',
+    'operation/aborted',
+    'resource/output-limit',
+]);
+
+const SAMPLING_CANDIDATE_RELATIONS: ReadonlySet<string> = new Set(['less', 'equal', 'greater', 'unknown']);
+
+function samplingInvalid(where: string, message: string, params: Readonly<Record<string, unknown>> = {}): never {
+    expansionInvalid(message, { field: where, ...params });
+}
+
+function samplingObject(raw: unknown, where: string): Record<string, unknown> {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+        samplingInvalid(where, `${where} must be a JSON object`);
+    }
+    return raw as Record<string, unknown>;
+}
+
+function samplingString(raw: unknown, where: string): string {
+    if (typeof raw !== 'string') {
+        samplingInvalid(where, `${where} must be a string`, { value: String(raw) });
+    }
+    return raw;
+}
+
+function samplingNonEmptyString(raw: unknown, where: string): string {
+    const value = samplingString(raw, where);
+    if (value.length === 0) {
+        samplingInvalid(where, `${where} must be a non-empty string`);
+    }
+    return value;
+}
+
+function samplingStringArray(raw: unknown, where: string): readonly string[] {
+    if (!Array.isArray(raw) || raw.some((item) => typeof item !== 'string')) {
+        samplingInvalid(where, `${where} must be an array of strings`);
+    }
+    return [...(raw as string[])];
+}
+
+function samplingOptionalString(raw: unknown, where: string): string | undefined {
+    return raw === undefined ? undefined : samplingString(raw, where);
+}
+
+function samplingOptionalStringArray(raw: unknown, where: string): readonly string[] | undefined {
+    return raw === undefined ? undefined : samplingStringArray(raw, where);
+}
+
+function samplingNonNegativeInteger(raw: unknown, where: string): number {
+    if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0) {
+        samplingInvalid(where, `${where} must be a non-negative safe integer`);
+    }
+    return raw;
+}
+
+function samplingOptionalNonNegativeInteger(raw: unknown, where: string): number | undefined {
+    return raw === undefined ? undefined : samplingNonNegativeInteger(raw, where);
+}
+
+function samplingCanonicalU64(raw: unknown, where: string): string {
+    if (typeof raw !== 'string' || !/^(0|[1-9]\d*)$/.test(raw)) {
+        samplingInvalid(where, `${where} must be a canonical non-negative u64 decimal string`, {
+            value: String(raw),
+        });
+    }
+    const parsed = BigInt(raw);
+    if (parsed > 0xffff_ffff_ffff_ffffn) {
+        samplingInvalid(where, `${where} must fit in an unsigned 64-bit integer`, { value: raw });
+    }
+    return raw;
+}
+
+function samplingEncodeU64(value: bigint, where: string): string {
+    if (typeof value !== 'bigint' || value < 0n || value > 0xffff_ffff_ffff_ffffn) {
+        samplingInvalid(where, `${where} must be a non-negative u64 bigint`, { value: String(value) });
+    }
+    return value.toString();
+}
+
+function samplingRuleRegistered(system: SystemId, rule: string): boolean {
+    return service
+        .rules()
+        .some(
+            (registered) =>
+                registered.id === rule &&
+                registered.system === system &&
+                registered.id.startsWith(`${system}/fundamental-sequence@`),
+        );
+}
+
+function parseSamplingAscended(raw: unknown, where: string): readonly AscendedCell[] {
+    if (!Array.isArray(raw)) {
+        samplingInvalid(where, `${where} must be an array of ascended cells`);
+    }
+    return raw.map((item, offset) => {
+        const cellWhere = `${where}[${offset}]`;
+        const cell = samplingObject(item, cellWhere);
+        return {
+            column: samplingNonNegativeInteger(cell.column, `${cellWhere}.column`),
+            row: samplingNonNegativeInteger(cell.row, `${cellWhere}.row`),
+        };
+    });
+}
+
+function parseSamplingCandidates(raw: unknown, where: string): readonly BlockCandidate[] {
+    if (!Array.isArray(raw)) {
+        samplingInvalid(where, `${where} must be an array of candidates`);
+    }
+    return raw.map((item, offset) => {
+        const candidateWhere = `${where}[${offset}]`;
+        const candidate = samplingObject(item, candidateWhere);
+        if (typeof candidate.accepted !== 'boolean') {
+            samplingInvalid(`${candidateWhere}.accepted`, `${candidateWhere}.accepted must be a boolean`);
+        }
+        let relation: CandidateRelation | undefined;
+        if (candidate.relation !== undefined) {
+            if (typeof candidate.relation !== 'string' || !SAMPLING_CANDIDATE_RELATIONS.has(candidate.relation)) {
+                samplingInvalid(`${candidateWhere}.relation`, `${candidateWhere}.relation must be less, equal, greater or unknown`, {
+                    value: String(candidate.relation),
+                });
+            }
+            relation = candidate.relation as CandidateRelation;
+        }
+        return {
+            column: samplingNonNegativeInteger(candidate.column, `${candidateWhere}.column`),
+            value: samplingNonEmptyString(candidate.value, `${candidateWhere}.value`),
+            accepted: candidate.accepted,
+            ...(relation === undefined ? {} : { relation }),
+        };
+    });
+}
+
+function parseBmsRecord(raw: unknown, where: string, term: string): BmsExpansionRecord {
+    const record = samplingObject(raw, where);
+    const result = samplingNonEmptyString(record.result, `${where}.result`);
+    if (result !== term) {
+        samplingInvalid(`${where}.result`, `${where}.result must match the sampling entry term`, {
+            expected: term,
+            value: result,
+        });
+    }
+    const activeRow = samplingOptionalNonNegativeInteger(record.activeRow, `${where}.activeRow`);
+    const delta = samplingOptionalStringArray(record.delta, `${where}.delta`);
+    const ascended = record.ascended === undefined ? undefined : parseSamplingAscended(record.ascended, `${where}.ascended`);
+    return {
+        root: samplingNonNegativeInteger(record.root, `${where}.root`),
+        good: samplingStringArray(record.good, `${where}.good`),
+        bad: samplingStringArray(record.bad, `${where}.bad`),
+        copies: samplingCanonicalU64(record.copies, `${where}.copies`),
+        added: samplingStringArray(record.added, `${where}.added`),
+        result,
+        ...(activeRow === undefined ? {} : { activeRow }),
+        ...(delta === undefined ? {} : { delta }),
+        ...(ascended === undefined ? {} : { ascended }),
+    };
+}
+
+function parseYRecord(raw: unknown, where: string, term: string): YExpansionRecord {
+    const record = samplingObject(raw, where);
+    const result = samplingNonEmptyString(record.result, `${where}.result`);
+    if (result !== term) {
+        samplingInvalid(`${where}.result`, `${where}.result must match the sampling entry term`, {
+            expected: term,
+            value: result,
+        });
+    }
+    const removed = samplingOptionalString(record.removed, `${where}.removed`);
+    const candidates =
+        record.candidates === undefined ? undefined : parseSamplingCandidates(record.candidates, `${where}.candidates`);
+    return {
+        root: samplingNonNegativeInteger(record.root, `${where}.root`),
+        activeRow: samplingNonNegativeInteger(record.activeRow, `${where}.activeRow`),
+        width: samplingNonNegativeInteger(record.width, `${where}.width`),
+        good: samplingStringArray(record.good, `${where}.good`),
+        bad: samplingStringArray(record.bad, `${where}.bad`),
+        copies: samplingCanonicalU64(record.copies, `${where}.copies`),
+        head: samplingNonEmptyString(record.head, `${where}.head`),
+        added: samplingStringArray(record.added, `${where}.added`),
+        result,
+        ...(removed === undefined ? {} : { removed }),
+        ...(candidates === undefined ? {} : { candidates }),
+    };
+}
+
+function parseBlockRecord(raw: unknown, where: string, term: string, system: SystemId): BlockExpansionRecord {
+    const record = samplingObject(raw, where);
+    const result = samplingNonEmptyString(record.result, `${where}.result`);
+    if (result !== term) {
+        samplingInvalid(`${where}.result`, `${where}.result must match the sampling entry term`, {
+            expected: term,
+            value: result,
+        });
+    }
+    let rule: string | undefined;
+    if (record.rule !== undefined) {
+        rule = samplingNonEmptyString(record.rule, `${where}.rule`);
+        if (!samplingRuleRegistered(system, rule)) {
+            samplingInvalid(`${where}.rule`, `${where}.rule must cite a registered ${system} fundamental-sequence rule`, {
+                value: rule,
+            });
+        }
+    }
+    const root = samplingOptionalNonNegativeInteger(record.root, `${where}.root`);
+    const activeRow = samplingOptionalNonNegativeInteger(record.activeRow, `${where}.activeRow`);
+    const width = samplingOptionalNonNegativeInteger(record.width, `${where}.width`);
+    const head = samplingOptionalString(record.head, `${where}.head`);
+    const removed = samplingOptionalString(record.removed, `${where}.removed`);
+    return {
+        ...(rule === undefined ? {} : { rule }),
+        ...(root === undefined ? {} : { root }),
+        ...(activeRow === undefined ? {} : { activeRow }),
+        ...(width === undefined ? {} : { width }),
+        good: samplingStringArray(record.good, `${where}.good`),
+        bad: samplingStringArray(record.bad, `${where}.bad`),
+        copies: samplingCanonicalU64(record.copies, `${where}.copies`),
+        ...(head === undefined ? {} : { head }),
+        ...(removed === undefined ? {} : { removed }),
+        added: samplingStringArray(record.added, `${where}.added`),
+        delta: samplingStringArray(record.delta, `${where}.delta`),
+        ascended: parseSamplingAscended(record.ascended, `${where}.ascended`),
+        result,
+        candidates: parseSamplingCandidates(record.candidates, `${where}.candidates`),
+    };
+}
+
+function parseSamplingStop(raw: unknown, where: string): SamplingStopRecord | undefined {
+    if (raw === undefined) {
+        return undefined;
+    }
+    const stop = samplingObject(raw, where);
+    if (typeof stop.code !== 'string' || !SAMPLING_STOP_CODES.has(stop.code)) {
+        samplingInvalid(`${where}.code`, `${where}.code must be budget/exhausted, rule/not-applicable, operation/aborted or resource/output-limit`, {
+            value: String(stop.code),
+        });
+    }
+    const message = samplingNonEmptyString(stop.message, `${where}.message`);
+    const atIndex = stop.atIndex === undefined ? undefined : samplingCanonicalU64(stop.atIndex, `${where}.atIndex`);
+    return {
+        code: stop.code,
+        message,
+        ...(atIndex === undefined ? {} : { atIndex }),
+    };
+}
+
+/** Parses and strictly validates a saved fundamental-sequence sampling record. */
+export function parseSamplingRecord(value: unknown): SamplingRecord {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        samplingInvalid('sampling', 'a sampling record must be a JSON object');
+    }
+    const raw = value as Record<string, unknown>;
+    if (raw.schema !== 1) {
+        samplingInvalid('schema', 'a sampling record must have schema 1', { value: String(raw.schema) });
+    }
+    const system = normalizeSystemId(raw.system);
+    if (system === undefined) {
+        samplingInvalid('system', 'a sampling record needs a registered `system`', { value: String(raw.system) });
+    }
+    if (system === 'nat' || system === 'goodstein') {
+        samplingInvalid(`system`, `the \`${system}\` system has no fundamental-sequence sampling record`, {
+            value: system,
+        });
+    }
+    const expectedRuleset = `${system}@${installedVersion(system)}`;
+    if (raw.ruleset !== expectedRuleset) {
+        samplingInvalid('ruleset', `a ${system} sampling record must pin ruleset \`${expectedRuleset}\``, {
+            value: String(raw.ruleset),
+        });
+    }
+    const source = samplingNonEmptyString(raw.source, 'source');
+    if (typeof raw.truncated !== 'boolean') {
+        samplingInvalid('truncated', 'a sampling record must carry a boolean `truncated`');
+    }
+    if (!Array.isArray(raw.entries)) {
+        samplingInvalid('entries', 'a sampling record must contain an `entries` array');
+    }
+    const stop = parseSamplingStop(raw.stop, 'stop');
+    if (raw.entries.length === 0 && stop === undefined) {
+        samplingInvalid('entries', 'a sampling record needs at least one entry or a recorded stop');
+    }
+    const entries: SamplingEntryRecord[] = raw.entries.map((item, offset) => {
+        const where = `entries[${offset}]`;
+        const entry = samplingObject(item, where);
+        const index = samplingCanonicalU64(entry.index, `${where}.index`);
+        const term = samplingNonEmptyString(entry.term, `${where}.term`);
+        const rule = samplingNonEmptyString(entry.rule, `${where}.rule`);
+        if (!samplingRuleRegistered(system, rule)) {
+            samplingInvalid(`${where}.rule`, `${where}.rule must cite a registered ${system} fundamental-sequence rule`, {
+                value: rule,
+            });
+        }
+        const bms = entry.bms === undefined ? undefined : parseBmsRecord(entry.bms, `${where}.bms`, term);
+        const y = entry.y === undefined ? undefined : parseYRecord(entry.y, `${where}.y`, term);
+        const block = entry.block === undefined ? undefined : parseBlockRecord(entry.block, `${where}.block`, term, system);
+        return {
+            index,
+            term,
+            rule,
+            ...(bms === undefined ? {} : { bms }),
+            ...(y === undefined ? {} : { y }),
+            ...(block === undefined ? {} : { block }),
+        };
+    });
+    return {
+        schema: 1,
+        system,
+        ruleset: expectedRuleset,
+        source,
+        entries,
+        truncated: raw.truncated,
+        ...(stop === undefined ? {} : { stop }),
+    };
+}
+
+function toBmsRecord(snapshot: BmsExpansion, where: string): BmsExpansionRecord {
+    return {
+        root: snapshot.root,
+        good: [...snapshot.good],
+        bad: [...snapshot.bad],
+        copies: samplingEncodeU64(snapshot.copies, `${where}.copies`),
+        added: [...snapshot.added],
+        result: snapshot.result,
+        ...(snapshot.activeRow === undefined ? {} : { activeRow: snapshot.activeRow }),
+        ...(snapshot.delta === undefined ? {} : { delta: [...snapshot.delta] }),
+        ...(snapshot.ascended === undefined
+            ? {}
+            : { ascended: snapshot.ascended.map((cell) => ({ column: cell.column, row: cell.row })) }),
+    };
+}
+
+function toYRecord(snapshot: YExpansion, where: string): YExpansionRecord {
+    return {
+        root: snapshot.root,
+        activeRow: snapshot.activeRow,
+        width: snapshot.width,
+        good: [...snapshot.good],
+        bad: [...snapshot.bad],
+        copies: samplingEncodeU64(snapshot.copies, `${where}.copies`),
+        head: snapshot.head,
+        added: [...snapshot.added],
+        result: snapshot.result,
+        ...(snapshot.removed === undefined ? {} : { removed: snapshot.removed }),
+        ...(snapshot.candidates === undefined ? {} : { candidates: snapshot.candidates.map((candidate) => ({ ...candidate })) }),
+    };
+}
+
+function toBlockRecord(snapshot: BlockExpansion, where: string): BlockExpansionRecord {
+    return {
+        ...(snapshot.rule === undefined ? {} : { rule: snapshot.rule }),
+        ...(snapshot.root === undefined ? {} : { root: snapshot.root }),
+        ...(snapshot.activeRow === undefined ? {} : { activeRow: snapshot.activeRow }),
+        ...(snapshot.width === undefined ? {} : { width: snapshot.width }),
+        good: [...snapshot.good],
+        bad: [...snapshot.bad],
+        copies: samplingEncodeU64(snapshot.copies, `${where}.copies`),
+        ...(snapshot.head === undefined ? {} : { head: snapshot.head }),
+        ...(snapshot.removed === undefined ? {} : { removed: snapshot.removed }),
+        added: [...snapshot.added],
+        delta: [...snapshot.delta],
+        ascended: snapshot.ascended.map((cell) => ({ column: cell.column, row: cell.row })),
+        result: snapshot.result,
+        candidates: snapshot.candidates.map((candidate) => ({ ...candidate })),
+    };
+}
+
+/** Wraps one recorded sampling result in the versioned JSON record envelope. */
+export function toSamplingRecord(sampling: Sampling<OrdinalTerm>): SamplingRecord {
+    if (
+        typeof sampling !== 'object' ||
+        sampling === null ||
+        typeof sampling.ruleset !== 'string' ||
+        typeof sampling.truncated !== 'boolean' ||
+        typeof sampling.source !== 'object' ||
+        sampling.source === null ||
+        typeof sampling.source.text !== 'string' ||
+        typeof sampling.source.system !== 'string' ||
+        !Array.isArray(sampling.entries)
+    ) {
+        samplingInvalid('sampling', '`toSamplingRecord` expects a recorded sampling result');
+    }
+    const entries = sampling.entries.map((entry, offset): SamplingEntryRecord => {
+        const where = `entries[${offset}]`;
+        if (typeof entry !== 'object' || entry === null || typeof entry.term !== 'object' || entry.term === null) {
+            samplingInvalid(where, `${where} must be a recorded sample entry`);
+        }
+        if (typeof entry.rule !== 'string' || entry.rule.length === 0) {
+            samplingInvalid(`${where}.rule`, `${where}.rule must cite a registered fundamental-sequence rule`);
+        }
+        const entryRecord: SamplingEntryRecord = {
+            index: samplingEncodeU64(entry.index, `${where}.index`),
+            term: samplingNonEmptyString(entry.term.text, `${where}.term`),
+            rule: entry.rule,
+            ...(entry.bms === undefined ? {} : { bms: toBmsRecord(entry.bms, `${where}.bms`) }),
+            ...(entry.y === undefined ? {} : { y: toYRecord(entry.y, `${where}.y`) }),
+            ...(entry.block === undefined ? {} : { block: toBlockRecord(entry.block, `${where}.block`) }),
+        };
+        return entryRecord;
+    });
+    const stop: SamplingStopRecord | undefined =
+        sampling.stop === undefined
+            ? undefined
+            : {
+                  code: sampling.stop.code,
+                  message: sampling.stop.message,
+                  ...(sampling.stop.atIndex === undefined
+                      ? {}
+                      : { atIndex: samplingEncodeU64(sampling.stop.atIndex, 'stop.atIndex') }),
+              };
+    return parseSamplingRecord({
+        schema: 1,
+        system: sampling.source.system,
+        ruleset: sampling.ruleset,
+        source: sampling.source.text,
+        entries,
+        truncated: sampling.truncated,
+        ...(stop === undefined ? {} : { stop }),
     });
 }
 

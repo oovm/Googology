@@ -1718,6 +1718,27 @@ fn samples_figure(
     if samples.is_empty() && stop.is_none() {
         return Err(DiagramError::invalid_option("expansion", "at least one computed sample is required"));
     }
+    if source.is_some_and(str::is_empty) {
+        return Err(DiagramError::invalid_option("source", "a recorded sampling source must not be empty"));
+    }
+    if !indices.is_empty() && indices.len() != samples.len() {
+        return Err(DiagramError::invalid_option(
+            "indices",
+            format!(
+                "the sample indices must match the {} recorded samples, but {} were supplied",
+                samples.len(),
+                indices.len()
+            ),
+        ));
+    }
+    for (position, rule) in request_rules.iter().enumerate() {
+        if !sampling_rule_allowed(system, rule) {
+            return Err(DiagramError::invalid_option(
+                format!("rules[{position}]"),
+                format!("`{rule}` is not a registered {} fundamental-sequence rule", system.as_str()),
+            ));
+        }
+    }
     let requested = samples.len();
     let limit = requested.min(MAX_EXPANSION_SAMPLES as usize);
     let drawn_samples = &samples[..limit];
@@ -2156,6 +2177,17 @@ fn resolve_expansion_rules(
     }
 }
 
+/// 取样记录允许引用的基本列规则集合；随规则版本显式列出，不接受未知后缀。
+fn sampling_rule_allowed(system: SystemId, rule: &str) -> bool {
+    match system {
+        SystemId::Nat | SystemId::Goodstein => false,
+        SystemId::Bms => matches!(rule, "bms/fundamental-sequence@1" | "bms/fundamental-sequence@2"),
+        SystemId::Bocf => rule == "bocf/fundamental-sequence@2",
+        SystemId::OmegaY => matches!(rule, "w-y/fundamental-sequence@1" | "w-y/fundamental-sequence@2"),
+        other => rule == fundamental_sequence_rule(other),
+    }
+}
+
 fn fundamental_sequence_rule(system: SystemId) -> &'static str {
     match system {
         SystemId::Nat | SystemId::Goodstein => "rule/not-applicable",
@@ -2316,6 +2348,70 @@ mod tests {
         assert_eq!(unsupported.code(), "diagram/unsupported");
         let unsupported = reduction(SystemId::Nat, "1", "1", &[]).unwrap_err();
         assert_eq!(unsupported.code(), "diagram/unsupported");
+    }
+
+    #[test]
+    fn sample_inputs_reject_empty_source_mismatched_indices_and_unknown_rules() {
+        let sample = vec!["ω".to_string()];
+        let empty_source = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some(""), &sample, &[0], None, &[])
+            .unwrap_err();
+        assert_eq!(empty_source.code(), "diagram/invalid-option");
+        assert_eq!(empty_source.params()["option"], serde_json::json!("source"));
+
+        let mismatched =
+            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &sample, &[0, 1], None, &[])
+                .unwrap_err();
+        assert_eq!(mismatched.code(), "diagram/invalid-option");
+        assert_eq!(mismatched.params()["option"], serde_json::json!("indices"));
+
+        let bad_rule = samples(
+            SystemId::Cnf,
+            googology_ordinal::cnf::VERSION,
+            Some("ω^2"),
+            &sample,
+            &[0],
+            None,
+            &["cnf/fundamental-sequence@2".to_string()],
+        )
+        .unwrap_err();
+        assert_eq!(bad_rule.code(), "diagram/invalid-option");
+        assert_eq!(bad_rule.params()["option"], serde_json::json!("rules[0]"));
+
+        let foreign_rule = samples(
+            SystemId::Bms,
+            bms::VERSION,
+            Some("(0)(1)(2)"),
+            &sample,
+            &[0],
+            None,
+            &["cnf/fundamental-sequence@1".to_string()],
+        )
+        .unwrap_err();
+        assert_eq!(foreign_rule.code(), "diagram/invalid-option");
+
+        let bms = samples(
+            SystemId::Bms,
+            bms::VERSION,
+            Some("(0)(1)(2)"),
+            &["(0)(1)(1)(1)".to_string()],
+            &[4],
+            None,
+            &["bms/fundamental-sequence@2".to_string()],
+        )
+        .unwrap();
+        assert_eq!(bms.summary.steps[0].rule.as_deref(), Some("bms/fundamental-sequence@2"));
+
+        let omega_y = samples(
+            SystemId::OmegaY,
+            "1",
+            Some("1,2,4,5,4"),
+            &sample,
+            &[0],
+            None,
+            &["w-y/fundamental-sequence@2".to_string()],
+        )
+        .unwrap();
+        assert_eq!(omega_y.summary.steps[0].rule.as_deref(), Some("w-y/fundamental-sequence@2"));
     }
 
     #[test]

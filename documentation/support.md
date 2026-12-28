@@ -45,6 +45,8 @@
 
 连续展开记录以 `schema: 1` 保存为 `ExpansionTraceRecord`，由 `toExpansionTraceRecord` 从 `ExpansionTrace` 生成，观察下标 `index` 以无前导零的规范十进制 `u64` 字符串保存；`parseExpansionTraceRecord`、`diagram.reduction` 与 Rust 展示层共用同一套连续性校验。记录只接受已安装且具有基本列规则的体系（拒绝 `nat` 与 `goodstein`）、等于已安装版本的 `ruleset`、非空 `source` 与非空步骤、全链一致的观察下标，以及首步 `from === source`、后续 `from` 衔接上一步 `result` 的链式关系；`expanded` 步必须带非空 `result` 和已注册的该体系 `*/fundamental-sequence@*` 规则，停止状态（`not-applicable`、`budget-exhausted`、`cancelled`、`resource-limit`）只能位于末步且不得带 `result` 或 `rule`。校验只检查结构、链式关系与规则注册身份，不解析项也不重跑基本列；`gog draw --mode continuous --trace-out` 保存记录，`gog draw --trace` 按 `start` 或 `source` 区分两类记录并仅消费已保存记录重画。`w-y` 的 `legBasedAscension` 记录可引用 `w-y/fundamental-sequence@2`，其 `ruleset` 仍固定为已安装的 `w-y@1`。
 
+基本列取样记录以 `schema: 1` 保存为 `SamplingRecord`，由 `toSamplingRecord` 从 `Sampling` 生成，`parseSamplingRecord`、`diagram.expansion(record)` 与 Rust 展示层 `samples_figure` 共用校验边界。顶层锁定已安装且具有基本列的体系（拒绝 `nat`/`goodstein`）、当前 `system@version` 的 `ruleset`、非空 `source`、布尔 `truncated` 与条目数组（空条目必须带 `stop`）；条目 `index` 为规范十进制 `u64` 字符串并保留原顺序与重复值，`term` 与 `rule` 非空，`rule` 必须是该体系已注册的 `*/fundamental-sequence@*` 规则。可选 `bms`/`y`/`block` 快照按公开结构逐字段校验，`copies` 等大整数同样保存为规范十进制字符串；`stop` 的 `code` 仅允许 `budget/exhausted`、`rule/not-applicable`、`operation/aborted`、`resource/output-limit`，`message` 非空，`atIndex` 若存在须为规范 `u64` 字符串。校验只检查结构、下标、快照形状与规则身份，不解析项、不重算基本列，也不证明推导正确；`gog draw --mode fundamental-sequence --sampling-out` 保存记录，`gog draw --sampling` 仅消费记录重画，冲突、体系/源项不符或篡改均返回 `diagram/invalid-option`。`w-y` 的 `legBasedAscension=true` 条目可携带 `w-y/fundamental-sequence@2` 与块快照 `rule`，其 `ruleset` 仍为 `w-y@1`；BMS 多行条目可携带 `bms/fundamental-sequence@2`。
+
 ## 展开验收条件
 
 将展开能力标为 `supported` 前，须锁定规则版本与来源，按固定指标复现来源中的展开，记录父列、复制部分、副本数和新增列，并在超出适用域时返回类型化错误。

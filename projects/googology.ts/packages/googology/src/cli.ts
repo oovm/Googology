@@ -29,12 +29,23 @@ import { researchFigure } from './research-figure.js';
 import type { ResearchCase } from './research.js';
 import * as service from './service.js';
 import { bridges, compare, fgh, hardy, hydra, parseTerm, rules, sgh, systems, version } from './systems.js';
-import type { AnyTerm, DerivationTrace, DerivationTraceRecord, ExpansionTrace, ExpansionTraceRecord } from './terms.js';
+import type {
+    AnyTerm,
+    DerivationTrace,
+    DerivationTraceRecord,
+    ExpansionTrace,
+    ExpansionTraceRecord,
+    OrdinalTerm,
+    Sampling,
+    SamplingRecord,
+} from './terms.js';
 import {
     parseDerivationTraceRecord,
     parseExpansionTraceRecord,
+    parseSamplingRecord,
     toDerivationTraceRecord,
     toExpansionTraceRecord,
+    toSamplingRecord,
 } from './terms.js';
 import type { Basis, CompareResult, ComparisonKind, DiagramKind, ExpansionMode, GrowthResult, SystemId } from './types.js';
 
@@ -868,6 +879,8 @@ cli.command('draw', 'cli.cmd.draw')
     .option('--record <path>', 'cli.opt.record')
     .option('--trace <path>', 'cli.opt.traceRecord')
     .option('--trace-out <path>', 'cli.opt.drawTraceOut')
+    .option('--sampling <path>', 'cli.opt.samplingRecord')
+    .option('--sampling-out <path>', 'cli.opt.drawSamplingOut')
     .option('--take <n>', 'cli.opt.take')
     .option('--index <n>', 'cli.opt.index')
     .option('--indices <list>', 'cli.opt.indices')
@@ -891,9 +904,62 @@ cli.command('draw', 'cli.cmd.draw')
             const budget = integerOption(options, 'budget', 8192);
             const tracePath = optionText(options, 'trace');
             const traceOutPath = optionText(options, 'trace-out');
+            const samplingPath = optionText(options, 'sampling');
+            const samplingOutPath = optionText(options, 'sampling-out');
             let traceRecord: DerivationTraceRecord | ExpansionTraceRecord | undefined;
+            let samplingRecord: SamplingRecord | undefined;
             let parsed: Term;
-            if (tracePath !== undefined) {
+            if (samplingPath !== undefined) {
+                if (kind !== 'expansion') {
+                    throw new GoogologyError('diagram/invalid-option', '`--sampling` applies only to `--kind expansion`');
+                }
+                if (
+                    optionText(options, 'steps') !== undefined ||
+                    optionText(options, 'record') !== undefined ||
+                    tracePath !== undefined ||
+                    traceOutPath !== undefined ||
+                    samplingOutPath !== undefined ||
+                    indices !== undefined ||
+                    optionText(options, 'index') !== undefined ||
+                    optionText(options, 'mode') !== undefined ||
+                    optionText(options, 'take') !== undefined ||
+                    optionText(options, 'budget') !== undefined ||
+                    flag(options, 'leg-based-ascension')
+                ) {
+                    throw new GoogologyError(
+                        'diagram/invalid-option',
+                        '`--sampling` cannot be combined with `--steps`, `--record`, `--trace`, `--trace-out`, `--sampling-out`, `--index`, `--indices`, `--mode`, `--take`, `--budget` or `--leg-based-ascension`',
+                    );
+                }
+                let stored: unknown;
+                try {
+                    stored = JSON.parse(await readFile(samplingPath, 'utf8'));
+                } catch (error) {
+                    throw new GoogologyError(
+                        'diagram/invalid-option',
+                        `could not read sampling record \`${samplingPath}\`: ${error instanceof Error ? error.message : String(error)}`,
+                    );
+                }
+                const record = parseSamplingRecord(stored);
+                samplingRecord = record;
+                const givenSystem = systemOption(options);
+                if (givenSystem !== undefined && givenSystem !== record.system) {
+                    throw new GoogologyError('diagram/invalid-option', '`--system` does not match the sampling record system', {
+                        params: { system: givenSystem },
+                    });
+                }
+                parsed = parseDerivationInput(raw, givenSystem ?? record.system);
+                if (parsed.system !== record.system) {
+                    throw new GoogologyError('diagram/invalid-option', 'the term system does not match the sampling record', {
+                        params: { system: parsed.system },
+                    });
+                }
+                if (parsed.text !== record.source) {
+                    throw new GoogologyError('diagram/invalid-option', 'the term does not match the sampling record source', {
+                        params: { expected: record.source, value: parsed.text },
+                    });
+                }
+            } else if (tracePath !== undefined) {
                 if (kind !== 'expansion') {
                     throw new GoogologyError('diagram/invalid-option', '`--trace` applies only to `--kind expansion`');
                 }
@@ -905,11 +971,12 @@ cli.command('draw', 'cli.cmd.draw')
                     optionText(options, 'mode') !== undefined ||
                     optionText(options, 'take') !== undefined ||
                     optionText(options, 'budget') !== undefined ||
-                    traceOutPath !== undefined
+                    traceOutPath !== undefined ||
+                    samplingOutPath !== undefined
                 ) {
                     throw new GoogologyError(
                         'diagram/invalid-option',
-                        '`--trace` cannot be combined with `--steps`, `--record`, `--index`, `--indices`, `--mode`, `--take`, `--budget` or `--trace-out`',
+                        '`--trace` cannot be combined with `--steps`, `--record`, `--index`, `--indices`, `--mode`, `--take`, `--budget`, `--trace-out` or `--sampling-out`',
                     );
                 }
                 let stored: unknown;
@@ -1013,12 +1080,14 @@ cli.command('draw', 'cli.cmd.draw')
                     optionText(options, 'mode') !== undefined ||
                     optionText(options, 'record') !== undefined ||
                     optionText(options, 'trace') !== undefined ||
+                    samplingPath !== undefined ||
+                    samplingOutPath !== undefined ||
                     optionText(options, 'take') !== undefined ||
                     optionText(options, 'budget') !== undefined
                 ) {
                     throw new GoogologyError(
                         'diagram/invalid-option',
-                        '`--steps` cannot be combined with `--index`, `--indices`, `--mode`, `--record`, `--trace`, `--take` or `--budget`',
+                        '`--steps` cannot be combined with `--index`, `--indices`, `--mode`, `--record`, `--trace`, `--sampling`, `--sampling-out`, `--take` or `--budget`',
                     );
                 }
                 derivationSteps = integerOption(options, 'steps', 0);
@@ -1038,11 +1107,35 @@ cli.command('draw', 'cli.cmd.draw')
                     optionText(options, 'record') !== undefined ||
                     indices !== undefined ||
                     optionText(options, 'view') !== undefined ||
+                    optionText(options, 'track') !== undefined ||
+                    samplingPath !== undefined ||
+                    samplingOutPath !== undefined
+                ) {
+                    throw new GoogologyError(
+                        'diagram/invalid-option',
+                        '`--trace-out` cannot be combined with `--steps`, `--record`, `--indices`, `--view`, `--track`, `--sampling` or `--sampling-out`',
+                    );
+                }
+            }
+            if (samplingOutPath !== undefined) {
+                if (kind !== 'expansion') {
+                    throw new GoogologyError('diagram/invalid-option', '`--sampling-out` applies only to `--kind expansion`');
+                }
+                if (mode !== 'fundamental-sequence' || optionText(options, 'mode') === undefined) {
+                    throw new GoogologyError('diagram/invalid-option', '`--sampling-out` requires `--mode fundamental-sequence`');
+                }
+                if (
+                    optionText(options, 'steps') !== undefined ||
+                    optionText(options, 'record') !== undefined ||
+                    tracePath !== undefined ||
+                    traceOutPath !== undefined ||
+                    samplingPath !== undefined ||
+                    optionText(options, 'view') !== undefined ||
                     optionText(options, 'track') !== undefined
                 ) {
                     throw new GoogologyError(
                         'diagram/invalid-option',
-                        '`--trace-out` cannot be combined with `--steps`, `--record`, `--indices`, `--view` or `--track`',
+                        '`--sampling-out` cannot be combined with `--steps`, `--record`, `--trace`, `--trace-out`, `--sampling`, `--view` or `--track`',
                     );
                 }
             }
@@ -1056,34 +1149,52 @@ cli.command('draw', 'cli.cmd.draw')
                 }
             }
             let continuousTrace: ExpansionTrace | undefined;
+            let sampled: Sampling<OrdinalTerm> | undefined;
             const figure =
                 kind === 'abyss'
                     ? drawAbyss(parsed, options)
                     : kind === 'block'
                       ? await drawBlock(parsed, options, index, budget, legBasedAscension)
-                      : derivationSteps !== undefined
-                        ? drawStepChain(parsed, derivationSteps)
-                        : traceRecord !== undefined
-                          ? reduction(traceRecord)
-                          : drawExpansion(
-                                parsed,
-                                mode,
-                                take,
-                                index,
-                                indices,
-                                budget,
-                                optionText(options, 'index') !== undefined,
-                                legBasedAscension,
-                                traceOutPath === undefined
-                                    ? undefined
-                                    : (trace) => {
-                                          continuousTrace = trace;
-                                      },
-                            );
+                      : samplingRecord !== undefined
+                        ? expansion(samplingRecord)
+                        : derivationSteps !== undefined
+                          ? drawStepChain(parsed, derivationSteps)
+                          : traceRecord !== undefined
+                            ? reduction(traceRecord)
+                            : drawExpansion(
+                                  parsed,
+                                  mode,
+                                  take,
+                                  index,
+                                  indices,
+                                  budget,
+                                  optionText(options, 'index') !== undefined,
+                                  legBasedAscension,
+                                  traceOutPath === undefined
+                                      ? undefined
+                                      : (trace) => {
+                                            continuousTrace = trace;
+                                        },
+                                  samplingOutPath === undefined
+                                      ? undefined
+                                      : (sampling) => {
+                                            sampled = sampling;
+                                        },
+                              );
             if (traceOutPath !== undefined && continuousTrace !== undefined) {
                 await writeFile(
                     traceOutPath,
                     `${JSON.stringify(toExpansionTraceRecord(continuousTrace), null, 2)}\n`,
+                    'utf8',
+                );
+            }
+            if (samplingOutPath !== undefined) {
+                if (sampled === undefined) {
+                    throw new GoogologyError('diagram/invalid-option', '`--sampling-out` only supports fundamental-sequence sampling');
+                }
+                await writeFile(
+                    samplingOutPath,
+                    `${JSON.stringify(toSamplingRecord(sampled), null, 2)}\n`,
                     'utf8',
                 );
             }
@@ -1328,6 +1439,7 @@ function drawExpansion(
     indexWasGiven: boolean,
     legBasedAscension = false,
     onContinuousTrace?: (trace: ExpansionTrace) => void,
+    onSampling?: (sampling: Sampling<OrdinalTerm>) => void,
 ) {
     if (term.system === 'nat' || term.system === 'goodstein') {
         throw new GoogologyError(
@@ -1336,19 +1448,25 @@ function drawExpansion(
             { params: { system: term.system } },
         );
     }
-    const sequence = term.fundamentalSequence({ budget, legBasedAscension });
+    const sequence = (term as OrdinalTerm).fundamentalSequence({ budget, legBasedAscension });
     if (mode === 'continuous') {
         const trace = sequence.reduction({ take, index, budget });
         onContinuousTrace?.(trace);
         return reduction(trace);
     }
     if (indices !== undefined) {
-        return expansion(sequence.sample({ indices, budget }));
+        const sampling = sequence.sample({ indices, budget }) as Sampling<OrdinalTerm>;
+        onSampling?.(sampling);
+        return expansion(sampling);
     }
     if (indexWasGiven) {
-        return expansion(sequence.sample({ indices: [index], budget }));
+        const sampling = sequence.sample({ indices: [index], budget }) as Sampling<OrdinalTerm>;
+        onSampling?.(sampling);
+        return expansion(sampling);
     }
-    return expansion(sequence.sample({ take, budget }));
+    const sampling = sequence.sample({ take, budget }) as Sampling<OrdinalTerm>;
+    onSampling?.(sampling);
+    return expansion(sampling);
 }
 
 function drawStepChain(term: Term, steps: number) {
