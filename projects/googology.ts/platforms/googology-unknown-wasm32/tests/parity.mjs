@@ -88,7 +88,7 @@ const prssBlock = await same(
     'diagramBlock',
 );
 assert.equal(prssBlock.summary.kind, 'block');
-assert.equal(prssBlock.summary.edges, 2);
+assert.equal(prssBlock.summary.edges, 0, 'block figures keep supplied candidate lists out of the drawn edge set');
 const figure = await same(
     'diagram_expansion',
     { system: 'cnf', samples: ['ω', 'ω·2'], source: 'ω^2', indices: [], rules: [] },

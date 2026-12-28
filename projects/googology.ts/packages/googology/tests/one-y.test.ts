@@ -34,7 +34,12 @@ test('1-y keeps original positions in sparse layers instead of compressing gaps'
     ]);
     assert.equal(figure.summary.nodes, 6);
     assert.equal(figure.summary.edges, 2);
-    assert.match(figure.svg, /top to bottom/);
+    assert.equal(figure.summary.abyss?.view, 'positions');
+    const lanes = figure.summary.abyss?.lanes;
+    assert.ok(lanes);
+    assert.equal(lanes.rows[1]?.cells[1]?.position, 2);
+    assert.match(figure.svg, /id="abyss-leg-0-3"/);
+    assert.doesNotMatch(figure.svg, /official whY|each row is a lane|top to bottom/);
 });
 
 test('w-y 1,4,16 slices keep original positions and slice-local parent edges', () => {
@@ -51,12 +56,13 @@ test('w-y 1,4,16 slices keep original positions and slice-local parent edges', (
     ]);
     assert.equal(figure.summary.nodes, 12);
     assert.equal(figure.summary.edges, 4);
-    assert.match(figure.svg, /id="cell-r2-c2-value"[^>]*>9</);
-    assert.doesNotMatch(figure.svg, /id="cell-r2-c1/);
-    assert.match(figure.svg, /id="cell-r3-c2-value"[^>]*>6</);
-    assert.match(figure.svg, /id="cell-r3-c1-value"[^>]*>2</);
-    assert.match(figure.svg, /id="cell-r6-c1-value"[^>]*>1</);
-    assert.match(figure.svg, /id="cell-r6-c2-value"[^>]*>1</);
+    assert.match(figure.svg, /id="abyss-cell-2-2"[^>]*>9</);
+    assert.doesNotMatch(figure.svg, /id="abyss-cell-2-1"/);
+    assert.match(figure.svg, /id="abyss-cell-3-2"[^>]*>6</);
+    assert.match(figure.svg, /id="abyss-cell-3-1"[^>]*>2</);
+    assert.match(figure.svg, /id="abyss-cell-6-1"[^>]*>1</);
+    assert.match(figure.svg, /id="abyss-cell-6-2"[^>]*>1</);
+    assert.doesNotMatch(figure.svg, /dim-1 contour slices|top to bottom|each row is a lane/);
 });
 
 test('1-y and w-y parse, compare and keep distinct official expansions', () => {
@@ -118,8 +124,10 @@ test('1-y and w-y mountain figures expose the official construction and contour 
     assert.equal(one.summary.edges, 3);
     assert.deepEqual(one.summary.levels, ['1', '4', '16']);
     assert.ok(one.summary.rules.some((rule) => rule.id === '1-y/fundamental-sequence@1') === false);
-    assert.ok(one.svg.includes('official whY mountain construction'));
-    assert.ok(one.svg.includes('top to bottom'));
+    assert.equal(one.summary.abyss?.view, 'positions');
+    assert.equal(one.summary.abyss?.lanes?.rows.length, 3);
+    assert.equal(one.summary.abyss?.lanes?.rows[2]?.cells[0]?.value, '9');
+    assert.doesNotMatch(one.svg, /official whY|top to bottom|each row is a lane/);
     const omega = abyss(omegaY.parse('1,4,16'));
     assert.equal(omega.summary.system, 'w-y');
     assert.deepEqual(omega.summary.cells, [
@@ -130,7 +138,20 @@ test('1-y and w-y mountain figures expose the official construction and contour 
     assert.deepEqual(omega.summary.parentRows?.[2]?.[3], 1, 'r3 leaf 6 keeps its parent at original position 1');
     assert.equal(omega.summary.nodes, 12);
     assert.equal(omega.summary.edges, 4);
-    assert.ok(omega.svg.includes('dim-1 contour slices'));
+    assert.equal(omega.summary.abyss?.view, 'positions');
+    assert.equal(omega.summary.abyss?.lanes?.rows.length, 7);
+    assert.equal(omega.summary.abyss?.lanes?.rows[2]?.cells.length, 1);
+    assert.equal(omega.summary.abyss?.lanes?.rows[2]?.cells[0]?.column, 2);
+    assert.equal(omega.summary.abyss?.lanes?.rows[2]?.cells[0]?.value, '9');
+    assert.deepEqual(
+        omega.summary.abyss?.lanes?.rows[3]?.cells.map((cell) => [cell.column, cell.value]),
+        [[1, '2'], [2, '6']],
+    );
+    assert.deepEqual(
+        omega.summary.abyss?.lanes?.rows[6]?.cells.map((cell) => [cell.column, cell.value]),
+        [[1, '1'], [2, '1']],
+    );
+    assert.doesNotMatch(omega.svg, /dim-1 contour slices|top to bottom|each row is a lane/);
 });
 
 test('the CLI accepts the 1-y and w-y operands and removes the old mountain kind', () => {

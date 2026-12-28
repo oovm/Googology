@@ -103,15 +103,60 @@ pub struct WireAbyssStructure {
     pub parents: Vec<WireAbyssParent>,
 }
 
+/// 深渊稀疏行中的一格。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssLaneCell {
+    /// 该行内的原始横向位置。
+    pub position: i32,
+    /// 对齐后的显示列号。
+    pub column: u32,
+    /// 十进制数值文本。
+    pub value: String,
+    /// 同一行内的父列显示地址；没有父项或在窗口外时为空。
+    pub parent: Option<u32>,
+}
+
+/// 深渊稀疏行中的一个层/切片行。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssLaneRow {
+    /// 行序号。
+    pub index: u32,
+    /// 行种类：`layer`、`slice` 或 `row`。
+    pub kind: String,
+    /// 该行可见的数字格。
+    pub cells: Vec<WireAbyssLaneCell>,
+}
+
+/// 稀疏原位置深渊图的全部行。
+#[cfg_attr(feature = "native", wae::object)]
+#[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WireAbyssLanes {
+    /// 显示窗口列数。
+    pub columns: u32,
+    /// 原始总行数。
+    pub total_rows: u32,
+    /// 是否为原位置稀疏行。
+    pub sparse: bool,
+    /// 可见行。
+    pub rows: Vec<WireAbyssLaneRow>,
+}
+
 /// 深渊图的机器可读摘要。
 #[cfg_attr(feature = "native", wae::object)]
 #[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WireAbyssSummary {
-    /// 当前视图：`numbers` 或 `matrix`。
+    /// 当前视图：`numbers`、`matrix` 或 `positions`。
     pub view: String,
     /// 规则层结构。
     pub structure: WireAbyssStructure,
+    /// 稀疏原位置行；0-Y/BMS 的配对结构为空。
+    pub lanes: Option<WireAbyssLanes>,
     /// 当前视图逐行数字文本。
     pub cells: Vec<WireAbyssNumber>,
     /// 行槽数（含末层辅助槽）。
@@ -134,6 +179,7 @@ fn abyss_view_text(view: EngineAbyssView) -> &'static str {
     match view {
         EngineAbyssView::Numbers => "numbers",
         EngineAbyssView::Matrix => "matrix",
+        EngineAbyssView::Positions => "positions",
     }
 }
 
@@ -193,6 +239,40 @@ impl TryFrom<&EngineAbyssSummary> for WireAbyssSummary {
                 });
             }
         }
+        let lanes = match &summary.lanes {
+            None => None,
+            Some(lanes) => Some(WireAbyssLanes {
+                columns: count_of(lanes.columns, "abyss.lanes.columns")?,
+                total_rows: count_of(lanes.total_rows, "abyss.lanes.total_rows")?,
+                sparse: lanes.sparse,
+                rows: lanes
+                    .rows
+                    .iter()
+                    .map(|row| {
+                        Ok(WireAbyssLaneRow {
+                            index: count_of(row.index, "abyss.lanes.rows[].index")?,
+                            kind: row.kind.clone(),
+                            cells: row
+                                .cells
+                                .iter()
+                                .map(|cell| {
+                                    Ok(WireAbyssLaneCell {
+                                        position: i32::try_from(cell.position)
+                                            .map_err(|_| "abyss.lanes.rows[].cells[].position is outside i32".to_string())?,
+                                        column: count_of(cell.column, "abyss.lanes.rows[].cells[].column")?,
+                                        value: cell.value.clone(),
+                                        parent: cell
+                                            .parent
+                                            .map(|value| count_of(value, "abyss.lanes.rows[].cells[].parent"))
+                                            .transpose()?,
+                                    })
+                                })
+                                .collect::<Result<Vec<_>, String>>()?,
+                        })
+                    })
+                    .collect::<Result<Vec<_>, String>>()?,
+            }),
+        };
         Ok(Self {
             view: abyss_view_text(summary.view).to_string(),
             structure: WireAbyssStructure {
@@ -205,6 +285,7 @@ impl TryFrom<&EngineAbyssSummary> for WireAbyssSummary {
                 levels,
                 parents,
             },
+            lanes,
             cells,
             row_slots: count_of(summary.row_slots, "abyss.row_slots")?,
             tracked: summary.tracked.map(|value| count_of(value, "abyss.tracked")).transpose()?,

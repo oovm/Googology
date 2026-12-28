@@ -306,8 +306,8 @@ export interface DiagramBlock {
     readonly candidates: readonly BlockCandidate[];
 }
 
-/** The two readings of one abyss figure; switching keeps every leg and cell address. */
-export type AbyssView = 'numbers' | 'matrix';
+/** The readings of one abyss figure; switching keeps every leg and cell address. */
+export type AbyssView = 'numbers' | 'matrix' | 'positions';
 
 /** One tracked parent relation in an abyss figure. */
 export interface AbyssTrackedLeg {
@@ -364,10 +364,36 @@ export interface AbyssStructure {
     readonly parents: readonly AbyssParent[];
 }
 
+/** One cell in a sparse original-position row. */
+export interface AbyssLaneCell {
+    readonly position: number;
+    readonly column: number;
+    readonly value: string;
+    /** Parent column within the same row; absent when there is no parent. */
+    readonly parent?: number;
+}
+
+/** One layer/slice row in a sparse-position abyss figure. */
+export interface AbyssLaneRow {
+    readonly index: number;
+    readonly kind: 'layer' | 'slice' | 'row';
+    readonly cells: readonly AbyssLaneCell[];
+}
+
+/** Sparse original-position rows for 1-Y, w-Y, PSS and PrSS abyss figures. */
+export interface AbyssLanes {
+    readonly columns: number;
+    readonly totalRows: number;
+    readonly sparse: boolean;
+    readonly rows: readonly AbyssLaneRow[];
+}
+
 /** Machine-readable abyss figure summary. */
 export interface AbyssSummary {
     readonly view: AbyssView;
     readonly structure: AbyssStructure;
+    /** Sparse original-position rows; absent for paired 0-Y/BMS figures. */
+    readonly lanes?: AbyssLanes;
     readonly cells: readonly AbyssNumber[];
     /** Row slots including the trailing auxiliary all-ones row. */
     readonly rowSlots: number;
@@ -443,6 +469,9 @@ export type {
     ReductionRequest,
     TexRequest,
     WireAbyssCellRef,
+    WireAbyssLaneCell,
+    WireAbyssLaneRow,
+    WireAbyssLanes,
     WireAbyssNumber,
     WireAbyssParent,
     WireAbyssStructure,

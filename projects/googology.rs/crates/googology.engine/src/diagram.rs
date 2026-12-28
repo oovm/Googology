@@ -2,8 +2,8 @@
 
 use crate::systems;
 pub use googology_presentation::diagram::{
-    AbyssSummary, AbyssTrackedLeg, AbyssView, BlockCandidate, DiagramAscendedCell, DiagramBlock, DiagramRange, DiagramReport,
-    DiagramStep, DiagramStop, DiagramSummary,
+    AbyssLaneCell, AbyssLaneRow, AbyssLanes, AbyssSummary, AbyssTrackedLeg, AbyssView, BlockCandidate, DiagramAscendedCell,
+    DiagramBlock, DiagramRange, DiagramReport, DiagramStep, DiagramStop, DiagramSummary,
 };
 use googology_types::{error::Result, system::SystemId};
 

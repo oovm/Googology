@@ -72,6 +72,26 @@ export interface WireAbyssCellRef {
     column: number
 }
 
+export interface WireAbyssLaneCell {
+    position: number
+    column: number
+    value: string
+    parent?: number
+}
+
+export interface WireAbyssLaneRow {
+    index: number
+    kind: string
+    cells: Array<WireAbyssLaneCell>
+}
+
+export interface WireAbyssLanes {
+    columns: number
+    totalRows: number
+    sparse: boolean
+    rows: Array<WireAbyssLaneRow>
+}
+
 export interface WireAbyssNumber {
     row: number
     column: number
@@ -98,6 +118,7 @@ export interface WireAbyssStructure {
 export interface WireAbyssSummary {
     view: string
     structure: WireAbyssStructure
+    lanes?: WireAbyssLanes
     cells: Array<WireAbyssNumber>
     rowSlots: number
     tracked?: number

@@ -35,7 +35,7 @@ test('prss parses, compares, expands and keeps its own block record', () => {
     assert.equal(rank.reason?.code, 'rule/unavailable');
 });
 
-test('prss block figure draws the accepted parent edge and final read-back', () => {
+test('prss block figure draws the aligned input, copy and output rows', () => {
     const sampling = prss.parse('1,2,3,3').fundamentalSequence().sample({ take: 1 });
     const entry = sampling.entries[0]!;
     const record = entry.block!;
@@ -43,8 +43,11 @@ test('prss block figure draws the accepted parent edge and final read-back', () 
     assert.equal(figure.summary.kind, 'block');
     assert.equal(figure.summary.system, 'prss');
     assert.equal(figure.summary.block?.root, 1);
-    assert.match(figure.svg, /final read-back: 1,2,3/);
-    assert.match(figure.svg, /boundary-root|root-divider/);
+    assert.match(figure.svg, /id="block-row-0"[^>]*>input</);
+    assert.match(figure.svg, /id="block-row-1"[^>]*>copy</);
+    assert.match(figure.svg, /id="block-row-2"[^>]*>output</);
+    assert.match(figure.svg, /id="block-output-2"[^>]*>3</);
+    assert.doesNotMatch(figure.svg, /final read-back:|root-divider|boundary-root/);
 });
 
 test('a prss mountain points out the nearest-smaller parent row', () => {
@@ -52,7 +55,9 @@ test('a prss mountain points out the nearest-smaller parent row', () => {
     assert.equal(figure.summary.system, 'prss');
     assert.deepEqual(figure.summary.parentRows?.map((line) => line[0]), [null, 0, 1, 1]);
     assert.deepEqual(figure.summary.cells, [['1'], ['2'], ['3'], ['3']]);
-    assert.match(figure.svg, /column-3-parent/);
+    assert.equal(figure.summary.abyss?.view, 'positions');
+    assert.match(figure.svg, /id="abyss-leg-0-3"/);
+    assert.doesNotMatch(figure.svg, /column-3-parent|each row is a lane|legend-/);
 });
 
 test('a pss mountain shows both parent rows and a non-zero shift on the active row', () => {
@@ -61,15 +66,20 @@ test('a pss mountain shows both parent rows and a non-zero shift on the active r
     assert.equal(figure.summary.system, 'pss');
     assert.deepEqual(figure.summary.cells?.[2], ['2', '1']);
     assert.deepEqual(figure.summary.parentRows?.[2], [1, 0]);
-    assert.match(figure.svg, /r0:p=1 r1:p=0/);
+    assert.match(figure.svg, /id="abyss-leg-0-2"/);
+    assert.match(figure.svg, /id="abyss-leg-1-2"/);
+    assert.match(figure.svg, /id="abyss-depth-0"[^>]*>0</);
+    assert.match(figure.svg, /id="abyss-depth-1"[^>]*>1</);
+    assert.doesNotMatch(figure.svg, /r0:p=1 r1:p=0|legend-/);
     const entry = term.fundamentalSequence().sample({ take: 1 }).entries[0]!;
     const record = entry.block!;
     assert.equal(record.activeRow, 1);
     assert.equal(record.root, 0);
     assert.deepEqual(record.delta, ['2', '0']);
     const blockFigure = block('pss', entry.term.text, record);
-    assert.match(blockFigure.svg, /Delta per row = \(2, 0\)/);
     assert.equal(blockFigure.summary.activeRow, 1);
+    assert.match(blockFigure.svg, /id="block-row-1"[^>]*>copy</);
+    assert.doesNotMatch(blockFigure.svg, /Delta per row/);
 });
 
 test('a zero-y mountain labels the executable numeric word separately from standard-domain membership', () => {
@@ -140,7 +150,8 @@ test('a multi-row BM4 sample and block figure carry the actual @2 fundamental-se
     assert.equal(blockFigure.summary.block?.activeRow, 1);
     assert.equal(blockFigure.summary.block?.copies, 3n);
     assert.deepEqual(blockFigure.summary.block?.ascended, record.ascended);
-    assert.match(blockFigure.svg, /rule: bms\/fundamental-sequence@2/);
+    assert.match(blockFigure.svg, /id="block-row-1"[^>]*>copy</);
+    assert.doesNotMatch(blockFigure.svg, /rule:|final read-back:|Delta per row/);
 });
 
 test('sample figure keeps original non-contiguous and wide observation indices through the public entry', () => {
@@ -171,7 +182,7 @@ test('cancelled and resource-limit stops stay distinct and TeX names them', () =
     assert.equal(figure.summary.truncated, false);
     assert.equal(figure.summary.stop?.code, 'operation/aborted');
     assert.equal(figure.summary.steps?.[(figure.summary.steps?.length ?? 0) - 1]?.status, 'cancelled');
-    assert.match(figure.svg, /cancelled/);
+    assert.match(figure.svg, /× cancelled/);
     assert.match(trace.toTex(), /cancelled/);
 
     const limited = reduction(
@@ -180,7 +191,8 @@ test('cancelled and resource-limit stops stay distinct and TeX names them', () =
         ]),
     );
     assert.equal(limited.summary.stop?.code, 'resource/output-limit');
-    assert.match(limited.svg, /resource limit/);
+    assert.match(limited.svg, /× limit/);
+    assert.doesNotMatch(limited.svg, /legend-|truncated-note/);
 });
 
 test('undefined expansion figures are rejected for systems without a fundamental sequence', () => {
@@ -217,19 +229,15 @@ test('a 0-y block figure separates candidate relation and tape moments', () => {
         { column: 3, value: '2', accepted: true, relation: 'less' },
     ]);
     const figure = block('0-y', entry.term.text, entry.block!);
-    assert.match(figure.svg, /value 5 · greater than target · rejected/);
-    assert.doesNotMatch(figure.svg, /value 5 · equal/);
-    assert.match(figure.svg, /post-copy tape, before tail removal/);
-    assert.match(figure.svg, /evaluated before the last copy is appended/);
-    const original = figure.svg.indexOf('id="original-label"');
-    const rule = figure.svg.indexOf('id="rule-section-label"');
-    const copies = figure.svg.indexOf('id="copies-label"');
-    const final = figure.svg.indexOf('id="final-label"');
-    assert.ok(original >= 0 && rule > original && copies > rule && final > copies, 'layers are ordered original → rule → copies → final');
-    assert.match(figure.svg, /good \(2\)/);
-    assert.match(figure.svg, /bad \/ copy template \(1\)/);
-    assert.match(figure.svg, /removed tail/);
-    assert.match(figure.svg, /new block head/);
+    assert.equal(figure.summary.kind, 'block');
+    assert.deepEqual(figure.summary.block?.candidates, entry.block?.candidates);
+    assert.match(figure.svg, /id="block-row-0"[^>]*>input</);
+    assert.match(figure.svg, /id="block-row-1"[^>]*>copy</);
+    assert.match(figure.svg, /id="block-row-2"[^>]*>output</);
+    assert.match(figure.svg, /id="block-output-4"[^>]*>5</);
+    assert.match(figure.svg, /id="block-removed-3"/);
+    assert.doesNotMatch(figure.svg, /greater than target|smaller than target|post-copy tape|before the last copy|evaluated before/);
+    assert.doesNotMatch(figure.svg, /legend-|candidate-|rule-card|final read-back:/);
 });
 
 test('a block figure keeps a rejected equal candidate off the parent edges', () => {
@@ -249,10 +257,12 @@ test('a block figure keeps a rejected equal candidate off the parent edges', () 
             { column: 0, value: '(1)', accepted: true, relation: 'less' },
         ],
     });
-    assert.equal(figure.summary.edges, 2);
-    assert.match(figure.svg, /equal to target · rejected/);
-    assert.match(figure.svg, /not drawn as a parent edge/);
-    assert.match(figure.svg, /final read-back: 1,3,4,6/);
+    assert.equal(figure.summary.edges, 0);
+    assert.match(figure.svg, /id="block-input-0"[^>]*>\(1\)</);
+    assert.match(figure.svg, /id="block-input-1"[^>]*>\(2\)</);
+    assert.match(figure.svg, /id="block-input-2"[^>]*>\(3\)</);
+    assert.match(figure.svg, /id="block-output-3"[^>]*>6</);
+    assert.doesNotMatch(figure.svg, /equal to target|candidate-|not drawn as a parent edge|final read-back:/);
 });
 
 test('zero-y sampling record carries its block record and continuous reduction stops visibly', () => {
@@ -268,10 +278,10 @@ test('zero-y sampling record carries its block record and continuous reduction s
         { column: 2, value: '1', accepted: true, relation: 'less' },
     ]);
     const blockFigure = block('0-y', entry.term.text, entry.block!);
-    assert.equal(blockFigure.summary.edges, 2, 'one root edge plus the accepted candidate only');
-    assert.match(blockFigure.svg, /equal to target · rejected/);
-    assert.match(blockFigure.svg, /not drawn as a parent edge/);
-    assert.match(blockFigure.svg, /final read-back: 1,3,4,6/);
+    assert.equal(blockFigure.summary.edges, 0, 'block diagrams do not draw candidate lists as edges');
+    assert.deepEqual(blockFigure.summary.block?.candidates, entry.block?.candidates);
+    assert.match(blockFigure.svg, /id="block-output-3"[^>]*>6</);
+    assert.doesNotMatch(blockFigure.svg, /equal to target|candidate-|not drawn as a parent edge|final read-back:/);
     const trace = zeroY.parse('1,3,5').reduction({ take: 1 });
     const figure = reduction(trace);
     assert.equal(figure.summary.mode, 'continuous');

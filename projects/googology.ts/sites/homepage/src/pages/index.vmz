@@ -140,7 +140,7 @@
                         columns, delta <code>(1,1,0)</code> and ascension cells; the
                         ordinal interpretation of that ancestor chain stays open.
                     </p>
-                    <img src="/research/bms-three-row-lifting/computed.svg" width="1050" height="696" loading="lazy" decoding="async" alt="Rule-derived block diagram from the engine record at index 2: original matrix, rule card with delta (1,1,0), three numbered copies, and the final matrix." />
+                    <img src="/research/bms-three-row-lifting/computed.svg" width="836" height="250" loading="lazy" decoding="async" alt="Rule-derived block diagram from the engine record at index 2: aligned input, copy and output rows. The removed input column is struck out; three copies follow, with +1 labels beside the elevated columns, and the output row gives the resulting matrix." />
                     <p class="note">
                         Rule-derived finite figure:
                         <a href="/research/bms-three-row-lifting/computed.svg" rel="noopener">computed.svg</a> and its saved
@@ -236,10 +236,10 @@
                 </tbody>
             </table>
             <div class="figure">
-                <img src="/examples/cnf-index-conventions/expansion.svg" width="760" height="470" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared plus omega at indices zero to three. Each child is labelled with its index and term." />
+                <img src="/examples/cnf-index-conventions/expansion.svg" width="680" height="250" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared plus omega at indices zero to three. Each child is labelled with its index and term." />
                 <p class="note">
-                    <b>Figure.</b> Every child samples the same input. The dashed
-                    node is reserved for a recorded rule stop or budget stop; this
+                    <b>Figure.</b> Every child samples the same input. A red stop
+                    marker is reserved for a recorded rule stop or budget stop; this
                     example has none.
                 </p>
             </div>
@@ -266,14 +266,15 @@
             </p>
             <div class="figure-grid">
                 <div class="figure">
-                    <img src="/examples/bms-single-step/abyss.svg" width="310" height="173" loading="lazy" decoding="async" alt="Abyss view of the matrix (0)(1)(2). Columns sit at levels zero, one and two; explicit values and auxiliary read-back nodes are shown, with the last column highlighted as the expansion boundary." />
+                    <img src="/examples/bms-single-step/abyss.svg" width="310" height="173" loading="lazy" decoding="async" alt="Abyss view of the matrix (0)(1)(2). Numbers 0, 1 and 2 stand at their original columns; the red line marks the tracked last column and its parent leg back to 1." />
                     <p class="note">
-                        <b>Abyss view.</b> Explicit matrix entries and auxiliary read-back values are both shown; they are not ordinal
-                        ranks. Parents are <code>-, 0, 1</code>.
+                        <b>Abyss view.</b> Numbers themselves are the nodes; each
+                        vertical leg drops to the next depth and the diagonal leg
+                        returns to the parent. Parents are <code>-, 0, 1</code>.
                     </p>
                 </div>
                 <div class="figure">
-                    <img src="/examples/bms-single-step/expansion.svg" width="760" height="470" loading="lazy" decoding="async" alt="Fundamental-sequence samples of the matrix (0)(1)(2) at indices zero and one. Index zero yields (0)(1); index one yields (0)(1)(1)." />
+                    <img src="/examples/bms-single-step/expansion.svg" width="440" height="250" loading="lazy" decoding="async" alt="Fundamental-sequence samples of the matrix (0)(1)(2) at indices zero and one. Index zero yields (0)(1); index one yields (0)(1)(1)." />
                     <p class="note">
                         <b>Expansion.</b> At index 1 the bad column
                         <code>(1)</code> is appended twice:
@@ -324,15 +325,17 @@
             </p>
 
             <div class="figure">
-                <img src="/assets/diagram-abyss.svg" width="397" height="173" loading="lazy" decoding="async" alt="Abyss view of the BM4 height-one matrix with four columns at levels 0, 1, 2 and 1. Parent edges point from column 1 to 0, column 2 to 1 and column 3 to 0. Explicit cells and auxiliary read-back nodes are separate, and the last column is highlighted red as the expansion boundary." />
+                <img src="/assets/diagram-abyss.svg" width="397" height="173" loading="lazy" decoding="async" alt="Abyss view of the BM4 height-one matrix (0)(1)(2)(1). Numbers 0, 1, 2 and 1 stand at their original columns; parent legs run from column 1 to 0 and from column 2 to 1, while the red leg traces the tracked last column back to column 0." />
                 <p class="note">
-                    <b>Abyss view.</b> Explicit matrix cells and auxiliary read-back values are drawn separately, so a height-zero column still has a visible node. An edge points to the rightmost earlier column with a smaller entry. The red column is the last column, the boundary used by expansion.
+                    <b>Abyss view.</b> Numbers are the nodes: a vertical leg drops to
+                    the next depth and a diagonal leg climbs back to the parent. The
+                    last column is tracked in red from <code>1</code> back to <code>0</code>.
                 </p>
             </div>
 
             <div class="figure-grid">
                 <div class="figure">
-                    <img src="/assets/diagram-fundamental-sequence.svg" width="780" height="470" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared. One root term and four children at indices 0, 1, 2 and 3, labelled omega, omega times 2, omega times 3 and omega times 4." />
+                    <img src="/assets/diagram-fundamental-sequence.svg" width="680" height="250" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared. One root term and four children at indices 0, 1, 2 and 3, labelled omega, omega times 2, omega times 3 and omega times 4." />
                     <p class="note">
                         <b>Fundamental-sequence samples.</b> Every child is α[i] for
                         the same α. Edges are labelled with the observation index, and
@@ -341,64 +344,67 @@
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-continuous.svg" width="760" height="450" loading="lazy" decoding="async" alt="Continuous expansion of omega squared at index 0. Omega squared becomes omega, omega becomes 1, then a dashed red node reports that the successor rule is not applicable." />
+                    <img src="/assets/diagram-continuous.svg" width="718" height="210" loading="lazy" decoding="async" alt="Continuous expansion of omega squared at index 0. Omega squared becomes omega, omega becomes 1, then a short red stop marker reads x n/a because the successor rule is not applicable." />
                     <p class="note">
                         <b>Continuous expansion.</b> Each result becomes the next
-                        input: ω^2 → ω → 1. The dashed red node is the stop where the
-                        successor rule is not applicable, not a silent end.
+                        input: ω^2 → ω → 1. The short red <code>× n/a</code> marker is
+                        the stop where the successor rule is not applicable, not a
+                        silent end.
                     </p>
                 </div>
             </div>
 
-            <h3>More systems, lanes and one recorded block</h3>
+            <h3>More systems and one recorded block</h3>
             <div class="figure-grid">
                 <div class="figure">
-                    <img src="/assets/diagram-one-y-abyss.svg" width="760" height="540" loading="lazy" decoding="async" alt="Abyss view of the 1-y word 1,4,16. Three lanes hold row values 1, 4 and 16; row values 3 and 12; and row value 9. Each cell keeps its original column position, with parent edges inside each lane." />
+                    <img src="/assets/diagram-one-y-abyss.svg" width="310" height="271" loading="lazy" decoding="async" alt="Abyss view of the 1-y word 1,4,16 in three depth rows: 1, 4 and 16 at their original columns; 3 and 12 with 3 under 4 and 12 under 16; and 9 under 3. Horizontal and vertical legs join each value to its parent at the same depth." />
                     <p class="note">
-                        <b>1-y abyss.</b> Each layer is a lane built from the
-                        official construction of the word <code>1,4,16</code>, not a
-                        numeric rank. Sparse layers keep their original column positions.
+                        <b>1-y abyss.</b> Three depth rows hold the official
+                        construction of <code>1,4,16</code>. Missing positions are
+                        left blank, never compressed, and each layer keeps its own
+                        parent legs.
                     </p>
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-w-y-abyss.svg" width="760" height="908" loading="lazy" decoding="async" alt="Abyss view of the w-y word 1,4,16 with seven contour-slice lanes. Slice r0 holds 1, 4 and 16; r1 holds 3 and 12; r2 holds 9; deeper slices keep their own positions and parent edges." />
+                    <img src="/assets/diagram-w-y-abyss.svg" width="310" height="663" loading="lazy" decoding="async" alt="Abyss view of the w-y word 1,4,16 in seven depth rows numbered 0 to 6. Row 0 holds 1, 4 and 16; row 1 holds 3 and 12; row 2 holds 9; row 3 holds 2 and 6; rows 4 and 5 hold 4 and 2; row 6 holds two 1s, all at their original columns." />
                     <p class="note">
-                        <b>w-y abyss.</b> The seven <code>dim-1</code> contour
-                        slices become separate lanes in reference DFS order; edges
-                        stay inside each slice.
+                        <b>w-y abyss.</b> The seven <code>dim-1</code> contour slices
+                        become seven depth rows in reference DFS order; row numbers
+                        are slice positions, not ordinal labels, and edges stay
+                        inside each slice.
                     </p>
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-bms-multi-row-abyss.svg" width="310" height="271" loading="lazy" decoding="async" alt="Abyss view of the two-row BM4 matrix (0,0)(1,1)(2,2). Each matrix row has its own lane with parent edges, and the active row is marked." />
+                    <img src="/assets/diagram-bms-multi-row-abyss.svg" width="310" height="271" loading="lazy" decoding="async" alt="Abyss view of the two-row BM4 matrix (0,0)(1,1)(2,2). Two depth rows each show 0, 1 and 2 with parent legs inside their own row; the active row is marked at the top." />
                     <p class="note">
-                        <b>Multi-row BM4 abyss.</b> A matrix with two rows gets
-                        two lanes and per-row parent chains, not a flattened
-                        height-one sequence. The active row is marked.
+                        <b>Multi-row BM4 abyss.</b> Each matrix row keeps its own
+                        depth row and parent chains, not a flattened height-one
+                        sequence. The active row is marked.
                     </p>
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-prss-block.svg" width="760" height="696" loading="lazy" decoding="async" alt="Layered block expansion view of the prss word 1,2,3,3. The original matrix separates good, bad and removed columns; the rule card reports root, active row, width and copies; numbered copy rows follow; the final result is the last layer." />
+                    <img src="/assets/diagram-prss-block.svg" width="412" height="250" loading="lazy" decoding="async" alt="Block expansion view of the prss word 1,2,3,3 in three aligned rows. Input shows 1, 2, 3 with the copy columns underlined and a struck-out fourth 3. The copy row shows 2 and 3 under copy group 1; output is 1, 2, 3." />
                     <p class="note">
-                        <b>Recorded block expansion.</b> The prss block figure
-                        draws the supplied record in four layers: original matrix,
-                        rule card, numbered copies and final result. A zero delta is
-                        never described as verbatim unless the record says so.
+                        <b>Recorded block expansion.</b> Input, copy and output are
+                        aligned in three rows. The input row separates good, changed
+                        and removed columns; the copy row marks each change group and
+                        only non-zero ascension cells receive a <code>+Δ</code> label.
                     </p>
                 </div>
             </div>
 
             <div class="figure">
-                <img src="/assets/diagram-truncated-samples.svg" width="1670" height="470" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared when 12 samples are requested. Eight samples at indices 0 to 7 are drawn and a dashed red truncated node at index 8 reports that 8 of 12 samples were drawn." />
+                <img src="/assets/diagram-truncated-samples.svg" width="1296" height="250" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared when 12 samples are requested. Eight samples at indices 0 to 7 are drawn, and a small bottom-right note reports that the remaining 4 are clipped." />
                 <p class="note">
                     <b>Truncated range, not a computation stop.</b> The requested
-                    12 samples exceed the figure&#39;s eight-sample limit, so
-                    <code>truncated</code> is true and the dashed node carries
-                    <code>diagram/truncated</code>. A rule stop, budget exhaustion,
-                    cancellation or resource limit keeps <code>truncated</code>
-                    false and uses its own stop code instead.
+                    12 samples exceed the figure&#39;s eight-sample drawing window, so
+                    <code>truncated</code> is true and the figure appends
+                    <code>… +4 clipped</code>. A rule stop, budget exhaustion,
+                    cancellation or resource limit uses a short red stop label such as
+                    <code>× budget</code> and keeps <code>truncated</code> false.
                 </p>
             </div>
 

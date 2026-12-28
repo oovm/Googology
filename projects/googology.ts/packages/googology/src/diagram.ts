@@ -12,7 +12,9 @@ import * as service from './service.js';
 import type { AnyTerm, OrdinalTerm, ReductionTrace, Sampling } from './terms.js';
 import { isTerm } from './terms.js';
 import type {
-    AbyssCellRef,
+    AbyssLaneCell,
+    AbyssLaneRow,
+    AbyssLanes,
     AbyssNumber,
     AbyssParent,
     AbyssSummary,
@@ -28,6 +30,7 @@ import type {
     DiagramSummary,
     Figure,
     SystemId,
+    WireAbyssLanes,
     WireAbyssNumber,
     WireAbyssSummary,
     WireBlockExpansion,
@@ -77,6 +80,28 @@ function mapAbyssNumber(source: WireAbyssNumber): AbyssNumber {
     return { row: source.row, column: source.column, value: source.value };
 }
 
+function mapAbyssLanes(source: WireAbyssLanes): AbyssLanes {
+    return {
+        columns: source.columns,
+        totalRows: source.totalRows,
+        sparse: source.sparse,
+        rows: source.rows.map(
+            (row): AbyssLaneRow => ({
+                index: row.index,
+                kind: row.kind as AbyssLaneRow['kind'],
+                cells: row.cells.map(
+                    (cell): AbyssLaneCell => ({
+                        position: cell.position,
+                        column: cell.column,
+                        value: cell.value,
+                        ...(cell.parent === undefined ? {} : { parent: cell.parent }),
+                    }),
+                ),
+            }),
+        ),
+    };
+}
+
 function mapAbyss(source: WireAbyssSummary): AbyssSummary {
     const structure = source.structure;
     return {
@@ -108,6 +133,7 @@ function mapAbyss(source: WireAbyssSummary): AbyssSummary {
                 }),
             ),
         },
+        ...(source.lanes === undefined ? {} : { lanes: mapAbyssLanes(source.lanes) }),
         cells: source.cells.map(mapAbyssNumber),
         rowSlots: source.rowSlots,
         ...(source.tracked === undefined ? {} : { tracked: source.tracked }),
@@ -119,12 +145,10 @@ function mapAbyss(source: WireAbyssSummary): AbyssSummary {
                 ...(leg.difference === undefined ? {} : { difference: leg.difference }),
             }),
         ),
-        trackedCells: source.trackedCells.map(
-            (cell): AbyssCellRef => ({
-                row: cell.row,
-                column: cell.column,
-            }),
-        ),
+        trackedCells: source.trackedCells.map((cell) => ({
+            row: cell.row,
+            column: cell.column,
+        })),
         drawnNumbers: source.drawnNumbers,
         matrixCells: source.matrixCells,
         legs: source.legs,

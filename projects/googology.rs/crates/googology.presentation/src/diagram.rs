@@ -94,17 +94,9 @@ impl From<GogError> for DiagramError {
 }
 
 const FONT_FAMILY: &str = "ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif";
-const INK: Color = Color::rgb(17, 24, 39);
-const MUTED: Color = Color::rgb(100, 116, 139);
-const GRID: Color = Color::rgb(226, 232, 240);
-const EDGE: Color = Color::rgb(100, 116, 139);
-const NODE: Color = Color::rgb(37, 99, 235);
-const LAST: Color = Color::rgb(185, 28, 28);
 const ACCENT: Color = Color::rgb(13, 116, 144);
+const LAST: Color = Color::rgb(185, 28, 28);
 const PAPER: Color = Color::rgb(255, 255, 255);
-const WASH: Color = Color::rgb(241, 245, 249);
-const NODE_WASH: Color = Color::rgb(239, 246, 255);
-const STOP_WASH: Color = Color::rgb(254, 242, 242);
 
 /// 单个山图中绘制的最大列数。
 const MAX_MOUNTAIN_COLUMNS: usize = 32;
@@ -304,6 +296,8 @@ pub enum AbyssView {
     Numbers,
     /// 阶数：BMS 矩阵原序；保留末层折角位置，但不写第四个分量。
     Matrix,
+    /// 原位置行：1-Y、ω-Y、PSS、PrSS 的层/切片行，缺位留空、数字直接作节点。
+    Positions,
 }
 
 /// 被红色追踪的一条父关系。
@@ -320,6 +314,43 @@ pub struct AbyssTrackedLeg {
     pub difference: Option<String>,
 }
 
+/// 深渊图中一个带原始位置的行条目。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AbyssLaneCell {
+    /// 该行内的原始横向位置（0-Y/BMS 列号或 1-Y/ω-Y 的层/切片内位置）。
+    pub position: isize,
+    /// 对齐后的显示列号。
+    pub column: usize,
+    /// 十进制数值文本。
+    pub value: String,
+    /// 同一行内的父列显示地址；无父项或父项在显示窗口外时为空。
+    pub parent: Option<usize>,
+}
+
+/// 深渊图中的一个层/切片行。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AbyssLaneRow {
+    /// 行序号（1-Y 层号、ω-Y 切片号或 PSS 矩阵行号）。
+    pub index: usize,
+    /// 行种类：`layer`、`slice` 或 `row`。
+    pub kind: String,
+    /// 该行可见的数字格。
+    pub cells: Vec<AbyssLaneCell>,
+}
+
+/// 稀疏位置深渊图的全部行。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AbyssLanes {
+    /// 显示窗口宽度（列数）。
+    pub columns: usize,
+    /// 总行数（包含因显示上限未画出的行）。
+    pub total_rows: usize,
+    /// 是否为原位置稀疏行，而不是 0-Y/BMS 的配对矩阵。
+    pub sparse: bool,
+    /// 可见行。
+    pub rows: Vec<AbyssLaneRow>,
+}
+
 /// 深渊图的结构化摘要。
 #[derive(Debug, Clone, Serialize)]
 pub struct AbyssSummary {
@@ -327,6 +358,9 @@ pub struct AbyssSummary {
     pub view: AbyssView,
     /// 规则层结构：数值行、阶数矩阵、父地址与对读可用性。
     pub structure: abyss::Abyss,
+    /// 稀疏原位置行；0-Y/BMS 的配对结构为空。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lanes: Option<AbyssLanes>,
     /// 当前视图逐行的数字文本，`cells[行][列]`；矩阵视图没有辅助行。
     pub cells: Vec<Vec<String>>,
     /// 行槽数（含末层辅助槽）；矩阵视图保留同一组行槽位。
@@ -446,6 +480,7 @@ fn abyss_figure(
             abyss: Some(AbyssSummary {
                 view,
                 structure,
+                lanes: None,
                 cells: Vec::new(),
                 row_slots: 0,
                 tracked: None,
@@ -501,6 +536,7 @@ fn abyss_figure(
             .map(|row| row.iter().map(|cell| cell.value.clone()).collect())
             .collect(),
         AbyssView::Matrix => structure.levels.iter().map(|row| row.iter().map(u64::to_string).collect()).collect(),
+        AbyssView::Positions => unreachable!("positions view is built by the sparse row renderer"),
     };
 
     let mut tracked_legs = Vec::new();
@@ -663,6 +699,7 @@ fn abyss_figure(
         abyss: Some(AbyssSummary {
             view,
             structure,
+            lanes: None,
             cells,
             row_slots,
             tracked,
@@ -763,558 +800,342 @@ pub fn reduction(
 fn pss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
     let parsed = pss::parse(term).map_err(GogError::from)?;
     let normalized = parsed.display();
-    let total = parsed.columns.len();
-    let drawn = total.min(MAX_MOUNTAIN_COLUMNS);
     let table = pss::parent_table(&parsed);
-    let cells: Vec<Vec<String>> =
-        parsed.columns.iter().take(drawn).map(|column| vec![column[0].to_string(), column[1].to_string()]).collect();
-    let parent_rows: Vec<Vec<Option<u32>>> =
-        (0..drawn).map(|column| (0..2).map(|row| table[row][column].map(|p| p as u32)).collect()).collect();
-    let levels: Vec<String> = parsed.columns.iter().take(drawn).map(|column| column[0].to_string()).collect();
-    let parents: Vec<Option<usize>> = table[0].iter().take(drawn).copied().collect();
-    draw_lanes(LaneFigure {
+    let rows = (0..2usize)
+        .map(|row| LaneRowData {
+            index: row,
+            kind: "row",
+            cells: parsed
+                .columns
+                .iter()
+                .enumerate()
+                .map(|(column, value)| LaneCellData {
+                    position: column as isize,
+                    value: value[row].to_string(),
+                    parent_position: table[row][column].map(|parent| parent as isize),
+                })
+                .collect(),
+        })
+        .collect();
+    sparse_abyss(SparseAbyssInput {
         system: SystemId::Pss.as_str(),
         version: pss::VERSION,
-        heading: "Abyss view · PSS",
-        subtitle_kind: "pair sequence system · two rows".to_string(),
         input: term.to_string(),
         normalized,
-        cells: &cells,
-        parent_rows: &parent_rows,
-        row_count: 2,
         total_rows: 2,
-        active_row: None,
-        total_columns: total,
+        rows,
         requested_track: track,
         rules: vec![notation_rule("pss/syntax@1"), notation_rule("pss/order@1")],
-        levels,
-        parents,
-        note: None,
     })
 }
 
 fn prss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
     let parsed = prss::parse(term).map_err(GogError::from)?;
     let normalized = parsed.display();
-    let total = parsed.entries.len();
-    let drawn = total.min(MAX_MOUNTAIN_COLUMNS);
-    let cells: Vec<Vec<String>> = parsed.entries.iter().take(drawn).map(|value| vec![value.to_string()]).collect();
-    let parents: Vec<Option<usize>> = (0..drawn).map(|column| parsed.parent(column)).collect();
-    let parent_rows: Vec<Vec<Option<u32>>> = parents.iter().map(|parent| vec![parent.map(|value| value as u32)]).collect();
-    let levels: Vec<String> = parsed.entries.iter().take(drawn).map(|value| value.to_string()).collect();
-    draw_lanes(LaneFigure {
+    let cells = parsed
+        .entries
+        .iter()
+        .enumerate()
+        .map(|(column, value)| LaneCellData {
+            position: column as isize,
+            value: value.to_string(),
+            parent_position: parsed.parent(column).map(|parent| parent as isize),
+        })
+        .collect();
+    sparse_abyss(SparseAbyssInput {
         system: SystemId::Prss.as_str(),
         version: prss::VERSION,
-        heading: "Abyss view · PrSS",
-        subtitle_kind: "primitive sequence system · one row".to_string(),
         input: term.to_string(),
         normalized,
-        cells: &cells,
-        parent_rows: &parent_rows,
-        row_count: 1,
         total_rows: 1,
-        active_row: None,
-        total_columns: total,
+        rows: vec![LaneRowData { index: 0, kind: "row", cells }],
         requested_track: track,
         rules: vec![notation_rule("prss/syntax@1"), notation_rule("prss/order@1")],
-        levels,
-        parents,
-        note: None,
     })
 }
 
-/// 稀疏车道里的一个节点：原始位置、文本值与车道内父下标。
-struct SparseCell {
+/// 稀疏原位置深渊图的一格：原始位置、数值文本与同一行内父项的原始位置。
+struct LaneCellData {
     position: isize,
     value: String,
-    parent: Option<usize>,
+    parent_position: Option<isize>,
 }
 
-/// 稀疏车道排布结果：格子、各行父址、首层条目、首层父引用、总列数与可见列数。
-type SparseLayout = (Vec<Vec<String>>, Vec<Vec<Option<u32>>>, Vec<String>, Vec<Option<usize>>, usize, usize);
+/// 稀疏原位置深渊图的一行。
+struct LaneRowData {
+    index: usize,
+    kind: &'static str,
+    cells: Vec<LaneCellData>,
+}
 
-/// 按原始位置把多条车道排布到全局列：缺位保留，跨层对齐按原位置；
-/// 父下标是车道内局部序号，这里只按原位置映射到全局列，不回推父链。
-/// 超过 `max_columns` 时只保留按原始位置排序后的前若干列，同时返回真实总列数。
-fn sparse_lane_layout(lanes: &[Vec<SparseCell>], max_columns: usize) -> SparseLayout {
-    let lane_count = lanes.len();
-    let mut positions: Vec<isize> = lanes.iter().flat_map(|lane| lane.iter().map(|cell| cell.position)).collect();
-    positions.sort_unstable();
-    positions.dedup();
-    let total_columns = positions.len();
-    let drawn = total_columns.min(max_columns);
-    let visible = &positions[..drawn];
-    let col_of = |position: isize| visible.binary_search(&position).ok();
-    let mut cells: Vec<Vec<String>> = (0..drawn).map(|_| vec![String::new(); lane_count]).collect();
-    let mut parent_rows: Vec<Vec<Option<u32>>> = (0..drawn).map(|_| vec![None; lane_count]).collect();
-    for (lane_index, lane) in lanes.iter().enumerate() {
-        for cell in lane {
-            let Some(col) = col_of(cell.position)
-            else {
-                continue;
-            };
-            cells[col][lane_index] = cell.value.clone();
-            let parent_col = cell.parent.and_then(|parent| col_of(lane[parent].position));
-            parent_rows[col][lane_index] = parent_col.map(|parent| parent as u32);
-        }
-    }
-    let levels: Vec<String> = lanes
-        .first()
-        .map(|lane| {
-            visible
-                .iter()
-                .map(|&position| {
-                    lane.iter().find(|cell| cell.position == position).map(|cell| cell.value.clone()).unwrap_or_default()
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    let parents: Vec<Option<usize>> = lanes
-        .first()
-        .map(|lane| {
-            visible
-                .iter()
-                .map(|&position| lane.iter().find(|cell| cell.position == position).and_then(|cell| cell.parent))
-                .collect()
-        })
-        .unwrap_or_default();
-    (cells, parent_rows, levels, parents, total_columns, drawn)
+struct SparseAbyssInput {
+    system: &'static str,
+    version: &'static str,
+    input: String,
+    normalized: String,
+    total_rows: usize,
+    rows: Vec<LaneRowData>,
+    requested_track: Option<usize>,
+    rules: Vec<RuleReference>,
 }
 
 fn one_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
     let view = one_y::mountain_view(term).map_err(GogError::from)?;
-    let total_layers = view.layers.len();
-    let layer_count = total_layers.min(MAX_MOUNTAIN_LAYERS);
-    let lanes: Vec<Vec<SparseCell>> = view
+    let rows = view
         .layers
         .iter()
-        .take(layer_count)
-        .map(|layer| {
-            layer
+        .enumerate()
+        .map(|(index, layer)| LaneRowData {
+            index,
+            kind: "layer",
+            cells: layer
                 .iter()
-                .map(|cell| SparseCell { position: cell.position, value: cell.value.to_string(), parent: cell.parent })
-                .collect()
+                .map(|cell| LaneCellData {
+                    position: cell.position,
+                    value: cell.value.to_string(),
+                    parent_position: cell.parent.map(|parent| layer[parent].position),
+                })
+                .collect(),
         })
         .collect();
-    let (cells, parent_rows, levels, parents, total_columns, drawn_columns) = sparse_lane_layout(&lanes, MAX_MOUNTAIN_COLUMNS);
-    let mut note = "1-Y abyss: lanes are drawn top to bottom, layer 0 is the input word (the bottom of the mountain); an edge joins a cell to its parent in the same layer".to_string();
-    if total_layers > layer_count {
-        note.push_str(&format!(" (showing first {layer_count} of {total_layers} layers)"));
-    }
-    if total_columns > drawn_columns {
-        note.push_str(&format!(" (showing first {drawn_columns} of {total_columns} columns)"));
-    }
-    draw_lanes(LaneFigure {
+    sparse_abyss(SparseAbyssInput {
         system: SystemId::OneY.as_str(),
         version: one_y::VERSION,
-        heading: "Abyss view · 1-y",
-        subtitle_kind: "official whY mountain construction · layers listed top to bottom".to_string(),
         input: term.to_string(),
         normalized: view.normalized,
-        cells: &cells,
-        parent_rows: &parent_rows,
-        row_count: layer_count,
-        total_rows: total_layers,
-        active_row: None,
-        total_columns,
+        total_rows: view.layers.len(),
+        rows,
         requested_track: track,
         rules: vec![notation_rule("1-y/syntax@1"), notation_rule("1-y/order@1")],
-        levels,
-        parents,
-        note: Some(note),
     })
 }
 
 fn omega_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
     let view = omega_y::mountain_view(term).map_err(GogError::from)?;
-    let total_slices = view.slices.len();
-    let slice_count = total_slices.min(MAX_MOUNTAIN_LAYERS);
-    let lanes: Vec<Vec<SparseCell>> = view
+    let rows = view
         .slices
         .iter()
-        .take(slice_count)
-        .map(|slice| {
-            slice
+        .enumerate()
+        .map(|(index, slice)| LaneRowData {
+            index,
+            kind: "slice",
+            cells: slice
                 .leaves
                 .iter()
-                .map(|leaf| SparseCell { position: leaf.position, value: leaf.value.to_string(), parent: leaf.parent })
-                .collect()
+                .map(|leaf| LaneCellData {
+                    position: leaf.position,
+                    value: leaf.value.to_string(),
+                    parent_position: leaf.parent.map(|parent| slice.leaves[parent].position),
+                })
+                .collect(),
         })
         .collect();
-    let (cells, parent_rows, levels, parents, total_columns, drawn_columns) = sparse_lane_layout(&lanes, MAX_MOUNTAIN_COLUMNS);
-    let mut note = format!(
-        "w-y abyss: {} dim-1 contour slices in reference DFS order (outer dimension {}); lanes are drawn top to bottom; only within-slice parent links whose both endpoints are in the visible window are drawn",
-        total_slices, view.dimension
-    );
-    if total_slices > slice_count {
-        note.push_str(&format!(" (showing first {slice_count} of {total_slices} slices)"));
-    }
-    if total_columns > drawn_columns {
-        note.push_str(&format!(" (showing first {drawn_columns} of {total_columns} columns)"));
-    }
-    draw_lanes(LaneFigure {
+    sparse_abyss(SparseAbyssInput {
         system: SystemId::OmegaY.as_str(),
         version: omega_y::VERSION,
-        heading: "Abyss view · w-y",
-        subtitle_kind: "official StudyAndExpandSequence nested mountain · dim-1 contour slices".to_string(),
         input: term.to_string(),
         normalized: view.normalized,
-        cells: &cells,
-        parent_rows: &parent_rows,
-        row_count: slice_count,
-        total_rows: total_slices,
-        active_row: None,
-        total_columns,
+        total_rows: view.slices.len(),
+        rows,
         requested_track: track,
         rules: vec![notation_rule("w-y/syntax@1"), notation_rule("w-y/order@1")],
-        levels,
-        parents,
-        note: Some(note),
     })
 }
 
-struct LaneFigure<'a> {
-    system: &'a str,
-    version: &'a str,
-    heading: &'a str,
-    subtitle_kind: String,
-    input: String,
-    normalized: String,
-    cells: &'a [Vec<String>],
-    parent_rows: &'a [Vec<Option<u32>>],
-    row_count: usize,
-    total_rows: usize,
-    active_row: Option<u32>,
-    total_columns: usize,
-    requested_track: Option<usize>,
-    rules: Vec<RuleReference>,
-    levels: Vec<String>,
-    parents: Vec<Option<usize>>,
-    note: Option<String>,
-}
-
-fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, DiagramError> {
-    let LaneFigure {
-        system,
-        version,
-        heading,
-        subtitle_kind,
-        input: term,
-        normalized,
-        cells,
-        parent_rows,
-        row_count,
-        total_rows,
-        active_row,
-        total_columns,
-        requested_track,
-        rules,
-        levels,
-        parents,
-        note,
-    } = input;
-    let rows = row_count.max(1);
-    let drawn = cells.len();
-    let column_truncated = total_columns > drawn;
-    let row_truncated = total_rows > rows;
+/// 绘制 1-Y、ω-Y、PSS、PrSS 的统一深渊图：数字即节点、原位置对齐、同层父边在数字下方。
+fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, DiagramError> {
+    let SparseAbyssInput { system, version, input: term, normalized, total_rows, rows, requested_track, rules } = input;
+    let visible_rows = rows.len().min(MAX_MOUNTAIN_LAYERS);
+    let row_truncated = total_rows > visible_rows;
+    let rows = &rows[..visible_rows];
+    let min_position = rows.iter().flat_map(|row| row.cells.iter().map(|cell| cell.position)).min().unwrap_or(0);
+    let max_position = rows.iter().flat_map(|row| row.cells.iter().map(|cell| cell.position)).max().unwrap_or(0);
+    let span = (max_position as i128 - min_position as i128 + 1).max(1) as usize;
+    let drawn_columns = span.min(MAX_MOUNTAIN_COLUMNS);
+    let column_truncated = span > drawn_columns;
     let truncated = column_truncated || row_truncated;
+    let column_of = |position: isize| -> Option<usize> {
+        let delta = position as i128 - min_position as i128;
+        if delta < 0 || delta >= drawn_columns as i128 { None } else { Some(delta as usize) }
+    };
     let tracked = match requested_track {
-        Some(column) if column >= total_columns => {
-            return Err(DiagramError::invalid_option("track", format!("track column {column} is outside 0..{total_columns}")));
+        Some(column) if column >= span => {
+            return Err(DiagramError::invalid_option("track", format!("track column {column} is outside 0..{span}")));
         }
-        Some(column) if column >= drawn => {
+        Some(column) if column >= drawn_columns => {
             return Err(DiagramError::invalid_option(
                 "track",
-                format!("track column {column} is outside the displayed range 0..{drawn}"),
+                format!("track column {column} is outside the displayed range 0..{drawn_columns}"),
             ));
         }
         Some(column) => Some(column),
-        None if !column_truncated => total_columns.checked_sub(1),
+        None if !column_truncated => span.checked_sub(1),
         None => None,
     };
-    let width = 760.0f64.max(128.0 + drawn.saturating_sub(1) as f64 * 84.0);
-    let lane = 92.0f64;
-    let top = 112.0f64;
-    let left = 70.0f64;
-    let right = 28.0f64;
-    let plot_width = width - left - right;
-    let plot_height = rows as f64 * lane;
-    let height = top + plot_height + 152.0;
 
+    let mut lanes = AbyssLanes { columns: drawn_columns, total_rows, sparse: true, rows: Vec::with_capacity(visible_rows) };
+    let mut dense_cells = vec![vec![String::new(); drawn_columns]; visible_rows];
+    let mut visible_parents: Vec<Vec<Option<usize>>> = vec![vec![None; drawn_columns]; visible_rows];
+    let mut tracked_legs = Vec::new();
+    let mut tracked_cell_set = std::collections::BTreeSet::new();
+    let mut nodes = 0usize;
+    let mut edges = 0usize;
+    for (visible_row, row) in rows.iter().enumerate() {
+        let mut cells = Vec::new();
+        for cell in &row.cells {
+            let Some(column) = column_of(cell.position)
+            else {
+                continue;
+            };
+            let parent = cell.parent_position.and_then(column_of).filter(|parent| *parent < column);
+            dense_cells[visible_row][column] = cell.value.clone();
+            visible_parents[visible_row][column] = parent;
+            nodes += 1;
+            if let Some(parent) = parent {
+                edges += 1;
+                if Some(column) == tracked {
+                    tracked_cell_set.insert((visible_row, column));
+                    tracked_cell_set.insert((visible_row, parent));
+                    tracked_legs.push(AbyssTrackedLeg { depth: row.index, child: column, parent, difference: None });
+                }
+            }
+            cells.push(AbyssLaneCell { position: cell.position, column, value: cell.value.clone(), parent });
+        }
+        lanes.rows.push(AbyssLaneRow { index: row.index, kind: row.kind.to_string(), cells });
+    }
+    let tracked_cells: Vec<(usize, usize)> = tracked_cell_set.into_iter().collect();
+
+    let compact = drawn_columns <= 12;
+    let font = if compact { 28.0 } else { 26.0 };
+    let step = if compact { 87.0 } else { 73.0 };
+    let margin_left = if compact { 91.0 } else { 84.0 };
+    let margin_right = 45.0;
+    let top_baseline = if compact { 47.0 } else { 46.0 };
+    let pitch = if compact { 98.0 } else { 118.0 };
+    let bottom_pad = if compact { 28.0 } else { 29.0 };
+    let label_x = if compact { 42.0 } else { 35.0 };
+    let width = margin_left + drawn_columns.saturating_sub(1) as f64 * step + margin_right;
+    let height = top_baseline + visible_rows.saturating_sub(1) as f64 * pitch + bottom_pad;
+    let column_x = |column: usize| margin_left + column as f64 * step;
+    let baseline = |row: usize| top_baseline + row as f64 * pitch;
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
-    scene.push(title("title", 32.0, 36.0, heading));
-    scene.push(label(
-        "subtitle",
-        32.0,
-        58.0,
-        format!("{system}@{version} · {subtitle_kind} · {normalized} · {drawn} columns"),
-        12.0,
-        MUTED,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-    if let Some(note) = &note {
-        scene.push(label(
-            "note",
-            32.0,
-            78.0,
-            fit_text(note, width - 64.0, 10.0),
-            10.0,
-            ACCENT,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-    }
-    if truncated {
-        let mut parts = Vec::new();
-        if column_truncated {
-            parts.push(format!("{drawn} of {total_columns} columns"));
-        }
-        if row_truncated {
-            parts.push(format!("{rows} of {total_rows} rows"));
-        }
-        scene.push(label(
-            "truncated",
-            width - 28.0,
-            36.0,
-            format!("truncated: {} drawn", parts.join(", ")),
-            10.0,
-            LAST,
-            TextAnchor::End,
-            SemanticRole::Label,
-        ));
-    }
-    let x_of = |index: usize| column_x(index, drawn, left, plot_width);
-
-    for row in 0..rows {
-        let lane_top = top + row as f64 * lane;
-        let baseline = lane_top + 78.0;
-        scene.push(line(
-            &format!("grid-row-{row}"),
-            Point::new(left - 8.0, baseline),
-            Point::new(left + plot_width + 8.0, baseline),
-            GRID,
-            1.0,
-            None,
-            SemanticRole::Axis,
-        ));
-        scene.push(label(
-            &format!("row-{row}-label"),
-            left - 14.0,
-            lane_top + lane / 2.0 + 4.0,
-            format!("row {row}"),
-            10.0,
-            MUTED,
-            TextAnchor::End,
-            SemanticRole::Tick,
-        ));
-        if active_row == Some(row as u32) {
-            scene.push(box_node(
-                &format!("active-row-{row}"),
-                left - 6.0,
-                lane_top + 4.0,
-                plot_width + 12.0,
-                lane - 6.0,
-                Some(WASH),
-                Some(ACCENT),
-                Some([5.0, 4.0]),
-                8.0,
-                SemanticRole::Cluster,
-            ));
-            scene.push(label(
-                &format!("active-row-{row}-label"),
-                left + plot_width,
-                lane_top + 14.0,
-                format!("active row {row}"),
-                10.0,
-                ACCENT,
-                TextAnchor::End,
-                SemanticRole::Label,
-            ));
-        }
-        let max_value = (0..drawn)
-            .filter_map(|column| cells[column].get(row))
-            .filter_map(|text| text.parse::<f64>().ok())
-            .fold(0.0f64, f64::max)
-            .max(1.0);
-        let y_of = |column: usize| -> f64 {
-            let value =
-                cells.get(column).and_then(|cell| cell.get(row)).and_then(|text| text.parse::<f64>().ok()).unwrap_or(0.0);
-            lane_top + 74.0 - (value / max_value).clamp(0.0, 1.0) * 46.0
-        };
-        for (column, cell) in cells.iter().enumerate().take(drawn) {
-            let Some(_) = cell.get(row).filter(|text| !text.is_empty())
+    let line_width = if compact { 2.1 } else { 1.8 };
+    let tracked_width = 3.0;
+    for (row, lane) in lanes.rows.iter().enumerate() {
+        for cell in &lane.cells {
+            let Some(parent) = cell.parent
             else {
                 continue;
             };
-            let Some(parent) = parent_rows.get(column).and_then(|line| line.get(row)).copied().flatten()
-            else {
-                continue;
-            };
-            let parent = parent as usize;
-            if parent >= drawn || parent >= column {
+            if Some(cell.column) == tracked {
                 continue;
             }
-            let tracked_edge = Some(column) == tracked;
-            scene.push(line(
-                &format!("edge-r{row}-c{column}"),
-                Point::new(x_of(parent), y_of(parent)),
-                Point::new(x_of(column), y_of(column)),
-                if tracked_edge { LAST } else { EDGE },
-                if tracked_edge { 2.0 } else { 1.5 },
-                None,
-                SemanticRole::Edge,
-            ));
+            push_sparse_abyss_edge(&mut scene, &column_x, &baseline, row, cell.column, parent, ABYSS_INK, line_width);
         }
     }
-
     if let Some(column) = tracked {
-        if column > 0 {
-            let boundary = x_of(column) - 30.0;
-            scene.push(line(
-                "boundary-last",
-                Point::new(boundary, top - 8.0),
-                Point::new(boundary, top + plot_height - 4.0),
-                ACCENT,
-                1.2,
-                Some([4.0, 4.0]),
-                SemanticRole::Cluster,
-            ));
-        }
-    }
-    else if column_truncated {
-        let cutoff = left + plot_width + 20.0;
-        scene.push(line(
-            "display-cutoff",
-            Point::new(cutoff, top - 8.0),
-            Point::new(cutoff, top + plot_height - 4.0),
-            MUTED,
-            1.2,
-            Some([4.0, 4.0]),
-            SemanticRole::Cluster,
-        ));
-        scene.push(label(
-            "display-cutoff-label",
-            cutoff,
-            top - 14.0,
-            "display window (not the end)",
-            9.0,
-            MUTED,
-            TextAnchor::End,
-            SemanticRole::Label,
-        ));
-    }
-
-    let mut edges = 0usize;
-    let mut nodes = 0usize;
-    for column in 0..drawn {
-        let is_tracked = Some(column) == tracked;
-        for row in 0..rows {
-            let Some(value) = cells[column].get(row).filter(|text| !text.is_empty())
-            else {
-                continue;
-            };
-            nodes += 1;
-            let max_value = (0..drawn)
-                .filter_map(|other| cells[other].get(row))
-                .filter_map(|text| text.parse::<f64>().ok())
-                .fold(0.0f64, f64::max)
-                .max(1.0);
-            let lane_top = top + row as f64 * lane;
-            let y = lane_top + 74.0 - (value.parse::<f64>().unwrap_or(0.0) / max_value).clamp(0.0, 1.0) * 46.0;
-            let x = x_of(column);
-            let fill = if is_tracked { LAST } else { NODE };
-            scene.push(
-                SceneNode::new(NodeKind::Ellipse {
-                    center: Point::new(x, y),
-                    radii: Size::new(12.0, 12.0),
-                    style: ShapeStyle::filled(fill),
-                })
-                .with_id(format!("cell-r{row}-c{column}"))
-                .with_role(SemanticRole::Node),
-            );
-            scene.push(label(
-                &format!("cell-r{row}-c{column}-value"),
-                x,
-                y + 3.5,
-                fit_text(value, 22.0, 9.0),
-                9.0,
-                PAPER,
-                TextAnchor::Middle,
-                SemanticRole::Label,
-            ));
-            if let Some(parent) = parent_rows.get(column).and_then(|line| line.get(row)).copied().flatten() {
-                let parent = parent as usize;
-                if parent < drawn && parent < column {
-                    edges += 1;
+        for (row, lane) in lanes.rows.iter().enumerate() {
+            if let Some(cell) = lane.cells.iter().find(|cell| cell.column == column) {
+                if let Some(parent) = cell.parent {
+                    push_sparse_abyss_edge(&mut scene, &column_x, &baseline, row, column, parent, ABYSS_RED, tracked_width);
                 }
             }
         }
+    }
+    let label_size = 18.0;
+    for (row, lane) in lanes.rows.iter().enumerate() {
+        let mut node = label(
+            &format!("abyss-depth-{row}"),
+            label_x,
+            baseline(row) - if compact { 4.0 } else { 3.0 },
+            lane.index.to_string(),
+            label_size,
+            ABYSS_MUTED,
+            TextAnchor::End,
+            SemanticRole::Tick,
+        );
+        if let NodeKind::Text { style, .. } = &mut node.kind {
+            style.font_weight = Some(400);
+        }
+        scene.push(node);
+    }
+    let tracked_lookup: std::collections::BTreeSet<(usize, usize)> = tracked_cells.iter().copied().collect();
+    for (row, lane) in lanes.rows.iter().enumerate() {
+        for cell in &lane.cells {
+            let highlighted = tracked_lookup.contains(&(row, cell.column));
+            let color = if highlighted { ABYSS_RED } else { ABYSS_INK };
+            let mut node = label(
+                &format!("abyss-cell-{row}-{}", cell.column),
+                column_x(cell.column),
+                baseline(row),
+                cell.value.clone(),
+                font,
+                color,
+                TextAnchor::Middle,
+                SemanticRole::Node,
+            );
+            if let NodeKind::Text { style, .. } = &mut node.kind {
+                style.font_weight = Some(if highlighted { 700 } else { 400 });
+            }
+            scene.push(node);
+        }
+    }
+    if truncated {
         scene.push(label(
-            &format!("column-{column}-name"),
-            x_of(column),
-            top + plot_height + 12.0,
-            format!("c{column}"),
-            10.0,
-            INK,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-        let parent_text = parent_rows
-            .get(column)
-            .map(|line| {
-                let parts: Vec<String> = line
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(row, parent)| parent.map(|value| format!("r{row}:p={value}")))
-                    .collect();
-                if parts.is_empty() { "p=—".to_string() } else { parts.join(" ") }
-            })
-            .unwrap_or_else(|| "p=—".to_string());
-        let column_step = if drawn > 1 { plot_width / (drawn - 1) as f64 } else { plot_width };
-        scene.push(label(
-            &format!("column-{column}-parent"),
-            x_of(column),
-            top + plot_height + 27.0,
-            fit_text(&parent_text, (column_step - 6.0).max(30.0), 9.0),
-            9.0,
-            MUTED,
-            TextAnchor::Middle,
+            "abyss-truncated",
+            width - 18.0,
+            24.0,
+            "truncated",
+            11.0,
+            ABYSS_MUTED,
+            TextAnchor::End,
             SemanticRole::Label,
         ));
     }
 
-    legend(
-        &mut scene,
-        height,
-        &[
-            (
-                LegendMark::Dot(NODE),
-                "each row is a lane: nodes show that row's entry, vertical position is relative within the lane; height is not ordinal size",
-            ),
-            (
-                LegendMark::Line,
-                "edge within a row: parent = rightmost earlier column (per that row's rule) with a smaller entry; each row has its own parent chain",
-            ),
-            (
-                LegendMark::Dot(LAST),
-                "red column: the tracked column (default: the true last column when fully shown); per-column labels list parents in every row",
-            ),
-        ],
-    );
-
+    let first_row = lanes.rows.first();
+    let levels: Vec<String> = (0..drawn_columns)
+        .map(|column| if first_row.is_some() { dense_cells[0][column].clone() } else { String::new() })
+        .collect();
+    let parents: Vec<Option<usize>> = first_row
+        .map(|row| {
+            (0..drawn_columns)
+                .map(|column| row.cells.iter().find(|cell| cell.column == column).and_then(|cell| cell.parent))
+                .collect()
+        })
+        .unwrap_or_else(|| vec![None; drawn_columns]);
+    let column_cells: Vec<Vec<String>> =
+        (0..drawn_columns).map(|column| (0..visible_rows).map(|row| dense_cells[row][column].clone()).collect()).collect();
+    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn_columns)
+        .map(|column| (0..visible_rows).map(|row| visible_parents[row][column].map(|parent| parent as u32)).collect())
+        .collect();
+    let structure = abyss::Abyss {
+        system: system.to_string(),
+        term: term.clone(),
+        normalized: normalized.clone(),
+        columns: drawn_columns,
+        depths: visible_rows,
+        values: None,
+        levels: Vec::new(),
+        parents: visible_parents,
+        matrix: None,
+        pairable: false,
+        pair_block: Some(
+            "this system has one abyss reading; only 0-y and bms have switchable numbers and matrix views".to_string(),
+        ),
+    };
     let mut stop_message = Vec::new();
     if column_truncated {
-        stop_message.push(format!("{total_columns} columns exist and the figure draws the first {drawn}"));
+        stop_message.push(format!("{span} columns exist and the figure draws the first {drawn_columns}"));
     }
     if row_truncated {
-        stop_message.push(format!("{total_rows} rows exist and the figure draws the first {rows}"));
+        stop_message.push(format!("{total_rows} rows exist and the figure draws the first {visible_rows}"));
     }
     let stop = truncated.then(|| DiagramStop {
         code: "diagram/truncated".to_string(),
         message: stop_message.join("; "),
-        at_index: Some(if column_truncated { drawn as u64 } else { rows as u64 }),
+        at_index: Some(if column_truncated { drawn_columns as u64 } else { visible_rows as u64 }),
     });
     let summary = DiagramSummary {
         kind: "abyss",
@@ -1325,20 +1146,59 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
         normalized,
         nodes,
         edges,
-        drawn: DiagramRange { from: 0, to: drawn.saturating_sub(1) as u64, count: drawn as u32 },
+        drawn: DiagramRange { from: 0, to: drawn_columns.saturating_sub(1) as u64, count: drawn_columns as u32 },
         truncated,
         stop,
         rules,
         levels,
         parents,
         steps: Vec::new(),
-        cells: cells.to_vec(),
-        parent_rows: parent_rows.to_vec(),
-        active_row,
+        cells: column_cells,
+        parent_rows,
+        active_row: None,
         block: None,
-        abyss: None,
+        abyss: Some(AbyssSummary {
+            view: AbyssView::Positions,
+            structure,
+            lanes: Some(lanes),
+            cells: dense_cells,
+            row_slots: visible_rows,
+            tracked,
+            tracked_legs,
+            tracked_cells,
+            drawn_numbers: nodes,
+            matrix_cells: 0,
+            legs: edges,
+        }),
     };
     render(scene, summary)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_sparse_abyss_edge(
+    scene: &mut DisplayScene,
+    column_x: &impl Fn(usize) -> f64,
+    baseline: &impl Fn(usize) -> f64,
+    row: usize,
+    child: usize,
+    parent: usize,
+    color: Color,
+    width: f64,
+) {
+    let child_x = column_x(child);
+    let parent_x = column_x(parent);
+    let attach = baseline(row) + 9.0;
+    let rail = baseline(row) + 19.0;
+    let path = PathData::new()
+        .move_to(Point::new(child_x, attach))
+        .line_to(Point::new(child_x, rail))
+        .line_to(Point::new(parent_x, rail))
+        .line_to(Point::new(parent_x, attach));
+    scene.push(
+        SceneNode::new(NodeKind::Path { path, style: ShapeStyle::stroked(color, width) })
+            .with_id(format!("abyss-leg-{row}-{child}"))
+            .with_role(SemanticRole::Edge),
+    );
 }
 
 // -------------------------------------------------------------------------
@@ -1352,10 +1212,7 @@ fn block_figure(
     input: Option<&str>,
     record: &DiagramBlock,
 ) -> std::result::Result<DiagramReport, DiagramError> {
-    let heading = "Block expansion view";
-    let system_id = system.as_str();
     let label_text = input.unwrap_or("").to_string();
-    let block_rule = record.rule.clone().unwrap_or_else(|| resolve_fs_rule(system, &[], Some(&label_text), &[]));
     let normalized = record.result.clone();
 
     let mut original: Vec<String> = record.good.iter().chain(record.bad.iter()).cloned().collect();
@@ -1363,8 +1220,6 @@ fn block_figure(
         original.extend(split_columns(removed));
     }
     else if let Some(text) = input {
-        // Legacy BMS records did not carry the removed tail; the supplied input can
-        // still name it when the recorded good+bad prefix matches the input columns.
         let supplied = split_columns(text);
         if supplied.len() > original.len() && supplied.starts_with(&original) {
             original = supplied;
@@ -1374,577 +1229,194 @@ fn block_figure(
     let bad_len = record.bad.len();
     let copy_width = if bad_len == 0 { 1 } else { bad_len };
     let max_added = 12usize;
-    let added_shown = record.added.len().min(max_added);
-    let added_truncated = record.added.len() > added_shown;
+    let added_total =
+        if record.added.is_empty() { record.bad.len().saturating_mul(record.copies as usize) } else { record.added.len() };
+    let copy_tokens: Vec<String> = if record.added.is_empty() {
+        (0..record.copies as usize).flat_map(|_| record.bad.iter().cloned()).take(max_added).collect()
+    }
+    else {
+        record.added.iter().take(max_added).cloned().collect()
+    };
     let final_tokens = split_columns(&normalized);
     let max_final = 12usize;
     let final_shown = final_tokens.len().min(max_final);
-    let final_truncated = final_tokens.len() > final_shown;
-    let truncated = added_truncated || final_truncated;
+    let display_columns = original.len().max(good_len + copy_tokens.len()).max(final_tokens.len().min(max_final)).clamp(1, 16);
+    let truncated = original.len() > display_columns
+        || added_total > max_added
+        || final_tokens.len() > max_final
+        || good_len + copy_tokens.len() > display_columns;
 
-    let box_w = 82.0f64;
-    let box_h = 46.0f64;
-    let gap = 10.0f64;
-    let group_gap = 24.0f64;
-    let label_x = 32.0f64;
-    let content_x = 164.0f64;
-    let max_cols = original.len().max(added_shown).max(final_shown).max(1);
-    let row_width = max_cols as f64 * (box_w + gap) - gap + if original.len() > good_len + bad_len { group_gap } else { 0.0 };
-    let longest_candidate =
-        record.candidates.iter().map(|candidate| text_width(&candidate_text(candidate), 11.0)).fold(0.0f64, f64::max);
-    let width = 760.0f64.max(content_x + row_width + 44.0).max((longest_candidate + 132.0).min(1400.0));
-
-    let original_top = 120.0f64;
-    let rule_top = 208.0f64;
-    let rule_h = 80.0f64;
-    let copies_top = rule_top + rule_h + 44.0;
-    let final_top = copies_top + box_h + 72.0;
-    let facts_top = final_top + box_h + 48.0;
-    let candidate_step = 28.0f64;
-    let facts_end = facts_top + 40.0 + record.candidates.len() as f64 * candidate_step;
-    let height = (facts_end + 112.0).max(560.0);
-
+    let input_shown = &original[..original.len().min(display_columns)];
+    let copy_shown = &copy_tokens[..copy_tokens.len().min(display_columns.saturating_sub(good_len))];
+    let output_shown = &final_tokens[..final_shown.min(display_columns)];
+    let size = 14.0;
+    let column_width = (0..display_columns)
+        .map(|column| {
+            let mut widest = 76.0f64;
+            if let Some(token) = input_shown.get(column) {
+                widest = widest.max(text_width(token, size) + 26.0);
+            }
+            if column >= good_len {
+                if let Some(token) = copy_shown.get(column - good_len) {
+                    widest = widest.max(text_width(token, size) + 26.0);
+                }
+            }
+            if let Some(token) = output_shown.get(column) {
+                widest = widest.max(text_width(token, size) + 26.0);
+            }
+            widest
+        })
+        .collect::<Vec<_>>();
+    let left = 82.0;
+    let right = 26.0;
+    let width = left + column_width.iter().sum::<f64>() + right;
+    let height = 250.0;
+    let row_y = [58.0, 140.0, 222.0];
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
-    scene.push(title("title", 32.0, 36.0, heading));
-    scene.push(label(
-        "subtitle",
-        32.0,
-        58.0,
-        fit_text(
-            &format!(
-                "{system_id}@{version} · {} · root={} active_row={} width={} copies={}",
-                if label_text.is_empty() { record.result.clone() } else { label_text.clone() },
-                record.root.map_or_else(|| "—".to_string(), |value| value.to_string()),
-                record.active_row.map_or_else(|| "—".to_string(), |value| value.to_string()),
-                record.width.map_or_else(|| "—".to_string(), |value| value.to_string()),
-                record.copies
-            ),
-            width - 64.0,
-            12.0,
-        ),
-        12.0,
-        MUTED,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
+    for (row, name) in ["input", "copy", "output"].iter().enumerate() {
+        let mut node = label(
+            &format!("block-row-{row}"),
+            18.0,
+            row_y[row] - 4.0,
+            (*name).to_string(),
+            11.0,
+            ABYSS_MUTED,
+            TextAnchor::Start,
+            SemanticRole::Tick,
+        );
+        if let NodeKind::Text { style, .. } = &mut node.kind {
+            style.font_weight = Some(400);
+        }
+        scene.push(node);
+    }
+    let column_x = |column: usize| left + column_width.iter().take(column).sum::<f64>() + column_width[column] / 2.0;
+
+    // Input row: unchanged prefix, copy template, and removed tail are kept on one tape.
+    let mut drawn = 0usize;
+    for (column, token) in input_shown.iter().enumerate() {
+        let removed = column >= good_len + bad_len;
+        let changed = column >= good_len && column < good_len + bad_len;
+        let x = column_x(column);
+        let color = if removed { ABYSS_MUTED } else { ABYSS_INK };
+        scene.push(label(
+            &format!("block-input-{column}"),
+            x,
+            row_y[0],
+            fit_text(token, column_width[column] - 12.0, size),
+            size,
+            color,
+            TextAnchor::Middle,
+            SemanticRole::Node,
+        ));
+        drawn += 1;
+        let half = text_width(token, size).min(column_width[column] - 12.0) / 2.0 + 3.0;
+        if changed {
+            scene.push(line(
+                &format!("block-changed-{column}"),
+                Point::new(x - half, row_y[0] + 8.0),
+                Point::new(x + half, row_y[0] + 8.0),
+                ACCENT,
+                1.4,
+                None,
+                SemanticRole::Edge,
+            ));
+        }
+        if removed {
+            scene.push(line(
+                &format!("block-removed-{column}"),
+                Point::new(x - half, row_y[0] - 4.0),
+                Point::new(x + half, row_y[0] - 4.0),
+                LAST,
+                1.4,
+                None,
+                SemanticRole::Label,
+            ));
+        }
+    }
+
+    // Copy row: appended copies only; each group is labelled by its ordinal and no removed tail is mixed in.
+    for (offset, token) in copy_shown.iter().enumerate() {
+        let column = good_len + offset;
+        if copy_width > 0 && offset % copy_width == 0 {
+            let group = offset / copy_width + 1;
+            scene.push(label(
+                &format!("block-copy-group-{group}"),
+                column_x(column),
+                row_y[1] - 30.0,
+                group.to_string(),
+                10.0,
+                ABYSS_MUTED,
+                TextAnchor::Middle,
+                SemanticRole::Label,
+            ));
+        }
+        scene.push(label(
+            &format!("block-copy-{offset}"),
+            column_x(column),
+            row_y[1],
+            fit_text(token, column_width[column] - 12.0, size),
+            size,
+            ABYSS_INK,
+            TextAnchor::Middle,
+            SemanticRole::Node,
+        ));
+        drawn += 1;
+    }
+    // Lift deltas sit next to the exact cells recorded as ascended; zero or unrecorded rows stay unmarked.
+    for cell in &record.ascended {
+        let Some(delta) = record.delta.get(cell.row as usize)
+        else {
+            continue;
+        };
+        let column = cell.column as usize;
+        if delta.trim() == "0" || column < good_len {
+            continue;
+        }
+        let offset = column - good_len;
+        if offset >= copy_tokens.len() || column >= display_columns {
+            continue;
+        }
+        let token = &copy_tokens[offset];
+        let x = column_x(column) + text_width(token, size).min(column_width[column] - 12.0) / 2.0 + 5.0;
+        scene.push(label(
+            &format!("block-delta-{}-{}", cell.column, cell.row),
+            x,
+            row_y[1] - 12.0,
+            format!("+{delta}"),
+            11.0,
+            LAST,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
+    }
+
+    // Output row: final result aligned under the same columns; removed columns are not shown here.
+    for (column, token) in output_shown.iter().enumerate() {
+        scene.push(label(
+            &format!("block-output-{column}"),
+            column_x(column),
+            row_y[2],
+            fit_text(token, column_width[column] - 12.0, size),
+            size,
+            ABYSS_INK,
+            TextAnchor::Middle,
+            SemanticRole::Node,
+        ));
+        drawn += 1;
+    }
     if truncated {
         scene.push(label(
-            "truncated",
-            width - 28.0,
-            36.0,
-            "truncated: block columns clipped to the drawn range".to_string(),
-            10.0,
-            LAST,
+            "block-truncated",
+            width - 18.0,
+            24.0,
+            "…".to_string(),
+            12.0,
+            ABYSS_MUTED,
             TextAnchor::End,
             SemanticRole::Label,
         ));
     }
-
-    let mut drawn_boxes = 0usize;
-    let draw_token_box = |scene: &mut DisplayScene,
-                          id: &str,
-                          token: &str,
-                          x: f64,
-                          y: f64,
-                          width: f64,
-                          fill: Color,
-                          stroke: Color,
-                          dash: Option<[f64; 2]>,
-                          sublabel: Option<String>,
-                          sublabel_color: Color| {
-        scene.push(box_node(id, x, y, width, box_h, Some(fill), Some(stroke), dash, 8.0, SemanticRole::Node));
-        scene.push(label(
-            &format!("{id}-text"),
-            x + width / 2.0,
-            y + box_h / 2.0 + 4.0,
-            fit_text(token, width - 10.0, 11.0),
-            11.0,
-            INK,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-        if let Some(sublabel) = sublabel {
-            scene.push(label(
-                &format!("{id}-name"),
-                x + width / 2.0,
-                y - 7.0,
-                sublabel,
-                9.0,
-                sublabel_color,
-                TextAnchor::Middle,
-                SemanticRole::Label,
-            ));
-        }
-    };
-
-    // 1. Original matrix: good / bad / removed tail.
-    scene.push(label(
-        "original-label",
-        label_x,
-        original_top + 28.0,
-        "original matrix",
-        12.0,
-        INK,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-    scene.push(label(
-        "good-label",
-        content_x,
-        original_top - 10.0,
-        format!("good ({good_len})"),
-        9.0,
-        MUTED,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-    if bad_len > 0 {
-        let bad_x = content_x + (good_len as f64) * (box_w + gap);
-        scene.push(label(
-            "bad-label",
-            bad_x,
-            original_top - 10.0,
-            format!("bad / copy template ({bad_len})"),
-            9.0,
-            ACCENT,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-    }
-    let mut cursor = content_x;
-    for (index, token) in original.iter().enumerate() {
-        let (fill, stroke, dash, sub, sub_color) = if index < good_len {
-            (WASH, EDGE, None, Some("good".to_string()), MUTED)
-        }
-        else if index < good_len + bad_len {
-            (NODE_WASH, ACCENT, None, Some("bad".to_string()), ACCENT)
-        }
-        else {
-            (STOP_WASH, LAST, Some([5.0, 4.0]), Some("removed".to_string()), LAST)
-        };
-        if index == good_len + bad_len {
-            cursor += group_gap;
-        }
-        draw_token_box(
-            &mut scene,
-            &format!("original-{index}"),
-            token,
-            cursor,
-            original_top,
-            box_w,
-            fill,
-            stroke,
-            dash,
-            sub,
-            sub_color,
-        );
-        drawn_boxes += 1;
-        cursor += box_w + gap;
-    }
-    if original.is_empty() {
-        scene.push(label(
-            "original-empty",
-            content_x,
-            original_top + 28.0,
-            "no columns recorded".to_string(),
-            11.0,
-            MUTED,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-    }
-    if let Some(root) = record.root {
-        if good_len > 0 && root >= good_len && root < good_len + bad_len {
-            let root_x = content_x + (root as f64) * (box_w + gap) - gap * 0.5;
-            scene.push(line(
-                "root-divider",
-                Point::new(root_x, original_top - 18.0),
-                Point::new(root_x, original_top + box_h + 8.0),
-                ACCENT,
-                1.6,
-                Some([4.0, 3.0]),
-                SemanticRole::Cluster,
-            ));
-            scene.push(label(
-                "root-label",
-                root_x,
-                original_top - 34.0,
-                format!("root c{root}"),
-                10.0,
-                ACCENT,
-                TextAnchor::Middle,
-                SemanticRole::Label,
-            ));
-        }
-    }
-    if let Some(removed) = &record.removed {
-        scene.push(label(
-            "removed-note",
-            width - 32.0,
-            original_top - 34.0,
-            format!("removed tail: {removed}"),
-            10.0,
-            LAST,
-            TextAnchor::End,
-            SemanticRole::Label,
-        ));
-    }
-
-    // 2. Copy rule and ascension delta.
-    scene.push(label(
-        "rule-section-label",
-        label_x,
-        rule_top + 34.0,
-        "copy rule",
-        12.0,
-        INK,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-    scene.push(box_node(
-        "rule-card",
-        content_x,
-        rule_top,
-        width - content_x - 32.0,
-        rule_h,
-        Some(WASH),
-        Some(EDGE),
-        None,
-        10.0,
-        SemanticRole::Cluster,
-    ));
-    let rule_text_w = width - content_x - 56.0;
-    let facts = format!(
-        "rule: {block_rule} · root c{} · active row {} · width {} · copies {}",
-        record.root.map_or_else(|| "—".to_string(), |value| value.to_string()),
-        record.active_row.map_or_else(|| "—".to_string(), |value| value.to_string()),
-        record.width.map_or_else(|| "—".to_string(), |value| value.to_string()),
-        record.copies
-    );
-    scene.push(label(
-        "rule-label",
-        content_x + 12.0,
-        rule_top + 22.0,
-        fit_text(&facts, rule_text_w, 11.0),
-        11.0,
-        INK,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-    if !record.delta.is_empty() {
-        let delta_text = format!("Delta per row = ({})", record.delta.join(", "));
-        let nonzero = record.delta.iter().any(|value| value.trim() != "0");
-        let ascension = if record.ascended.is_empty() {
-            String::new()
-        }
-        else {
-            let mut cells: Vec<String> = record.ascended.iter().map(|cell| format!("c{}r{}", cell.column, cell.row)).collect();
-            cells.sort();
-            format!(" · ascension cells: {}", cells.join(" "))
-        };
-        scene.push(label(
-            "delta-label",
-            content_x + 12.0,
-            rule_top + 42.0,
-            fit_text(
-                &format!(
-                    "{delta_text} · {} · {}",
-                    if nonzero { "nonzero lift applied only at ascension cells" } else { "zero lift" },
-                    if record.ascended.is_empty() {
-                        "no ascension cells recorded".to_string()
-                    }
-                    else {
-                        ascension.trim_start_matches(" · ").to_string()
-                    }
-                ),
-                rule_text_w,
-                10.0,
-            ),
-            10.0,
-            ACCENT,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-    }
-    else {
-        scene.push(label(
-            "delta-label",
-            content_x + 12.0,
-            rule_top + 42.0,
-            "Delta per row: not recorded; the figure does not claim the copies are verbatim".to_string(),
-            10.0,
-            MUTED,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-    }
-    let mut detail_parts = Vec::new();
-    if let Some(head) = &record.head {
-        detail_parts.push(format!("new block head {head}"));
-    }
-    if !record.good.is_empty() {
-        detail_parts.push(format!("good = {}", record.good.join("")));
-    }
-    if !record.bad.is_empty() {
-        detail_parts.push(format!("copy template = {}", record.bad.join("")));
-    }
-    if detail_parts.is_empty() {
-        detail_parts.push("good = (empty)".to_string());
-    }
-    scene.push(label(
-        "template-label",
-        content_x + 12.0,
-        rule_top + 62.0,
-        fit_text(&detail_parts.join(" · "), rule_text_w, 10.0),
-        10.0,
-        MUTED,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-
-    // 3. Copies with their own copy number.
-    scene.push(label("copies-label", label_x, copies_top + 28.0, "copies", 12.0, INK, TextAnchor::Start, SemanticRole::Label));
-    if record.added.is_empty() {
-        scene.push(label(
-            "copies-empty",
-            content_x,
-            copies_top + 28.0,
-            "no appended columns (copies = 0)".to_string(),
-            11.0,
-            MUTED,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-    }
-    else {
-        // One connector from the rule card to the copy row.
-        let connector_x = content_x + box_w / 2.0;
-        scene.push(line(
-            "rule-to-copies",
-            Point::new(connector_x, rule_top + rule_h),
-            Point::new(connector_x, copies_top - 18.0),
-            EDGE,
-            1.5,
-            None,
-            SemanticRole::Edge,
-        ));
-        let mut groups_marked = std::collections::BTreeSet::new();
-        let mut cursor = content_x;
-        for (index, token) in record.added.iter().take(added_shown).enumerate() {
-            let copy_index = index / copy_width;
-            let copy_end = ((copy_index + 1) * copy_width).min(added_shown);
-            if groups_marked.insert(copy_index) {
-                let group_start = content_x + (copy_index * copy_width) as f64 * (box_w + gap);
-                let group_span = (copy_end - copy_index * copy_width) as f64 * (box_w + gap) - gap;
-                scene.push(label(
-                    &format!("copy-{copy_index}-label"),
-                    group_start + group_span / 2.0,
-                    copies_top - 8.0,
-                    format!("copy {copy_index}"),
-                    9.0,
-                    ACCENT,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-            }
-            draw_token_box(
-                &mut scene,
-                &format!("added-{index}"),
-                token,
-                cursor,
-                copies_top,
-                box_w,
-                NODE_WASH,
-                NODE,
-                None,
-                None,
-                ACCENT,
-            );
-            drawn_boxes += 1;
-            cursor += box_w + gap;
-        }
-        if added_truncated {
-            scene.push(label(
-                "added-truncated",
-                width - 32.0,
-                copies_top + 28.0,
-                format!("… +{} more appended columns (record total {})", record.added.len() - added_shown, record.added.len()),
-                10.0,
-                LAST,
-                TextAnchor::End,
-                SemanticRole::Label,
-            ));
-        }
-        let groups_total = if record.added.is_empty() { 0 } else { record.added.len().div_ceil(copy_width) };
-        if groups_total as u64 != record.copies {
-            scene.push(label(
-                "copies-count-note",
-                content_x,
-                copies_top + box_h + 16.0,
-                format!(
-                    "record copies = {}; appended columns in record = {} ({} copy group(s)); both are shown as recorded",
-                    record.copies,
-                    record.added.len(),
-                    groups_total
-                ),
-                9.0,
-                MUTED,
-                TextAnchor::Start,
-                SemanticRole::Label,
-            ));
-        }
-    }
-
-    // 4. Final read-back matrix.
-    scene.push(label(
-        "final-label",
-        label_x,
-        final_top + 28.0,
-        "final result",
-        12.0,
-        INK,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-    scene.push(line(
-        "copies-to-final",
-        Point::new(content_x + box_w / 2.0, copies_top + box_h + 24.0),
-        Point::new(content_x + box_w / 2.0, final_top - 14.0),
-        EDGE,
-        1.5,
-        None,
-        SemanticRole::Edge,
-    ));
-    if final_tokens.is_empty() {
-        draw_token_box(
-            &mut scene,
-            "final-0",
-            &normalized,
-            content_x,
-            final_top,
-            (width - content_x - 44.0).min(360.0),
-            WASH,
-            EDGE,
-            None,
-            None,
-            MUTED,
-        );
-        drawn_boxes += 1;
-    }
-    else if final_tokens.len() <= max_final {
-        for (index, token) in final_tokens.iter().enumerate() {
-            draw_token_box(
-                &mut scene,
-                &format!("final-{index}"),
-                token,
-                content_x + index as f64 * (box_w + gap),
-                final_top,
-                box_w,
-                WASH,
-                EDGE,
-                None,
-                None,
-                MUTED,
-            );
-            drawn_boxes += 1;
-        }
-    }
-    else {
-        draw_token_box(
-            &mut scene,
-            "final-0",
-            &normalized,
-            content_x,
-            final_top,
-            width - content_x - 44.0,
-            WASH,
-            EDGE,
-            None,
-            Some(format!("first {final_shown} of {} tokens recorded; full text shown", final_tokens.len())),
-            MUTED,
-        );
-        drawn_boxes += 1;
-    }
-    scene.push(label(
-        "result-label",
-        content_x,
-        final_top + box_h + 24.0,
-        fit_text(&format!("final read-back: {normalized}"), width - content_x - 40.0, 12.0),
-        12.0,
-        INK,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-
-    // 5. Candidate chain (evaluated on the post-copy tape, before tail removal).
-    let mut facts_y = facts_top;
-    scene.push(label("tape-label", label_x, facts_y, "candidate columns", 12.0, INK, TextAnchor::Start, SemanticRole::Label));
-    facts_y += 22.0;
-    if record.candidates.is_empty() {
-        scene.push(label(
-            "candidates-empty",
-            label_x,
-            facts_y,
-            "no candidate chain recorded for this block".to_string(),
-            10.0,
-            MUTED,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-    }
-    for (index, candidate) in record.candidates.iter().enumerate() {
-        let y = facts_y + index as f64 * candidate_step;
-        let color = if candidate.accepted { ACCENT } else { LAST };
-        let verdict = candidate_text(candidate);
-        scene.push(line(
-            &format!("candidate-{index}-mark"),
-            Point::new(38.0, y - 4.0),
-            Point::new(58.0, y - 4.0),
-            color,
-            1.6,
-            if candidate.accepted { None } else { Some([4.0, 3.0]) },
-            if candidate.accepted { SemanticRole::Edge } else { SemanticRole::Cluster },
-        ));
-        scene.push(label(
-            &format!("candidate-{index}-text"),
-            68.0,
-            y,
-            verdict,
-            11.0,
-            color,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
-        if candidate.accepted {
-            scene.push(label(
-                "parent-edge",
-                68.0,
-                y + 14.0,
-                format!("parent edge: c{} → tail", candidate.column),
-                9.0,
-                ACCENT,
-                TextAnchor::Start,
-                SemanticRole::EdgeLabel,
-            ));
-        }
-    }
-
-    legend(
-        &mut scene,
-        height,
-        &[
-            (
-                LegendMark::Dot(NODE),
-                "top to bottom: original (good / bad / removed) → copy rule, delta and ascension → numbered copies → final result",
-            ),
-            (
-                LegendMark::Dot(LAST),
-                "dashed red: removed tail or a rejected candidate; accepted candidates are the only parent edges",
-            ),
-            (LegendMark::Line, "the figure draws only this supplied record; no expansion is executed while drawing"),
-        ],
-    );
 
     let mut rules = resolve_expansion_rules(system, &[], Some(&label_text), &[]);
     if let Some(rule) = &record.rule {
@@ -1956,11 +1428,11 @@ fn block_figure(
         kind: "block",
         mode: Some("block"),
         system: system.as_str().to_string(),
-        ruleset: format!("{system_id}@{version}", system_id = system.as_str()),
+        ruleset: format!("{}@{version}", system.as_str()),
         input: label_text,
         normalized,
-        nodes: drawn_boxes + record.candidates.len(),
-        edges: usize::from(record.root.is_some()) + record.candidates.iter().filter(|candidate| candidate.accepted).count(),
+        nodes: drawn,
+        edges: 0,
         drawn: DiagramRange { from: 0, to: 0, count: 0 },
         truncated,
         stop: truncated.then(|| DiagramStop {
@@ -1970,7 +1442,7 @@ fn block_figure(
                 record.added.len(),
                 final_tokens.len()
             ),
-            at_index: Some(added_shown.max(final_shown) as u64),
+            at_index: Some(display_columns as u64),
         }),
         rules,
         levels: Vec::new(),
@@ -2025,45 +1497,6 @@ fn split_columns(text: &str) -> Vec<String> {
     tokens
 }
 
-fn relation_label(relation: y::CandidateRelation) -> &'static str {
-    match relation {
-        y::CandidateRelation::Less => "smaller than target",
-        y::CandidateRelation::Equal => "equal to target",
-        y::CandidateRelation::Greater => "greater than target",
-        y::CandidateRelation::Unknown => "relation unknown (legacy record)",
-    }
-}
-
-fn candidate_text(candidate: &BlockCandidate) -> String {
-    let relation = relation_label(candidate.relation);
-    if candidate.accepted {
-        format!(
-            "candidate c{}: value {} · {} · accepted → root {} (post-copy tape, before tail removal; evaluated before the last copy is appended; final parent edge)",
-            candidate.column, candidate.value, relation, candidate.column
-        )
-    }
-    else {
-        format!(
-            "candidate c{}: value {} · {} · rejected (post-copy tape, before tail removal; evaluated before the last copy is appended; not drawn as a parent edge)",
-            candidate.column, candidate.value, relation
-        )
-    }
-}
-
-// -------------------------------------------------------------------------
-// 展开
-// -------------------------------------------------------------------------
-
-enum Sample {
-    Term { text: String, index: u64 },
-    Stop { label: String, detail: String },
-}
-
-enum ChainNode {
-    Term(String),
-    Stop { label: String, detail: String },
-}
-
 fn samples_figure(
     system: SystemId,
     version: &str,
@@ -2096,11 +1529,6 @@ fn samples_figure(
             status: "expanded".to_string(),
         })
         .collect();
-    let mut figures: Vec<Sample> = drawn_samples
-        .iter()
-        .enumerate()
-        .map(|(position, text)| Sample::Term { text: text.clone(), index: index_of(position) })
-        .collect();
     let was_truncated = requested > limit;
     let stop = match (was_truncated, stop) {
         (false, stop) => stop,
@@ -2114,225 +1542,126 @@ fn samples_figure(
             ..existing
         }),
     };
-    if let Some(stop) = &stop {
-        let (label, step_status) = match stop.code.as_str() {
-            "budget/exhausted" => ("budget exhausted", Some("budget-exhausted")),
-            "rule/not-applicable" => ("not applicable", Some("not-applicable")),
-            "operation/aborted" => ("cancelled", Some("cancelled")),
-            "resource/output-limit" => ("resource limit", Some("resource-limit")),
-            _ => ("truncated", None),
+    let computational_stop = stop.as_ref().filter(|stop| stop.code != "diagram/truncated").cloned();
+    if let Some(stop) = &computational_stop {
+        let step_status = match stop.code.as_str() {
+            "budget/exhausted" => "budget-exhausted",
+            "rule/not-applicable" => "not-applicable",
+            "operation/aborted" => "cancelled",
+            "resource/output-limit" => "resource-limit",
+            _ => "",
         };
-        if let Some(status) = step_status {
+        if !step_status.is_empty() {
             steps.push(DiagramStep {
                 index: stop.at_index.unwrap_or(drawn_count as u64),
                 from: normalized.clone(),
                 result: None,
                 rule: None,
-                status: status.to_string(),
+                status: step_status.to_string(),
             });
         }
-        figures.push(Sample::Stop { label: label.to_string(), detail: stop.message.clone() });
     }
-    let truncated = was_truncated;
+    let clipped = was_truncated || stop.as_ref().is_some_and(|stop| stop.code == "diagram/truncated");
+    let stop_short = |code: &str| -> &'static str {
+        match code {
+            "budget/exhausted" => "× budget",
+            "rule/not-applicable" => "× n/a",
+            "operation/aborted" => "× cancelled",
+            "resource/output-limit" => "× limit",
+            _ => "× stop",
+        }
+    };
 
-    let count = figures.len();
-    let width = 760.0f64.max(96.0 + count as f64 * 150.0 + count.saturating_sub(1) as f64 * 28.0);
-    let height = 470.0;
+    let slots = drawn_count + usize::from(computational_stop.is_some());
+    let slots = slots.max(1);
+    let width = 440.0f64.max(92.0 + slots as f64 * 126.0 + (slots - 1) as f64 * 28.0);
+    let height = 250.0;
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
-    scene.push(title("title", 32.0, 36.0, "Fundamental-sequence samples"));
-    let index_list = steps
-        .iter()
-        .filter(|step| step.status == "expanded")
-        .map(|step| format!("[{}]", step.index))
-        .collect::<Vec<_>>()
-        .join(" ");
+    let root = normalized.clone();
     scene.push(label(
-        "subtitle",
-        32.0,
-        58.0,
-        format!(
-            "{} · {normalized} · sampled at {index_list} from the same term (each sample keeps its original index)",
-            format_args!("{system_id}@{version}", system_id = system.as_str()),
-        ),
-        12.0,
-        MUTED,
-        TextAnchor::Start,
-        SemanticRole::Label,
+        "term-root",
+        width / 2.0,
+        46.0,
+        fit_text(&root, width - 72.0, 17.0),
+        17.0,
+        ABYSS_INK,
+        TextAnchor::Middle,
+        SemanticRole::Node,
     ));
-    if truncated {
+    let first = 48.0;
+    let last = width - 48.0;
+    let child_y = 168.0;
+    for (offset, text) in drawn_samples.iter().enumerate() {
+        let center = child_center(offset, slots, first, last);
+        let index = index_of(offset);
+        scene.push(line(
+            &format!("edge-{offset}"),
+            Point::new(width / 2.0, 58.0),
+            Point::new(center, child_y - 26.0),
+            ABYSS_MUTED,
+            1.3,
+            None,
+            SemanticRole::Edge,
+        ));
+        let midpoint_x = width / 2.0 + (center - width / 2.0) * 0.45;
+        scene.push(label(
+            &format!("edge-{offset}-label"),
+            midpoint_x,
+            106.0 + (offset % 3) as f64 * 13.0,
+            format!("[{index}]"),
+            10.0,
+            ABYSS_MUTED,
+            TextAnchor::Middle,
+            SemanticRole::EdgeLabel,
+        ));
+        scene.push(label(
+            &format!("sample-{offset}"),
+            center,
+            child_y,
+            fit_text(text, (width / slots as f64 - 22.0).clamp(82.0, 140.0), 14.0),
+            14.0,
+            ABYSS_INK,
+            TextAnchor::Middle,
+            SemanticRole::Node,
+        ));
+    }
+    if let Some(stop) = &computational_stop {
+        let offset = drawn_count;
+        let center = child_center(offset, slots, first, last);
+        scene.push(line(
+            &format!("edge-{offset}"),
+            Point::new(width / 2.0, 58.0),
+            Point::new(center, child_y - 26.0),
+            ABYSS_RED,
+            1.3,
+            Some([4.0, 3.0]),
+            SemanticRole::Edge,
+        ));
+        scene.push(label(
+            &format!("sample-{offset}-stop"),
+            center,
+            child_y,
+            stop_short(&stop.code).to_string(),
+            13.0,
+            ABYSS_RED,
+            TextAnchor::Middle,
+            SemanticRole::Label,
+        ));
+    }
+    if clipped {
+        let remaining = requested.saturating_sub(limit);
         scene.push(label(
             "truncated",
-            width - 32.0,
-            36.0,
-            format!("truncated: {drawn_count} of {requested} samples drawn"),
-            10.0,
-            LAST,
+            width - 22.0,
+            226.0,
+            if remaining > 0 { format!("… +{remaining} clipped") } else { "… clipped".to_string() },
+            11.0,
+            ABYSS_MUTED,
             TextAnchor::End,
             SemanticRole::Label,
         ));
     }
-
-    let root_y = 118.0;
-    let root_width = (text_width(&normalized, 13.0) + 32.0).clamp(120.0, 300.0);
-    scene.push(box_node(
-        "term-root",
-        (width - root_width) / 2.0,
-        root_y - 23.0,
-        root_width,
-        46.0,
-        Some(WASH),
-        Some(EDGE),
-        None,
-        10.0,
-        SemanticRole::Node,
-    ));
-    scene.push(label(
-        "term-root-text",
-        width / 2.0,
-        root_y + 5.0,
-        normalized.clone(),
-        13.0,
-        INK,
-        TextAnchor::Middle,
-        SemanticRole::Label,
-    ));
-    scene.push(label(
-        "term-root-note",
-        width / 2.0,
-        root_y - 36.0,
-        "α (same input for every edge)",
-        10.0,
-        MUTED,
-        TextAnchor::Middle,
-        SemanticRole::Label,
-    ));
-
-    let child_y = 300.0;
-    let box_width = ((width - 96.0 - (count as f64 - 1.0) * 24.0) / count as f64).clamp(90.0, 170.0);
-    let first = 48.0 + box_width / 2.0;
-    let last = width - 48.0 - box_width / 2.0;
-    for (offset, sample) in figures.iter().enumerate() {
-        let center = child_center(offset, count, first, last);
-        let index = match sample {
-            Sample::Term { index, .. } => *index,
-            Sample::Stop { .. } => stop.as_ref().and_then(|value| value.at_index).unwrap_or(offset as u64),
-        };
-        let top_y = match sample {
-            Sample::Term { .. } => child_y - 25.0,
-            Sample::Stop { .. } => child_y - 30.0,
-        };
-        scene.push(line(
-            &format!("edge-{offset}"),
-            Point::new(width / 2.0, root_y + 23.0),
-            Point::new(center, top_y),
-            EDGE,
-            1.5,
-            None,
-            SemanticRole::Edge,
-        ));
-        let tier = (offset % 3) as f64;
-        let t = 0.34 + tier * 0.13;
-        let label_x = width / 2.0 + (center - width / 2.0) * t;
-        let label_y = root_y + 23.0 + (top_y - (root_y + 23.0)) * t + 4.0;
-        edge_label(&mut scene, &format!("edge-{offset}-label"), label_x, label_y, format!("[{index}]"), 128.0);
-
-        match sample {
-            Sample::Term { text, .. } => {
-                scene.push(box_node(
-                    &format!("sample-{offset}"),
-                    center - box_width / 2.0,
-                    child_y - 25.0,
-                    box_width,
-                    50.0,
-                    Some(NODE_WASH),
-                    Some(NODE),
-                    None,
-                    10.0,
-                    SemanticRole::Node,
-                ));
-                scene.push(label(
-                    &format!("sample-{offset}-text"),
-                    center,
-                    child_y + 4.0,
-                    fit_text(text, box_width - 16.0, 12.0),
-                    12.0,
-                    INK,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-            }
-            Sample::Stop { label: stop_label, detail } => {
-                scene.push(box_node(
-                    &format!("sample-{offset}"),
-                    center - box_width / 2.0,
-                    child_y - 30.0,
-                    box_width,
-                    60.0,
-                    Some(STOP_WASH),
-                    Some(LAST),
-                    Some([5.0, 4.0]),
-                    10.0,
-                    SemanticRole::Node,
-                ));
-                scene.push(label(
-                    &format!("sample-{offset}-stop"),
-                    center,
-                    child_y - 4.0,
-                    stop_label.clone(),
-                    12.0,
-                    LAST,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-                scene.push(label(
-                    &format!("sample-{offset}-detail"),
-                    center,
-                    child_y + 14.0,
-                    fit_text(detail, box_width - 16.0, 9.0),
-                    9.0,
-                    MUTED,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-            }
-        }
-        scene.push(label(
-            &format!("sample-{offset}-name"),
-            center,
-            child_y + 52.0,
-            format!("α[{index}]"),
-            10.0,
-            MUTED,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-    }
-    if let Some(stop) = &stop {
-        scene.push(label(
-            "stop-note",
-            width / 2.0,
-            child_y + 70.0,
-            format!("stopped at index {}: {}", stop.at_index.unwrap_or(0), stop.code),
-            10.0,
-            LAST,
-            TextAnchor::Middle,
-            SemanticRole::Label,
-        ));
-    }
-
-    legend(
-        &mut scene,
-        height,
-        &[
-            (LegendMark::Dot(NODE), "same α: each child is α[i] for its own original index i; samples do not feed each other"),
-            (LegendMark::Line, "edge label [i] = original observation index carried by that sample"),
-            (
-                LegendMark::Dot(LAST),
-                "dashed red = rule stop, budget exhaustion, cancellation or a truncated range; the stop code tells them apart",
-            ),
-        ],
-    );
 
     let from = steps.first().map(|step| step.index).unwrap_or(0);
     let to = steps.iter().rfind(|step| step.status == "expanded").map(|step| step.index).unwrap_or(from);
@@ -2343,10 +1672,10 @@ fn samples_figure(
         ruleset: format!("{system_id}@{version}", system_id = system.as_str()),
         input,
         normalized,
-        nodes: 1 + count,
-        edges: count,
+        nodes: 1 + drawn_count + usize::from(computational_stop.is_some()),
+        edges: drawn_count + usize::from(computational_stop.is_some()),
         drawn: DiagramRange { from, to, count: drawn_count as u32 },
-        truncated,
+        truncated: was_truncated,
         stop,
         rules,
         levels: Vec::new(),
@@ -2399,24 +1728,14 @@ fn chain_figure(
     let limit = requested.min(MAX_CONTINUOUS_STEPS as usize);
     let drawn_steps = &steps[..limit];
     let normalized = source.to_string();
-    let mut chain = vec![ChainNode::Term(normalized.clone())];
+    let mut chain: Vec<(String, bool)> = vec![(normalized.clone(), false)];
     for step in drawn_steps {
         match step.status.as_str() {
-            "expanded" => chain.push(ChainNode::Term(step.result.clone().unwrap_or_default())),
-            "budget-exhausted" => chain.push(ChainNode::Stop {
-                label: "budget exhausted".to_string(),
-                detail: step.result.clone().unwrap_or_default(),
-            }),
-            "cancelled" => chain.push(ChainNode::Stop {
-                label: "cancelled".to_string(),
-                detail: step.result.clone().unwrap_or_else(|| "the operation was aborted before the next step".to_string()),
-            }),
-            "resource-limit" => chain.push(ChainNode::Stop {
-                label: "resource limit".to_string(),
-                detail: step.result.clone().unwrap_or_else(|| "the output recorded limit was reached".to_string()),
-            }),
-            _ => chain
-                .push(ChainNode::Stop { label: "not applicable".to_string(), detail: step.result.clone().unwrap_or_default() }),
+            "expanded" => chain.push((step.result.clone().unwrap_or_default(), false)),
+            "budget-exhausted" => chain.push(("× budget".to_string(), true)),
+            "cancelled" => chain.push(("× cancelled".to_string(), true)),
+            "resource-limit" => chain.push(("× limit".to_string(), true)),
+            _ => chain.push(("× n/a".to_string(), true)),
         }
     }
     let computational_stop = steps.last().and_then(|step| match step.status.as_str() {
@@ -2450,168 +1769,67 @@ fn chain_figure(
             ..existing
         }),
     };
+    let clipped = truncated || stop.as_ref().is_some_and(|stop| stop.code == "diagram/truncated");
 
     let count = chain.len();
-    let width = 760.0f64.max(64.0 + count as f64 * 150.0 + count.saturating_sub(1) as f64 * 30.0);
-    let height = 450.0;
+    let width = 440.0f64.max(76.0 + count as f64 * 144.0 + (count - 1) as f64 * 22.0);
+    let height = 210.0;
+    let row_y = 104.0;
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
-    scene.push(title("title", 32.0, 36.0, "Continuous expansion"));
-    scene.push(label(
-        "subtitle",
-        32.0,
-        58.0,
-        format!(
-            "{} · {normalized} · index {} recorded at every step",
-            format_args!("{system_id}@{version}", system_id = system.as_str()),
-            drawn_steps.first().map_or(0, |step| step.index)
-        ),
-        12.0,
-        MUTED,
-        TextAnchor::Start,
-        SemanticRole::Label,
-    ));
-    if truncated {
-        scene.push(label(
-            "truncated",
-            width - 32.0,
-            36.0,
-            format!("truncated: {} of {requested} steps drawn", drawn_steps.len()),
-            10.0,
-            LAST,
-            TextAnchor::End,
-            SemanticRole::Label,
-        ));
-    }
-
-    let row_y = 220.0;
-    let box_width = ((width - 96.0 - (count as f64 - 1.0) * 30.0) / count as f64).clamp(90.0, 170.0);
-    let first = 48.0 + box_width / 2.0;
-    let last = width - 48.0 - box_width / 2.0;
-    scene.push(label("input-note", first, row_y - 44.0, "input", 10.0, MUTED, TextAnchor::Middle, SemanticRole::Label));
-
-    for (offset, node) in chain.iter().enumerate() {
+    let first = 48.0;
+    let last = width - 48.0;
+    let slot_width = ((width - 96.0 - (count - 1) as f64 * 22.0) / count as f64).clamp(78.0, 136.0);
+    for (offset, (text, is_stop)) in chain.iter().enumerate() {
         let center = child_center(offset, count, first, last);
         if offset > 0 {
             let previous = child_center(offset - 1, count, first, last);
             scene.push(line(
                 &format!("edge-{offset}"),
-                Point::new(previous + box_width / 2.0, row_y),
-                Point::new(center - box_width / 2.0, row_y),
-                EDGE,
-                1.5,
+                Point::new(previous + slot_width / 2.0, row_y),
+                Point::new(center - slot_width / 2.0, row_y),
+                ABYSS_MUTED,
+                1.3,
                 None,
                 SemanticRole::Edge,
             ));
-            edge_label(
-                &mut scene,
+            let index = drawn_steps.get(offset - 1).map(|step| step.index).unwrap_or(0);
+            scene.push(label(
                 &format!("edge-{offset}-label"),
                 (previous + center) / 2.0,
-                row_y - 12.0 - if offset % 2 == 0 { 0.0 } else { 13.0 },
-                format!("[{}]", drawn_steps[offset - 1].index),
-                (box_width + 30.0 - 14.0).max(48.0),
-            );
+                row_y - 18.0 - if offset % 2 == 0 { 0.0 } else { 12.0 },
+                format!("[{index}]"),
+                10.0,
+                ABYSS_MUTED,
+                TextAnchor::Middle,
+                SemanticRole::EdgeLabel,
+            ));
         }
-        match node {
-            ChainNode::Term(text) => {
-                scene.push(box_node(
-                    &format!("chain-{offset}"),
-                    center - box_width / 2.0,
-                    row_y - 23.0,
-                    box_width,
-                    46.0,
-                    Some(NODE_WASH),
-                    Some(NODE),
-                    None,
-                    10.0,
-                    SemanticRole::Node,
-                ));
-                scene.push(label(
-                    &format!("chain-{offset}-text"),
-                    center,
-                    row_y + 4.0,
-                    fit_text(text, box_width - 16.0, 12.0),
-                    12.0,
-                    INK,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-            }
-            ChainNode::Stop { label: stop_label, detail } => {
-                scene.push(box_node(
-                    &format!("chain-{offset}"),
-                    center - box_width / 2.0,
-                    row_y - 28.0,
-                    box_width,
-                    56.0,
-                    Some(STOP_WASH),
-                    Some(LAST),
-                    Some([5.0, 4.0]),
-                    10.0,
-                    SemanticRole::Node,
-                ));
-                scene.push(label(
-                    &format!("chain-{offset}-stop"),
-                    center,
-                    row_y - 4.0,
-                    stop_label.clone(),
-                    12.0,
-                    LAST,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-                scene.push(label(
-                    &format!("chain-{offset}-detail"),
-                    center,
-                    row_y + 13.0,
-                    fit_text(detail, box_width - 16.0, 9.0),
-                    9.0,
-                    MUTED,
-                    TextAnchor::Middle,
-                    SemanticRole::Label,
-                ));
-            }
-        }
+        let id = if *is_stop { format!("chain-{offset}-stop") } else { format!("chain-{offset}") };
         scene.push(label(
-            &format!("chain-{offset}-name"),
+            &id,
             center,
-            row_y + 46.0,
-            if offset == 0 { "input".to_string() } else { format!("step {offset}") },
-            9.0,
-            MUTED,
+            row_y,
+            fit_text(text, slot_width, 14.0),
+            14.0,
+            if *is_stop { ABYSS_RED } else { ABYSS_INK },
             TextAnchor::Middle,
-            SemanticRole::Label,
+            SemanticRole::Node,
         ));
     }
-    if truncated {
+    if clipped {
+        let remaining = requested.saturating_sub(limit);
         scene.push(label(
-            "truncated-note",
-            width / 2.0,
-            row_y + 86.0,
-            format!(
-                "only {} of {requested} supplied steps are drawn; the summary reports truncated=true{}",
-                drawn_steps.len(),
-                stop.as_ref().map(|stop| format!("; stop: {}", stop.code)).unwrap_or_default()
-            ),
-            10.0,
-            LAST,
-            TextAnchor::Middle,
+            "truncated",
+            width - 22.0,
+            186.0,
+            if remaining > 0 { format!("… +{remaining} clipped") } else { "… clipped".to_string() },
+            11.0,
+            ABYSS_MUTED,
+            TextAnchor::End,
             SemanticRole::Label,
         ));
     }
-
-    legend(
-        &mut scene,
-        height,
-        &[
-            (LegendMark::Line, "left to right: the result of each step becomes the input of the next step"),
-            (LegendMark::Dot(EDGE), "edge label [i] = observation index used on that step; the summary lists every record"),
-            (
-                LegendMark::Dot(LAST),
-                "dashed red = not applicable, budget exhausted, cancelled or resource limit; a clipped range is marked truncated",
-            ),
-        ],
-    );
 
     let drawn_from = drawn_steps.first().map_or(0, |step| step.index);
     let drawn_to = drawn_steps.last().map_or(drawn_from, |step| step.index);
@@ -2770,14 +1988,6 @@ fn background(width: f64, height: f64) -> SceneNode {
         .with_role(SemanticRole::Background)
 }
 
-fn title(id: &str, x: f64, y: f64, content: &str) -> SceneNode {
-    let mut node = label(id, x, y, content, 19.0, INK, TextAnchor::Start, SemanticRole::Title);
-    if let NodeKind::Text { style, .. } = &mut node.kind {
-        style.font_weight = Some(600);
-    }
-    node
-}
-
 #[allow(clippy::too_many_arguments)]
 fn label(
     id: &str,
@@ -2809,93 +2019,6 @@ fn line(id: &str, from: Point, to: Point, color: Color, width: f64, dash: Option
     let mut style = ShapeStyle::stroked(color, width);
     style.dash = dash;
     SceneNode::new(NodeKind::Line { from, to, style }).with_id(id).with_role(role)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn box_node(
-    id: &str,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-    fill: Option<Color>,
-    stroke: Option<Color>,
-    dash: Option<[f64; 2]>,
-    radius: f64,
-    role: SemanticRole,
-) -> SceneNode {
-    let style =
-        ShapeStyle { fill, stroke, stroke_width: if stroke.is_some() { 1.5 } else { 0.0 }, dash, ..ShapeStyle::default() };
-    SceneNode::new(NodeKind::RoundedRect { rect: Rect::new(x, y, width, height), radius, style }).with_id(id).with_role(role)
-}
-
-fn edge_label(scene: &mut DisplayScene, id: &str, center_x: f64, baseline_y: f64, content: String, max_width: f64) {
-    let size = (max_width / text_width(&content, 1.0)).clamp(6.5, 10.0);
-    let content = fit_text(&content, (max_width / 0.56 * 1.0).max(max_width), size);
-    let width = (text_width(&content, size) + 8.0).min(max_width.max(24.0));
-    scene.push(box_node(
-        &format!("{id}-bg"),
-        center_x - width / 2.0,
-        baseline_y - 10.0,
-        width,
-        14.0,
-        Some(PAPER),
-        None,
-        None,
-        3.0,
-        SemanticRole::EdgeLabelBackdrop,
-    ));
-    scene.push(label(id, center_x, baseline_y, content, size, ACCENT, TextAnchor::Middle, SemanticRole::EdgeLabel));
-}
-
-enum LegendMark {
-    Dot(Color),
-    Line,
-}
-
-fn legend(scene: &mut DisplayScene, height: f64, rows: &[(LegendMark, &str)]) {
-    let first = height - 84.0;
-    for (index, (mark, text)) in rows.iter().enumerate() {
-        let y = first + index as f64 * 26.0;
-        match mark {
-            LegendMark::Dot(color) => {
-                scene.push(
-                    SceneNode::new(NodeKind::Ellipse {
-                        center: Point::new(48.0, y - 4.0),
-                        radii: Size::new(7.0, 7.0),
-                        style: ShapeStyle::filled(*color),
-                    })
-                    .with_id(format!("legend-{index}-mark"))
-                    .with_role(SemanticRole::Legend),
-                );
-            }
-            LegendMark::Line => {
-                scene.push(line(
-                    &format!("legend-{index}-mark"),
-                    Point::new(38.0, y - 4.0),
-                    Point::new(58.0, y - 4.0),
-                    EDGE,
-                    1.6,
-                    None,
-                    SemanticRole::Legend,
-                ));
-            }
-        }
-        scene.push(label(
-            &format!("legend-{index}-text"),
-            68.0,
-            y,
-            *text,
-            10.0,
-            MUTED,
-            TextAnchor::Start,
-            SemanticRole::Legend,
-        ));
-    }
-}
-
-fn column_x(index: usize, count: usize, left: f64, width: f64) -> f64 {
-    if count <= 1 { left + width / 2.0 } else { left + index as f64 * width / (count - 1) as f64 }
 }
 
 fn child_center(index: usize, count: usize, first: f64, last: f64) -> f64 {
@@ -2997,7 +2120,9 @@ mod tests {
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "rule/not-applicable");
         assert_eq!(report.summary.nodes, 2);
         assert!(report.svg.contains("sample-0-stop"));
-        assert!(report.svg.contains("stopped at index 0"));
+        assert!(report.svg.contains("× n/a"));
+        assert!(!report.svg.contains("stopped at index"));
+        assert!(!report.svg.contains("legend-"));
     }
 
     #[test]
@@ -3090,8 +2215,10 @@ mod tests {
         assert!(report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "diagram/truncated");
         assert_eq!(report.summary.steps.len(), MAX_EXPANSION_SAMPLES as usize);
-        assert!(report.svg.contains("stop-note"));
-        assert!(report.svg.contains("truncated:"));
+        assert!(report.svg.contains("id=\"truncated\""));
+        assert!(report.svg.contains("clipped"));
+        assert!(!report.svg.contains("×"), "display clipping must not be drawn as a mathematical stop");
+        assert!(!report.svg.contains("stop-note"));
     }
 
     #[test]
@@ -3119,10 +2246,15 @@ mod tests {
         assert_eq!(report.summary.kind, "abyss");
         assert_eq!(report.summary.nodes, MAX_MOUNTAIN_COLUMNS);
         assert_eq!(report.summary.drawn.to, (MAX_MOUNTAIN_COLUMNS - 1) as u64);
-        assert!(report.svg.contains("truncated:"));
-        assert!(report.svg.contains("display window (not the end)"));
-        let columns: Vec<&str> = report.svg.lines().filter(|line| line.contains("-parent\"")).collect();
-        assert!(!columns.is_empty());
+        assert!(report.svg.contains("id=\"abyss-truncated\""));
+        let figure = report.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.view, AbyssView::Positions);
+        assert_eq!(figure.tracked, None, "a clipped window must not mark its last visible column as the true last column");
+        let lanes = figure.lanes.as_ref().unwrap();
+        assert_eq!(lanes.columns, MAX_MOUNTAIN_COLUMNS);
+        assert!(report.svg.contains("id=\"abyss-cell-0-31\""));
+        assert!(!report.svg.contains("id=\"abyss-cell-0-32\""));
+        assert!(!report.svg.contains("display window"));
     }
 
     #[test]
@@ -3140,7 +2272,9 @@ mod tests {
         assert_eq!(report.summary.cells.len(), 4);
         let parents: Vec<Option<u32>> = report.summary.parent_rows.iter().map(|line| line[0]).collect();
         assert_eq!(parents, vec![None, Some(0), Some(1), Some(1)]);
-        assert!(report.svg.contains("column-3-name"));
+        assert!(report.svg.contains("id=\"abyss-cell-0-3\""));
+        assert!(report.svg.contains("id=\"abyss-leg-0-3\""));
+        assert!(!report.svg.contains("column-3-name"));
     }
 
     #[test]
@@ -3149,7 +2283,11 @@ mod tests {
         assert_eq!(report.summary.system, "pss");
         assert_eq!(report.summary.cells[2], vec!["2".to_string(), "1".to_string()]);
         assert_eq!(report.summary.parent_rows[2], vec![Some(1), Some(0)]);
-        assert!(report.svg.contains("row 0") && report.svg.contains("row 1"));
+        assert_eq!(text_of(svg_line(&report.svg, "abyss-depth-0")), "0");
+        assert_eq!(text_of(svg_line(&report.svg, "abyss-depth-1")), "1");
+        assert!(report.svg.contains("id=\"abyss-leg-0-2\""));
+        assert!(report.svg.contains("id=\"abyss-leg-1-2\""));
+        assert!(!report.svg.contains("row 0"));
     }
 
     #[test]
@@ -3192,11 +2330,15 @@ mod tests {
         };
         let report = block(SystemId::Pss, googology_rewrite::pss::VERSION, Some("(0,0)(1,1)(2,1)"), &record).unwrap();
         assert_eq!(report.summary.active_row, Some(1));
-        assert_eq!(report.summary.edges, 2, "root edge plus exactly one accepted candidate");
-        assert!(report.svg.contains("parent-edge"));
-        assert!(report.svg.contains("equal to target"));
-        assert!(report.svg.contains("not drawn as a parent edge"));
-        assert!(report.svg.contains("final read-back: (0,0)(1,1)(2,1)"));
+        assert_eq!(report.summary.edges, 0, "block diagrams draw the aligned three rows, not candidate lists");
+        assert!(report.svg.contains("block-row-0") && report.svg.contains("block-row-2"));
+        assert!(report.svg.contains("block-input-0"));
+        assert!(report.svg.contains("block-copy-0"));
+        assert!(report.svg.contains("block-output-2"));
+        assert!(!report.svg.contains("candidate-"));
+        assert!(!report.svg.contains("equal to target"));
+        assert!(!report.svg.contains("not drawn as a parent edge"));
+        assert!(!report.svg.contains("final read-back:"));
     }
 
     #[test]
@@ -3221,7 +2363,16 @@ mod tests {
         assert!(report.summary.cells[1][1].is_empty());
         assert_eq!(report.summary.cells[2][1], "2");
         assert_eq!(report.summary.levels, vec!["1".to_string(), "2".to_string(), "1".to_string(), "3".to_string()]);
-        assert!(report.svg.contains("top to bottom"));
+        let figure = report.summary.abyss.as_ref().expect("an abyss figure carries its abyss summary");
+        assert_eq!(figure.view, AbyssView::Positions);
+        let lanes = figure.lanes.as_ref().expect("sparse rows carry the original positions");
+        assert_eq!(lanes.rows[1].cells[1].position, 2);
+        assert_eq!(lanes.rows[1].cells[1].position, 2);
+        assert_eq!(lanes.rows[1].cells[1].parent, None);
+        assert_eq!(lanes.rows[0].cells[3].parent, Some(2));
+        assert!(report.svg.contains("id=\"abyss-leg-0-3\""));
+        assert!(!report.svg.contains("official whY"));
+        assert!(!report.svg.contains("each row is a lane"));
     }
 
     #[test]
@@ -3232,6 +2383,24 @@ mod tests {
         assert_eq!(report.summary.cells.len(), 3);
         assert_eq!(report.summary.levels, vec!["1".to_string(), "4".to_string(), "16".to_string()]);
         assert_eq!(report.summary.parent_rows[2][0], Some(1));
+        let figure = report.summary.abyss.as_ref().expect("an abyss figure carries its abyss summary");
+        let lanes = figure.lanes.as_ref().unwrap();
+        assert_eq!(lanes.rows.len(), 7);
+        assert_eq!(lanes.rows[2].cells.len(), 1);
+        assert_eq!(lanes.rows[2].cells[0].value, "9");
+        assert_eq!(lanes.rows[2].cells[0].column, 2);
+        assert_eq!(
+            lanes.rows[3].cells.iter().map(|cell| (cell.column, cell.value.as_str())).collect::<Vec<_>>(),
+            vec![(1, "2"), (2, "6")]
+        );
+        assert_eq!(lanes.rows[3].cells[1].parent, Some(1));
+        assert_eq!(lanes.rows[6].cells.len(), 2);
+        assert_eq!(
+            lanes.rows[6].cells.iter().map(|cell| (cell.column, cell.value.as_str())).collect::<Vec<_>>(),
+            vec![(1, "1"), (2, "1")]
+        );
+        assert!(!report.svg.contains("dim-1 contour slices"));
+        assert!(!report.svg.contains("id=\"cell-r2-c2-value\""));
     }
 
     #[test]
@@ -3264,11 +2433,20 @@ mod tests {
             ascended: Vec::new(),
         };
         let report = block(SystemId::ZeroY, googology_rewrite::y::VERSION, Some("1,2,5,3"), &record).unwrap();
-        assert!(report.svg.contains("greater than target"));
-        assert!(report.svg.contains("smaller than target"));
-        assert!(report.svg.contains("before the last copy"));
-        assert!(report.svg.contains("post-copy tape, before tail removal"));
-        assert!(report.svg.contains("final read-back: 1,2,5,2,5"));
+        assert_eq!(text_of(svg_line(&report.svg, "block-row-0")), "input");
+        assert_eq!(text_of(svg_line(&report.svg, "block-row-1")), "copy");
+        assert_eq!(text_of(svg_line(&report.svg, "block-row-2")), "output");
+        assert_eq!(text_of(svg_line(&report.svg, "block-input-2")), "(5,3,2)");
+        assert_eq!(text_of(svg_line(&report.svg, "block-input-3")), "(3)");
+        assert_eq!(text_of(svg_line(&report.svg, "block-copy-0")), "(5,3,2)");
+        assert_eq!(text_of(svg_line(&report.svg, "block-output-4")), "5");
+        assert!(report.svg.contains("block-changed-2"));
+        assert!(report.svg.contains("block-removed-3"));
+        assert!(!report.svg.contains("greater than target"));
+        assert!(!report.svg.contains("smaller than target"));
+        assert!(!report.svg.contains("before the last copy"));
+        assert!(!report.svg.contains("post-copy tape"));
+        assert!(!report.svg.contains("final read-back:"));
     }
 
     #[test]
@@ -3303,7 +2481,10 @@ mod tests {
         assert!(ids.contains(&"bms/fundamental-sequence@2"));
         assert!(ids.contains(&"bms/order@2"));
         assert!(!ids.contains(&"bms/order@1"));
-        assert!(report.svg.contains("rule: bms/fundamental-sequence@2"));
+        assert_eq!(text_of(svg_line(&report.svg, "block-delta-1-0")), "+1");
+        assert!(!report.svg.contains("block-delta-1-1"));
+        assert!(!report.svg.contains("rule: bms/fundamental-sequence@2"));
+        assert!(!report.svg.contains("Delta per row"));
     }
 
     #[test]
@@ -3619,9 +2800,15 @@ mod tests {
         let error = GogError::from(abyss_with(SystemId::OneY, "1,2,1,3", Some(AbyssView::Matrix), None).unwrap_err());
         assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
         assert_eq!(error.params()["option"], serde_json::json!("view"));
-        let report = abyss_with(SystemId::OneY, "1,2,1,3", None, Some(2)).unwrap();
+        let report = abyss_with(SystemId::OneY, "1,2,1,3", None, Some(3)).unwrap();
         assert_eq!(report.summary.kind, "abyss");
-        assert!(report.svg.contains("boundary-last"));
+        let figure = report.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.tracked, Some(3));
+        assert_eq!(figure.tracked_legs.len(), 1);
+        assert_eq!(figure.tracked_legs[0].parent, 2);
+        assert!(report.svg.contains("id=\"abyss-leg-0-3\""));
+        assert!(svg_lines(&report.svg, "stroke=\"#bc351d\"").len() == 1);
+        assert!(!report.svg.contains("boundary-last"));
         let error = GogError::from(abyss_with(SystemId::OneY, "1,2,1,3", None, Some(99)).unwrap_err());
         assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
         assert_eq!(error.params()["option"], serde_json::json!("track"));
@@ -3629,32 +2816,29 @@ mod tests {
 
     #[test]
     fn lane_abyss_reports_row_truncation_without_losing_the_true_row_count() {
-        let cells: Vec<Vec<String>> = (0..MAX_MOUNTAIN_LAYERS).map(|row| vec![format!("v{row}")]).collect();
-        let parent_rows: Vec<Vec<Option<u32>>> = (0..MAX_MOUNTAIN_LAYERS).map(|_| vec![None]).collect();
-        let report = draw_lanes(LaneFigure {
+        let rows: Vec<LaneRowData> = (0..26)
+            .map(|row| LaneRowData {
+                index: row,
+                kind: "layer",
+                cells: vec![LaneCellData { position: 0, value: format!("v{row}"), parent_position: None }],
+            })
+            .collect();
+        let report = sparse_abyss(SparseAbyssInput {
             system: "1-y",
             version: "1",
-            heading: "Abyss view · 1-y",
-            subtitle_kind: "test".to_string(),
             input: "1".to_string(),
             normalized: "1".to_string(),
-            cells: &cells,
-            parent_rows: &parent_rows,
-            row_count: cells.len(),
             total_rows: 26,
-            active_row: None,
-            total_columns: 1,
+            rows,
             requested_track: None,
             rules: Vec::new(),
-            levels: vec!["v0".to_string()],
-            parents: vec![None],
-            note: Some("test".to_string()),
         })
         .unwrap();
         assert!(report.summary.truncated);
         assert_eq!(report.summary.nodes, MAX_MOUNTAIN_LAYERS);
         assert!(report.summary.stop.as_ref().unwrap().message.contains("26 rows exist"));
-        assert!(report.svg.contains("24 of 26 rows"));
+        assert!(report.svg.contains("abyss-truncated"));
+        assert!(!report.svg.contains("v24"));
     }
 
     #[test]
@@ -3672,8 +2856,10 @@ mod tests {
         assert_eq!(preserved.code, "budget/exhausted");
         assert!(preserved.message.contains("budget limit reached"));
         assert!(preserved.message.contains("display clipped"));
-        assert!(report.svg.contains("truncated:"));
-        assert!(report.svg.contains("stopped at index"));
+        assert!(report.svg.contains("id=\"truncated\""));
+        assert!(report.svg.contains("clipped"));
+        assert!(report.svg.contains("sample-8-stop"));
+        assert!(report.svg.contains("× budget"));
     }
 
     #[test]
@@ -3685,7 +2871,8 @@ mod tests {
         assert!(report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "budget/exhausted");
         assert_eq!(report.summary.steps.len(), MAX_CONTINUOUS_STEPS as usize);
-        assert!(report.svg.contains("truncated:"));
+        assert!(report.svg.contains("id=\"truncated\""));
+        assert!(report.svg.contains("clipped"));
     }
 
     #[test]
@@ -3710,14 +2897,19 @@ mod tests {
         assert_eq!(report.summary.kind, "block");
         assert_eq!(report.summary.active_row, Some(1));
         assert!(report.summary.rules.iter().any(|rule| rule.id == "bms/fundamental-sequence@2"));
-        assert!(report.svg.contains("bms/fundamental-sequence@2"));
-        assert!(report.svg.contains("copy 0"));
-        assert!(report.svg.contains("copy 1"));
-        assert!(report.svg.contains("copy 2"));
-        assert!(report.svg.contains("Delta per row = (1, 0)"));
-        assert!(report.svg.contains("nonzero lift"));
+        assert_eq!(text_of(svg_line(&report.svg, "block-delta-1-0")), "+1");
+        assert!(report.svg.contains("block-copy-group-1"));
+        assert!(report.svg.contains("block-copy-group-2"));
+        assert!(report.svg.contains("block-copy-group-3"));
+        assert_eq!(text_of(svg_line(&report.svg, "block-input-2")), "(2,2)");
+        assert_eq!(text_of(svg_line(&report.svg, "block-output-3")), "(3,1)");
+        assert!(report.svg.contains("block-removed-2"));
+        assert!(!report.svg.contains("bms/fundamental-sequence@2"));
+        assert!(!report.svg.contains("copy 0"));
+        assert!(!report.svg.contains("Delta per row"));
+        assert!(!report.svg.contains("nonzero lift"));
         assert!(!report.svg.contains("copied verbatim"));
-        assert!(report.svg.contains("removed tail: (2,2)"));
-        assert!(report.svg.contains("final read-back: (0,0)(1,1)(2,1)(3,1)"));
+        assert!(!report.svg.contains("removed tail:"));
+        assert!(!report.svg.contains("final read-back:"));
     }
 }
