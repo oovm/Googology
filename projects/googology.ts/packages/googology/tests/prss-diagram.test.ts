@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { block, expansion, mountain, reduction } from '../src/diagram.js';
-import { bms, pss, prss, zeroY } from '../src/systems.js';
+import { bms, cnf, pss, prss, zeroY } from '../src/systems.js';
+import { ExpansionTrace } from '../src/terms.js';
 import * as service from '../src/service.js';
 
 test('prss parses, compares, expands and keeps its own block record', () => {
@@ -92,14 +93,57 @@ test('a multi-row BM4 mountain has one lane per row and per-row parents', () => 
     assert.match(figure.svg, /cell-r1-c2/);
 });
 
-test('sample figure keeps the original non-contiguous observation indices', () => {
-    const figure = expansion(zeroY.parse('1,3,5').fundamentalSequence().sample({ take: 2 }));
-    assert.equal(figure.summary.steps?.[0]?.index, 0n);
-    assert.equal(figure.summary.steps?.[1]?.index, 1n);
-    const direct = service.diagramExpansion('0-y', ['1,3,4,6'], '1,3,5', undefined, [2n]);
-    assert.equal(direct.summary.steps[0]?.index, 2n);
-    assert.equal(direct.summary.drawn.from, 2n);
-    assert.match(direct.svg, /\[2\]/);
+test('sample figure keeps original non-contiguous and wide observation indices through the public entry', () => {
+    const exact = 9_007_199_254_740_993n;
+    const sampled = zeroY.parse('1,3,5').fundamentalSequence().sample({ indices: [2n, 7n] });
+    assert.deepEqual(sampled.entries.map((entry) => entry.index), [2n, 7n]);
+    const figure = expansion(sampled);
+    assert.deepEqual(figure.summary.steps?.map((step) => step.index), [2n, 7n]);
+    assert.equal(figure.summary.drawn.from, 2n);
+    assert.equal(figure.summary.drawn.to, 7n);
+    assert.equal(figure.summary.drawn.count, 2);
+    assert.match(figure.svg, /\[2\]/);
+    assert.match(figure.svg, /\[7\]/);
+    assert.doesNotMatch(figure.svg, /\[1\]/);
+
+    const wide = expansion(cnf.parse('ω^2').fundamentalSequence().sample({ indices: [exact] }));
+    assert.equal(wide.summary.steps?.[0]?.index, exact);
+    assert.equal(wide.summary.drawn.from, exact);
+    assert.match(wide.svg, new RegExp(`\\[${exact}\\]`));
+});
+
+test('cancelled and resource-limit stops stay distinct and TeX names them', () => {
+    const trace = new ExpansionTrace('cnf', 'cnf@1', 'ω^2', [
+        { index: 4n, from: 'ω^2', result: 'ω', rule: 'cnf/fundamental-sequence@1', status: 'expanded' },
+        { index: 4n, from: 'ω', status: 'cancelled' },
+    ]);
+    const figure = reduction(trace);
+    assert.equal(figure.summary.truncated, false);
+    assert.equal(figure.summary.stop?.code, 'operation/aborted');
+    assert.equal(figure.summary.steps?.[(figure.summary.steps?.length ?? 0) - 1]?.status, 'cancelled');
+    assert.match(figure.svg, /cancelled/);
+    assert.match(trace.toTex(), /cancelled/);
+
+    const limited = reduction(
+        new ExpansionTrace('cnf', 'cnf@1', 'ω^2', [
+            { index: 0n, from: 'ω^2', status: 'resource-limit' },
+        ]),
+    );
+    assert.equal(limited.summary.stop?.code, 'resource/output-limit');
+    assert.match(limited.svg, /resource limit/);
+});
+
+test('undefined expansion figures are rejected for systems without a fundamental sequence', () => {
+    for (const system of ['nat', 'goodstein'] as const) {
+        assert.throws(
+            () => service.diagramExpansion(system, ['1'], '1', undefined, []),
+            (error: { code?: string }) => error.code === 'diagram/unsupported',
+        );
+        assert.throws(
+            () => service.diagramReduction(system, '1', []),
+            (error: { code?: string }) => error.code === 'diagram/unsupported',
+        );
+    }
 });
 
 test('a block figure keeps a rejected equal candidate off the parent edges', () => {

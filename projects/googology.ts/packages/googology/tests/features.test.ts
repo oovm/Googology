@@ -9,7 +9,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { nativeBinding } from '../src/native.js';
-import { CAPABILITY_ROWS } from '../src/capabilities.js';
+import { CAPABILITY_ROWS, DIAGRAM_AVAILABILITY } from '../src/capabilities.js';
 
 interface LedgerSystem {
     readonly id: string;
@@ -58,6 +58,7 @@ const root = findRoot(here);
 const ledger = JSON.parse(readFileSync(path.join(root, 'documentation', 'features.json'), 'utf8')) as {
     registry: { systems: number; rules: number; bridges: number };
     consumerPin: { waeCargoRev: string; waeNpm: string };
+    diagrams: Record<string, { mountain: string; expansion: string; block: string }>;
     systems: LedgerSystem[];
     bridges: LedgerBridge[];
 };
@@ -108,6 +109,19 @@ test('the capability matrix advertises exactly the ledger systems', () => {
             const entry = ledger.systems.find((item) => item.id === row.id);
             assert.ok(row.version.startsWith(`${row.id}@${entry!.version}`), `${row.id} version wording`);
         }
+    }
+});
+
+test('the diagram availability matrix matches the support rows', () => {
+    assert.deepEqual(Object.keys(ledger.diagrams).sort(), [...ledger.systems.map((row) => row.id)].sort());
+    for (const row of ledger.systems) {
+        assert.deepEqual(ledger.diagrams[row.id], DIAGRAM_AVAILABILITY[row.id], `${row.id} diagrams`);
+        const capability = CAPABILITY_ROWS.find((item) => item.id === row.id);
+        assert.ok(capability, `${row.id} missing from capability rows`);
+    }
+    for (const row of CAPABILITY_ROWS) {
+        const executable = row.operations.parse.status !== 'planned';
+        assert.equal(DIAGRAM_AVAILABILITY[row.id] !== undefined, executable, `${row.id} diagram rows`);
     }
 });
 

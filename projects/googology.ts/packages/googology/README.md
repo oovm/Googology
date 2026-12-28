@@ -98,14 +98,7 @@ samples.toSvg();
 steps.toSvg();
 ```
 
-`mountain` derives levels and parent references from the declared BM4 rules.
-`expansion` accepts a sample record or a plain array and draws supplied samples;
-`reduction` draws recorded steps and stop markers. Neither re-runs an expansion,
-so a script can filter, check or save the records first. Each figure exposes
-`toSvg()` and a readable `summary` with the ruleset, drawn range and truncation
-state. A BMS sample entry additionally carries the parent, good part, bad part
-and added columns. SVG output still goes through Boost Plotter; its scene types
-are not public.
+`mountain` accepts terms from `bms` (single or multi-row), `pss`, `prss`, `0-y`, `1-y` and `w-y` and derives each lane's parent references from the declared rules. `expansion` accepts a sample record or a plain array and draws supplied samples with their original indices, including wide or non-contiguous ones; `reduction` draws recorded steps and stop markers; `block(system, input, record)` draws a supplied block-expansion record without re-running it. None of them re-runs an expansion, so a script can filter, check or save the records first. Each figure exposes `toSvg()` and a readable `summary` with the ruleset, drawn range, stop and truncation state. A computation stop (`not-applicable`, `budget-exhausted`, `cancelled` or `resource-limit`) keeps `truncated` false and uses its own stop code; only clipping the drawn range sets `truncated` true with `diagram/truncated`. SVG output still goes through Boost Plotter; its scene types are not public.
 
 `ExpansionTrace.toTex()` and `Sampling.toTex()` align a whole derivation into
 one fragment. TeX is mathematical content only; KaTeX or MathJax is the host's

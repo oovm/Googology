@@ -26,13 +26,13 @@
 
 | 入口 | 维护位置 | 回归检查 |
 | --- | --- | --- |
-| `draw` | [diagram.ts](../projects/googology.ts/packages/googology/src/diagram.ts)、`drawMountain`、`drawExpansion` | 山图只接受 BMS。基本列模式采样同一项，连续模式将结果作为下次输入。图形消费已有记录，保留 `summary.stop` 与 `summary.truncated`。 |
+| `draw` | [diagram.ts](../projects/googology.ts/packages/googology/src/diagram.ts)、`drawMountain`、`drawExpansion`、`drawBlock` | 山图接受 `bms`、`pss`、`prss`、`0-y`、`1-y` 和 `w-y`；块记录图消费 `--record` 指向的已保存记录。基本列模式采样同一项并支持 `--take` 或 `--indices <i,j,...>`；`--index <n>` 保持 `u64` 精确值并作为单指标采样。连续模式将结果作为下次输入，使用一个 `--index` 与 `--take`。`nat` 和 `goodstein` 没有基本列规则，展开图返回 `diagram/unsupported`。图形消费已有记录，保留 `summary.stop` 与 `summary.truncated`：计算停止（规则不适用、预算耗尽、取消、资源上限）与只画前若干列或步的 `diagram/truncated` 分开标记。 |
 | `example` | [examples.ts](../projects/googology.ts/packages/googology/src/examples.ts)、[独立预期](../projects/googology.ts/packages/googology/examples/) | 核对 `result.json`、`formula.tex` 和 SVG。TeX 片段不带数学环境分隔符。 |
 | `research` | [研究记录](research.md)、[research-figure.ts](../projects/googology.ts/packages/googology/src/research-figure.ts) | 只输出记录中已有的证据。复制模型图不能当作实际展开轨迹；没有复现的差异不填 `firstDivergence`。 |
 | `catalog`、`support` | [记号目录](catalog.md)、[支持矩阵](support.md) | 方案状态、版本和子域必须一致。目录收录不代表可执行。 |
 | `systems`、`rules`、`version` | [systems.ts](../projects/googology.ts/packages/googology/src/systems.ts) | 核对绑定实际返回的体系、桥、规则版本与适用域，避免另存一份常量表。 |
 
-`draw` 默认将 SVG 写到标准输出。`--out` 负责文件写入，`--json` 使标准输出改为摘要。两者同时使用时应能同时得到 SVG 文件与可解析的 JSON。绘图成功即返回 0，即使图中记录了展开停止。
+`draw` 默认将 SVG 写到标准输出。`--out` 负责文件写入，`--json` 使标准输出改为摘要。两者同时使用时应能同时得到 SVG 文件与可解析的 JSON。绘图成功即返回 0，即使图中记录了展开停止。`--mode`、`--budget`、`--index` 和 `--indices` 只适用于 `--kind expansion`；`--indices` 与 `--take` 互斥，连续模式只接受单个 `--index`。`--indices`、`--index` 与大整数指标在 JSON 中按十进制字符串输出，不经过 `Number` 截断。
 
 ## 退出码与本地化
 
@@ -56,3 +56,5 @@
 | `gog fs bms:"(0)(1)(2)" --index 0 --steps 3 --json` | 三条结果依次为 `(0)(1)`、`(0)(1)(1)`、`(0)(1)(1)(1)`，退出码 0 |
 | `gog fs cnf:0 --steps 3 --json` | 一条停止报告，退出码 1 |
 | `gog fs cnf:ω --steps 0` | 标准错误含 `cli/invalid-number`，退出码 2 |
+| `gog draw cnf:ω^2 --kind expansion --indices 2,9007199254740993 --budget 1000 --json` | 两条采样指标精确保留为 `"2"` 与 `"9007199254740993"`，退出码 0 |
+| `gog draw goodstein:"g[2](1)" --kind expansion` | 标准错误含 `diagram/unsupported`，不猜测基本列，退出码 2 |

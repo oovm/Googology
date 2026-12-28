@@ -1,6 +1,6 @@
 {
     "schema": "googology-features/1",
-    "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Systems that ship a shared behaviour corpus point at it with `corpus`; the fixtures tests replay every corpus on the Rust engine, the Node addon, the WASM module and the TypeScript SDK. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
+    "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Systems that ship a shared behaviour corpus point at it with `corpus`; the fixtures tests replay every corpus on the Rust engine, the Node addon, the WASM module and the TypeScript SDK. `diagrams` records the explicit availability of mountain, expansion and recorded block figures per system; an unavailable entry is an API-level diagram/unsupported refusal, not a guessed shape. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
     "registry": {
         "systems": 13,
         "rules": 89,
@@ -10,6 +10,21 @@
         "waeCargoRev": "b5beff27109fe2e013337a4a9d165803a164337b",
         "waeNpm": "0.0.8",
         "note": "The Cargo git pin is the WAE dev commit that freezes the object edge semantics (field paths, array indices, dictionary keys, undefined versus null) shared by the Node-API and WASM bindings; it builds on the v0.0.8 tag recorded for the npm build tool, and the publish workflow must use at least that tool version."
+    },
+    "diagrams": {
+        "nat": { "mountain": "unavailable", "expansion": "unavailable", "block": "unavailable" },
+        "cnf": { "mountain": "unavailable", "expansion": "supported", "block": "unavailable" },
+        "veblen": { "mountain": "unavailable", "expansion": "supported", "block": "unavailable" },
+        "bms": { "mountain": "supported", "expansion": "supported", "block": "supported" },
+        "bocf": { "mountain": "unavailable", "expansion": "partial", "block": "unavailable" },
+        "mocf": { "mountain": "unavailable", "expansion": "partial", "block": "unavailable" },
+        "hydra": { "mountain": "unavailable", "expansion": "supported", "block": "unavailable" },
+        "goodstein": { "mountain": "unavailable", "expansion": "unavailable", "block": "unavailable" },
+        "pss": { "mountain": "supported", "expansion": "partial", "block": "supported" },
+        "prss": { "mountain": "supported", "expansion": "supported", "block": "supported" },
+        "0-y": { "mountain": "supported", "expansion": "partial", "block": "supported" },
+        "1-y": { "mountain": "supported", "expansion": "partial", "block": "unavailable" },
+        "w-y": { "mountain": "supported", "expansion": "partial", "block": "unavailable" }
     },
     "systems": [
         {

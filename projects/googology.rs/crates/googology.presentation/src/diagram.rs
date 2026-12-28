@@ -298,10 +298,10 @@ pub fn samples(
     indices: &[u64],
     stop: Option<DiagramStop>,
 ) -> std::result::Result<DiagramReport, DiagramError> {
-    if matches!(system, SystemId::Nat) {
+    if matches!(system, SystemId::Nat | SystemId::Goodstein) {
         return Err(DiagramError::unsupported(
             system.as_str(),
-            "the system has no fundamental-sequence rule, so it has no samples to draw",
+            "the system has no fundamental-sequence rule, so it has no computed samples to draw",
         ));
     }
     samples_figure(system, version, source, samples, indices, stop)
@@ -332,6 +332,12 @@ pub fn reduction(
     source: &str,
     steps: &[DiagramStep],
 ) -> std::result::Result<DiagramReport, DiagramError> {
+    if matches!(system, SystemId::Nat | SystemId::Goodstein) {
+        return Err(DiagramError::unsupported(
+            system.as_str(),
+            "the system has no fundamental-sequence rule, so it has no continuous expansion to draw",
+        ));
+    }
     chain_figure(system, version, source, steps)
 }
 
@@ -1392,11 +1398,12 @@ fn samples_figure(
         .collect();
     let mut figures: Vec<Sample> =
         drawn_samples.iter().enumerate().map(|(position, text)| Sample::Term { text: text.clone(), index: index_of(position) }).collect();
-    let stop = if requested > limit {
+    let was_truncated = requested > limit;
+    let stop = if was_truncated {
         Some(DiagramStop {
             code: "diagram/truncated".to_string(),
             message: format!("the figure draws at most {MAX_EXPANSION_SAMPLES} samples; {requested} were supplied"),
-            at_index: Some(limit as u64),
+            at_index: Some(index_of(limit)),
         })
     }
     else {
@@ -1406,6 +1413,8 @@ fn samples_figure(
         let (label, step_status) = match stop.code.as_str() {
             "budget/exhausted" => ("budget exhausted", Some("budget-exhausted")),
             "rule/not-applicable" => ("not applicable", Some("not-applicable")),
+            "operation/aborted" => ("cancelled", Some("cancelled")),
+            "resource/output-limit" => ("resource limit", Some("resource-limit")),
             _ => ("truncated", None),
         };
         if let Some(status) = step_status {
@@ -1419,7 +1428,7 @@ fn samples_figure(
         }
         figures.push(Sample::Stop { label: label.to_string(), detail: stop.message.clone() });
     }
-    let truncated = stop.is_some();
+    let truncated = was_truncated;
 
     let count = figures.len();
     let width = 760.0f64.max(96.0 + count as f64 * 150.0 + count.saturating_sub(1) as f64 * 28.0);
@@ -1585,10 +1594,10 @@ fn samples_figure(
     }
     if let Some(stop) = &stop {
         scene.push(label(
-            "truncated-note",
+            "stop-note",
             width / 2.0,
             child_y + 70.0,
-            format!("the figure stopped at index {}: {}", stop.at_index.unwrap_or(0), stop.code),
+            format!("stopped at index {}: {}", stop.at_index.unwrap_or(0), stop.code),
             10.0,
             LAST,
             TextAnchor::Middle,
@@ -1602,7 +1611,10 @@ fn samples_figure(
         &[
             (LegendMark::Dot(NODE), "same α: each child is α[i] for its own original index i; samples do not feed each other"),
             (LegendMark::Line, "edge label [i] = original observation index carried by that sample"),
-            (LegendMark::Dot(LAST), "a dashed red node marks a rule stop, budget exhaustion or a truncated range"),
+            (
+                LegendMark::Dot(LAST),
+                "dashed red = rule stop, budget exhaustion, cancellation or a truncated range; the stop code tells them apart",
+            ),
         ],
     );
 
@@ -1648,7 +1660,7 @@ fn chain_figure(
                     ));
                 }
             }
-            "not-applicable" | "budget-exhausted" => {
+            "not-applicable" | "budget-exhausted" | "cancelled" | "resource-limit" => {
                 if position + 1 != steps.len() {
                     return Err(DiagramError::invalid_option(
                         format!("steps[{position}].status"),
@@ -1659,7 +1671,9 @@ fn chain_figure(
             other => {
                 return Err(DiagramError::invalid_option(
                     format!("steps[{position}].status"),
-                    format!("unknown step status `{other}`; use expanded, not-applicable or budget-exhausted"),
+                    format!(
+                        "unknown step status `{other}`; use expanded, not-applicable, budget-exhausted, cancelled or resource-limit"
+                    ),
                 ));
             }
         }
@@ -1676,6 +1690,14 @@ fn chain_figure(
                 label: "budget exhausted".to_string(),
                 detail: step.result.clone().unwrap_or_default(),
             }),
+            "cancelled" => chain.push(ChainNode::Stop {
+                label: "cancelled".to_string(),
+                detail: step.result.clone().unwrap_or_else(|| "the operation was aborted before the next step".to_string()),
+            }),
+            "resource-limit" => chain.push(ChainNode::Stop {
+                label: "resource limit".to_string(),
+                detail: step.result.clone().unwrap_or_else(|| "the output recorded limit was reached".to_string()),
+            }),
             _ => chain
                 .push(ChainNode::Stop { label: "not applicable".to_string(), detail: step.result.clone().unwrap_or_default() }),
         }
@@ -1685,15 +1707,25 @@ fn chain_figure(
         Some(DiagramStop {
             code: "diagram/truncated".to_string(),
             message: format!("the figure draws at most {MAX_CONTINUOUS_STEPS} steps; {requested} were supplied"),
-            at_index: Some(limit as u64),
+            at_index: Some(steps[limit].index),
         })
     }
     else {
         drawn_steps.last().and_then(|step| match step.status.as_str() {
             "expanded" => None,
             status => Some(DiagramStop {
-                code: if status == "budget-exhausted" { "budget/exhausted" } else { "rule/not-applicable" }.to_string(),
-                message: step.result.clone().unwrap_or_else(|| "the rule stopped before this step".to_string()),
+                code: match status {
+                    "budget-exhausted" => "budget/exhausted",
+                    "cancelled" => "operation/aborted",
+                    "resource-limit" => "resource/output-limit",
+                    _ => "rule/not-applicable",
+                }
+                .to_string(),
+                message: step.result.clone().unwrap_or_else(|| match status {
+                    "cancelled" => "the operation was aborted before the next step".to_string(),
+                    "resource-limit" => "the output recorded limit was reached".to_string(),
+                    _ => "the rule stopped before this step".to_string(),
+                }),
                 at_index: Some(step.index),
             }),
         })
@@ -1851,11 +1883,13 @@ fn chain_figure(
             (LegendMark::Dot(EDGE), "edge label [i] = observation index used on that step; the summary lists every record"),
             (
                 LegendMark::Dot(LAST),
-                "dashed red = rule not applicable or budget exhausted; a truncated range is marked on the figure",
+                "dashed red = not applicable, budget exhausted, cancelled or resource limit; a clipped range is marked truncated",
             ),
         ],
     );
 
+    let drawn_from = drawn_steps.first().map_or(0, |step| step.index);
+    let drawn_to = drawn_steps.last().map_or(drawn_from, |step| step.index);
     let summary = DiagramSummary {
         kind: "expansion",
         mode: Some("continuous"),
@@ -1865,7 +1899,7 @@ fn chain_figure(
         normalized,
         nodes: count,
         edges: count.saturating_sub(1),
-        drawn: DiagramRange { from: 0, to: drawn_steps.len().saturating_sub(1) as u64, count: drawn_steps.len() as u32 },
+        drawn: DiagramRange { from: drawn_from, to: drawn_to, count: drawn_steps.len() as u32 },
         truncated,
         stop,
         rules: expansion_rules(system),
@@ -1897,7 +1931,7 @@ fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
         SystemId::OmegaY => "w-y/syntax@1",
     };
     let mut rules = vec![notation_rule(syntax)];
-    if !matches!(system, SystemId::Nat | SystemId::Bocf | SystemId::Goodstein) {
+    if !matches!(system, SystemId::Nat | SystemId::Goodstein) {
         rules.push(notation_rule(fundamental_sequence_rule(system)));
     }
     rules
@@ -1905,7 +1939,8 @@ fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
 
 fn fundamental_sequence_rule(system: SystemId) -> &'static str {
     match system {
-        SystemId::Nat | SystemId::Bocf | SystemId::Goodstein => "rule/not-applicable",
+        SystemId::Nat | SystemId::Goodstein => "rule/not-applicable",
+        SystemId::Bocf => "bocf/fundamental-sequence@2",
         SystemId::Mocf => "mocf/fundamental-sequence@1",
         SystemId::Hydra => "hydra/fundamental-sequence@1",
         SystemId::Cnf => "cnf/fundamental-sequence@1",
@@ -2151,20 +2186,71 @@ mod tests {
         let unsupported = samples(SystemId::Nat, "1", Some("1"), &[], &[], None).unwrap_err();
         assert_eq!(unsupported.code(), "diagram/unsupported");
         assert_eq!(unsupported.params()["system"], serde_json::json!("nat"));
+        let unsupported = samples(SystemId::Goodstein, "1", Some("1"), &[], &[], None).unwrap_err();
+        assert_eq!(unsupported.code(), "diagram/unsupported");
+        let unsupported = reduction(SystemId::Goodstein, "1", "1", &[]).unwrap_err();
+        assert_eq!(unsupported.code(), "diagram/unsupported");
     }
 
     #[test]
-    fn a_sample_stop_is_drawn_when_no_sample_could_be_taken() {
+    fn a_sample_stop_is_drawn_without_marking_the_range_truncated() {
         let stop = DiagramStop {
             code: "rule/not-applicable".to_string(),
             message: "the last term is a successor".to_string(),
             at_index: Some(0),
         };
         let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω+1"), &[], &[], Some(stop)).unwrap();
-        assert!(report.summary.truncated);
+        assert!(!report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "rule/not-applicable");
         assert_eq!(report.summary.nodes, 2);
         assert!(report.svg.contains("sample-0-stop"));
+        assert!(report.svg.contains("stopped at index 0"));
+    }
+
+    #[test]
+    fn custom_indices_and_wide_integers_survive_samples_and_chain_figures() {
+        let wide = 9_007_199_254_740_993u64;
+        let inputs = vec!["α".to_string(), "β".to_string()];
+        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[2, wide], None).unwrap();
+        assert_eq!(report.summary.steps[0].index, 2);
+        assert_eq!(report.summary.steps[1].index, wide);
+        assert_eq!(report.summary.drawn.from, 2);
+        assert_eq!(report.summary.drawn.to, wide);
+        assert_eq!(report.summary.drawn.count, 2);
+        assert!(report.svg.contains("[2]") && report.svg.contains(&format!("[{wide}]")));
+
+        let steps = vec![step(wide, "ω^2", Some("ω"), "expanded")];
+        let chain = reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap();
+        assert_eq!(chain.summary.drawn.from, wide);
+        assert_eq!(chain.summary.drawn.to, wide);
+        assert_eq!(chain.summary.drawn.count, 1);
+        assert_eq!(chain.summary.steps[0].index, wide);
+        assert!(chain.svg.contains(&format!("[{wide}]")));
+    }
+
+    #[test]
+    fn a_cancelled_stop_is_distinct_from_budget_and_truncation() {
+        let stop = DiagramStop {
+            code: "operation/aborted".to_string(),
+            message: "cancelled before the next attempt".to_string(),
+            at_index: Some(4),
+        };
+        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &["ω".to_string()], &[4], Some(stop)).unwrap();
+        assert!(!report.summary.truncated);
+        assert_eq!(report.summary.stop.as_ref().unwrap().code, "operation/aborted");
+        assert_eq!(report.summary.steps.last().unwrap().status, "cancelled");
+        assert!(report.svg.contains("cancelled"));
+
+        let steps = vec![
+            step(4, "ω^2", Some("ω"), "expanded"),
+            step(4, "ω", None, "cancelled"),
+        ];
+        let chain = reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap();
+        assert!(!chain.summary.truncated);
+        assert_eq!(chain.summary.stop.as_ref().unwrap().code, "operation/aborted");
+        assert_eq!(chain.summary.steps.last().unwrap().status, "cancelled");
+        assert_eq!(chain.summary.edges, 2);
+        assert!(chain.svg.contains("chain-2-stop"));
     }
 
     #[test]
@@ -2211,7 +2297,8 @@ mod tests {
         assert!(report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "diagram/truncated");
         assert_eq!(report.summary.steps.len(), MAX_EXPANSION_SAMPLES as usize);
-        assert!(report.svg.contains("truncated-note"));
+        assert!(report.svg.contains("stop-note"));
+        assert!(report.svg.contains("truncated:"));
     }
 
     #[test]
@@ -2221,6 +2308,17 @@ mod tests {
         assert!(report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "diagram/truncated");
         assert_eq!(report.summary.steps.len(), MAX_CONTINUOUS_STEPS as usize);
+        assert_eq!(report.summary.stop.as_ref().unwrap().at_index, Some(MAX_CONTINUOUS_STEPS as u64));
+    }
+
+    #[test]
+    fn a_stop_after_cancelled_is_rejected_and_no_successor_is_drawn() {
+        let steps = vec![
+            step(0, "ω^2", None, "cancelled"),
+            step(0, "ω", Some("1"), "expanded"),
+        ];
+        let error = GogError::from(reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap_err());
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
     }
 
     #[test]

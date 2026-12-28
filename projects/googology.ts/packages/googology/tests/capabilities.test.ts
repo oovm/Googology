@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { CAPABILITY_OPERATIONS, capabilityRows } from '../src/capabilities.js';
+import { CAPABILITY_OPERATIONS, DIAGRAM_AVAILABILITY, capabilityRows } from '../src/capabilities.js';
 
 test('the support matrix covers all operations and the first two batches', () => {
     assert.equal(CAPABILITY_OPERATIONS.length, 8);
@@ -66,6 +66,18 @@ test('planned rows do not advertise expansion support', () => {
         assert.equal(row.operations.diagram.status, 'supported');
         assert.equal(row.operations.convert.status, 'not-supported');
         assert.equal(row.operations.step.status, 'not-supported');
+    }
+});
+
+test('the capability table states figure availability per system', () => {
+    for (const id of ['nat', 'goodstein']) {
+        assert.deepEqual(DIAGRAM_AVAILABILITY[id], { mountain: 'unavailable', expansion: 'unavailable', block: 'unavailable' });
+        const row = capabilityRows().find((item) => item.id === id);
+        assert.deepEqual(row?.figures, DIAGRAM_AVAILABILITY[id]);
+    }
+    assert.deepEqual(DIAGRAM_AVAILABILITY.prss, { mountain: 'supported', expansion: 'supported', block: 'supported' });
+    for (const id of ['1-y', 'w-y']) {
+        assert.deepEqual(DIAGRAM_AVAILABILITY[id], { mountain: 'supported', expansion: 'partial', block: 'unavailable' });
     }
 });
 

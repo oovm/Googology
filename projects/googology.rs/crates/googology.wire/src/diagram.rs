@@ -77,7 +77,8 @@ pub struct WireDiagramStep {
     pub result: Option<String>,
     /// 产生该结果的规则。
     pub rule: Option<String>,
-    /// `expanded`、`not-applicable` 或 `budget-exhausted`。
+    /// `expanded`、`not-applicable`、`budget-exhausted`、`cancelled` 或 `resource-limit`。
+    /// 后四种是终止记录，只能是 `steps` 的最后一步。
     pub status: String,
 }
 

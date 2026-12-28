@@ -107,3 +107,57 @@ test('the CLI accepts the 1-y and w-y operands', () => {
         assert.equal(viewFigure.edges, system === '1-y' ? 3 : 4);
     }
 });
+
+test('the CLI keeps wide and non-contiguous figure indices exact and rejects undefined expansion figures', () => {
+    const root = repositoryRoot();
+    const cli = path.join(root, 'projects', 'googology.ts', 'packages', 'googology', 'dist', 'cli.js');
+    const exact = 9_007_199_254_740_993n;
+    const sampled = spawnSync(
+        process.execPath,
+        [cli, '--json', 'draw', '--kind', 'expansion', '--system', 'cnf', 'ω', '--indices', `2,${exact}`, '--budget', '1000'],
+        { encoding: 'utf8' },
+    );
+    assert.equal(sampled.status, 0, sampled.stderr);
+    const view = JSON.parse(sampled.stdout) as {
+        steps: { index: string }[];
+        drawn: { from: string; to: string; count: number };
+    };
+    assert.deepEqual(view.steps.map((step) => step.index), ['2', String(exact)]);
+    assert.deepEqual(view.drawn, { from: '2', to: String(exact), count: 2 });
+
+    const continuous = spawnSync(
+        process.execPath,
+        [cli, '--json', 'draw', '--kind', 'expansion', '--mode', 'continuous', '--system', 'cnf', 'ω', '--index', String(exact), '--take', '1', '--budget', '1000'],
+        { encoding: 'utf8' },
+    );
+    assert.equal(continuous.status, 0, continuous.stderr);
+    const chain = JSON.parse(continuous.stdout) as { steps: { index: string }[]; drawn: { from: string; to: string } };
+    assert.deepEqual(chain.steps.map((step) => step.index), [String(exact)]);
+    assert.equal(chain.drawn.from, String(exact));
+    assert.equal(chain.drawn.to, String(exact));
+
+    const unsupported = spawnSync(
+        process.execPath,
+        [cli, 'draw', '--kind', 'expansion', '--system', 'goodstein', 'g[2](1)'],
+        { encoding: 'utf8' },
+    );
+    assert.notEqual(unsupported.status, 0);
+    assert.match(`${unsupported.stdout}${unsupported.stderr}`, /diagram\/unsupported/);
+
+    const bocf = spawnSync(
+        process.execPath,
+        [cli, '--json', 'draw', '--kind', 'expansion', '--system', 'bocf', 'ψ_0(2)', '--take', '2', '--budget', '1000'],
+        { encoding: 'utf8' },
+    );
+    assert.equal(bocf.status, 0, bocf.stderr);
+    const bocfView = JSON.parse(bocf.stdout) as { steps: { index: string }[] };
+    assert.deepEqual(bocfView.steps.map((step) => step.index), ['0', '1']);
+
+    const rejectedMode = spawnSync(
+        process.execPath,
+        [cli, 'draw', '--kind', 'mountain', '--system', 'cnf', 'ω', '--mode', 'continuous'],
+        { encoding: 'utf8' },
+    );
+    assert.notEqual(rejectedMode.status, 0);
+    assert.match(`${rejectedMode.stdout}${rejectedMode.stderr}`, /diagram\/invalid-option/);
+});

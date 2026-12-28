@@ -20,17 +20,23 @@ const required = [
     // The browser contract ships with the package so an installed copy can be
     // loaded over HTTP without rebuilding the workspace.
     'package/tests/browser/check.mjs',
+    'package/tests/browser/serve.mjs',
     'package/tests/browser/index.html',
+    'package/tests/browser/page.mjs',
     'package/tests/contract-cases.mjs',
 ];
 
 try {
-    const packed = spawnSync('pnpm', ['pack', '--pack-destination', output], {
-        cwd: root,
-        encoding: 'utf8',
-        // Windows executes the package-manager shim through the shell.
-        shell: process.platform === 'win32',
-    });
+    const packed = spawnSync(
+        'pnpm',
+        ['pack', '--pack-destination', process.platform === 'win32' ? `"${output}"` : output],
+        {
+            cwd: root,
+            encoding: 'utf8',
+            // Windows executes the package-manager shim through the shell.
+            shell: process.platform === 'win32',
+        },
+    );
     if (packed.error !== undefined || packed.status !== 0) {
         console.error(`pnpm pack failed: ${packed.error?.message ?? packed.status}\n${packed.stdout ?? ''}\n${packed.stderr ?? ''}`);
         process.exit(1);

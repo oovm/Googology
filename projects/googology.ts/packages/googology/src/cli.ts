@@ -197,6 +197,22 @@ function indexOption(options: ParsedOptions, name: string, fallback: bigint): bi
     return value;
 }
 
+function indicesOption(options: ParsedOptions, name: string): readonly bigint[] | undefined {
+    const raw = optionText(options, name);
+    if (raw === undefined) {
+        return undefined;
+    }
+    const parts = raw.split(',').map((part) => part.trim());
+    if (parts.length === 0 || parts.some((part) => !/^\d+$/.test(part))) {
+        throw new GoogologyError('cli/invalid-number', `--${name} must be a comma-separated list of non-negative integers`);
+    }
+    const values = parts.map((part) => BigInt(part));
+    if (values.some((value) => value > MAX_U64)) {
+        throw new GoogologyError('cli/invalid-number', `--${name} contains an index that is too large`);
+    }
+    return values;
+}
+
 function kindOption(options: ParsedOptions): ComparisonKind | undefined {
     const raw = optionText(options, 'kind');
     if (raw === undefined) {
@@ -702,6 +718,7 @@ cli.command('draw', 'cli.cmd.draw')
     .option('--record <path>', 'cli.opt.record')
     .option('--take <n>', 'cli.opt.take')
     .option('--index <n>', 'cli.opt.index')
+    .option('--indices <list>', 'cli.opt.indices')
     .option('--budget <n>', 'cli.opt.budget')
     .option('--out <path>', 'cli.opt.out')
     .actionCtx((options, _args, ctx) =>
@@ -710,23 +727,39 @@ cli.command('draw', 'cli.cmd.draw')
                 options,
                 0,
                 ctx,
-                'gog draw <term> --kind mountain|expansion|block [--system <id>] [--take <n>] [--record <path>] [--out <path>]',
+                'gog draw <term> --kind mountain|expansion|block [--system <id>] [--mode fundamental-sequence|continuous] [--take <n>] [--indices <i,j,...>] [--index <n>] [--budget <n>] [--record <path>] [--out <path>] [--json]',
             );
             const parsed = parseInput(raw, systemOption(options));
             const kind = diagramKindOption(options, ctx);
             const mode = expansionModeOption(options);
             const take = integerOption(options, 'take', 4);
-            const index = integerOption(options, 'index', 0);
+            const index = indexOption(options, 'index', 0n);
+            const indices = indicesOption(options, 'indices');
             const budget = integerOption(options, 'budget', 8192);
             if (take < 1) {
                 throw new GoogologyError('diagram/invalid-option', '`--take` must be at least 1');
+            }
+            if (
+                kind !== 'expansion' &&
+                (indices !== undefined ||
+                    optionText(options, 'index') !== undefined ||
+                    optionText(options, 'mode') !== undefined ||
+                    optionText(options, 'budget') !== undefined)
+            ) {
+                throw new GoogologyError('diagram/invalid-option', '`--index`, `--indices`, `--mode` and `--budget` apply only to `--kind expansion`');
+            }
+            if (indices !== undefined && mode === 'continuous') {
+                throw new GoogologyError('diagram/invalid-option', '`--indices` applies only to fundamental-sequence sampling; continuous expansion uses one `--index`');
+            }
+            if (indices !== undefined && optionText(options, 'take') !== undefined) {
+                throw new GoogologyError('diagram/invalid-option', '`--indices` and `--take` cannot be combined');
             }
             const figure =
                 kind === 'mountain'
                     ? drawMountain(parsed)
                     : kind === 'block'
                       ? await drawBlock(parsed, options)
-                      : drawExpansion(parsed, mode, take, index, budget);
+                      : drawExpansion(parsed, mode, take, index, indices, budget, optionText(options, 'index') !== undefined);
             const out = optionText(options, 'out');
             if (out !== undefined) {
                 await writeFile(out, figure.svg, 'utf8');
@@ -775,17 +808,31 @@ async function drawBlock(term: Term, options: ParsedOptions) {
     return block(term.system, term.text, record);
 }
 
-function drawExpansion(term: Term, mode: ExpansionMode, take: number, index: number, budget: number) {
-    if (term.system === 'nat' || term.system === 'bocf' || term.system === 'goodstein') {
+function drawExpansion(
+    term: Term,
+    mode: ExpansionMode,
+    take: number,
+    index: bigint,
+    indices: readonly bigint[] | undefined,
+    budget: number,
+    indexWasGiven: boolean,
+) {
+    if (term.system === 'nat' || term.system === 'goodstein') {
         throw new GoogologyError(
-            'rule/not-applicable',
-            `the \`${term.system}\` system has no fundamental-sequence rule in this build`,
+            'diagram/unsupported',
+            `the \`${term.system}\` system has no fundamental-sequence rule, so it has no expansion figure`,
             { params: { system: term.system } },
         );
     }
     const sequence = term.fundamentalSequence({ budget });
     if (mode === 'continuous') {
-        return reduction(sequence.reduction({ take, index: BigInt(index), budget }));
+        return reduction(sequence.reduction({ take, index, budget }));
+    }
+    if (indices !== undefined) {
+        return expansion(sequence.sample({ indices, budget }));
+    }
+    if (indexWasGiven) {
+        return expansion(sequence.sample({ indices: [index], budget }));
     }
     return expansion(sequence.sample({ take, budget }));
 }
@@ -949,19 +996,27 @@ function statusMark(status: string): string {
     return status === 'supported' ? 'yes' : status === 'partial' ? 'part' : status === 'planned' ? 'plan' : 'no';
 }
 
+function figureMark(status: string | undefined): string {
+    return status === 'supported' ? 'yes' : status === 'partial' ? 'part' : 'no';
+}
+
 function renderSupport(ctx: CommandContext): void {
     const rows = capabilityRows();
-    const head = ['id', 'batch', ...CAPABILITY_OPERATIONS.map((operation) => operation.id)];
+    const head = ['id', 'batch', ...CAPABILITY_OPERATIONS.map((operation) => operation.id), 'mountain', 'expansion-figure', 'block'];
     ctx.stdout(head.join('\t'));
     for (const row of rows) {
         const cells = CAPABILITY_OPERATIONS.map((operation) => statusMark(row.operations[operation.id].status));
-        ctx.stdout([row.id, row.batch, ...cells].join('\t'));
+        const figures = [row.figures?.mountain, row.figures?.expansion, row.figures?.block].map(figureMark);
+        ctx.stdout([row.id, row.batch, ...cells, ...figures].join('\t'));
     }
     ctx.stdout('');
     for (const row of rows) {
         ctx.stdout(`${row.id}  ${row.name}`);
         ctx.stdout(`  version: ${row.version}`);
         ctx.stdout(`  scope: ${row.scope}`);
+        if (row.figures !== undefined) {
+            ctx.stdout(`  figures: mountain=${row.figures.mountain}, expansion=${row.figures.expansion}, block=${row.figures.block}`);
+        }
         if (row.source !== undefined) {
             ctx.stdout(`  source: ${row.source}`);
         }

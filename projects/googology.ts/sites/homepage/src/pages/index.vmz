@@ -308,7 +308,8 @@
                 and the rules used. The figure layer only maps those facts to stable
                 node, edge and label ids, and Boost Plotter emits the SVG. The SDK
                 draws the same figures with <code>mountain(matrix)</code>,
-                <code>expansion(samples)</code> and <code>reduction(trace)</code>;
+                <code>expansion(samples)</code>, <code>reduction(trace)</code> and
+                <code>block(system, input, record)</code>;
                 none of them re-runs an expansion. Animation is not part of this
                 gate.
             </p>
@@ -344,7 +345,58 @@
                 </div>
             </div>
 
-<pre><code>$ pnpm gog draw "(0)(1)(2)(1)" --system bms --kind mountain --out mountain.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode fundamental-sequence --take 4 --out samples.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode continuous --take 4 --out chain.svg --json</code></pre>
+            <h3>More systems, lanes and one recorded block</h3>
+            <div class="figure-grid">
+                <div class="figure">
+                    <img src="/assets/diagram-one-y-mountain.svg" width="760" height="540" loading="lazy" decoding="async" alt="Mountain view of the 1-y word 1,4,16. Three columns hold lane row 0 values 1, 4 and 16, lane row 1 values 3 and 12, and lane row 2 value 9; parent edges follow each lane&#39;s own chain and the last column is red." />
+                    <p class="note">
+                        <b>1-y mountain.</b> Each layer is a lane built from the
+                        official construction of the word <code>1,4,16</code>, not a
+                        numeric rank.
+                    </p>
+                </div>
+
+                <div class="figure">
+                    <img src="/assets/diagram-w-y-mountain.svg" width="760" height="908" loading="lazy" decoding="async" alt="Mountain view of the w-y word 1,4,16 with seven contour-slice lanes. The top lanes hold 1,4,16 and 3,12; lower lanes hold the remaining contour entries, with the last column highlighted red." />
+                    <p class="note">
+                        <b>w-y mountain.</b> The seven <code>dim-1</code> contour
+                        slices become separate lanes in reference DFS order; edges
+                        stay inside each slice.
+                    </p>
+                </div>
+
+                <div class="figure">
+                    <img src="/assets/diagram-bms-multi-row.svg" width="760" height="448" loading="lazy" decoding="async" alt="Mountain view of the two-row BM4 matrix (0,0)(1,1)(2,2). Each matrix row has its own lane with values 0, 1 and 2 and its own parent chain; the last column is red." />
+                    <p class="note">
+                        <b>Multi-row BM4 mountain.</b> A matrix with two rows gets
+                        two lanes and per-row parent chains, not a flattened
+                        height-one sequence.
+                    </p>
+                </div>
+
+                <div class="figure">
+                    <img src="/assets/diagram-prss-block.svg" width="760" height="540" loading="lazy" decoding="async" alt="Block expansion view of the prss word 1,2,3,3. The retained good part is 1, the bad part is 2 and 3, one copy appends 2 and 3, the removed tail 3 is dashed red, and the final read-back is 1,2,3." />
+                    <p class="note">
+                        <b>Recorded block expansion.</b> The prss block figure
+                        draws the supplied record only: accepted parent edge,
+                        verbatim bad-part copies, removed tail and final read-back.
+                    </p>
+                </div>
+            </div>
+
+            <div class="figure">
+                <img src="/assets/diagram-truncated-samples.svg" width="1670" height="470" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared when 12 samples are requested. Eight samples at indices 0 to 7 are drawn and a dashed red truncated node at index 8 reports that 8 of 12 samples were drawn." />
+                <p class="note">
+                    <b>Truncated range, not a computation stop.</b> The requested
+                    12 samples exceed the figure&#39;s eight-sample limit, so
+                    <code>truncated</code> is true and the dashed node carries
+                    <code>diagram/truncated</code>. A rule stop, budget exhaustion,
+                    cancellation or resource limit keeps <code>truncated</code>
+                    false and uses its own stop code instead.
+                </p>
+            </div>
+
+<pre><code>$ pnpm gog draw "(0)(1)(2)(1)" --system bms --kind mountain --out mountain.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode fundamental-sequence --take 4 --out samples.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode continuous --take 4 --out chain.svg --json<br />$ pnpm gog draw "1,4,16" --system 1-y --kind mountain --out one-y.svg --json<br />$ pnpm gog draw "1,4,16" --system w-y --kind mountain --out w-y.svg --json<br />$ pnpm gog draw "(0,0)(1,1)(2,2)" --system bms --kind mountain --out bms-multi-row.svg --json<br />$ pnpm gog draw "1,2,3,3" --system prss --kind block --record prss-block-record.json --out prss-block.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --take 12 --budget 100000 --out truncated.svg --json</code></pre>
             <p class="note">
                 The machine-readable summary reports the system and ruleset, the
                 drawn range, <code>truncated</code>, <code>stop</code> and every
@@ -356,7 +408,12 @@
                 Standalone files:
                 <a href="/assets/diagram-mountain.svg" rel="noopener">mountain</a> ·
                 <a href="/assets/diagram-fundamental-sequence.svg" rel="noopener">fundamental-sequence</a> ·
-                <a href="/assets/diagram-continuous.svg" rel="noopener">continuous</a>.
+                <a href="/assets/diagram-continuous.svg" rel="noopener">continuous</a> ·
+                <a href="/assets/diagram-one-y-mountain.svg" rel="noopener">1-y mountain</a> ·
+                <a href="/assets/diagram-w-y-mountain.svg" rel="noopener">w-y mountain</a> ·
+                <a href="/assets/diagram-bms-multi-row.svg" rel="noopener">multi-row BM4</a> ·
+                <a href="/assets/diagram-prss-block.svg" rel="noopener">prss block</a> ·
+                <a href="/assets/diagram-truncated-samples.svg" rel="noopener">truncated samples</a>.
             </p>
         </section>
 
@@ -543,7 +600,7 @@ export default class IndexPage {
         return {
             title: "OpenGoogology — an extensible Googology toolbox",
             description:
-                "Nine versioned notation systems, an eight-system cross-comparison matrix, and fundamental sequences observed on demand with rule-named reports.",
+                "Thirteen versioned notation systems, 89 registered rules, 21 bridges, and fundamental sequences observed on demand with rule-named reports and figures.",
         };
     }
 }

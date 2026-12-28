@@ -97,12 +97,40 @@ const stopped = await same('diagram_expansion', {
     indices: [],
 }, 'diagramExpansion');
 assert.equal(stopped.summary.stop.at_index, exact);
+assert.equal(stopped.summary.truncated, false);
+const nonContiguous = await same('diagram_expansion', {
+    system: 'cnf',
+    samples: ['ω', 'ω·2'],
+    source: 'ω^2',
+    indices: [2n, exact],
+}, 'diagramExpansion');
+assert.deepEqual(nonContiguous.summary.steps.map((step) => step.index), [2n, exact]);
+assert.equal(nonContiguous.summary.drawn.from, 2n);
+assert.equal(nonContiguous.summary.drawn.to, exact);
 const traced = await same('diagram_reduction', {
     system: 'cnf',
     source: 'ω^2',
     steps: [{ index: exact, from: 'ω^2', result: 'ω·2', rule: 'cnf/fundamental-sequence@1', status: 'expanded' }],
 }, 'diagramReduction');
 assert.equal(traced.summary.steps[0].index, exact);
+const cancelledTrace = await same('diagram_reduction', {
+    system: 'cnf',
+    source: 'ω^2',
+    steps: [
+        { index: exact, from: 'ω^2', result: 'ω', rule: 'cnf/fundamental-sequence@1', status: 'expanded' },
+        { index: exact, from: 'ω', status: 'cancelled' },
+    ],
+}, 'diagramReduction');
+assert.equal(cancelledTrace.summary.stop.code, 'operation/aborted');
+assert.equal(cancelledTrace.summary.steps.at(-1).status, 'cancelled');
+assert.equal(cancelledTrace.svg.includes('cancelled'), true);
+for (const [label, request] of [
+    ['diagram_expansion', { system: 'goodstein', samples: ['1'], source: '1', indices: [] }],
+    ['diagram_reduction', { system: 'nat', source: '1', steps: [] }],
+]) {
+    assert.throws(() => native[label](request), (error) => error.code === 'diagram/unsupported');
+    await assert.rejects(() => wasm[label === 'diagram_expansion' ? 'diagramExpansion' : 'diagramReduction'](request), (error) => error.code === 'diagram/unsupported');
+}
 
 // H₀(n) = n keeps 2^53+1 exact in the report, the reasoning parameters and the
 // value; this is the case a number-based boundary would round to 2^53.

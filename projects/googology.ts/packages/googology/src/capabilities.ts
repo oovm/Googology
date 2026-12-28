@@ -18,6 +18,29 @@ export interface CapabilityCell {
     readonly note?: string;
 }
 
+/** Figure families shown beside the operation matrix. */
+export type DiagramKind = 'mountain' | 'expansion' | 'block';
+
+/** Availability of one figure family for one notation system. */
+export type DiagramAvailability = 'supported' | 'partial' | 'unavailable';
+
+/** Explicit figure-family availability; missing entries mean all unavailable. */
+export const DIAGRAM_AVAILABILITY: Readonly<Record<string, Readonly<Record<DiagramKind, DiagramAvailability>>>> = {
+    nat: { mountain: 'unavailable', expansion: 'unavailable', block: 'unavailable' },
+    cnf: { mountain: 'unavailable', expansion: 'supported', block: 'unavailable' },
+    veblen: { mountain: 'unavailable', expansion: 'supported', block: 'unavailable' },
+    bms: { mountain: 'supported', expansion: 'supported', block: 'supported' },
+    bocf: { mountain: 'unavailable', expansion: 'partial', block: 'unavailable' },
+    mocf: { mountain: 'unavailable', expansion: 'partial', block: 'unavailable' },
+    hydra: { mountain: 'unavailable', expansion: 'supported', block: 'unavailable' },
+    goodstein: { mountain: 'unavailable', expansion: 'unavailable', block: 'unavailable' },
+    pss: { mountain: 'supported', expansion: 'partial', block: 'supported' },
+    prss: { mountain: 'supported', expansion: 'supported', block: 'supported' },
+    '0-y': { mountain: 'supported', expansion: 'partial', block: 'supported' },
+    '1-y': { mountain: 'supported', expansion: 'partial', block: 'unavailable' },
+    'w-y': { mountain: 'supported', expansion: 'partial', block: 'unavailable' },
+};
+
 /** One notation row. */
 export interface CapabilityRow {
     readonly id: string;
@@ -28,6 +51,8 @@ export interface CapabilityRow {
     readonly scope: string;
     readonly source?: string;
     readonly operations: Record<CapabilityOperation, CapabilityCell>;
+    /** Figure-family availability when known; planned rows have no figures. */
+    readonly figures?: Readonly<Record<DiagramKind, DiagramAvailability>>;
 }
 
 /** Operations in display order. */
@@ -172,7 +197,10 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             compare: { status: 'supported' },
             expand: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
             trace: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
-            diagram: { status: 'not-supported' },
+            diagram: {
+                status: 'partial',
+                note: 'expansion samples and continuous chain for cofinality-ω terms; uncountable cofinality is not-applicable; no mountain or block figure',
+            },
             tex: { status: 'supported' },
             convert: { status: 'partial', note: 'CNF below ε₀; Veblen on the indexed φ_0/φ_1 fragment and finite Ω-power chains' },
             step: { status: 'not-supported' },
@@ -192,7 +220,10 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             compare: { status: 'supported' },
             expand: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
             trace: { status: 'partial', note: 'cofinality ω only; uncountable cofinality is not-applicable' },
-            diagram: { status: 'not-supported' },
+            diagram: {
+                status: 'partial',
+                note: 'expansion samples and continuous chain for cofinality-ω terms; uncountable cofinality is not-applicable; no mountain or block figure',
+            },
             tex: { status: 'supported' },
             convert: { status: 'partial', note: 'CNF below ε₀ for pure ω^β terms; Veblen for countable ω/ψ sums below ε₀ and ψ over uniform finite Ω-power sums; no bare Ω principals' },
             step: { status: 'not-supported' },
@@ -211,7 +242,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             compare: { status: 'supported' },
             expand: { status: 'supported', note: 'limit ordinals below ε₀; zero and successors report not-applicable' },
             trace: { status: 'supported' },
-            diagram: { status: 'not-supported' },
+            diagram: { status: 'supported', note: 'expansion samples and continuous chain; no mountain or block figure' },
             tex: { status: 'supported' },
             convert: { status: 'supported', note: 'hydra-to-cnf@1 and cnf-to-hydra@1 below ε₀' },
             step: { status: 'supported', note: 'chops the rightmost head and copies the parent subtree' },
@@ -359,7 +390,10 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
     },
 ];
 
-/** Returns the matrix in display order. */
+/** Returns the matrix in display order with explicit figure availability. */
 export function capabilityRows(): readonly CapabilityRow[] {
-    return CAPABILITY_ROWS;
+    return CAPABILITY_ROWS.map((row) => {
+        const figures = DIAGRAM_AVAILABILITY[row.id];
+        return figures === undefined ? row : { ...row, figures };
+    });
 }

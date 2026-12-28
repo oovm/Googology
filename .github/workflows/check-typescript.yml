@@ -121,10 +121,13 @@ jobs:
           const exact = 9007199254740993n;
           const order = process.env.ORDER;
           const first = order === 'notation-first';
-          const notation = await import(first ? '@sxo/googology/notation' : '@sxo/googology/operations');
-          const operations = await import(first ? '@sxo/googology/operations' : '@sxo/googology/notation');
-          const { nat, cnf } = first ? notation : operations;
-          const { hardy, run } = first ? operations : notation;
+          const firstModule = await import(first ? '@sxo/googology/notation' : '@sxo/googology/operations');
+          const secondModule = await import(first ? '@sxo/googology/operations' : '@sxo/googology/notation');
+          const notation = first ? firstModule : secondModule;
+          const operations = first ? secondModule : firstModule;
+          const { nat, cnf, oneY, omegaY, bms, prss } = notation;
+          const { hardy, run } = operations;
+          const { mountain, expansion, reduction, block } = await import('@sxo/googology/diagram');
 
           const value = hardy(nat.parse('0'), exact);
           assert.equal(value.status, 'evaluated');
@@ -135,8 +138,55 @@ jobs:
           assert.equal(drive.advanced, 1);
           assert.deepEqual(drive.plan, { op: 'fs', indices: [0n] });
 
+          // Every figure family is checked through the installed Node package
+          // before the same requests are compared against the WASM package.
+          const nodeOneY = mountain(oneY.parse('1,4,16'));
+          assert.equal(nodeOneY.summary.system, '1-y');
+          assert.deepEqual(nodeOneY.summary.cells?.[0], ['1', '3', '9']);
+          const nodeWy = mountain(omegaY.parse('1,4,16'));
+          assert.equal(nodeWy.summary.system, 'w-y');
+          const nodeMulti = mountain(bms.parse('(0,0)(1,1)(2,2)'));
+          assert.deepEqual(nodeMulti.summary.cells, [
+              ['0', '0'],
+              ['1', '1'],
+              ['2', '2'],
+          ]);
+          const prssEntry = prss.parse('1,2,3,3').fundamentalSequence().sample({ take: 1 }).entries[0];
+          assert.ok(prssEntry?.block, 'the prss sample carries its block record');
+          const nodeRealBlock = block('prss', prssEntry.term.text, prssEntry.block);
+          assert.match(nodeRealBlock.svg, /final read-back: 1,2,3/);
+
+          const syntheticSampling = {
+              source: cnf.parse('ω^2'),
+              ruleset: 'cnf@1',
+              entries: [
+                  { index: 2n, term: cnf.parse('ω'), ruleset: 'cnf@1' },
+                  { index: exact, term: cnf.parse('ω·2'), ruleset: 'cnf@1' },
+              ],
+              truncated: false,
+              stop: { code: 'budget/exhausted', message: 'stopped after the drawn samples', atIndex: exact },
+              toTex: () => '',
+          };
+          const nodeExpansion = expansion(syntheticSampling);
+          assert.deepEqual(nodeExpansion.summary.steps.slice(0, 2).map((step) => step.index), [2n, exact]);
+          assert.equal(nodeExpansion.summary.steps.at(-1)?.status, 'budget-exhausted');
+          assert.equal(nodeExpansion.summary.truncated, false);
+          assert.equal(nodeExpansion.summary.stop?.code, 'budget/exhausted');
+          const nodeReduction = reduction({
+              system: 'cnf',
+              ruleset: 'cnf@1',
+              source: 'ω^2',
+              steps: [
+                  { index: exact, from: 'ω^2', result: 'ω', rule: 'cnf/fundamental-sequence@1', status: 'expanded' },
+                  { index: exact, from: 'ω', status: 'cancelled' },
+              ],
+          });
+          assert.equal(nodeReduction.summary.stop?.code, 'operation/aborted');
+          assert.equal(nodeReduction.summary.steps.at(-1)?.status, 'cancelled');
+
           // The WASM package ships its generated pkg; a host initialized from
-          // bytes must keep the same exact integers as the installed addon.
+          // bytes must keep the same exact integers and figure results as the
+          // installed addon.
           const wasmEntry = import.meta.resolve('@sxo/googology-unknown-wasm32');
           const wasm = await import(wasmEntry);
           await wasm.loadGoogologyWasm({
@@ -147,6 +197,52 @@ jobs:
           assert.equal(fromWasm.value, exact);
           const observed = await wasm.fs({ system: 'cnf', term: 'ω', index: exact, budget: 1000n });
           assert.equal(observed.index, exact);
+
+          const wasmOneY = await wasm.diagramMountain({ system: '1-y', term: '1,4,16' });
+          assert.equal(wasmOneY.summary.system, '1-y');
+          assert.equal(wasmOneY.svg, nodeOneY.svg);
+          const wasmWy = await wasm.diagramMountain({ system: 'w-y', term: '1,4,16' });
+          assert.equal(wasmWy.svg, nodeWy.svg);
+          const wasmMulti = await wasm.diagramMountain({ system: 'bms', term: '(0,0)(1,1)(2,2)' });
+          assert.equal(wasmMulti.svg, nodeMulti.svg);
+          const wasmExpansion = await wasm.diagramExpansion({
+              system: 'cnf',
+              samples: ['ω', 'ω·2'],
+              source: 'ω^2',
+              indices: [2n, exact],
+              stop: { code: 'budget/exhausted', message: 'stopped after the drawn samples', at_index: exact },
+          });
+          assert.deepEqual(wasmExpansion.summary.steps.slice(0, 2).map((step) => step.index), [2n, exact]);
+          assert.equal(wasmExpansion.summary.steps.at(-1)?.status, 'budget-exhausted');
+          assert.equal(wasmExpansion.summary.truncated, false);
+          assert.equal(wasmExpansion.svg, nodeExpansion.svg);
+          const wasmReduction = await wasm.diagramReduction({
+              system: 'cnf',
+              source: 'ω^2',
+              steps: [
+                  { index: exact, from: 'ω^2', result: 'ω', rule: 'cnf/fundamental-sequence@1', status: 'expanded' },
+                  { index: exact, from: 'ω', status: 'cancelled' },
+              ],
+          });
+          assert.equal(wasmReduction.summary.stop?.code, 'operation/aborted');
+          assert.equal(wasmReduction.svg, nodeReduction.svg);
+          const blockRecord = {
+              root: 1,
+              activeRow: 0,
+              width: 2,
+              good: ['1'],
+              bad: ['2', '3'],
+              copies: 2n,
+              removed: '3',
+              added: ['2', '3', '2', '3'],
+              delta: [],
+              result: '1,2,3,2,3',
+              candidates: [{ column: 1, value: '1', accepted: true }],
+          };
+          const nodeBlock = block('prss', '1,2,3,3', blockRecord);
+          const wasmBlock = await wasm.diagramBlock({ system: 'prss', input: '1,2,3,3', record: blockRecord });
+          assert.equal(wasmBlock.summary.kind, 'block');
+          assert.equal(wasmBlock.svg, nodeBlock.svg);
 
           console.log(order, 'ok', value.value.toString(), fromWasm.value.toString());
           EOF

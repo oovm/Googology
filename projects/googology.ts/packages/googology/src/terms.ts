@@ -84,13 +84,20 @@ function normalizeLegacyRuleId(id: string): string {
     return id.startsWith('0y@') || id.startsWith('0y/') ? `0-y${id.slice(2)}` : id;
 }
 
+export type ExpansionStepStatus =
+    | 'expanded'
+    | 'not-applicable'
+    | 'budget-exhausted'
+    | 'cancelled'
+    | 'resource-limit';
+
 /** One fundamental-sequence sample derived from a recorded step. */
 export interface ExpansionStep {
     readonly index: bigint;
     readonly from: string;
     readonly result?: string;
     readonly rule?: string;
-    readonly status: 'expanded' | 'not-applicable' | 'budget-exhausted';
+    readonly status: ExpansionStepStatus;
 }
 
 /** One observable step of a deterministic derivation. */
@@ -149,7 +156,15 @@ export class ExpansionTrace implements ReductionTrace {
                 if (step.status === 'expanded' && step.result !== undefined) {
                     return `${left} &= ${texOf(this.system, step.result)}`;
                 }
-                return `${left} &= \\text{${step.status === 'budget-exhausted' ? 'budget exhausted' : 'not applicable'}}`;
+                const label =
+                    step.status === 'budget-exhausted'
+                        ? 'budget exhausted'
+                        : step.status === 'cancelled'
+                          ? 'cancelled'
+                          : step.status === 'resource-limit'
+                            ? 'resource limit'
+                            : 'not applicable';
+                return `${left} &= \\text{${label}}`;
             }),
         );
     }
@@ -238,8 +253,10 @@ export interface Sampling<T extends OrdinalTerm> {
 
 /** Options accepted by `sample`. */
 export interface SamplingOptions {
-    /** Samples to attempt. Defaults to 4. */
+    /** Samples to attempt. Defaults to 4 unless `indices` is given. */
     readonly take?: number;
+    /** Explicit observation indices to sample in order; cannot be combined with `take`. */
+    readonly indices?: readonly bigint[];
     /** Total sampling budget across the record. */
     readonly budget?: number;
     readonly signal?: AbortSignal;
@@ -1642,19 +1659,27 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
     }
 
     sample(options: SamplingOptions = {}): Sampling<T> {
-        const take = checkCount(options.take ?? 4, 'take');
+        if (options.indices !== undefined && options.take !== undefined) {
+            throw new GoogologyError('input/out-of-domain', '`indices` and `take` cannot be combined', {
+                params: { option: 'indices' },
+            });
+        }
+        const requested =
+            options.indices !== undefined
+                ? options.indices.map(checkIndex)
+                : this.sampleIndices(checkCount(options.take ?? 4, 'take'));
         const budget = this.requestBudget(options.budget, options.signal);
         const report =
-            take === 0
+            requested.length === 0
                 ? undefined
                 : service.drive(this.source.system, this.source.text, {
                       op: 'fs',
                       mode: 'sample',
-                      indices: this.sampleIndices(take),
+                      indices: requested,
                       budget,
                   });
-        const entries: SampleEntry<T>[] = (report?.steps ?? []).map((step) => ({
-            index: BigInt(step.offset),
+        const entries: SampleEntry<T>[] = (report?.steps ?? []).map((step, position) => ({
+            index: requested[position] ?? BigInt(step.offset),
             term: this.make(this.ruleset, step.to),
             ruleset: this.ruleset,
             rule: step.rule,
@@ -1662,9 +1687,8 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
             y: mapY(step.event?.y as WireYEvent | undefined),
             block: mapBlock((step.event?.block ?? step.event?.y) as WireBlockEvent | undefined),
         }));
-        const truncated = report !== undefined && report.status !== 'completed';
-        const stop = truncated && report !== undefined ? driveStop(report) : undefined;
-        return new SamplingImpl(this.source, this.ruleset, entries, entries.length < take, stop);
+        const stop = report !== undefined && report.status !== 'completed' ? driveStop(report) : undefined;
+        return new SamplingImpl(this.source, this.ruleset, entries, entries.length < requested.length, stop);
     }
 
     *[Symbol.iterator](): Iterator<T> {
@@ -1700,7 +1724,14 @@ class SamplingImpl<T extends OrdinalTerm> implements Sampling<T> {
         const lines = this.entries.map((entry) => `${source}[${entry.index}] &= ${entry.term.toTex()}`);
         if (this.stop !== undefined) {
             const index = this.stop.atIndex ?? BigInt(this.entries.length);
-            const label = this.stop.code === 'budget/exhausted' ? 'budget exhausted' : 'not applicable';
+            const label =
+                this.stop.code === 'budget/exhausted'
+                    ? 'budget exhausted'
+                    : this.stop.code === 'operation/aborted'
+                      ? 'cancelled'
+                      : this.stop.code === 'resource/output-limit'
+                        ? 'resource limit'
+                        : 'not applicable';
             lines.push(`${source}[${index}] &= \\text{${label}}`);
         }
         return alignedTex(lines);
@@ -1739,7 +1770,14 @@ function reduce<T extends OrdinalTerm>(
         steps.push({
             index,
             from: report.current,
-            status: report.status === 'budget-exhausted' ? 'budget-exhausted' : 'not-applicable',
+            status:
+                report.status === 'budget-exhausted'
+                    ? 'budget-exhausted'
+                    : report.status === 'cancelled'
+                      ? 'cancelled'
+                      : report.status === 'resource-limit'
+                        ? 'resource-limit'
+                        : 'not-applicable',
         });
     }
     return new ExpansionTrace(source.system, source.ruleset, source.text, steps);

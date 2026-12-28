@@ -919,7 +919,7 @@ test('sample records a stop and the figure marks it', needsNative, () => {
     assert.equal(sampling.stop?.atIndex, 0n);
     const figure = expansion(sampling);
     assert.equal(figure.summary.stop?.code, 'rule/not-applicable');
-    assert.equal(figure.summary.truncated, true);
+    assert.equal(figure.summary.truncated, false);
     assert.ok(figure.toSvg().includes('sample-0-stop'));
 });
 
@@ -975,7 +975,7 @@ test('a budget-stopped sample keeps its entries and stop', needsNative, () => { 
     assert.equal(sampling.stop?.atIndex, 1n);
     const figure = expansion(sampling);
     assert.equal(figure.summary.stop?.code, 'budget/exhausted');
-    assert.equal(figure.summary.truncated, true);
+    assert.equal(figure.summary.truncated, false);
     assert.ok(figure.toSvg().includes('sample-1-stop'));
 });
 

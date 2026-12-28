@@ -46,12 +46,12 @@
                     </tr>
                     <tr>
                         <td class="mono">bms</td>
-                        <td class="mono">1</td>
-                        <td>BM4 height-one standard forms: the Primitive Sequence subdomain, 0-prefixed with adjacent step at most +1.</td>
-                        <td class="mono">ordinal-order</td>
-                        <td>Yes, height-one</td>
+                        <td class="mono">1 + 2</td>
+                        <td>BM4 height-one canonical primitive sequences (@1) and standard multi-row matrices up to height 16 (@2).</td>
+                        <td class="mono">ordinal-order @1; notation-order @2</td>
+                        <td>Yes, height-one @1; multi-row @2</td>
                         <td class="mono">partial: zero rows and canonical primitive sequences</td>
-                        <td class="mono">mountain, expansion</td>
+                        <td class="mono">mountain (single/multi-row), expansion, block</td>
                     </tr>
                     <tr>
                         <td class="mono">veblen</td>
@@ -69,7 +69,7 @@
                         <td class="mono">ordinal-order</td>
                         <td>Yes, cofinality ω</td>
                         <td class="mono">exact ordinal value</td>
-                        <td class="mono">unsupported</td>
+                        <td class="mono">expansion (partial, cofinality ω)</td>
                     </tr>
                     <tr>
                         <td class="mono">mocf</td>
@@ -78,7 +78,7 @@
                         <td class="mono">ordinal-order</td>
                         <td>Yes, cofinality ω</td>
                         <td class="mono">exact ordinal value</td>
-                        <td class="mono">unsupported</td>
+                        <td class="mono">expansion (partial, cofinality ω)</td>
                     </tr>
                     <tr>
                         <td class="mono">hydra</td>
@@ -87,7 +87,7 @@
                         <td class="mono">ordinal-order</td>
                         <td>Yes</td>
                         <td class="mono">exact ordinal value</td>
-                        <td class="mono">unsupported</td>
+                        <td class="mono">expansion</td>
                     </tr>
                     <tr>
                         <td class="mono">goodstein</td>
@@ -105,7 +105,16 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, proper-parent columns</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">unsupported</td>
+                        <td class="mono">mountain, expansion, block</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">prss</td>
+                        <td class="mono">1</td>
+                        <td>Standard primitive sequences: a leading 1 followed by positive integers each at most the previous entry plus one.</td>
+                        <td class="mono">notation-order</td>
+                        <td>Yes, nearest-parent rule</td>
+                        <td class="mono">unavailable</td>
+                        <td class="mono">mountain, expansion, block</td>
                     </tr>
                     <tr>
                         <td class="mono">0-y</td>
@@ -114,7 +123,7 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, non-empty words</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">unsupported</td>
+                        <td class="mono">mountain, expansion, block</td>
                     </tr>
                     <tr>
                         <td class="mono">1-y</td>
@@ -123,7 +132,7 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, non-empty words</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">unsupported</td>
+                        <td class="mono">mountain, expansion</td>
                     </tr>
                     <tr>
                         <td class="mono">w-y</td>
@@ -132,7 +141,7 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, non-empty words</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">unsupported</td>
+                        <td class="mono">mountain, expansion</td>
                     </tr>
                 </tbody>
             </table>
@@ -171,12 +180,17 @@
                 sequence, so they have no sample record.
             </p>
             <p class="note">
-                A mountain figure requires a system with a figure rule
-                (<code>bms</code>, <code>pss</code>, <code>prss</code>,
-                <code>0-y</code>, <code>1-y</code> or <code>w-y</code>); another system reports
-                <code>diagram/unsupported</code>. Expansion figures use recorded
-                fundamental-sequence samples, and a missing rule or exhausted
-                budget is drawn as an explicit stop marker.
+                Figure families are available per system exactly as the frozen
+                ledger records: mountain for <code>bms</code>, <code>pss</code>,
+                <code>prss</code>, <code>0-y</code>, <code>1-y</code> and
+                <code>w-y</code>; expansion figures for every system with a
+                fundamental sequence; recorded block figures for <code>bms</code>,
+                <code>pss</code>, <code>prss</code> and <code>0-y</code>. Any
+                other pair returns <code>diagram/unsupported</code>. Expansion
+                figures draw rule stops, budget exhaustion, cancellation and range
+                truncation as distinct markers (<code>truncated=true</code> only
+                when the figure clipped supplied input). <code>gog support</code>
+                prints the same figure marks.
             </p>
         </section>
 
@@ -255,15 +269,16 @@
                 <tbody>
                     <tr><td class="mono">nat</td><td>baseline</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>no</td><td>no</td><td>yes</td><td>yes</td></tr>
                     <tr><td class="mono">cnf</td><td>baseline</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
-                    <tr><td class="mono">bms</td><td>first</td><td>part</td><td>part</td><td>part</td><td>part</td><td>no</td><td>part</td><td>part</td><td>part</td></tr>
+                    <tr><td class="mono">bms</td><td>first</td><td>yes</td><td>part</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>part</td><td>part</td></tr>
                     <tr><td class="mono">veblen</td><td>baseline</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>part</td></tr>
-                    <tr><td class="mono">bocf</td><td>first</td><td>yes</td><td>yes</td><td>part</td><td>part</td><td>no</td><td>no</td><td>yes</td><td>part</td></tr>
-                    <tr><td class="mono">mocf</td><td>first</td><td>yes</td><td>yes</td><td>part</td><td>part</td><td>no</td><td>no</td><td>yes</td><td>part</td></tr>
-                    <tr><td class="mono">hydra</td><td>first</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr>
+                    <tr><td class="mono">bocf</td><td>first</td><td>yes</td><td>yes</td><td>part</td><td>part</td><td>no</td><td>part</td><td>yes</td><td>part</td></tr>
+                    <tr><td class="mono">mocf</td><td>first</td><td>yes</td><td>yes</td><td>part</td><td>part</td><td>no</td><td>part</td><td>yes</td><td>part</td></tr>
+                    <tr><td class="mono">hydra</td><td>first</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
                     <tr><td class="mono">goodstein</td><td>first</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr>
-                    <tr><td class="mono">pss</td><td>first</td><td>yes</td><td>part</td><td>part</td><td>part</td><td>no</td><td>no</td><td>yes</td><td>part</td></tr>
+                    <tr><td class="mono">pss</td><td>first</td><td>yes</td><td>part</td><td>part</td><td>part</td><td>no</td><td>yes</td><td>yes</td><td>part</td></tr>
+                    <tr><td class="mono">prss</td><td>first</td><td>yes</td><td>part</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>no</td></tr>
                     <tr><td class="mono">bm33</td><td>first</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
-                    <tr><td class="mono">0-y</td><td>first</td><td>yes</td><td>part</td><td>part</td><td>part</td><td>no</td><td>no</td><td>yes</td><td>no</td></tr>
+                    <tr><td class="mono">0-y</td><td>first</td><td>yes</td><td>part</td><td>part</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>no</td></tr>
                     <tr><td class="mono">1-y</td><td>second</td><td>yes</td><td>part</td><td>part</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>no</td></tr>
                     <tr><td class="mono">w-y</td><td>second</td><td>yes</td><td>part</td><td>part</td><td>yes</td><td>no</td><td>yes</td><td>yes</td><td>no</td></tr>
                     <tr><td class="mono">zss-hydra</td><td>second</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
@@ -274,12 +289,14 @@
                 </tbody>
             </table>
             <p class="note">
-                <code>bms</code> is BMS4 by default. Its executable scope is
-                <code>bms@1</code> height-one; three-row and four-row matrices
-                are research fragments, not a second version name. BM3.3,
-                ZSS Hydra and the projection line have no executable
-                rule in this build. Their definitions must be pinned per source
-                before any cell moves from <code>plan</code> to <code>yes</code>.
+                <code>bms</code> is BMS4 by default: <code>bms@1</code> covers
+                height-one primitive sequences with ordinal-order comparison, and
+                <code>bms@2</code> covers standard multi-row matrices up to height
+                16 with lexicographic notation-order comparison and official BM4
+                ascension expansion. BM3.3, ZSS Hydra and the projection line have
+                no executable rule in this build. Their definitions must be pinned
+                per source before any cell moves from <code>plan</code> to
+                <code>yes</code>.
             </p>
             <p class="note">
                 <code>part</code> cells are not silent approximations:
@@ -289,9 +306,9 @@
                 <code>0-y</code> expansion covers non-empty words whose rebuilt
                 tape stays within the working limit;
                 <code>1-y</code> and <code>w-y</code> cover finite numerical
-                expansion of leading-one words within the working limits;
-                <code>bms</code> stops outside height-one. The shared CLI view is
-                <code>gog support</code>.
+                expansion of leading-one words within the working limits; and
+                <code>bms</code> keeps ordinal-order claims to height one. The
+                shared CLI view is <code>gog support</code>.
             </p>
         </section>
 
