@@ -2,6 +2,7 @@
 
 #![deny(missing_docs)]
 
+pub mod abyss;
 pub mod bms;
 pub mod goodstein;
 pub mod hydra;
