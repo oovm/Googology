@@ -97,7 +97,7 @@ pub enum ZeroYDomainReason {
 
 /// 解析 0-Y 词时的失败。
 #[derive(Debug, Diagnostic)]
-#[diagnostic(prefix = "0y")]
+#[diagnostic(prefix = "0-y")]
 pub enum ZeroYParseError {
     /// 输入为空。
     #[diagnostic(code = "input/empty", absolute)]
@@ -424,7 +424,7 @@ pub fn expand_recorded(
 
     let (mut tape, rows) = mountain(&word.entries, budget)?;
     trace.push(ReasoningStep::new(
-        "0y/fundamental-sequence@1",
+        "0-y/fundamental-sequence@1",
         StepKind::Reconstruct,
         serde_json::json!({
             "word": word.display(),
@@ -440,7 +440,7 @@ pub fn expand_recorded(
             selection = Some((root, row, width));
             let head = &tape[tape.len() - width - 1];
             trace.push(ReasoningStep::new(
-                "0y/fundamental-sequence@1",
+                "0-y/fundamental-sequence@1",
                 StepKind::Expand,
                 serde_json::json!({
                     "copy": copy.to_string(),
@@ -457,7 +457,7 @@ pub fn expand_recorded(
     let grid = levels(&tape)?;
     let result = ZeroY { entries: grid.first().cloned().unwrap_or_default() };
     trace.push(ReasoningStep::new(
-        "0y/fundamental-sequence@1",
+        "0-y/fundamental-sequence@1",
         StepKind::Reconstruct,
         serde_json::json!({
             "columns": tape.len().to_string(),
@@ -466,7 +466,7 @@ pub fn expand_recorded(
         }),
     ));
     trace.push(ReasoningStep::new(
-        "0y/fundamental-sequence@1",
+        "0-y/fundamental-sequence@1",
         StepKind::Expand,
         serde_json::json!({
             "copies": index.to_string(),
@@ -530,7 +530,7 @@ mod tests {
         assert!(matches!(parse("1,x").unwrap_err(), ZeroYParseError::InvalidTerm { .. }));
         assert!(matches!(parse("1,18446744073709551616").unwrap_err(), ZeroYParseError::ValueOutOfRange { .. }));
         let report = DiagnosticReport::from(&parse("2,3").unwrap_err());
-        assert_eq!(report.code, "0y/out-of-domain");
+        assert_eq!(report.code, "0-y/out-of-domain");
         assert_eq!(report.params["reason"]["leading-one"]["found"], 2);
     }
 

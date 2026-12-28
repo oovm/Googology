@@ -227,14 +227,14 @@
             ]
         },
         {
-            "id": "0y",
+            "id": "0-y",
             "version": "1",
             "domain": "0-Y numeric words: a leading 1 followed by positive integers, expanded by the block-copy instruction rebuilt from the BM4 tape; the standard generated domain of the cited formalization is a subset of the accepted words",
             "outOfDomain": "zero entries, a first entry other than 1, words beyond the length limit and tapes beyond the working limit; membership in the standard generated domain is not decided and no termination is claimed outside it",
             "comparisonKinds": ["notation-order"],
             "operations": ["cmp", "fs"],
             "ordinalValue": "unavailable",
-            "rules": ["0y/syntax@1", "0y/order@1", "0y/fundamental-sequence@1", "0y/normalize@1"],
+            "rules": ["0-y/syntax@1", "0-y/order@1", "0-y/fundamental-sequence@1", "0-y/normalize@1"],
             "oracle": "documentation/rules.md 0y section; 1,3 at index 2 gives 1,2,3 and 1,3,5 at index 2 gives 1,3,4,6,7,9",
             "hosts": ["rust", "node", "wasm", "cli"],
             "corpus": "documentation/fixtures/0y.json",
@@ -245,8 +245,8 @@
                 { "op": "fs", "term": "1,3,5", "index": 2, "result": "1,3,4,6,7,9" }
             ],
             "rejections": [
-                { "op": "parse", "term": "2,3", "code": "0y/out-of-domain" },
-                { "op": "parse", "term": "1,0", "code": "0y/out-of-domain" },
+                { "op": "parse", "term": "2,3", "code": "0-y/out-of-domain" },
+                { "op": "parse", "term": "1,0", "code": "0-y/out-of-domain" },
                 { "op": "rank", "term": "1,3", "code": "rule/unavailable" }
             ]
         }

@@ -162,7 +162,7 @@ await assert.rejects(() => wasm.fs(atMax), (error) => error.code === 'cnf/coeffi
 // same block record, same stable error codes.
 const corpus = JSON.parse(fs.readFileSync(path.join(here, '..', '..', '..', '..', '..', 'documentation', 'fixtures', '0y.json'), 'utf8'));
 for (const testCase of corpus.cases) {
-    const request = { system: '0y', term: testCase.term, index: BigInt(testCase.index), budget: BigInt(testCase.budget ?? 1_000_000) };
+    const request = { system: '0-y', term: testCase.term, index: BigInt(testCase.index), budget: BigInt(testCase.budget ?? 1_000_000) };
     if (testCase.error !== undefined) {
         assert.throws(() => native.fs(request), (error) => error.code === testCase.error, `0y ${testCase.name}`);
         await assert.rejects(() => wasm.fs(request), (error) => error.code === testCase.error, `0y ${testCase.name}`);

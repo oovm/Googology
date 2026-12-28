@@ -121,7 +121,7 @@ test('a comparison result narrows before its order is read', needsNative, () => 
 
 test('the 0-Y reader narrows its own term type', needsNative, () => {
     const word = notation.zeroY.parse('1,3,5');
-    assert.equal(word.system, '0y');
+    assert.equal(word.system, '0-y');
     assert.equal(word.fundamentalSequence().at(1n).text, '1,3,4,6');
 
     // @ts-expect-error a 0-Y reader does not accept a Cantor normal form

@@ -127,7 +127,7 @@ fn rules(system: SystemId) -> Vec<RuleReference> {
             "goodstein/step@1",
         ],
         SystemId::Pss => &["pss/syntax@1", "pss/order@1", "pss/fundamental-sequence@1", "pss/normalize@1"],
-        SystemId::ZeroY => &["0y/syntax@1", "0y/order@1", "0y/fundamental-sequence@1", "0y/normalize@1"],
+        SystemId::ZeroY => &["0-y/syntax@1", "0-y/order@1", "0-y/fundamental-sequence@1", "0-y/normalize@1"],
     };
     ids.iter().map(|id| reference(id)).collect()
 }

@@ -41,7 +41,7 @@ const SYSTEM_IDS: readonly SystemId[] = [
     'hydra',
     'goodstein',
     'pss',
-    '0y',
+    '0-y',
 ];
 
 let installedVersions: ReadonlyMap<SystemId, string> | undefined;
@@ -62,6 +62,23 @@ export interface TermRecord {
     readonly system: SystemId;
     readonly ruleset: string;
     readonly text: string;
+}
+
+/** Legacy inputs accepted for one compatibility round; outputs always use the canonical id. */
+const LEGACY_SYSTEM_ALIASES: Readonly<Record<string, SystemId>> = { '0y': '0-y' };
+
+/** Normalizes a system id read from input or a stored record to the canonical spelling. */
+export function normalizeSystemId(raw: unknown): SystemId | undefined {
+    if (typeof raw !== 'string') {
+        return undefined;
+    }
+    const value = LEGACY_SYSTEM_ALIASES[raw] ?? raw;
+    return (SYSTEM_IDS as readonly string[]).includes(value) ? (value as SystemId) : undefined;
+}
+
+/** Rewrites one legacy `0y@1` or `0y/...` id from a stored record to `0-y`. */
+function normalizeLegacyRuleId(id: string): string {
+    return id.startsWith('0y@') || id.startsWith('0y/') ? `0-y${id.slice(2)}` : id;
 }
 
 /** One fundamental-sequence sample derived from a recorded step. */
@@ -483,9 +500,9 @@ export class PssTerm extends TermBase<'pss'> {
  * The standard generated domain is a subset of the accepted words and no
  * ordinal value is registered.
  */
-export class ZeroYTerm extends TermBase<'0y'> {
+export class ZeroYTerm extends TermBase<'0-y'> {
     constructor(ruleset: string, text: string) {
-        super('0y', ruleset, text);
+        super('0-y', ruleset, text);
     }
 
     /** Fundamental sequence of this term. */
@@ -522,12 +539,14 @@ export function termFromRecord(record: TermRecord): AnyTerm {
     if (typeof record !== 'object' || record === null) {
         throw new GoogologyError('input/out-of-domain', 'expected a term record with system, ruleset and text');
     }
-    const { system, ruleset, text } = record;
-    if (!SYSTEM_IDS.includes(system) || typeof text !== 'string' || typeof ruleset !== 'string') {
+    const { system: rawSystem, ruleset: rawRuleset, text } = record;
+    const system = normalizeSystemId(rawSystem);
+    if (system === undefined || typeof text !== 'string' || typeof rawRuleset !== 'string') {
         throw new GoogologyError('input/out-of-domain', 'the record is not a serialized term', {
-            params: { system: String(system) },
+            params: { system: String(rawSystem) },
         });
     }
+    const ruleset = normalizeLegacyRuleId(rawRuleset);
     const report = service.parse(system, text);
     if (`${system}@${report.version}` !== ruleset) {
         throw new GoogologyError(
@@ -560,7 +579,7 @@ export function makeTerm(system: SystemId, ruleset: string, text: string): AnyTe
             return new GoodsteinTerm(ruleset, text);
         case 'pss':
             return new PssTerm(ruleset, text);
-        case '0y':
+        case '0-y':
             return new ZeroYTerm(ruleset, text);
     }
 }
@@ -927,6 +946,25 @@ function runMismatches(record: RunRecord, result: RunResult): string[] {
  * Step-level differences are reported in `mismatches` instead of throwing, so
  * a caller can decide whether to fail, warn or keep the replay for inspection.
  */
+/** Rewrites legacy `0y` spellings inside a stored run record without changing its meaning. */
+function normalizeRunRecord(record: RunRecord): RunRecord {
+    const source = record.source;
+    const normalizedSource: TermRecord =
+        typeof source === 'object' && source !== null && (source.system as string) === '0y'
+            ? { ...source, system: '0-y', ruleset: normalizeLegacyRuleId(source.ruleset) }
+            : source;
+    return {
+        ...record,
+        source: normalizedSource,
+        ruleset: normalizeLegacyRuleId(record.ruleset),
+        steps: record.steps.map((step) => ({ ...step, rule: normalizeLegacyRuleId(step.rule) })),
+        rules: record.rules.map((rule) => ({ ...rule, id: normalizeLegacyRuleId(rule.id) })),
+        ...(record.reason === undefined
+            ? {}
+            : { reason: { ...record.reason, code: normalizeLegacyRuleId(record.reason.code) } }),
+    };
+}
+
 export function replayRunRecord(record: RunRecord): RunReplay {
     if (typeof record !== 'object' || record === null || record.schema !== 1) {
         throw new GoogologyError('input/out-of-domain', 'expected a run record with schema 1');
@@ -934,10 +972,11 @@ export function replayRunRecord(record: RunRecord): RunReplay {
     if (!Array.isArray(record.steps)) {
         throw new GoogologyError('input/out-of-domain', 'the run record has no steps array');
     }
-    const source = termFromRecord(record.source);
-    const plan = planFromRecord(record.plan);
-    const result = runPlan(source, plan, { budget: record.budget.limit });
-    const mismatches = runMismatches(record, result);
+    const normalized = normalizeRunRecord(record);
+    const source = termFromRecord(normalized.source);
+    const plan = planFromRecord(normalized.plan);
+    const result = runPlan(source, plan, { budget: normalized.budget.limit });
+    const mismatches = runMismatches(normalized, result);
     return { result, matches: mismatches.length === 0, mismatches };
 }
 
@@ -981,14 +1020,14 @@ function scaleOf(system: SystemId): Scale {    switch (system) {
         case 'hydra':
         case 'goodstein':
         case 'pss':
-        case '0y':
+        case '0-y':
             return 'cnf';
     }
 }
 
 function nativeKind(system: SystemId): ComparisonKind {
     if (system === 'nat') return 'finite-size';
-    if (system === 'pss' || system === '0y') return 'notation-order';
+    if (system === 'pss' || system === '0-y') return 'notation-order';
     return 'ordinal-order';
 }
 

@@ -6,7 +6,7 @@ import { CAPABILITY_OPERATIONS, capabilityRows } from '../src/capabilities.js';
 test('the support matrix covers all operations and the first two batches', () => {
     assert.equal(CAPABILITY_OPERATIONS.length, 8);
     const ids = new Set(capabilityRows().map((row) => row.id));
-    for (const id of ['bms', 'pss', 'bm33', '0y', 'bocf', 'mocf', 'hydra', 'goodstein', '1y', 'omega-y', 'zss-hydra', 'projection', 'upms', 'tbms', 'iii-y']) {
+    for (const id of ['bms', 'pss', 'bm33', '0-y', 'bocf', 'mocf', 'hydra', 'goodstein', '1-y', 'w-y', 'zss-hydra', 'projection', 'upms', 'tbms', 'iii-y']) {
         assert.ok(ids.has(id), `missing ${id}`);
     }
     for (const row of capabilityRows()) {

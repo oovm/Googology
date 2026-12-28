@@ -50,7 +50,7 @@
                 with a one-step derivation instead of a fundamental sequence.
                 Extension 3: <code>pss</code>, reduced pair sequences, with the
                 section 5.3 expansion and a conversion-only Buchholz translation.
-                Extension 4: <code>0y</code>, 0-Y numeric words, with the
+                Extension 4: <code>0-y</code>, 0-Y numeric words, with the
                 block-copy instruction rebuilt from the BM4 tape and no ordinal
                 value or bridge. The derivation layer <code>fgh@1</code>,
                 <code>hardy@1</code> and <code>sgh@1</code> runs over the bridged

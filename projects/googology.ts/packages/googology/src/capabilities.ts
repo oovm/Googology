@@ -141,11 +141,11 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         operations: planned(),
     },
     {
-        id: '0y',
+        id: '0-y',
         name: '0-Y',
         batch: 'first',
         definition: '0-Y numeric words: a leading 1 followed by positive integers, expanded by the block-copy instruction rebuilt from the BM4 tape.',
-        version: '0y@1, leading-one numeric words',
+        version: '0-y@1, leading-one numeric words',
         scope: 'Parse, compare and expand words that start with 1. Comparison is lexicographic on the written word; expansion rebuilds the tape with the difference-row search, copies the block selected by the last active row, drops the pending last column and reads the word back. The standard generated domain of the cited formalization is a subset of the accepted words: membership is not decided, termination is not claimed outside it, and no ordinal value, rank or conversion is registered.',
         source: 'https://zhuanlan.zhihu.com/p/658396025',
         operations: {
@@ -256,7 +256,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         },
     },
     {
-        id: '1y',
+        id: '1-y',
         name: '1-Y',
         batch: 'second',
         definition: '1-Y sequence system; rule version must be pinned before any comparison.',
@@ -266,7 +266,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
         operations: planned(),
     },
     {
-        id: 'omega-y',
+        id: 'w-y',
         name: 'ω-Y',
         batch: 'second',
         definition: 'ω-Y sequence system; kept separate from 1-Y and 0-Y.',

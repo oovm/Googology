@@ -71,7 +71,7 @@ function checkRecord(name: string, expected: FixtureCase['record'], actual: nota
 
 test('the addon decides every shared 0-Y case', needsNative, () => {
     for (const testCase of fixture.cases) {
-        const request = { system: '0y', term: testCase.term, index: BigInt(testCase.index), budget: BigInt(testCase.budget ?? 1_000_000) };
+        const request = { system: '0-y', term: testCase.term, index: BigInt(testCase.index), budget: BigInt(testCase.budget ?? 1_000_000) };
         if (testCase.error !== undefined) {
             assert.throws(
                 () => addon!.fs(request),
@@ -124,7 +124,7 @@ test('the SDK driver reproduces the shared 0-Y corpus', () => {
 });
 
 test('the SDK rejects out-of-domain words with stable codes', () => {
-    const rejections = fixture.cases.filter((testCase) => testCase.error !== undefined && testCase.error !== '0y/too-large');
+    const rejections = fixture.cases.filter((testCase) => testCase.error !== undefined && testCase.error !== '0-y/too-large');
     for (const testCase of rejections) {
         assert.throws(
             () => notation.zeroY.parse(testCase.term),
@@ -133,10 +133,10 @@ test('the SDK rejects out-of-domain words with stable codes', () => {
         );
     }
     // The working-limit failure belongs to the expansion, not the reader.
-    const heavy = fixture.cases.find((testCase) => testCase.error === '0y/too-large')!;
+    const heavy = fixture.cases.find((testCase) => testCase.error === '0-y/too-large')!;
     assert.throws(
         () => operations.run(notation.zeroY.parse(heavy.term), { op: 'fs', indices: [BigInt(heavy.index)] }, { budget: heavy.budget }),
-        (error: unknown) => error instanceof notation.GoogologyError && error.code === '0y/too-large',
+        (error: unknown) => error instanceof notation.GoogologyError && error.code === '0-y/too-large',
         heavy.name,
     );
 });
@@ -144,7 +144,7 @@ test('the SDK rejects out-of-domain words with stable codes', () => {
 test('the CLI decides representative shared cases', () => {
     const cli = path.join(root, 'projects', 'googology.ts', 'packages', 'googology', 'dist', 'cli.js');
     const expanded = fixture.cases.find((testCase) => testCase.record !== undefined && testCase.name === 'raised-block-index-2')!;
-    const run = spawnSync(process.execPath, [cli, '--json', 'fs', `0y:${expanded.term}`, '--index', String(expanded.index), '--budget', '1000000'], {
+    const run = spawnSync(process.execPath, [cli, '--json', 'fs', `0-y:${expanded.term}`, '--index', String(expanded.index), '--budget', '1000000'], {
         encoding: 'utf8',
     });
     assert.equal(run.status, 0, run.stderr);
@@ -152,7 +152,50 @@ test('the CLI decides representative shared cases', () => {
     assert.equal('expanded', view.status);
     assert.equal(expanded.result, view.result);
 
-    const rejected = fixture.cases.find((testCase) => testCase.error === '0y/out-of-domain')!;
-    const fail = spawnSync(process.execPath, [cli, '--json', 'fs', `0y:${rejected.term}`, '--index', '0'], { encoding: 'utf8' });
+    const rejected = fixture.cases.find((testCase) => testCase.error === '0-y/out-of-domain')!;
+    const fail = spawnSync(process.execPath, [cli, '--json', 'fs', `0-y:${rejected.term}`, '--index', '0'], { encoding: 'utf8' });
     assert.notEqual(fail.status, 0, 'an out-of-domain word must not exit zero');
+});
+
+test('a persisted legacy 0y record replays to the same step and stop position', () => {
+    const source = notation.zeroY.parse('1,3,5');
+    const live = operations.run(source, { op: 'fs', indices: [2n] }, { budget: 1_000_000 });
+    const fresh = operations.toRunRecord(live);
+    assert.equal(fresh.source.system, '0-y');
+    assert.equal(fresh.ruleset, '0-y@1');
+    // The previous release wrote 0y in the system id and in every rule/diagnostic id.
+    const legacy = JSON.parse(JSON.stringify(fresh).replaceAll('0-y', '0y')) as operations.RunRecord;
+    const replay = operations.replayRunRecord(legacy);
+    assert.deepEqual(replay.mismatches, []);
+    assert.equal(replay.result.status, live.status);
+    assert.equal(replay.result.advanced, live.advanced);
+    assert.equal(replay.result.offset, live.offset);
+    assert.equal(replay.result.steps[0]?.to, '1,3,4,6,7,9');
+    // The restored term and the newly written record use the canonical spelling.
+    assert.equal(replay.result.source.system, '0-y');
+    assert.equal(replay.result.source.ruleset, '0-y@1');
+    assert.equal(operations.toRunRecord(replay.result).ruleset, '0-y@1');
+});
+
+test('a legacy record with an unknown rule version is rejected instead of guessed', () => {
+    const source = notation.zeroY.parse('1,3');
+    const fresh = operations.toRunRecord(operations.run(source, { op: 'fs', indices: [2n] }, { budget: 1000 }));
+    const unknown = JSON.parse(
+        JSON.stringify(fresh).replaceAll('0-y', '0y').replaceAll('0y@1', '0y@2'),
+    ) as operations.RunRecord;
+    assert.throws(
+        () => operations.replayRunRecord(unknown),
+        (error: unknown) => error instanceof notation.GoogologyError && error.code === 'rule/unavailable',
+    );
+});
+
+test('the CLI keeps reading the legacy 0y operand prefix', () => {
+    const cli = path.join(root, 'projects', 'googology.ts', 'packages', 'googology', 'dist', 'cli.js');
+    const legacy = spawnSync(process.execPath, [cli, '--json', 'fs', '0y:1,3,5', '--index', '2', '--budget', '1000000'], {
+        encoding: 'utf8',
+    });
+    assert.equal(legacy.status, 0, legacy.stderr);
+    const view = JSON.parse(legacy.stdout) as { status: string; result?: string; system?: string };
+    assert.equal('expanded', view.status);
+    assert.equal('1,3,4,6,7,9', view.result);
 });

@@ -212,7 +212,7 @@ pub struct WireFsReport {
     pub reason: Option<WireReason>,
     /// 当系统为 `bms` 时的结构化 BM4 切分。
     pub bms: Option<WireBmsExpansion>,
-    /// 当系统为 `0y` 时的结构化块复制切分。
+    /// 当系统为 `0-y` 时的结构化块复制切分。
     pub y: Option<WireYExpansion>,
 }
 

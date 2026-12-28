@@ -387,9 +387,9 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
         sources: ['https://zhuanlan.zhihu.com/p/1941488942563188959', 'https://zhuanlan.zhihu.com/p/10455173126'],
         schemes: [
             {
-                id: '0y',
+                id: '0-y',
                 name: '0-Y',
-                version: '0y@1, leading-one numeric words',
+                version: '0-y@1, leading-one numeric words',
                 scope: 'Parse, compare and expand numeric words that start with 1. Order is the lexicographic order of the written word. Expansion rebuilds the BM4 tape with the difference-row search, copies the block selected by the last active row and reads the word back. The standard generated domain of the cited formalization is a subset of the accepted words, membership is not decided here, and no ordinal value or conversion is claimed.',
                 layers: layers({
                     syntax: 'partial',
@@ -404,8 +404,8 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                 }),
                 sources: ['https://zhuanlan.zhihu.com/p/658396025'],
             },
-            { id: '1y', name: '1-Y', sources: ['https://zhuanlan.zhihu.com/p/1977173571437609075'] },
-            { id: 'omega-y', name: 'ω-Y' },
+            { id: '1-y', name: '1-Y', sources: ['https://zhuanlan.zhihu.com/p/1977173571437609075'] },
+            { id: 'w-y', name: 'ω-Y' },
             { id: 'weak-mms', name: 'Weak MMS' },
             { id: 'brss', name: 'BrSS' },
             { id: 'iii-y', name: 'III Y', sources: ['https://zhuanlan.zhihu.com/p/1988324592343857128'] },

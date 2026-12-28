@@ -18,12 +18,20 @@ const SYSTEM_IDS: readonly SystemId[] = [
     'hydra',
     'goodstein',
     'pss',
-    '0y',
+    '0-y',
 ];
+
+const LEGACY_SYSTEM_ALIASES: Readonly<Record<string, SystemId>> = { '0y': '0-y' };
 
 /** Whether `value` is a registered system id. */
 export function isSystemId(value: string): value is SystemId {
     return (SYSTEM_IDS as readonly string[]).includes(value);
+}
+
+/** Normalizes user input to a registered system id; legacy `0y` reads as `0-y`. */
+export function normalizeSystemId(value: string): SystemId | undefined {
+    const mapped = LEGACY_SYSTEM_ALIASES[value] ?? value;
+    return isSystemId(mapped) ? mapped : undefined;
 }
 
 /** A system-qualified surface term. */
@@ -42,8 +50,9 @@ export function parseOperand(raw: string, defaultSystem?: string): Operand {
     const separator = trimmed.indexOf(':');
     if (separator > 0) {
         const prefix = trimmed.slice(0, separator).trim();
-        if (isSystemId(prefix)) {
-            return { system: prefix, term: trimmed.slice(separator + 1).trim() };
+        const system = normalizeSystemId(prefix);
+        if (system !== undefined) {
+            return { system, term: trimmed.slice(separator + 1).trim() };
         }
         if (/^[a-z][a-z0-9-]*$/i.test(prefix)) {
             throw new GoogologyError('system/unknown', `unknown system \`${prefix}\`; use a registered system id`, {
@@ -52,12 +61,13 @@ export function parseOperand(raw: string, defaultSystem?: string): Operand {
         }
     }
     if (defaultSystem !== undefined) {
-        if (!isSystemId(defaultSystem)) {
+        const system = normalizeSystemId(defaultSystem);
+        if (system === undefined) {
             throw new GoogologyError('system/unknown', `unknown system \`${defaultSystem}\`; use a registered system id`, {
                 params: { system: defaultSystem },
             });
         }
-        return { system: defaultSystem, term: trimmed };
+        return { system, term: trimmed };
     }
     throw new GoogologyError(
         'input/system-required',

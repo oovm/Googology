@@ -30,7 +30,7 @@ pub enum SystemId {
     /// 约化的两行对序列（PSS）。
     Pss,
     /// 定义在已声明前导一域上的 0-Y 数字词。
-    #[serde(rename = "0y")]
+    #[serde(rename = "0-y")]
     ZeroY,
 }
 
@@ -38,6 +38,19 @@ impl SystemId {
     /// 仅解析精确的规范传输拼写。
     pub fn parse(raw: &str) -> Option<Self> {
         Self::deserialize(StrDeserializer::<Error>::new(raw)).ok()
+    }
+
+    /// 解析用户输入：规范拼写，兼容一轮旧写入的 `0y`。
+    pub fn parse_input(raw: &str) -> Option<Self> {
+        match raw {
+            "0y" => Some(SystemId::ZeroY),
+            _ => Self::parse(raw),
+        }
+    }
+
+    /// 是否旧拼写别名；输出永远写规范拼写。
+    pub const fn is_legacy_alias(raw: &str) -> bool {
+        matches!(raw.as_bytes(), b"0y")
     }
 
     /// 规范的 id。
@@ -52,7 +65,7 @@ impl SystemId {
             SystemId::Hydra => "hydra",
             SystemId::Goodstein => "goodstein",
             SystemId::Pss => "pss",
-            SystemId::ZeroY => "0y",
+            SystemId::ZeroY => "0-y",
         }
     }
 }
@@ -130,7 +143,7 @@ mod tests {
             (SystemId::Hydra, "hydra"),
             (SystemId::Goodstein, "goodstein"),
             (SystemId::Pss, "pss"),
-            (SystemId::ZeroY, "0y"),
+            (SystemId::ZeroY, "0-y"),
         ];
         for (id, spelling) in cases {
             assert_eq!(id.as_str(), spelling);
@@ -141,8 +154,17 @@ mod tests {
 
     #[test]
     fn wire_ids_reject_old_aliases_and_noncanonical_spellings() {
-        for old in ["bm4", "bm4-h1", "prss", "nat-int", "integer", "pair-sequence", "BMS", " bms ", "0-y", "zeroy", "y"] {
+        for old in ["bm4", "bm4-h1", "nat-int", "integer", "pair-sequence", "BMS", " bms ", "zeroy", "y"] {
             assert_eq!(SystemId::parse(old), None);
         }
+    }
+
+    #[test]
+    fn legacy_0y_remains_a_readable_input_alias_but_never_an_output() {
+        assert_eq!(SystemId::parse("0y"), None);
+        assert_eq!(SystemId::parse_input("0y"), Some(SystemId::ZeroY));
+        assert_eq!(SystemId::parse_input("0-y"), Some(SystemId::ZeroY));
+        assert_eq!(SystemId::ZeroY.as_str(), "0-y");
+        assert_eq!(serde_json::to_string(&SystemId::ZeroY).unwrap(), "\"0-y\"");
     }
 }

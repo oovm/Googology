@@ -49,7 +49,7 @@ const SYSTEM_IDS: readonly SystemId[] = [
     'hydra',
     'goodstein',
     'pss',
-    '0y',
+    '0-y',
 ];
 
 /** Whether `value` is a registered system id. */
@@ -415,7 +415,7 @@ export const pss = {
 export const zeroY = {
     /** Parses a 0-Y numeric word. */
     parse(text: string, options?: ParseOptions): ZeroYTerm {
-        return assertTermOf('0y', parseWith('0y', text, options)) as ZeroYTerm;
+        return assertTermOf('0-y', parseWith('0-y', text, options)) as ZeroYTerm;
     },
     /** Parses user input without throwing for invalid text. */
     tryParse(text: string, options?: ParseOptions): ParseAttempt<ZeroYTerm> {
@@ -423,11 +423,11 @@ export const zeroY = {
     },
     /** Compares two words by the declared lexicographic order. */
     compare(left: ZeroYTerm, right: ZeroYTerm): Order {
-        return compareSame('0y', assertTermOf('0y', left), assertTermOf('0y', right));
+        return compareSame('0-y', assertTermOf('0-y', left), assertTermOf('0-y', right));
     },
     /** Installed rule version. */
     version(): string {
-        return systemInfo('0y').version;
+        return systemInfo('0-y').version;
     },
 } as const;
 

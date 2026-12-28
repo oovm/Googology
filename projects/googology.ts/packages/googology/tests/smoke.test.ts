@@ -532,8 +532,8 @@ test('pss terms parse, compare, expand and convert on the shared fragment', need
 
 test('0-Y words parse, compare and expand without a rank', needsNative, () => {
     const source = api.zeroY.parse('1, 3, 5');
-    assert.equal(source.system, '0y');
-    assert.equal(source.ruleset, '0y@1');
+    assert.equal(source.system, '0-y');
+    assert.equal(source.ruleset, '0-y@1');
     assert.equal(source.text, '1,3,5');
     assert.equal(api.zeroY.compare(api.zeroY.parse('1,2'), source), 'less');
 
@@ -555,7 +555,7 @@ test('0-Y words parse, compare and expand without a rank', needsNative, () => {
     assert.equal(cross.status, 'undetermined');
     assert.equal(cross.reason?.code, 'bridge/unregistered');
 
-    const info = api.systems().find((system) => system.id === '0y');
+    const info = api.systems().find((system) => system.id === '0-y');
     assert.equal(info?.fundamentalSequence, true);
     assert.deepEqual(info?.operations, ['cmp', 'fs']);
     assert.deepEqual(info?.comparisonKinds, ['notation-order']);
@@ -563,7 +563,7 @@ test('0-Y words parse, compare and expand without a rank', needsNative, () => {
     assert.equal(api.zeroY.tryParse('2,3').ok, false);
     assert.throws(
         () => api.zeroY.parse('1,0'),
-        (error: unknown) => isGoogologyError(error) && error.code === '0y/out-of-domain',
+        (error: unknown) => isGoogologyError(error) && error.code === '0-y/out-of-domain',
     );
 });
 

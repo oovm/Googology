@@ -91,7 +91,7 @@ impl Parsed {
             SystemId::Hydra => "hydra/syntax@1",
             SystemId::Goodstein => "goodstein/syntax@1",
             SystemId::Pss => "pss/syntax@1",
-            SystemId::ZeroY => "0y/syntax@1",
+            SystemId::ZeroY => "0-y/syntax@1",
         }
     }
 }
@@ -228,7 +228,7 @@ pub struct FsReport {
     /// 当系统为 `bms` 时的结构化 BM4 切分。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bms: Option<bms::ExpansionRecord>,
-    /// 当系统为 `0y` 时的结构化块复制切分。
+    /// 当系统为 `0-y` 时的结构化块复制切分。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub y: Option<y::BlockRecord>,
 }
@@ -1291,7 +1291,7 @@ impl Engine {
                 }
             }
             Value::ZeroY(value) => {
-                let fs_rule = "0y/fundamental-sequence@1";
+                let fs_rule = "0-y/fundamental-sequence@1";
                 push_rule(&mut rules, fs_rule);
                 match y::expand_recorded(value, index, &mut budget, &mut reasoning) {
                     Ok((y::FsOutcome::Expanded(result), record)) => Ok(FsReport {
@@ -2110,7 +2110,7 @@ fn fs_rule_id(state: &Value) -> &'static str {
         Value::Mocf(_) => "mocf/fundamental-sequence@1",
         Value::Hydra(_) => "hydra/fundamental-sequence@1",
         Value::Pss(_) => "pss/fundamental-sequence@1",
-        Value::ZeroY(_) => "0y/fundamental-sequence@1",
+        Value::ZeroY(_) => "0-y/fundamental-sequence@1",
         Value::Nat(_) | Value::Goodstein(_) => "rule/not-applicable",
     }
 }
@@ -2229,7 +2229,7 @@ impl Program for FsProgram {
             Value::ZeroY(value) => match y::expand_recorded(value, index, budget, trace)? {
                 (y::FsOutcome::Expanded(next), record) => {
                     let mut event = serde_json::json!({
-                        "rule": "0y/fundamental-sequence@1",
+                        "rule": "0-y/fundamental-sequence@1",
                         "index": index.to_string(),
                         "from": value.display(),
                         "to": next.display(),
@@ -2506,7 +2506,7 @@ fn comparison_rule(system: SystemId) -> &'static str {
         SystemId::Hydra => "hydra/order@1",
         SystemId::Goodstein => "goodstein/order@1",
         SystemId::Pss => "pss/order@1",
-        SystemId::ZeroY => "0y/order@1",
+        SystemId::ZeroY => "0-y/order@1",
     }
 }
 
@@ -2521,7 +2521,7 @@ fn normalize_rule(system: SystemId) -> &'static str {
         SystemId::Hydra => "hydra/normalize@1",
         SystemId::Goodstein => "goodstein/normalize@1",
         SystemId::Pss => "pss/normalize@1",
-        SystemId::ZeroY => "0y/normalize@1",
+        SystemId::ZeroY => "0-y/normalize@1",
     }
 }
 

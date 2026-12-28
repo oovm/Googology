@@ -32,7 +32,7 @@ release chain.
   section 5.3 fundamental sequence, plus a `pss-to-bocf` translation by `Trans`
   and `Mark` on the fragment whose recursive components are reduced; no ordinal
   value is registered.
-- 0-Y numeric words (`0y`): leading-one positive words with lexicographic
+- 0-Y numeric words (`0-y`): leading-one positive words with lexicographic
   comparison, a block-copy expansion rebuilt from the BM4 tape and TeX output.
   The standard generated domain is a subset of the accepted words; membership is
   not decided and no ordinal value or bridge is registered.

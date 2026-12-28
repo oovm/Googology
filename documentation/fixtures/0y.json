@@ -1,6 +1,6 @@
 {
     "schema": "googology-fixture/1",
-    "system": "0y",
+    "system": "0-y",
     "description": "Shared 0-Y behaviour corpus. Every host (Rust engine, Node addon, WASM package, TypeScript SDK and CLI) must produce the recorded result, record, trace and error code for each case. Expected values are hand-computed from documentation/rules.md; the record describes the last block copy on the final tape.",
     "cases": [
         {
@@ -91,32 +91,32 @@
             "name": "leading-entry-must-be-one",
             "term": "2,3",
             "index": 0,
-            "error": "0y/out-of-domain"
+            "error": "0-y/out-of-domain"
         },
         {
             "name": "zero-entry-rejected",
             "term": "1,0",
             "index": 0,
-            "error": "0y/out-of-domain"
+            "error": "0-y/out-of-domain"
         },
         {
             "name": "non-numeric-entry",
             "term": "1,x",
             "index": 0,
-            "error": "0y/invalid-term"
+            "error": "0-y/invalid-term"
         },
         {
             "name": "entry-beyond-u64",
             "term": "1,18446744073709551616",
             "index": 0,
-            "error": "0y/value-out-of-range"
+            "error": "0-y/value-out-of-range"
         },
         {
             "name": "tape-beyond-working-limit",
             "term": "1,200000",
             "index": 0,
             "budget": 200000,
-            "error": "0y/too-large"
+            "error": "0-y/too-large"
         }
     ]
 }
