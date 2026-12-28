@@ -832,10 +832,45 @@ pub fn reduction(
         }
         _ => ChainMode::Continuous,
     };
-    if mode == ChainMode::Steps {
-        validate_step_chain(system, source, steps)?;
+    match mode {
+        ChainMode::Steps => validate_step_chain(system, source, steps)?,
+        ChainMode::Continuous => validate_continuous_chain(source, steps)?,
     }
     chain_figure(system, version, source, steps, mode)
+}
+
+fn validate_continuous_chain(source: &str, steps: &[DiagramStep]) -> std::result::Result<(), DiagramError> {
+    if steps.is_empty() {
+        return Err(DiagramError::invalid_option(
+            "steps",
+            "a continuous expansion chain must contain at least one recorded step",
+        ));
+    }
+    let mut previous = source;
+    for (position, step) in steps.iter().enumerate() {
+        if step.from != previous {
+            return Err(DiagramError::invalid_option(
+                format!("steps[{position}].from"),
+                "the step input must continue the previous recorded term",
+            ));
+        }
+        if step.status == "expanded" {
+            let Some(result) = step.result.as_deref() else {
+                return Err(DiagramError::invalid_option(
+                    format!("steps[{position}].result"),
+                    "an expanded step must carry a result",
+                ));
+            };
+            if result.is_empty() {
+                return Err(DiagramError::invalid_option(
+                    format!("steps[{position}].result"),
+                    "an expanded step result must not be empty",
+                ));
+            }
+            previous = result;
+        }
+    }
+    Ok(())
 }
 
 fn validate_step_chain(system: SystemId, source: &str, steps: &[DiagramStep]) -> std::result::Result<(), DiagramError> {
@@ -2534,12 +2569,46 @@ mod tests {
 
     #[test]
     fn too_many_steps_are_truncated_and_marked() {
-        let steps: Vec<DiagramStep> = (0..20).map(|value| step(value, "x", Some("y"), "expanded")).collect();
+        let steps: Vec<DiagramStep> = (0..20)
+            .map(|value| {
+                let from = if value == 0 { "ω^2".to_string() } else { format!("t{value}") };
+                let result = format!("t{}", value + 1);
+                step(value, &from, Some(&result), "expanded")
+            })
+            .collect();
         let report = reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap();
         assert!(report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "diagram/truncated");
         assert_eq!(report.summary.steps.len(), MAX_CONTINUOUS_STEPS as usize);
         assert_eq!(report.summary.stop.as_ref().unwrap().at_index, Some(MAX_CONTINUOUS_STEPS as u64));
+    }
+
+    #[test]
+    fn continuous_chains_reject_empty_broken_and_nonterminal_steps() {
+        let empty = GogError::from(reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &[]).unwrap_err());
+        assert_eq!(empty.code(), "diagram/invalid-option");
+        assert_eq!(empty.params()["option"], serde_json::json!("steps"));
+
+        let wrong_source = vec![step(0, "ω", Some("1"), "expanded")];
+        let error = GogError::from(
+            reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &wrong_source).unwrap_err(),
+        );
+        assert_eq!(error.code(), "diagram/invalid-option");
+        assert_eq!(error.params()["option"], serde_json::json!("steps[0].from"));
+
+        let broken = vec![
+            step(0, "ω^2", Some("ω"), "expanded"),
+            step(0, "ω + 1", Some("1"), "expanded"),
+        ];
+        let error = GogError::from(reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &broken).unwrap_err());
+        assert_eq!(error.code(), "diagram/invalid-option");
+        assert_eq!(error.params()["option"], serde_json::json!("steps[1].from"));
+
+        let empty_result = vec![step(0, "ω^2", Some(""), "expanded")];
+        let error =
+            GogError::from(reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &empty_result).unwrap_err());
+        assert_eq!(error.code(), "diagram/invalid-option");
+        assert_eq!(error.params()["option"], serde_json::json!("steps[0].result"));
     }
 
     #[test]
@@ -3175,9 +3244,19 @@ mod tests {
 
     #[test]
     fn a_continuous_chain_keeps_its_budget_stop_when_display_is_truncated() {
-        let mut steps: Vec<DiagramStep> =
-            (0..MAX_CONTINUOUS_STEPS as u64).map(|value| step(value, "x", Some("y"), "expanded")).collect();
-        steps.push(step(MAX_CONTINUOUS_STEPS as u64, "y", Some("budget reached"), "budget-exhausted"));
+        let mut steps: Vec<DiagramStep> = (0..MAX_CONTINUOUS_STEPS as u64)
+            .map(|value| {
+                let from = if value == 0 { "ω^2".to_string() } else { format!("t{value}") };
+                let result = format!("t{}", value + 1);
+                step(value, &from, Some(&result), "expanded")
+            })
+            .collect();
+        steps.push(step(
+            MAX_CONTINUOUS_STEPS as u64,
+            &format!("t{MAX_CONTINUOUS_STEPS}"),
+            Some("budget reached"),
+            "budget-exhausted",
+        ));
         let report = reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap();
         assert!(report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "budget/exhausted");

@@ -9,8 +9,16 @@
 
 import { GoogologyError } from './errors.js';
 import * as service from './service.js';
-import type { AnyTerm, DerivationTrace, DerivationTraceRecord, OrdinalTerm, ReductionTrace, Sampling } from './terms.js';
-import { isTerm, validateDerivationTrace } from './terms.js';
+import type {
+    AnyTerm,
+    DerivationTrace,
+    DerivationTraceRecord,
+    ExpansionTraceRecord,
+    OrdinalTerm,
+    ReductionTrace,
+    Sampling,
+} from './terms.js';
+import { isTerm, parseExpansionTraceRecord, validateDerivationTrace } from './terms.js';
 import type {
     AbyssLaneCell,
     AbyssLaneRow,
@@ -346,7 +354,9 @@ export function block(system: SystemId, input: string | undefined, record: Diagr
  * exhaustion are visible on the figure. Already-recorded steps are never
  * expanded again.
  */
-export function reduction(trace: ReductionTrace | DerivationTrace | DerivationTraceRecord): Figure {
+export function reduction(
+    trace: ReductionTrace | DerivationTrace | DerivationTraceRecord | ExpansionTraceRecord,
+): Figure {
     if (trace === null || typeof trace !== 'object' || typeof trace.system !== 'string') {
         throw new GoogologyError('diagram/invalid-option', '`reduction` expects a recorded expansion trace');
     }
@@ -360,6 +370,17 @@ export function reduction(trace: ReductionTrace | DerivationTrace | DerivationTr
             status: step.status!,
         }));
         return new RenderedFigure(service.diagramReduction(validated.system, validated.start, steps));
+    }
+    if ('schema' in trace) {
+        const record = parseExpansionTraceRecord(trace);
+        const steps: WireDiagramStep[] = record.steps.map((step) => ({
+            index: BigInt(step.index),
+            from: step.from,
+            ...(step.result === undefined ? {} : { result: step.result }),
+            ...(step.rule === undefined ? {} : { rule: step.rule }),
+            status: step.status,
+        }));
+        return new RenderedFigure(service.diagramReduction(record.system, record.source, steps));
     }
     const steps: WireDiagramStep[] = trace.steps.map((step) => {
         if (step.index < 0n) {

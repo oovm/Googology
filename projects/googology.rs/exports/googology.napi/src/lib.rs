@@ -259,14 +259,14 @@ fn drive(request: WireDriveRequest) -> Result<WireDriveReport> {
     let WireDriveRequest { term, op, mode, indices, copies, count, .. } = request;
     let indices = indices.unwrap_or_default();
     let copies = copies.unwrap_or_default();
-    if leg_based_ascension && (op != "fs" || count.is_some()) {
-        return Err(argument_error("legBasedAscension is only valid for fs sample or run requests"));
+    if leg_based_ascension && op != "fs" {
+        return Err(argument_error("legBasedAscension is only valid for fs requests"));
     }
     let report = match op.as_str() {
         "fs" => match count {
             Some(count) => {
                 let count = usize::try_from(count).map_err(|_| argument_error("`count` does not fit this platform"))?;
-                Engine.reduction(system, &term, index, count, budget)
+                Engine.reduction_with(system, &term, index, count, budget, leg_based_ascension)
             }
             None => match mode.as_deref().unwrap_or("sample") {
                 "sample" => Engine.sample_with(system, &term, &indices, budget, leg_based_ascension),

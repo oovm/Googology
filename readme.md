@@ -185,6 +185,9 @@ pnpm gog sgh cnf:"ω" --index 2
 pnpm gog draw bms:"(0)(1)(2)(1)" --kind abyss --out abyss.svg --json
 pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 --out samples.svg
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
+pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --trace-out expansion-trace.json --out chain.svg --json
+pnpm gog draw cnf:"ω^2" --kind expansion --trace expansion-trace.json --out replayed-chain.svg --json
+pnpm gog draw w-y:"1,2,4,5,4" --kind expansion --mode continuous --index 2 --take 3 --leg-based-ascension --trace-out omega-y-trace.json --out omega-y-chain.svg
 pnpm gog draw goodstein:"g[2](ω + 1)" --kind expansion --steps 2 --out goodstein-steps.svg --json
 
 pnpm gog trace goodstein:"g[2](ω + 1)" --max-steps 2 --out goodstein-trace.json

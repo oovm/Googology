@@ -43,6 +43,8 @@
 
 推导记录可与图一起保存：`DerivationTraceRecord` 带 `schema: 1`，由 `toDerivationTraceRecord` 生成，`parseDerivationTraceRecord` 与 `diagram.reduction` 共用严格校验，只接受 `goodstein`/`hydra`、匹配已安装版本且非空的 `ruleset`、非空步骤、从 1 连续递增的步号、首尾衔接的 `from`/`result`、`text === result`、`status === "expanded"` 与对应的 `*/step@1` 规则身份；`finished` 必须与 `reason === "finished"` 一致。校验只检查结构与链式关系，不解析项也不重跑数学规则；`gog draw --trace` 与 Rust 展示层只消费通过校验的记录，篡改或断链返回 `diagram/invalid-option`。
 
+连续展开记录以 `schema: 1` 保存为 `ExpansionTraceRecord`，由 `toExpansionTraceRecord` 从 `ExpansionTrace` 生成，观察下标 `index` 以无前导零的规范十进制 `u64` 字符串保存；`parseExpansionTraceRecord`、`diagram.reduction` 与 Rust 展示层共用同一套连续性校验。记录只接受已安装且具有基本列规则的体系（拒绝 `nat` 与 `goodstein`）、等于已安装版本的 `ruleset`、非空 `source` 与非空步骤、全链一致的观察下标，以及首步 `from === source`、后续 `from` 衔接上一步 `result` 的链式关系；`expanded` 步必须带非空 `result` 和已注册的该体系 `*/fundamental-sequence@*` 规则，停止状态（`not-applicable`、`budget-exhausted`、`cancelled`、`resource-limit`）只能位于末步且不得带 `result` 或 `rule`。校验只检查结构、链式关系与规则注册身份，不解析项也不重跑基本列；`gog draw --mode continuous --trace-out` 保存记录，`gog draw --trace` 按 `start` 或 `source` 区分两类记录并仅消费已保存记录重画。`w-y` 的 `legBasedAscension` 记录可引用 `w-y/fundamental-sequence@2`，其 `ruleset` 仍固定为已安装的 `w-y@1`。
+
 ## 展开验收条件
 
 将展开能力标为 `supported` 前，须锁定规则版本与来源，按固定指标复现来源中的展开，记录父列、复制部分、副本数和新增列，并在超出适用域时返回类型化错误。

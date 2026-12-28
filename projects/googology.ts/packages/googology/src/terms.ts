@@ -151,6 +151,25 @@ export interface ReductionTrace {
     readonly steps: readonly ExpansionStep[];
 }
 
+/** One continuous expansion step as stored in a versioned JSON record. */
+export interface ExpansionStepRecord {
+    /** Decimal `u64` string of the observation index. */
+    readonly index: string;
+    readonly from: string;
+    readonly result?: string;
+    readonly rule?: string;
+    readonly status: ExpansionStepStatus;
+}
+
+/** A saved continuous expansion trace with an explicit schema version. */
+export interface ExpansionTraceRecord {
+    readonly schema: 1;
+    readonly system: SystemId;
+    readonly ruleset: string;
+    readonly source: string;
+    readonly steps: readonly ExpansionStepRecord[];
+}
+
 /** A recorded continuous expansion; iterable over its steps. */
 export class ExpansionTrace implements ReductionTrace {
     constructor(
@@ -1874,6 +1893,181 @@ export function parseDerivationTraceRecord(value: unknown): DerivationTraceRecor
     return { schema: 1, ...validated };
 }
 
+function expansionInvalid(message: string, params?: Readonly<Record<string, unknown>>): never {
+    throw new GoogologyError('diagram/invalid-option', message, params === undefined ? undefined : { params });
+}
+
+/** Parses and strictly validates a saved continuous expansion trace record. */
+export function parseExpansionTraceRecord(value: unknown): ExpansionTraceRecord {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        expansionInvalid('an expansion record must be a JSON object');
+    }
+    const raw = value as Record<string, unknown>;
+    if (raw.schema !== 1) {
+        expansionInvalid('an expansion record must have schema 1', { field: 'schema', value: String(raw.schema) });
+    }
+    const system = normalizeSystemId(raw.system);
+    if (system === undefined) {
+        expansionInvalid('an expansion record needs a registered `system`', { field: 'system', value: String(raw.system) });
+    }
+    if (system === 'nat' || system === 'goodstein') {
+        expansionInvalid(`the \`${system}\` system has no fundamental-sequence record`, {
+            field: 'system',
+            value: system,
+        });
+    }
+    const expectedRuleset = `${system}@${installedVersion(system)}`;
+    if (raw.ruleset !== expectedRuleset) {
+        expansionInvalid(`a ${system} expansion record must pin ruleset \`${expectedRuleset}\``, {
+            field: 'ruleset',
+            value: String(raw.ruleset),
+        });
+    }
+    if (typeof raw.source !== 'string' || raw.source.length === 0) {
+        expansionInvalid('an expansion trace needs a non-empty `source`', { field: 'source' });
+    }
+    const source = raw.source;
+    if (!Array.isArray(raw.steps) || raw.steps.length === 0) {
+        expansionInvalid('an expansion trace must contain at least one step', { field: 'steps' });
+    }
+    const steps: ExpansionStepRecord[] = [];
+    let previous = source;
+    let observationIndex: string | undefined;
+    for (let offset = 0; offset < raw.steps.length; offset += 1) {
+        const rawStep: unknown = raw.steps[offset];
+        const where = `steps[${offset}]`;
+        if (typeof rawStep !== 'object' || rawStep === null || Array.isArray(rawStep)) {
+            expansionInvalid(`${where} must be an object`, { field: where });
+        }
+        const step = rawStep as Record<string, unknown>;
+        if (typeof step.index !== 'string' || !/^(0|[1-9]\d*)$/.test(step.index)) {
+            expansionInvalid(`${where}.index must be a canonical non-negative u64 decimal string`, {
+                field: `${where}.index`,
+                value: String(step.index),
+            });
+        }
+        let parsedIndex: bigint;
+        try {
+            parsedIndex = BigInt(step.index);
+        } catch {
+            expansionInvalid(`${where}.index must be a non-negative u64 decimal string`, {
+                field: `${where}.index`,
+                value: step.index,
+            });
+        }
+        if (parsedIndex > 0xffff_ffff_ffff_ffffn) {
+            expansionInvalid(`${where}.index must fit in an unsigned 64-bit observation index`, {
+                field: `${where}.index`,
+                value: step.index,
+            });
+        }
+        if (observationIndex === undefined) {
+            observationIndex = step.index;
+        } else if (step.index !== observationIndex) {
+            expansionInvalid(`${where}.index must keep the trace observation index ${observationIndex}`, {
+                field: `${where}.index`,
+                expected: observationIndex,
+                value: step.index,
+            });
+        }
+        if (typeof step.from !== 'string' || step.from.length === 0) {
+            expansionInvalid(`${where}.from must be a non-empty string`, { field: `${where}.from` });
+        }
+        if (step.from !== previous) {
+            expansionInvalid(`${where}.from must continue the previous recorded term`, {
+                field: `${where}.from`,
+                expected: previous,
+                value: step.from,
+            });
+        }
+        const status = step.status;
+        if (status === 'expanded') {
+            if (typeof step.result !== 'string' || step.result.length === 0) {
+                expansionInvalid(`${where}.result must be a non-empty string for an expanded step`, {
+                    field: `${where}.result`,
+                });
+            }
+            if (typeof step.rule !== 'string' || step.rule.length === 0) {
+                expansionInvalid(`${where}.rule must cite a registered fundamental-sequence rule`, {
+                    field: `${where}.rule`,
+                    value: String(step.rule),
+                });
+            }
+            const registered = service
+                .rules()
+                .some(
+                    (rule) =>
+                        rule.id === step.rule &&
+                        rule.system === system &&
+                        rule.id.startsWith(`${system}/fundamental-sequence@`),
+                );
+            if (!registered) {
+                expansionInvalid(`${where}.rule must cite a registered ${system} fundamental-sequence rule`, {
+                    field: `${where}.rule`,
+                    value: step.rule,
+                });
+            }
+            steps.push({
+                index: step.index,
+                from: step.from,
+                result: step.result,
+                rule: step.rule,
+                status,
+            });
+            previous = step.result;
+        } else if (status === 'not-applicable' || status === 'budget-exhausted' || status === 'cancelled' || status === 'resource-limit') {
+            if (offset + 1 !== raw.steps.length) {
+                expansionInvalid(`${where}.status must be the last step of an expansion trace`, {
+                    field: `${where}.status`,
+                    value: status,
+                });
+            }
+            if (step.result !== undefined) {
+                expansionInvalid(`${where}.result must be absent on a stop record`, { field: `${where}.result` });
+            }
+            if (step.rule !== undefined) {
+                expansionInvalid(`${where}.rule must be absent on a stop record`, { field: `${where}.rule` });
+            }
+            steps.push({ index: step.index, from: step.from, status });
+        } else {
+            expansionInvalid(
+                `${where}.status must be expanded, not-applicable, budget-exhausted, cancelled or resource-limit`,
+                { field: `${where}.status`, value: String(status) },
+            );
+        }
+    }
+    return { schema: 1, system, ruleset: expectedRuleset, source, steps };
+}
+
+/** Wraps one continuous expansion trace in the versioned saved-record envelope. */
+export function toExpansionTraceRecord(trace: ExpansionTrace): ExpansionTraceRecord {
+    if (typeof trace !== 'object' || trace === null || !Array.isArray(trace.steps)) {
+        expansionInvalid('`toExpansionTraceRecord` expects a recorded expansion trace');
+    }
+    const steps = trace.steps.map((step, offset): ExpansionStepRecord => {
+        if (typeof step.index !== 'bigint' || step.index < 0n || step.index > 0xffff_ffff_ffff_ffffn) {
+            expansionInvalid(`steps[${offset}].index must be a non-negative u64 bigint`, {
+                field: `steps[${offset}].index`,
+                value: String(step.index),
+            });
+        }
+        return {
+            index: step.index.toString(),
+            from: step.from,
+            status: step.status,
+            ...(step.result === undefined ? {} : { result: step.result }),
+            ...(step.rule === undefined ? {} : { rule: step.rule }),
+        };
+    });
+    return parseExpansionTraceRecord({
+        schema: 1,
+        system: trace.system,
+        ruleset: trace.ruleset,
+        source: trace.source,
+        steps,
+    });
+}
+
 function checkBudget(value: number, name: string): number {
     if (!Number.isSafeInteger(value) || value < 0) {
         throw new GoogologyError('input/out-of-domain', `${name} must be a non-negative safe integer`, {
@@ -2291,6 +2485,9 @@ function reduce<T extends OrdinalTerm>(
                         ? 'resource-limit'
                         : 'not-applicable',
         });
+    }
+    if (steps.length > 0 && steps[0]!.from !== source.text) {
+        steps[0] = { ...steps[0]!, from: source.text };
     }
     return new ExpansionTrace(source.system, source.ruleset, source.text, steps);
 }

@@ -295,6 +295,8 @@
 
 `sample({ take })` 记录原始项、锁定的 `ruleset`、每个样本的实际 `bigint` 指标及生成它的规则 ID。若规则、预算、资源上限或取消导致停止，记录 `stop` 原因码和消息；`truncated` 只在请求超出绘图上限、实际裁剪了输入时为真，不把计算停止混作截断。`bms` 还要保存父列、好部、坏部、复制次数和新增列。`take(n)` 是普通数组接口，遇到停止条件会抛出异常。绘图可以使用任一形式，不重新展开。`ExpansionTrace` 的 TeX 输出对 `not-applicable`、`budget-exhausted`、`cancelled` 和 `resource-limit` 使用不同文字。
 
+连续展开可保存为带 `schema: 1` 的 `ExpansionTraceRecord`（`toExpansionTraceRecord` / `parseExpansionTraceRecord`）。观察下标以规范十进制 `u64` 字符串保存，所有步骤必须使用同一个下标；首步前项等于 `source`，相邻步骤的 `from`/`result` 必须衔接；`expanded` 步必须给出非空结果和该体系已注册的 `*/fundamental-sequence@*` 规则；停止状态只允许出现在末步且不能携带结果或规则。Rust 展示层对连续链做同样的硬校验。校验只检查结构与身份，不解析项、不重跑基本列，也不把预算耗尽、取消或资源上限当成数学停机。记录驱动的 `gog draw --trace` 与 `diagram.reduction` 只消费通过校验的记录，不从起点重新计算下一步。
+
 社区样例在 `projects/googology.ts/packages/googology/examples/` 下保存独立脚本和预期 JSON。`gog example <id> --out <dir>` 写出与官网展示一致的 `result.json`、`formula.tex` 和 SVG。
 
 ## 图形
@@ -303,6 +305,7 @@
 
 - 图种按体系明确登记：深渊图（`abyss`）覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y` 与 `w-y`；展开图覆盖所有具有基本列的体系（`bocf`/`mocf` 仅共尾 ω 部分）；记录驱动的块展开图覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y` 与 `w-y`。`hydra` 的规则斩首和 `goodstein` 的规则步进按记录绘制步进链（`mode=steps`、边标签 `#n`、规则只取实际步骤记录），不会生成基本列指标或猜测形状；`goodstein` 没有基本列展开图，其他不支持的组合在 API 与 CLI 返回 `diagram/unsupported`。能力账本 `features.json`、`gog support` 与官网支持页列出同一份可用性。
 - 推导记录以 `schema: 1` 保存（`DerivationTraceRecord`）；轨迹本身由 `hydra.battle` / `goodstein.sequence` 产生，`gog trace --out <path>` 写出格式化 JSON。记录只接受 `goodstein`/`hydra`、匹配已安装版本的 `ruleset`、非空步骤、从 1 连续递增的步号、首步前项等于起点且相邻步前后项衔接、`text === result`、`status === expanded` 以及对应的 `*/step@1` 规则身份，`finished` 必须与 `reason` 一致；不插入伪造停止步。`diagram.reduction`、Rust 展示层与 `gog draw --trace` 先做同一套结构/链式校验再仅消费记录绘图，不重新推导；缺字段、断链、跳号、混规则、非展开状态或篡改字段均返回 `diagram/invalid-option`。
+- 连续展开记录以 `schema: 1` 保存（`ExpansionTraceRecord`），`gog draw --kind expansion --mode continuous --trace-out <path>` 写出格式化 JSON。记录锁定已安装体系与 `ruleset`（拒绝无基本列的 `nat`/`goodstein`）、非空源项、非空步骤、全链一致的规范十进制 `u64` 观察下标，以及首步等于源项、后续首尾衔接的链式关系；`expanded` 步必须带非空结果和已注册的该体系基本列规则，停止状态只能位于末步且不得携带结果或规则。`diagram.reduction`、Rust 展示层与 `gog draw --trace` 先做结构、链式与规则身份校验，再仅消费记录绘图，不重算下一步；不得把记录中的观察下标化为 `number`，也不把预算耗尽、取消或资源上限解释为数学停机。
 - `bms` 深渊图覆盖一行与多行矩阵，按原位数字与深度行呈现，标出活动行，支持 `numbers`/`matrix` 读法与追踪列；行标是深度或行列位置，不代表序数排名或增长强度。
 - `0-y` 深渊图首行保留原词，向下画出逐层阶差直到整行全为 1 的辅助行，不把辅助行读入 BMS。`pss`、`prss`、`1-y`、`w-y` 深渊图以数字本身作节点，保留原始列位和深度层次，各自画出自己的父关系；`1-y` 按官方山脉构造分层，`w-y` 按官方嵌套山脉的 `dim=1` 轮廓切片分深度行。两者只呈现数值展开构造，不声明标准域或序数解释。
 - 绘图窗口限 32 列与 24 个切片；超过时报告真实总数并置 `truncated=true`，图上把可见部分标为显示窗口并注明剩余裁剪数量，不把可见末列当成真实末列。计算停止与显示裁剪同时发生时保留计算 stop 的 code 与消息，并追加裁剪说明；停止节点使用短标记，不堆叠长图例。
