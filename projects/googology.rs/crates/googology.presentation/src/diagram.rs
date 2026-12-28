@@ -13,10 +13,10 @@
 use serde::{Deserialize, Serialize};
 
 use plotter_scene::{
-    Color, DisplayScene, NodeKind, Point, Rect, SceneNode, SemanticRole, ShapeStyle, Size, TextAnchor, TextStyle,
+    Color, DisplayScene, NodeKind, PathData, Point, Rect, SceneNode, SemanticRole, ShapeStyle, Size, TextAnchor, TextStyle,
 };
 
-use googology_rewrite::{bms, omega_y, one_y, prss, pss, y};
+use googology_rewrite::{abyss, bms, omega_y, one_y, prss, pss, y};
 use googology_types::{
     Diagnostic,
     budget::Budget,
@@ -228,7 +228,7 @@ pub struct DiagramBlock {
 /// 一张已渲染图形的机器可读描述。
 #[derive(Debug, Clone, Serialize)]
 pub struct DiagramSummary {
-    /// 图族：`mountain`、`expansion` 或 `block`。
+    /// 图族：`abyss`、`mountain`、`expansion` 或 `block`。
     pub kind: &'static str,
     /// 展开读数，当该图形是一次展开时。
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -275,6 +275,9 @@ pub struct DiagramSummary {
     /// 块展开记录，当该图形是块展开图时。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub block: Option<DiagramBlock>,
+    /// 深渊图的结构与当前视图，当该图形是深渊图时。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub abyss: Option<AbyssSummary>,
 }
 
 /// 已渲染的图形及其机器可读摘要。
@@ -303,6 +306,385 @@ pub fn mountain(system: SystemId, term: &str) -> std::result::Result<DiagramRepo
             "this system has no mountain figure rule; only bms, pss, prss, 0-y, 1-y and w-y define one",
         )),
     }
+}
+
+/// 单个深渊图绘制的最大列数；超出时直接拒绝，不静默裁剪。
+const MAX_ABYSS_COLUMNS: usize = 64;
+/// 深渊图正文、弱色与追踪红。
+const ABYSS_INK: Color = Color::rgb(21, 25, 31);
+const ABYSS_MUTED: Color = Color::rgb(106, 118, 131);
+const ABYSS_RED: Color = Color::rgb(188, 53, 29);
+
+/// 深渊图的视图。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AbyssView {
+    /// 数值：0-Y 的逐层差，含末层全 1 辅助行。
+    Numbers,
+    /// 阶数：BMS 矩阵原序；保留末层折角位置，但不写第四个分量。
+    Matrix,
+}
+
+/// 被红色追踪的一条父关系。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AbyssTrackedLeg {
+    /// 深度行号。
+    pub depth: usize,
+    /// 子列。
+    pub child: usize,
+    /// 父列。
+    pub parent: usize,
+    /// 数值视图中的差（若数值读数可用）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub difference: Option<String>,
+}
+
+/// 深渊图的结构化摘要。
+#[derive(Debug, Clone, Serialize)]
+pub struct AbyssSummary {
+    /// 当前显示的视图。
+    pub view: AbyssView,
+    /// 规则层结构：数值行、阶数矩阵、父地址与对读可用性。
+    pub structure: abyss::Abyss,
+    /// 当前视图逐行的数字文本，`cells[行][列]`；矩阵视图没有辅助行。
+    pub cells: Vec<Vec<String>>,
+    /// 行槽数（含末层辅助槽）；矩阵视图保留同一组行槽位。
+    pub row_slots: usize,
+    /// 本次红色追踪的列；缺省为末列。
+    pub tracked: Option<usize>,
+    /// 被红色强化的父关系。
+    pub tracked_legs: Vec<AbyssTrackedLeg>,
+    /// 被红色强化的数字格 `(行, 列)`。
+    pub tracked_cells: Vec<(usize, usize)>,
+    /// 当前视图实际绘制的数字个数。
+    pub drawn_numbers: usize,
+    /// 有效矩阵格数。
+    pub matrix_cells: usize,
+    /// 父关系（腿）总数。
+    pub legs: usize,
+}
+
+/// 渲染某个记法系统的默认深渊图视图。
+///
+/// 0-Y 默认数值视图，BMS 默认矩阵原序；`track` 缺省追踪末列。
+pub fn abyss(system: SystemId, term: &str) -> std::result::Result<DiagramReport, DiagramError> {
+    abyss_with(system, term, None, None)
+}
+
+/// 渲染深渊图，可选指定视图与追踪列。
+///
+/// 同一组行列地址上的数值视图与矩阵视图共用画布、字位、折角与线段；
+/// `view` 缺省时 0-Y 取数值、BMS 取矩阵。只有经核验可对读的结构才能切换视图。
+pub fn abyss_with(
+    system: SystemId,
+    term: &str,
+    view: Option<AbyssView>,
+    track: Option<usize>,
+) -> std::result::Result<DiagramReport, DiagramError> {
+    match system {
+        SystemId::ZeroY | SystemId::Bms => abyss_figure(system, term, view, track),
+        other => Err(DiagramError::unsupported(
+            other.as_str(),
+            "this system has no abyss figure rule in this batch; only 0-y and bms define one",
+        )),
+    }
+}
+
+fn abyss_figure(
+    system: SystemId,
+    term: &str,
+    view: Option<AbyssView>,
+    track: Option<usize>,
+) -> std::result::Result<DiagramReport, DiagramError> {
+    let mut budget = Budget::new(1_000_000);
+    let structure = abyss::from_system(system, term, &mut budget)?;
+    if structure.columns > MAX_ABYSS_COLUMNS {
+        return Err(DiagramError::invalid_option(
+            "columns",
+            format!("the abyss figure draws at most {MAX_ABYSS_COLUMNS} columns; the term has {}", structure.columns),
+        ));
+    }
+    let view = view.unwrap_or(match system {
+        SystemId::ZeroY => AbyssView::Numbers,
+        _ => AbyssView::Matrix,
+    });
+    let ruleset_version = if system == SystemId::Bms && structure.depths >= 2 { "2" } else { "1" };
+    let ruleset = format!("{}@{ruleset_version}", system.as_str());
+    let rules = if system == SystemId::Bms {
+        vec![
+            notation_rule(&format!("bms/syntax@{ruleset_version}")),
+            notation_rule(&format!("bms/fundamental-sequence@{ruleset_version}")),
+            notation_rule(&format!("bms/order@{ruleset_version}")),
+        ]
+    }
+    else {
+        vec![notation_rule("0-y/syntax@1"), notation_rule("0-y/order@1")]
+    };
+
+    let columns = structure.columns;
+    if columns == 0 {
+        let width = 160.0;
+        let height = 80.0;
+        let mut scene = DisplayScene::new(Size::new(width, height));
+        scene.push(background(width, height));
+        let summary = DiagramSummary {
+            kind: "abyss",
+            mode: None,
+            system: system.as_str().to_string(),
+            ruleset,
+            input: term.to_string(),
+            normalized: structure.normalized.clone(),
+            nodes: 0,
+            edges: 0,
+            drawn: DiagramRange { from: 0, to: 0, count: 0 },
+            truncated: false,
+            stop: None,
+            rules,
+            levels: Vec::new(),
+            parents: Vec::new(),
+            steps: Vec::new(),
+            cells: Vec::new(),
+            parent_rows: Vec::new(),
+            active_row: None,
+            block: None,
+            abyss: Some(AbyssSummary {
+                view,
+                structure,
+                cells: Vec::new(),
+                row_slots: 0,
+                tracked: None,
+                tracked_legs: Vec::new(),
+                tracked_cells: Vec::new(),
+                drawn_numbers: 0,
+                matrix_cells: 0,
+                legs: 0,
+            }),
+        };
+        return render(scene, summary);
+    }
+
+    let numbers_available = structure.values.is_some();
+    let matrix_available = structure.matrix.is_some() && structure.depths > 0;
+    match view {
+        AbyssView::Numbers if !numbers_available => {
+            return Err(DiagramError::invalid_option(
+                "view",
+                "this term has no verified numeric reading; its abyss figure is matrix-only",
+            ));
+        }
+        AbyssView::Matrix if !matrix_available => {
+            return Err(DiagramError::invalid_option(
+                "view",
+                "this term has no verified matrix reading; its abyss figure is numeric-only",
+            ));
+        }
+        _ => {}
+    }
+
+    let tracked = {
+        let column = track.unwrap_or(columns - 1);
+        if column >= columns {
+            return Err(DiagramError::invalid_option("track", format!("track column {column} is outside 0..{columns}")));
+        }
+        Some(column)
+    };
+
+    let row_slots = if structure.depths == 0 { 1 } else { structure.depths + 1 };
+    let cells: Vec<Vec<String>> = match view {
+        AbyssView::Numbers => structure
+            .values
+            .as_ref()
+            .expect("the numbers view availability was checked")
+            .iter()
+            .map(|row| row.iter().map(|cell| cell.value.clone()).collect())
+            .collect(),
+        AbyssView::Matrix => structure.levels.iter().map(|row| row.iter().map(u64::to_string).collect()).collect(),
+    };
+
+    let mut tracked_legs = Vec::new();
+    let mut tracked_cell_set = std::collections::BTreeSet::new();
+    if let Some(column) = tracked {
+        for depth in 0..structure.depths {
+            if let Some(parent) = structure.parents[depth][column] {
+                let difference = if view == AbyssView::Numbers {
+                    structure.values.as_ref().and_then(|rows| rows.get(depth + 1)).map(|row| row[column].value.clone())
+                }
+                else {
+                    None
+                };
+                tracked_cell_set.insert((depth, column));
+                tracked_cell_set.insert((depth, parent));
+                if view == AbyssView::Numbers {
+                    tracked_cell_set.insert((depth + 1, column));
+                }
+                tracked_legs.push(AbyssTrackedLeg { depth, child: column, parent, difference });
+            }
+        }
+    }
+    let tracked_cells: Vec<(usize, usize)> = tracked_cell_set.into_iter().collect();
+
+    // 两档版式取自 08 号样稿：八列以内字大行紧，十列以上字稍小、列距收紧而层距放宽。
+    let compact = columns <= 12;
+    let font = if compact { 28.0 } else { 26.0 };
+    let step = if compact { 87.0 } else { 73.0 };
+    let margin_left = if compact { 91.0 } else { 84.0 };
+    let margin_right = 45.0;
+    let top_baseline = if compact { 47.0 } else { 46.0 };
+    let pitch = if compact { 98.0 } else { 118.0 };
+    let bottom_pad = if compact { 28.0 } else { 29.0 };
+    let label_x = if compact { 42.0 } else { 35.0 };
+    let width = margin_left + (columns - 1) as f64 * step + margin_right;
+    let height = top_baseline + (row_slots - 1) as f64 * pitch + bottom_pad;
+    let column_x = |column: usize| margin_left + column as f64 * step;
+    let baseline = |row: usize| top_baseline + row as f64 * pitch;
+    let attach = |row: usize| baseline(row) + 8.0;
+    let elbow = |row: usize| baseline(row + 1) - font;
+
+    let mut scene = DisplayScene::new(Size::new(width, height));
+    scene.push(background(width, height));
+
+    let line_width = if compact { 2.1 } else { 1.8 };
+    let tracked_width = 3.0;
+    for depth in 0..structure.depths {
+        for column in 0..columns {
+            let Some(parent) = structure.parents[depth][column]
+            else {
+                continue;
+            };
+            if Some(column) == tracked {
+                continue;
+            }
+            push_abyss_leg(&mut scene, &column_x, &attach, &elbow, depth, column, parent, ABYSS_INK, line_width);
+        }
+    }
+    if let Some(column) = tracked {
+        for depth in 0..structure.depths {
+            if let Some(parent) = structure.parents[depth][column] {
+                push_abyss_leg(&mut scene, &column_x, &attach, &elbow, depth, column, parent, ABYSS_RED, tracked_width);
+            }
+        }
+    }
+
+    let label_size = 18.0;
+    for row in 0..row_slots {
+        // 矩阵视图保留末层行槽与空深度标签，与数值视图字位一致。
+        let text = if view == AbyssView::Matrix && row >= structure.depths { String::new() } else { row.to_string() };
+        let mut node = label(
+            &format!("abyss-depth-{row}"),
+            label_x,
+            baseline(row) - if compact { 4.0 } else { 3.0 },
+            text,
+            label_size,
+            ABYSS_MUTED,
+            TextAnchor::End,
+            SemanticRole::Tick,
+        );
+        if let NodeKind::Text { style, .. } = &mut node.kind {
+            style.font_weight = Some(400);
+        }
+        scene.push(node);
+    }
+
+    let tracked_lookup: std::collections::BTreeSet<(usize, usize)> = tracked_cells.iter().copied().collect();
+    for (row, line) in cells.iter().enumerate() {
+        for (column, text) in line.iter().enumerate() {
+            let highlighted = tracked_lookup.contains(&(row, column));
+            let auxiliary = view == AbyssView::Numbers && row == structure.depths;
+            let color = if highlighted {
+                ABYSS_RED
+            }
+            else if auxiliary {
+                ABYSS_MUTED
+            }
+            else {
+                ABYSS_INK
+            };
+            let mut node = label(
+                &format!("abyss-cell-{row}-{column}"),
+                column_x(column),
+                baseline(row),
+                text.clone(),
+                font,
+                color,
+                TextAnchor::Middle,
+                SemanticRole::Node,
+            );
+            if let NodeKind::Text { style, .. } = &mut node.kind {
+                style.font_weight = Some(if highlighted { 700 } else { 400 });
+            }
+            scene.push(node);
+        }
+    }
+
+    let drawn_numbers: usize = cells.iter().map(Vec::len).sum();
+    let legs = structure.leg_count();
+    let matrix_cells = structure.matrix_cell_count();
+    let levels: Vec<String> = cells.first().cloned().unwrap_or_default();
+    let parents: Vec<Option<usize>> = structure.parents.first().cloned().unwrap_or_default();
+    let column_cells: Vec<Vec<String>> =
+        (0..columns).map(|column| (0..cells.len()).map(|row| cells[row][column].clone()).collect()).collect();
+    let parent_rows: Vec<Vec<Option<u32>>> = (0..columns)
+        .map(|column| (0..structure.depths).map(|row| structure.parents[row][column].map(|parent| parent as u32)).collect())
+        .collect();
+    let summary = DiagramSummary {
+        kind: "abyss",
+        mode: None,
+        system: system.as_str().to_string(),
+        ruleset,
+        input: term.to_string(),
+        normalized: structure.normalized.clone(),
+        nodes: drawn_numbers,
+        edges: legs,
+        drawn: DiagramRange { from: 0, to: (columns - 1) as u64, count: columns as u32 },
+        truncated: false,
+        stop: None,
+        rules,
+        levels,
+        parents,
+        steps: Vec::new(),
+        cells: column_cells,
+        parent_rows,
+        active_row: None,
+        block: None,
+        abyss: Some(AbyssSummary {
+            view,
+            structure,
+            cells,
+            row_slots,
+            tracked,
+            tracked_legs,
+            tracked_cells,
+            drawn_numbers,
+            matrix_cells,
+            legs,
+        }),
+    };
+    render(scene, summary)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_abyss_leg(
+    scene: &mut DisplayScene,
+    column_x: &impl Fn(usize) -> f64,
+    attach: &impl Fn(usize) -> f64,
+    elbow: &impl Fn(usize) -> f64,
+    depth: usize,
+    child: usize,
+    parent: usize,
+    color: Color,
+    width: f64,
+) {
+    let child_x = column_x(child);
+    let parent_x = column_x(parent);
+    let path = PathData::new()
+        .move_to(Point::new(child_x, attach(depth)))
+        .line_to(Point::new(child_x, elbow(depth)))
+        .line_to(Point::new(parent_x, attach(depth)));
+    scene.push(
+        SceneNode::new(NodeKind::Path { path, style: ShapeStyle::stroked(color, width) })
+            .with_id(format!("abyss-leg-{depth}-{child}"))
+            .with_role(SemanticRole::Edge),
+    );
 }
 
 /// 渲染已计算好的基本列取样。
@@ -588,6 +970,7 @@ fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<D
         parent_rows,
         active_row: None,
         block: None,
+        abyss: None,
     };
     render(scene, summary)
 }
@@ -1165,6 +1548,7 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
         parent_rows: parent_rows.to_vec(),
         active_row,
         block: None,
+        abyss: None,
     };
     render(scene, summary)
 }
@@ -1496,6 +1880,7 @@ fn block_figure(
         parent_rows: Vec::new(),
         active_row: record.active_row.map(|value| value as u32),
         block: Some(record.clone()),
+        abyss: None,
     };
     render(scene, summary)
 }
@@ -1802,6 +2187,7 @@ fn samples_figure(
         parent_rows: Vec::new(),
         active_row: None,
         block: None,
+        abyss: None,
     };
     render(scene, summary)
 }
@@ -2072,6 +2458,7 @@ fn chain_figure(
         parent_rows: Vec::new(),
         active_row: None,
         block: None,
+        abyss: None,
     };
     render(scene, summary)
 }
@@ -2760,5 +3147,275 @@ mod tests {
         let one =
             samples(SystemId::Bms, bms::VERSION, Some("(0)(1)(2)"), &["(0)(1)(1)(1)".to_string()], &[], None, &[]).unwrap();
         assert_eq!(one.summary.steps[0].rule, Some("bms/fundamental-sequence@1".to_string()));
+    }
+
+    const ABYSS_FIFTEEN: &str = "1,4,7,10,7,9,4,7,9,13,17,21,17,19,5";
+    const ABYSS_EIGHT: &str = "(0,0,0)(1,1,1)(2,2,2)(2,2,0)(3,3,1)(4,2,0)(5,3,1)(3,3,1)";
+
+    fn svg_line<'a>(svg: &'a str, id: &str) -> &'a str {
+        let needle = format!("id=\"{id}\"");
+        svg.lines().find(|line| line.contains(&needle)).unwrap_or_else(|| panic!("the figure has no node {id}"))
+    }
+
+    fn attr<'a>(line: &'a str, name: &str) -> &'a str {
+        let needle = format!(" {name}=\"");
+        let start = line.find(&needle).unwrap_or_else(|| panic!("the line has no attribute {name}: {line}")) + needle.len();
+        let tail = &line[start..];
+        let end = tail.find('"').expect("the attribute value is closed");
+        &tail[..end]
+    }
+
+    fn text_of(line: &str) -> &str {
+        let end = line.find("</text>").expect("the line is a text element");
+        let start = line[..end].rfind('>').expect("the text element has an opening tag") + 1;
+        &line[start..end]
+    }
+
+    fn svg_lines<'a>(svg: &'a str, needle: &str) -> Vec<&'a str> {
+        svg.lines().filter(|line| line.contains(needle)).collect()
+    }
+
+    #[test]
+    fn abyss_fixed_cases_keep_their_counts_and_last_column_parents() {
+        let report = abyss(SystemId::ZeroY, ABYSS_FIFTEEN).unwrap();
+        assert_eq!(report.summary.kind, "abyss");
+        assert_eq!(report.summary.system, "0-y");
+        assert_eq!(report.summary.ruleset, "0-y@1");
+        assert_eq!(report.summary.nodes, 60);
+        assert_eq!(report.summary.edges, 37);
+        assert_eq!(report.summary.cells.len(), 15);
+        assert_eq!(report.summary.cells[14].len(), 4);
+        assert_eq!(report.summary.parent_rows[14], vec![Some(6), None, None]);
+        assert_eq!(report.summary.parent_rows[0], vec![None; 3]);
+        let rules: Vec<_> = report.summary.rules.iter().map(|rule| rule.id.as_str()).collect();
+        assert_eq!(rules, vec!["0-y/syntax@1", "0-y/order@1"]);
+        let figure = report.summary.abyss.as_ref().expect("an abyss figure carries its abyss summary");
+        assert_eq!(figure.view, AbyssView::Numbers);
+        assert_eq!(figure.row_slots, 4);
+        assert_eq!(figure.drawn_numbers, 60);
+        assert_eq!(figure.matrix_cells, 45);
+        assert_eq!(figure.legs, 37);
+        assert_eq!(figure.cells.len(), 4);
+        assert!(figure.cells.iter().all(|row| row.len() == 15));
+        assert_eq!(figure.cells[3], vec!["1"; 15]);
+        assert_eq!(
+            figure.tracked_legs,
+            vec![AbyssTrackedLeg { depth: 0, child: 14, parent: 6, difference: Some("1".to_string()) }]
+        );
+        assert_eq!(figure.tracked_cells, vec![(0, 6), (0, 14), (1, 14)]);
+        assert!(report.svg.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1151\" height=\"429\""));
+        assert_eq!(svg_lines(&report.svg, "data-role=\"edge\"").len(), 37);
+        assert_eq!(svg_lines(&report.svg, "data-role=\"node\"").len(), 60);
+        assert_eq!(svg_lines(&report.svg, "data-role=\"tick\"").len(), 4);
+        let parent_leg = svg_line(&report.svg, "abyss-leg-0-14");
+        assert_eq!(attr(parent_leg, "stroke"), "#bc351d");
+        assert_eq!(attr(parent_leg, "d"), "M1106 54 L1106 138 L522 54");
+        assert_eq!(attr(svg_line(&report.svg, "abyss-cell-1-14"), "fill"), "#bc351d");
+        assert_eq!(attr(svg_line(&report.svg, "abyss-cell-1-14"), "font-weight"), "700");
+        assert_eq!(attr(svg_line(&report.svg, "abyss-cell-3-14"), "fill"), "#6a7683");
+        assert_eq!(attr(svg_line(&report.svg, "abyss-cell-3-14"), "font-weight"), "400");
+        assert_eq!(attr(svg_line(&report.svg, "abyss-cell-3-13"), "fill"), "#6a7683");
+        assert_eq!(attr(svg_line(&report.svg, "abyss-cell-3-13"), "font-weight"), "400");
+
+        let report = abyss(SystemId::Bms, ABYSS_EIGHT).unwrap();
+        assert_eq!(report.summary.kind, "abyss");
+        assert_eq!(report.summary.system, "bms");
+        assert_eq!(report.summary.ruleset, "bms@2");
+        assert_eq!(report.summary.nodes, 24);
+        assert_eq!(report.summary.edges, 19);
+        let rules: Vec<_> = report.summary.rules.iter().map(|rule| rule.id.as_str()).collect();
+        assert_eq!(rules, vec!["bms/syntax@2", "bms/fundamental-sequence@2", "bms/order@2"]);
+        let figure = report.summary.abyss.as_ref().expect("an abyss figure carries its abyss summary");
+        assert_eq!(figure.view, AbyssView::Matrix);
+        assert_eq!(figure.row_slots, 4);
+        assert_eq!(figure.drawn_numbers, 24);
+        assert_eq!(figure.matrix_cells, 24);
+        assert_eq!(figure.legs, 19);
+        assert_eq!(figure.cells.len(), 3);
+        assert_eq!(figure.cells[0], vec!["0", "1", "2", "2", "3", "4", "5", "3"]);
+        assert_eq!(figure.cells[1], vec!["0", "1", "2", "2", "3", "2", "3", "3"]);
+        assert_eq!(figure.cells[2], vec!["0", "1", "2", "0", "1", "0", "1", "1"]);
+        assert_eq!(report.summary.parent_rows[7], vec![Some(3), Some(3), Some(3)]);
+        assert_eq!(figure.tracked_legs.len(), 3);
+        assert!(figure.tracked_legs.iter().all(|leg| leg.child == 7 && leg.parent == 3 && leg.difference.is_none()));
+        assert_eq!(figure.tracked_cells, vec![(0, 3), (0, 7), (1, 3), (1, 7), (2, 3), (2, 7)]);
+        assert!(report.svg.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"745\" height=\"369\""));
+        assert_eq!(svg_lines(&report.svg, "data-role=\"edge\"").len(), 19);
+        assert_eq!(svg_lines(&report.svg, "data-role=\"node\"").len(), 24);
+        assert_eq!(svg_lines(&report.svg, "data-role=\"tick\"").len(), 4);
+        assert_eq!(text_of(svg_line(&report.svg, "abyss-depth-3")), "");
+        assert_eq!(text_of(svg_line(&report.svg, "abyss-depth-2")), "2");
+        assert!(!report.svg.contains("id=\"abyss-cell-3-7\""));
+    }
+
+    #[test]
+    fn abyss_paired_views_share_canvas_paths_and_cell_positions() {
+        // (system, term, first view, second view, first nodes, second nodes, legs)
+        let pairs = [
+            (SystemId::ZeroY, ABYSS_FIFTEEN, AbyssView::Numbers, AbyssView::Matrix, 60usize, 45usize, 37usize),
+            (SystemId::Bms, ABYSS_EIGHT, AbyssView::Matrix, AbyssView::Numbers, 24, 32, 19),
+        ];
+        for (system, term, first_view, second_view, first_nodes, second_nodes, legs) in pairs {
+            let first = abyss_with(system, term, Some(first_view), None).unwrap();
+            let second = abyss_with(system, term, Some(second_view), None).unwrap();
+            assert_eq!(first.summary.nodes, first_nodes);
+            assert_eq!(second.summary.nodes, second_nodes);
+            assert_eq!(first.summary.edges, legs);
+            assert_eq!(second.summary.edges, legs);
+            assert_eq!(first.svg.lines().next(), second.svg.lines().next());
+            assert_eq!(svg_lines(&first.svg, "<path"), svg_lines(&second.svg, "<path"));
+
+            let first_figure = first.summary.abyss.as_ref().unwrap();
+            let second_figure = second.summary.abyss.as_ref().unwrap();
+            let (numbers, matrix, numbers_svg, matrix_svg) = if first_view == AbyssView::Numbers {
+                (first_figure, second_figure, first.svg.as_str(), second.svg.as_str())
+            }
+            else {
+                (second_figure, first_figure, second.svg.as_str(), first.svg.as_str())
+            };
+            assert_eq!(numbers.cells.len(), matrix.cells.len() + 1);
+            assert_eq!(numbers.row_slots, matrix.row_slots);
+            assert_eq!(numbers.tracked, matrix.tracked);
+            assert_eq!(numbers.structure.parents, matrix.structure.parents);
+            for row in 0..matrix.cells.len() {
+                for column in 0..matrix.cells[row].len() {
+                    let number = svg_line(numbers_svg, &format!("abyss-cell-{row}-{column}"));
+                    let level = svg_line(matrix_svg, &format!("abyss-cell-{row}-{column}"));
+                    for key in ["x", "y", "font-size", "text-anchor"] {
+                        assert_eq!(attr(number, key), attr(level, key), "cell ({row},{column}) attribute {key}");
+                    }
+                }
+                let number_label = svg_line(numbers_svg, &format!("abyss-depth-{row}"));
+                let level_label = svg_line(matrix_svg, &format!("abyss-depth-{row}"));
+                assert_eq!(number_label, level_label);
+            }
+            let auxiliary = matrix.cells.len();
+            assert_eq!(text_of(svg_line(numbers_svg, &format!("abyss-depth-{auxiliary}"))), auxiliary.to_string());
+            assert_eq!(text_of(svg_line(matrix_svg, &format!("abyss-depth-{auxiliary}"))), "");
+            assert_eq!(svg_lines(numbers_svg, "data-role=\"node\"").len(), numbers.drawn_numbers);
+            assert_eq!(svg_lines(matrix_svg, "data-role=\"node\"").len(), matrix.drawn_numbers);
+        }
+    }
+
+    #[test]
+    fn abyss_tracking_marks_the_last_parent_chain() {
+        let report = abyss_with(SystemId::Bms, ABYSS_EIGHT, Some(AbyssView::Numbers), None).unwrap();
+        let figure = report.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.view, AbyssView::Numbers);
+        assert_eq!(figure.tracked, Some(7));
+        let differences: Vec<_> = figure.tracked_legs.iter().map(|leg| leg.difference.clone().unwrap()).collect();
+        assert_eq!(differences, vec!["6", "2", "1"]);
+        assert!(figure.tracked_legs.iter().all(|leg| leg.child == 7 && leg.parent == 3));
+        assert_eq!(figure.tracked_cells.len(), 7);
+        assert_eq!(svg_lines(&report.svg, "fill=\"#bc351d\"").len(), 7);
+        let red_edges: Vec<_> = svg_lines(&report.svg, "stroke=\"#bc351d\"");
+        assert_eq!(red_edges.len(), 3);
+        let paths: Vec<_> = red_edges.iter().map(|line| attr(line, "d")).collect();
+        assert_eq!(paths, vec!["M700 55 L700 117 L352 55", "M700 153 L700 215 L352 153", "M700 251 L700 313 L352 251"]);
+        assert!(red_edges.iter().all(|line| attr(line, "stroke-width") == "3"));
+
+        let matrix = abyss_with(SystemId::Bms, ABYSS_EIGHT, Some(AbyssView::Matrix), None).unwrap();
+        assert_eq!(matrix.summary.abyss.as_ref().unwrap().tracked_cells.len(), 6);
+        assert_eq!(svg_lines(&matrix.svg, "fill=\"#bc351d\"").len(), 6);
+        let red_edges = svg_lines(&matrix.svg, "stroke=\"#bc351d\"");
+        assert_eq!(red_edges.len(), 3);
+        let paths: Vec<_> = red_edges.iter().map(|line| attr(line, "d")).collect();
+        assert_eq!(paths, vec!["M700 55 L700 117 L352 55", "M700 153 L700 215 L352 153", "M700 251 L700 313 L352 251"]);
+
+        let numbers = abyss_with(SystemId::ZeroY, ABYSS_FIFTEEN, Some(AbyssView::Numbers), None).unwrap();
+        let figure = numbers.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.tracked_legs.len(), 1);
+        assert_eq!(figure.tracked_legs[0].difference.as_deref(), Some("1"));
+        assert_eq!(figure.tracked_cells.len(), 3);
+        assert_eq!(svg_lines(&numbers.svg, "fill=\"#bc351d\"").len(), 3);
+        assert_eq!(svg_lines(&numbers.svg, "stroke=\"#bc351d\"").len(), 1);
+        assert_eq!(attr(svg_line(&numbers.svg, "abyss-leg-0-14"), "d"), "M1106 54 L1106 138 L522 54");
+
+        let matrix = abyss_with(SystemId::ZeroY, ABYSS_FIFTEEN, Some(AbyssView::Matrix), None).unwrap();
+        let figure = matrix.summary.abyss.as_ref().unwrap();
+        assert!(figure.tracked_legs.iter().all(|leg| leg.difference.is_none()));
+        assert_eq!(figure.tracked_cells.len(), 2);
+        assert_eq!(svg_lines(&matrix.svg, "fill=\"#bc351d\"").len(), 2);
+        assert_eq!(svg_lines(&matrix.svg, "stroke=\"#bc351d\"").len(), 1);
+    }
+
+    #[test]
+    fn abyss_minimal_and_all_ones_words_keep_their_own_shapes() {
+        let report = abyss(SystemId::ZeroY, "1,2").unwrap();
+        let figure = report.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.view, AbyssView::Numbers);
+        assert_eq!(figure.cells, vec![vec!["1", "2"], vec!["1", "1"]]);
+        assert_eq!(figure.row_slots, 2);
+        assert_eq!(figure.drawn_numbers, 4);
+        assert_eq!(figure.matrix_cells, 2);
+        assert_eq!(figure.legs, 1);
+        assert_eq!(figure.tracked_legs, vec![AbyssTrackedLeg { depth: 0, child: 1, parent: 0, difference: Some("1".into()) }]);
+        assert_eq!(figure.tracked_cells, vec![(0, 0), (0, 1), (1, 1)]);
+        assert_eq!((report.summary.nodes, report.summary.edges), (4, 1));
+        assert!(report.svg.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"223\" height=\"173\""));
+        assert_eq!(svg_lines(&report.svg, "data-role=\"edge\"").len(), 1);
+        assert_eq!(text_of(svg_line(&report.svg, "abyss-depth-1")), "1");
+
+        let matrix = abyss_with(SystemId::ZeroY, "1,2", Some(AbyssView::Matrix), None).unwrap();
+        let figure = matrix.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.view, AbyssView::Matrix);
+        assert_eq!(figure.cells, vec![vec!["0", "1"]]);
+        assert_eq!((matrix.summary.nodes, matrix.summary.edges), (2, 1));
+        assert_eq!(matrix.svg.lines().next(), report.svg.lines().next());
+        assert_eq!(svg_lines(&matrix.svg, "<path"), svg_lines(&report.svg, "<path"));
+        assert_eq!(text_of(svg_line(&matrix.svg, "abyss-depth-1")), "");
+
+        let report = abyss(SystemId::ZeroY, "1").unwrap();
+        let figure = report.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.view, AbyssView::Numbers);
+        assert_eq!(figure.cells, vec![vec!["1"]]);
+        assert_eq!(figure.row_slots, 1);
+        assert_eq!(figure.legs, 0);
+        assert_eq!(figure.matrix_cells, 0);
+        assert!(figure.structure.matrix.is_none());
+        assert!(!figure.structure.pairable);
+        assert_eq!((report.summary.nodes, report.summary.edges), (1, 0));
+        assert_eq!(svg_lines(&report.svg, "<path").len(), 0);
+        assert_eq!(text_of(svg_line(&report.svg, "abyss-depth-0")), "0");
+        let error = GogError::from(abyss_with(SystemId::ZeroY, "1", Some(AbyssView::Matrix), None).unwrap_err());
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+        assert_eq!(error.params()["option"], serde_json::json!("view"));
+    }
+
+    #[test]
+    fn abyss_switches_views_only_when_both_readings_exist() {
+        let report = abyss(SystemId::Bms, "(0,0,0)(1,0,0)(2,2,2)").unwrap();
+        let figure = report.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.view, AbyssView::Matrix);
+        assert!(figure.structure.values.is_none());
+        assert!(!figure.structure.pairable);
+        assert!(figure.structure.pair_block.as_deref().unwrap().contains("k-1"));
+        assert_eq!(figure.matrix_cells, 9);
+        assert_eq!(figure.legs, 4);
+        assert_eq!((report.summary.nodes, report.summary.edges), (9, 4));
+        let error =
+            GogError::from(abyss_with(SystemId::Bms, "(0,0,0)(1,0,0)(2,2,2)", Some(AbyssView::Numbers), None).unwrap_err());
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+        assert_eq!(error.params()["option"], serde_json::json!("view"));
+
+        let explicit = abyss_with(SystemId::Bms, ABYSS_EIGHT, None, Some(0)).unwrap();
+        let figure = explicit.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.tracked, Some(0));
+        assert!(figure.tracked_legs.is_empty());
+        assert_eq!(svg_lines(&explicit.svg, "stroke=\"#bc351d\"").len(), 0);
+        assert_eq!(svg_lines(&explicit.svg, "fill=\"#bc351d\"").len(), 0);
+
+        let error = GogError::from(abyss_with(SystemId::ZeroY, "1,2", None, Some(2)).unwrap_err());
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+        assert_eq!(error.params()["option"], serde_json::json!("track"));
+
+        let error = GogError::from(abyss(SystemId::Cnf, "ω").unwrap_err());
+        assert_eq!(error.code, ErrorCode::DiagramUnsupported);
+        assert_eq!(error.params()["system"], serde_json::json!("cnf"));
+
+        let columns = vec!["1"; 65].join(",");
+        let error = GogError::from(abyss(SystemId::ZeroY, &columns).unwrap_err());
+        assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
+        assert_eq!(error.params()["option"], serde_json::json!("columns"));
     }
 }

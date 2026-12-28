@@ -1,0 +1,433 @@
+{
+  "kind": "abyss",
+  "system": "bms",
+  "ruleset": "bms@2",
+  "input": "(0,0,0)(1,1,1)(2,2,2)(2,2,0)(3,3,1)(4,2,0)(5,3,1)(3,3,1)",
+  "normalized": "(0,0,0)(1,1,1)(2,2,2)(2,2,0)(3,3,1)(4,2,0)(5,3,1)(3,3,1)",
+  "nodes": 24,
+  "edges": 19,
+  "drawn": {
+    "from": 0,
+    "to": 7,
+    "count": 8
+  },
+  "truncated": false,
+  "rules": [
+    {
+      "id": "bms/syntax@2",
+      "version": "2",
+      "domain": "BM4 standard matrices up to height 16: zero first column, row-zero steps at most one, entries bounded by the entry above",
+      "preserves": "the matrix term"
+    },
+    {
+      "id": "bms/fundamental-sequence@2",
+      "version": "2",
+      "domain": "BM4 multi-row standard matrices whose last column is a limit column under the official parent search",
+      "preserves": "the official BM4 expansion relation A[n] <= A on the declared fragment"
+    },
+    {
+      "id": "bms/order@2",
+      "version": "2",
+      "domain": "BM4 standard matrices up to height 16",
+      "preserves": "the lexicographic notation order on the declared fragment; no ordinal-order claim beyond height one"
+    }
+  ],
+  "levels": [
+    "0",
+    "1",
+    "2",
+    "2",
+    "3",
+    "4",
+    "5",
+    "3"
+  ],
+  "parents": [
+    null,
+    0,
+    1,
+    1,
+    3,
+    4,
+    5,
+    3
+  ],
+  "cells": [
+    [
+      "0",
+      "0",
+      "0"
+    ],
+    [
+      "1",
+      "1",
+      "1"
+    ],
+    [
+      "2",
+      "2",
+      "2"
+    ],
+    [
+      "2",
+      "2",
+      "0"
+    ],
+    [
+      "3",
+      "3",
+      "1"
+    ],
+    [
+      "4",
+      "2",
+      "0"
+    ],
+    [
+      "5",
+      "3",
+      "1"
+    ],
+    [
+      "3",
+      "3",
+      "1"
+    ]
+  ],
+  "parent_rows": [
+    [
+      null,
+      null,
+      null
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      1
+    ],
+    [
+      1,
+      1,
+      null
+    ],
+    [
+      3,
+      3,
+      3
+    ],
+    [
+      4,
+      1,
+      null
+    ],
+    [
+      5,
+      5,
+      5
+    ],
+    [
+      3,
+      3,
+      3
+    ]
+  ],
+  "abyss": {
+    "view": "matrix",
+    "structure": {
+      "system": "bms",
+      "term": "(0,0,0)(1,1,1)(2,2,2)(2,2,0)(3,3,1)(4,2,0)(5,3,1)(3,3,1)",
+      "normalized": "(0,0,0)(1,1,1)(2,2,2)(2,2,0)(3,3,1)(4,2,0)(5,3,1)(3,3,1)",
+      "columns": 8,
+      "depths": 3,
+      "values": [
+        [
+          {
+            "value": "1",
+            "kind": "explicit"
+          },
+          {
+            "value": "4",
+            "kind": "explicit"
+          },
+          {
+            "value": "10",
+            "kind": "explicit"
+          },
+          {
+            "value": "8",
+            "kind": "explicit"
+          },
+          {
+            "value": "14",
+            "kind": "explicit"
+          },
+          {
+            "value": "18",
+            "kind": "explicit"
+          },
+          {
+            "value": "24",
+            "kind": "explicit"
+          },
+          {
+            "value": "14",
+            "kind": "explicit"
+          }
+        ],
+        [
+          {
+            "value": "1",
+            "kind": "unit"
+          },
+          {
+            "value": "3",
+            "kind": "explicit"
+          },
+          {
+            "value": "6",
+            "kind": "explicit"
+          },
+          {
+            "value": "4",
+            "kind": "explicit"
+          },
+          {
+            "value": "6",
+            "kind": "explicit"
+          },
+          {
+            "value": "4",
+            "kind": "explicit"
+          },
+          {
+            "value": "6",
+            "kind": "explicit"
+          },
+          {
+            "value": "6",
+            "kind": "explicit"
+          }
+        ],
+        [
+          {
+            "value": "1",
+            "kind": "unit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "3",
+            "kind": "explicit"
+          },
+          {
+            "value": "1",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "1",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          }
+        ],
+        [
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          }
+        ]
+      ],
+      "levels": [
+        [
+          0,
+          1,
+          2,
+          2,
+          3,
+          4,
+          5,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          2,
+          3,
+          2,
+          3,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          0,
+          1,
+          0,
+          1,
+          1
+        ]
+      ],
+      "parents": [
+        [
+          null,
+          0,
+          1,
+          1,
+          3,
+          4,
+          5,
+          3
+        ],
+        [
+          null,
+          0,
+          1,
+          1,
+          3,
+          1,
+          5,
+          3
+        ],
+        [
+          null,
+          0,
+          1,
+          null,
+          3,
+          null,
+          5,
+          3
+        ]
+      ],
+      "matrix": "(0,0,0)(1,1,1)(2,2,2)(2,2,0)(3,3,1)(4,2,0)(5,3,1)(3,3,1)",
+      "pairable": true
+    },
+    "cells": [
+      [
+        "0",
+        "1",
+        "2",
+        "2",
+        "3",
+        "4",
+        "5",
+        "3"
+      ],
+      [
+        "0",
+        "1",
+        "2",
+        "2",
+        "3",
+        "2",
+        "3",
+        "3"
+      ],
+      [
+        "0",
+        "1",
+        "2",
+        "0",
+        "1",
+        "0",
+        "1",
+        "1"
+      ]
+    ],
+    "row_slots": 4,
+    "tracked": 7,
+    "tracked_legs": [
+      {
+        "depth": 0,
+        "child": 7,
+        "parent": 3
+      },
+      {
+        "depth": 1,
+        "child": 7,
+        "parent": 3
+      },
+      {
+        "depth": 2,
+        "child": 7,
+        "parent": 3
+      }
+    ],
+    "tracked_cells": [
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        7
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        2,
+        7
+      ]
+    ],
+    "drawn_numbers": 24,
+    "matrix_cells": 24,
+    "legs": 19
+  }
+}

@@ -1,0 +1,697 @@
+{
+  "kind": "abyss",
+  "system": "0-y",
+  "ruleset": "0-y@1",
+  "input": "1,4,7,10,7,9,4,7,9,13,17,21,17,19,5",
+  "normalized": "1,4,7,10,7,9,4,7,9,13,17,21,17,19,5",
+  "nodes": 60,
+  "edges": 37,
+  "drawn": {
+    "from": 0,
+    "to": 14,
+    "count": 15
+  },
+  "truncated": false,
+  "rules": [
+    {
+      "id": "0-y/syntax@1",
+      "version": "1",
+      "domain": "0-Y numeric words: a leading 1 followed by positive integers",
+      "preserves": "the written word"
+    },
+    {
+      "id": "0-y/order@1",
+      "version": "1",
+      "domain": "0-Y numeric words: a leading 1 followed by positive integers",
+      "preserves": "the lexicographic notation order on the declared words"
+    }
+  ],
+  "levels": [
+    "1",
+    "4",
+    "7",
+    "10",
+    "7",
+    "9",
+    "4",
+    "7",
+    "9",
+    "13",
+    "17",
+    "21",
+    "17",
+    "19",
+    "5"
+  ],
+  "parents": [
+    null,
+    0,
+    1,
+    2,
+    1,
+    4,
+    0,
+    6,
+    7,
+    8,
+    9,
+    10,
+    9,
+    12,
+    6
+  ],
+  "cells": [
+    [
+      "1",
+      "1",
+      "1",
+      "1"
+    ],
+    [
+      "4",
+      "3",
+      "2",
+      "1"
+    ],
+    [
+      "7",
+      "3",
+      "2",
+      "1"
+    ],
+    [
+      "10",
+      "3",
+      "2",
+      "1"
+    ],
+    [
+      "7",
+      "3",
+      "2",
+      "1"
+    ],
+    [
+      "9",
+      "2",
+      "1",
+      "1"
+    ],
+    [
+      "4",
+      "3",
+      "2",
+      "1"
+    ],
+    [
+      "7",
+      "3",
+      "2",
+      "1"
+    ],
+    [
+      "9",
+      "2",
+      "1",
+      "1"
+    ],
+    [
+      "13",
+      "4",
+      "2",
+      "1"
+    ],
+    [
+      "17",
+      "4",
+      "2",
+      "1"
+    ],
+    [
+      "21",
+      "4",
+      "2",
+      "1"
+    ],
+    [
+      "17",
+      "4",
+      "2",
+      "1"
+    ],
+    [
+      "19",
+      "2",
+      "1",
+      "1"
+    ],
+    [
+      "5",
+      "1",
+      "1",
+      "1"
+    ]
+  ],
+  "parent_rows": [
+    [
+      null,
+      null,
+      null
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      null
+    ],
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      6,
+      0,
+      0
+    ],
+    [
+      7,
+      0,
+      null
+    ],
+    [
+      8,
+      8,
+      8
+    ],
+    [
+      9,
+      8,
+      8
+    ],
+    [
+      10,
+      8,
+      8
+    ],
+    [
+      9,
+      8,
+      8
+    ],
+    [
+      12,
+      0,
+      null
+    ],
+    [
+      6,
+      null,
+      null
+    ]
+  ],
+  "abyss": {
+    "view": "numbers",
+    "structure": {
+      "system": "0-y",
+      "term": "1,4,7,10,7,9,4,7,9,13,17,21,17,19,5",
+      "normalized": "1,4,7,10,7,9,4,7,9,13,17,21,17,19,5",
+      "columns": 15,
+      "depths": 3,
+      "values": [
+        [
+          {
+            "value": "1",
+            "kind": "explicit"
+          },
+          {
+            "value": "4",
+            "kind": "explicit"
+          },
+          {
+            "value": "7",
+            "kind": "explicit"
+          },
+          {
+            "value": "10",
+            "kind": "explicit"
+          },
+          {
+            "value": "7",
+            "kind": "explicit"
+          },
+          {
+            "value": "9",
+            "kind": "explicit"
+          },
+          {
+            "value": "4",
+            "kind": "explicit"
+          },
+          {
+            "value": "7",
+            "kind": "explicit"
+          },
+          {
+            "value": "9",
+            "kind": "explicit"
+          },
+          {
+            "value": "13",
+            "kind": "explicit"
+          },
+          {
+            "value": "17",
+            "kind": "explicit"
+          },
+          {
+            "value": "21",
+            "kind": "explicit"
+          },
+          {
+            "value": "17",
+            "kind": "explicit"
+          },
+          {
+            "value": "19",
+            "kind": "explicit"
+          },
+          {
+            "value": "5",
+            "kind": "explicit"
+          }
+        ],
+        [
+          {
+            "value": "1",
+            "kind": "unit"
+          },
+          {
+            "value": "3",
+            "kind": "explicit"
+          },
+          {
+            "value": "3",
+            "kind": "explicit"
+          },
+          {
+            "value": "3",
+            "kind": "explicit"
+          },
+          {
+            "value": "3",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "3",
+            "kind": "explicit"
+          },
+          {
+            "value": "3",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "4",
+            "kind": "explicit"
+          },
+          {
+            "value": "4",
+            "kind": "explicit"
+          },
+          {
+            "value": "4",
+            "kind": "explicit"
+          },
+          {
+            "value": "4",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "1",
+            "kind": "explicit"
+          }
+        ],
+        [
+          {
+            "value": "1",
+            "kind": "unit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "1",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "1",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "2",
+            "kind": "explicit"
+          },
+          {
+            "value": "1",
+            "kind": "explicit"
+          },
+          {
+            "value": "1",
+            "kind": "unit"
+          }
+        ],
+        [
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          },
+          {
+            "value": "1",
+            "kind": "auxiliary"
+          }
+        ]
+      ],
+      "levels": [
+        [
+          0,
+          1,
+          2,
+          3,
+          2,
+          3,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          5,
+          6,
+          2
+        ],
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          2,
+          2,
+          2,
+          2,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0
+        ]
+      ],
+      "parents": [
+        [
+          null,
+          0,
+          1,
+          2,
+          1,
+          4,
+          0,
+          6,
+          7,
+          8,
+          9,
+          10,
+          9,
+          12,
+          6
+        ],
+        [
+          null,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          8,
+          8,
+          8,
+          8,
+          0,
+          null
+        ],
+        [
+          null,
+          0,
+          0,
+          0,
+          0,
+          null,
+          0,
+          0,
+          null,
+          8,
+          8,
+          8,
+          8,
+          null,
+          null
+        ]
+      ],
+      "matrix": "(0,0,0)(1,1,1)(2,1,1)(3,1,1)(2,1,1)(3,1,0)(1,1,1)(2,1,1)(3,1,0)(4,2,1)(5,2,1)(6,2,1)(5,2,1)(6,1,0)(2,0,0)",
+      "pairable": true
+    },
+    "cells": [
+      [
+        "1",
+        "4",
+        "7",
+        "10",
+        "7",
+        "9",
+        "4",
+        "7",
+        "9",
+        "13",
+        "17",
+        "21",
+        "17",
+        "19",
+        "5"
+      ],
+      [
+        "1",
+        "3",
+        "3",
+        "3",
+        "3",
+        "2",
+        "3",
+        "3",
+        "2",
+        "4",
+        "4",
+        "4",
+        "4",
+        "2",
+        "1"
+      ],
+      [
+        "1",
+        "2",
+        "2",
+        "2",
+        "2",
+        "1",
+        "2",
+        "2",
+        "1",
+        "2",
+        "2",
+        "2",
+        "2",
+        "1",
+        "1"
+      ],
+      [
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1",
+        "1"
+      ]
+    ],
+    "row_slots": 4,
+    "tracked": 14,
+    "tracked_legs": [
+      {
+        "depth": 0,
+        "child": 14,
+        "parent": 6,
+        "difference": "1"
+      }
+    ],
+    "tracked_cells": [
+      [
+        0,
+        6
+      ],
+      [
+        0,
+        14
+      ],
+      [
+        1,
+        14
+      ]
+    ],
+    "drawn_numbers": 60,
+    "matrix_cells": 45,
+    "legs": 37
+  }
+}

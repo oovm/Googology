@@ -263,6 +263,7 @@ mod tests {
                 parent_rows: Vec::new(),
                 active_row: None,
                 block: None,
+                abyss: None,
             },
         }
     }
