@@ -16,7 +16,7 @@
 | `rank` | `service.rank` → `mapRank` → `renderRank` | `nat` 默认取 `finite-size`，其余默认取 `ordinal-order`。核心的 `undecided` 映射为 `undetermined`；区间的上下界分别附依据。 |
 | `fs` | `service.fs` → `mapFs` → `fsExit` | 对同一输入递增指标，逐次传递剩余预算。保留第一条停止报告，随即结束。`--leg-based-ascension` 只对 `w-y` 有效并选择规则 `w-y/fundamental-sequence@2`，其他体系传入返回非法参数错误。 |
 | `step` | `service.step` → `mapStep` → `renderStep` | 执行一步确定性推导。九头蛇按书写树解析（`hydra.parse`），保留字面形状；`--copies` 只适用于九头蛇，默认 1。状态为 `stepped`、`finished` 或 `not-applicable`；前两者退出码 0，后者退出码 1。 |
-| `trace` | `hydra.battle` / `goodstein.sequence` → `mapTrace` → `renderTrace` | 运行有限步推导轨迹。`--max-steps` 默认 100，范围 1–10000；只接受有确定性推导器的九头蛇与 Goodstein，其他体系返回 `rule/not-applicable`。轨迹完成或达到步数上限都以 0 退出并在 `reason` 中区分。 |
+| `trace` | `hydra.battle` / `goodstein.sequence` → `mapTrace` → `renderTrace`、`toDerivationTraceRecord` | 运行有限步推导轨迹。`--max-steps` 默认 100，范围 1–10000；只接受有确定性推导器的九头蛇与 Goodstein，其他体系返回 `rule/not-applicable`。轨迹完成或达到步数上限都以 0 退出并在 `reason` 中区分。`--out <path>` 把带 `schema: 1` 的推导记录写成格式化 JSON（至少一条已展开步骤）；`--json` 仍输出原轨迹 JSON，仅 `--out` 且非 `--json` 时打印 `wrote <path>`。 |
 | `fgh`、`hardy`、`sgh` | 同名 SDK 函数 → `renderGrowth` | 分别计算快增长、Hardy、慢增长层级的一个值。保留层级、指标、序数和桥接依据。单点求值不能判定增长率的最终支配关系。 |
 | `conv` | `service.convert` → `mapConvert` → `renderConvert` | `--to` 必须指向已注册体系。默认要求序数保持，`--require image` 接受构造像。成功时使用目标体系和正规化结果，保留 `bridge` 与 `bridges`；未转换的报告映射为 `undetermined`。 |
 
@@ -28,7 +28,7 @@
 
 | 入口 | 维护位置 | 回归检查 |
 | --- | --- | --- |
-| `draw` | [diagram.ts](../projects/googology.ts/packages/googology/src/diagram.ts)、`drawAbyss`、`drawExpansion`、`drawBlock` | `abyss` 图接受 `bms`、`pss`、`prss`、`0-y`、`1-y` 和 `w-y`；数字本身是节点，保留原始列位与深度层次，竖腿和斜腿连接父项。`--view` 与 `--track` 只用于 `0-y` 与 `bms` 的 `numbers`/`matrix` 原位对读，其他体系传入 `view` 返回 `diagram/invalid-option`。块记录图消费 `--record` 指向的已保存记录，或按 `--index <n>` 直接采样术语取得块记录，以对齐的输入、副本和输出三行绘制，输入行区分好/坏/删除列，非零增量标在受影响的副本格旁；直接采样不把绘制重新当作一次展开推理。`--leg-based-ascension` 可配合 `w-y` 的基本列与块图入口，规则版本随之记为 `@2`；只允许 `--kind expansion|block` 且仅限 `w-y`。基本列模式采样同一项并支持 `--take` 或 `--indices <i,j,...>`；`--index <n>` 保持 `u64` 精确值并作为单指标采样。连续模式将结果作为下次输入，使用一个 `--index` 与 `--take`。`nat` 和 `goodstein` 没有基本列规则，未给 `--steps` 的展开图返回 `diagram/unsupported`。`--steps <n>` 仅配合 `--kind expansion` 和 `goodstein`/`hydra`：运行有界推导记录（Goodstein 序列或 Hydra 战斗），再把已记录步骤交由 `reduction(trace)` 绘制；此时输出 `mode=steps`，边标签为 `#1`、`#2`…，规则只列实际步骤使用的 `goodstein/step@1` 或 `hydra/step@1`，不能与 `--index`、`--indices`、`--mode`、`--record`、`--take`、`--budget` 组合；步数上限不是数学停机，不画停止标记。图形消费已有记录，保留 `summary.stop` 与 `summary.truncated`：计算停止（规则不适用、预算耗尽、取消、资源上限）用短停止标记，与显示裁剪分别标记；列或切片被裁剪时默认不高亮可见末列，并标明显示窗口不是真实末列。计算停止与裁剪同时发生时保留计算 stop 的 code 与消息，并追加裁剪说明。 |
+| `draw` | [diagram.ts](../projects/googology.ts/packages/googology/src/diagram.ts)、`drawAbyss`、`drawExpansion`、`drawBlock` | `abyss` 图接受 `bms`、`pss`、`prss`、`0-y`、`1-y` 和 `w-y`；数字本身是节点，保留原始列位与深度层次，竖腿和斜腿连接父项。`--view` 与 `--track` 只用于 `0-y` 与 `bms` 的 `numbers`/`matrix` 原位对读，其他体系传入 `view` 返回 `diagram/invalid-option`。块记录图消费 `--record` 指向的已保存记录，或按 `--index <n>` 直接采样术语取得块记录，以对齐的输入、副本和输出三行绘制，输入行区分好/坏/删除列，非零增量标在受影响的副本格旁；直接采样不把绘制重新当作一次展开推理。`--leg-based-ascension` 可配合 `w-y` 的基本列与块图入口，规则版本随之记为 `@2`；只允许 `--kind expansion|block` 且仅限 `w-y`。基本列模式采样同一项并支持 `--take` 或 `--indices <i,j,...>`；`--index <n>` 保持 `u64` 精确值并作为单指标采样。连续模式将结果作为下次输入，使用一个 `--index` 与 `--take`。`nat` 和 `goodstein` 没有基本列规则，未给 `--steps` 的展开图返回 `diagram/unsupported`。`--steps <n>` 仅配合 `--kind expansion` 和 `goodstein`/`hydra`：运行有界推导记录（Goodstein 序列或 Hydra 战斗），再把已记录步骤交由 `reduction(trace)` 绘制；此时输出 `mode=steps`，边标签为 `#1`、`#2`…，规则只列实际步骤使用的 `goodstein/step@1` 或 `hydra/step@1`，不能与 `--index`、`--indices`、`--mode`、`--record`、`--trace`、`--take`、`--budget` 组合；步数上限不是数学停机，不画停止标记。`--trace <path>` 仅配合 `--kind expansion`，读取 `gog trace --out` 保存的 `schema: 1` 推导记录，经严格链式校验后仅消费记录重画步进链，不调用 `sequence()`/`battle()` 重算；不能与 `--steps`、`--record`、`--index`、`--indices`、`--mode`、`--take`、`--budget` 组合，位置项与 `--system` 必须与记录的体系及起点一致，缺字段、断链、跳号、非 `expanded` 状态或错误规则均返回 `diagram/invalid-option`。图形消费已有记录，保留 `summary.stop` 与 `summary.truncated`：计算停止（规则不适用、预算耗尽、取消、资源上限）用短停止标记，与显示裁剪分别标记；列或切片被裁剪时默认不高亮可见末列，并标明显示窗口不是真实末列。计算停止与裁剪同时发生时保留计算 stop 的 code 与消息，并追加裁剪说明。 |
 | `example` | [examples.ts](../projects/googology.ts/packages/googology/src/examples.ts)、[独立预期](../projects/googology.ts/packages/googology/examples/) | 核对 `result.json`、`formula.tex` 和 SVG。TeX 片段不带数学环境分隔符。 |
 | `research` | [研究记录](research.md)、[research-figure.ts](../projects/googology.ts/packages/googology/src/research-figure.ts) | 只输出记录中已有的证据。三行提升案例已由有限 BM4 引擎在指标 2 上计算复制列族与升迁格；复制模型示意图不是实际展开轨迹，序数主张仍未证明；没有复现的差异不填 `firstDivergence`。 |
 | `catalog`、`support` | [记号目录](catalog.md)、[支持矩阵](support.md) | 方案状态、版本和子域必须一致。目录收录不代表可执行。 |
@@ -62,8 +62,10 @@
 | `gog step goodstein:'g[2](ω + 1)' --json` | 得到 `g[3](ω)`，退出码 0 |
 | `gog step cnf:1 --json` | 报告 `not-applicable`，退出码 1 |
 | `gog trace goodstein:'g[2](ω + 1)' --max-steps 2 --json` | 两条轨迹项，首项 `g[3](ω)`，`reason` 为 `step-limit`，退出码 0 |
+| `gog trace goodstein:'g[2](ω + 1)' --max-steps 2 --out trace.json` | 写出 `schema: 1` 推导记录，标准输出 `wrote trace.json`，退出码 0 |
 | `gog trace cnf:1` | 标准错误含 `rule/not-applicable`，退出码 1 |
 | `gog draw cnf:ω^2 --kind expansion --indices 2,9007199254740993 --budget 1000 --json` | 两条采样指标精确保留为 `"2"` 与 `"9007199254740993"`，退出码 0 |
 | `gog draw goodstein:"g[2](ω + 1)" --kind expansion --steps 2 --json` | `mode=steps`，三节点两条 `#n` 边，规则含 `goodstein/step@1`，退出码 0 |
+| `gog draw goodstein:"g[2](ω + 1)" --kind expansion --trace trace.json --json` | 从保存记录回放相同步进链，不重新推导，退出码 0 |
 | `gog draw hydra:"(()(()))" --kind expansion --steps 2 --json` | `mode=steps`，规则含 `hydra/step@1`，不混入基本列规则，退出码 0 |
 | `gog draw goodstein:"g[2](1)" --kind expansion` | 未给 `--steps` 时标准错误含 `diagram/unsupported`，不猜测基本列，退出码 2 |

@@ -832,7 +832,73 @@ pub fn reduction(
         }
         _ => ChainMode::Continuous,
     };
+    if mode == ChainMode::Steps {
+        validate_step_chain(system, source, steps)?;
+    }
     chain_figure(system, version, source, steps, mode)
+}
+
+fn validate_step_chain(system: SystemId, source: &str, steps: &[DiagramStep]) -> std::result::Result<(), DiagramError> {
+    if steps.is_empty() {
+        return Err(DiagramError::invalid_option(
+            "steps",
+            "a step chain must contain at least one recorded step",
+        ));
+    }
+    let expected_rule = match system {
+        SystemId::Goodstein => "goodstein/step@1",
+        SystemId::Hydra => "hydra/step@1",
+        other => {
+            return Err(DiagramError::invalid_option(
+                "steps",
+                format!("the `{}` system has no step-chain rule", other.as_str()),
+            ));
+        }
+    };
+    let mut previous = source;
+    for (position, step) in steps.iter().enumerate() {
+        let where_index = format!("steps[{position}].index");
+        if step.index != position as u64 + 1 {
+            return Err(DiagramError::invalid_option(
+                where_index,
+                format!("step indexes must be contiguous from 1; expected {}", position + 1),
+            ));
+        }
+        let where_from = format!("steps[{position}].from");
+        if step.from != previous {
+            return Err(DiagramError::invalid_option(
+                where_from,
+                "the step input must continue the previous recorded term",
+            ));
+        }
+        let where_status = format!("steps[{position}].status");
+        if step.status != "expanded" {
+            return Err(DiagramError::invalid_option(
+                where_status,
+                "a step chain only accepts expanded steps; stop information belongs to the trace reason",
+            ));
+        }
+        let Some(result) = step.result.as_deref() else {
+            return Err(DiagramError::invalid_option(
+                format!("steps[{position}].result"),
+                "an expanded step must carry a result",
+            ));
+        };
+        if result.is_empty() {
+            return Err(DiagramError::invalid_option(
+                format!("steps[{position}].result"),
+                "an expanded step result must not be empty",
+            ));
+        }
+        if step.rule.as_deref() != Some(expected_rule) {
+            return Err(DiagramError::invalid_option(
+                format!("steps[{position}].rule"),
+                format!("a {} step chain must cite {expected_rule}", system.as_str()),
+            ));
+        }
+        previous = result;
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2309,6 +2375,48 @@ mod tests {
         ];
         let error = GogError::from(reduction(SystemId::Hydra, "1", "((()))", &mixed).unwrap_err());
         assert_eq!(error.code(), "diagram/invalid-option");
+    }
+
+    #[test]
+    fn step_chains_reject_empty_skipped_broken_and_stop_steps() {
+        let step = |index: u64, from: &str, result: &str, status: &str| DiagramStep {
+            index,
+            from: from.to_string(),
+            result: Some(result.to_string()),
+            rule: Some("goodstein/step@1".to_string()),
+            status: status.to_string(),
+        };
+
+        let empty = GogError::from(reduction(SystemId::Goodstein, "1", "g[2](ω)", &[]).unwrap_err());
+        assert_eq!(empty.code(), "diagram/invalid-option");
+        assert_eq!(empty.params()["option"], serde_json::json!("steps"));
+
+        let skipped = vec![step(2, "g[2](ω)", "g[3](2)", "expanded")];
+        let error = GogError::from(reduction(SystemId::Goodstein, "1", "g[2](ω)", &skipped).unwrap_err());
+        assert_eq!(error.code(), "diagram/invalid-option");
+        assert_eq!(error.params()["option"], serde_json::json!("steps[0].index"));
+
+        let first = step(1, "g[2](ω)", "g[3](2)", "expanded");
+        let broken = vec![first.clone(), step(2, "g[99](ω)", "g[4](1)", "expanded")];
+        let error = GogError::from(reduction(SystemId::Goodstein, "1", "g[2](ω)", &broken).unwrap_err());
+        assert_eq!(error.code(), "diagram/invalid-option");
+        assert_eq!(error.params()["option"], serde_json::json!("steps[1].from"));
+
+        let stop = vec![step(1, "g[2](ω)", "g[3](2)", "not-applicable")];
+        let error = GogError::from(reduction(SystemId::Goodstein, "1", "g[2](ω)", &stop).unwrap_err());
+        assert_eq!(error.code(), "diagram/invalid-option");
+        assert_eq!(error.params()["option"], serde_json::json!("steps[0].status"));
+
+        let hydra_step = vec![DiagramStep {
+            index: 1,
+            from: "(()())".to_string(),
+            result: Some("(())".to_string()),
+            rule: Some("hydra/step@1".to_string()),
+            status: "expanded".to_string(),
+        }];
+        let error = GogError::from(reduction(SystemId::Hydra, "1", "((()))", &hydra_step).unwrap_err());
+        assert_eq!(error.code(), "diagram/invalid-option");
+        assert_eq!(error.params()["option"], serde_json::json!("steps[0].from"));
     }
 
     #[test]

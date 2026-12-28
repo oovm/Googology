@@ -29,7 +29,8 @@ import { researchFigure } from './research-figure.js';
 import type { ResearchCase } from './research.js';
 import * as service from './service.js';
 import { bridges, compare, fgh, hardy, hydra, parseTerm, rules, sgh, systems, version } from './systems.js';
-import type { AnyTerm, DerivationTrace } from './terms.js';
+import type { AnyTerm, DerivationTrace, DerivationTraceRecord } from './terms.js';
+import { parseDerivationTraceRecord, toDerivationTraceRecord } from './terms.js';
 import type { Basis, CompareResult, ComparisonKind, DiagramKind, ExpansionMode, GrowthResult, SystemId } from './types.js';
 
 type Term = AnyTerm;
@@ -757,15 +758,29 @@ cli.command('step', 'cli.cmd.step')
 cli.command('trace', 'cli.cmd.trace')
     .option('--system <system>', 'cli.opt.system')
     .option('--max-steps <n>', 'cli.opt.maxSteps')
+    .option('--out <path>', 'cli.opt.traceOut')
     .actionCtx((options, _args, ctx) =>
-        guard(ctx, () => {
-            const raw = positional(options, 0, ctx, 'gog trace <term> [--system <id>] [--max-steps <n>]');
+        guard(ctx, async () => {
+            const raw = positional(options, 0, ctx, 'gog trace <term> [--system <id>] [--max-steps <n>] [--out <path>]');
             const parsed = parseDerivationInput(raw, systemOption(options));
             const maxSteps = integerOption(options, 'max-steps', 100);
             if (maxSteps < 1 || maxSteps > 10_000) {
                 throw new GoogologyError('cli/invalid-number', '`--max-steps` must be between 1 and 10000');
             }
-            return renderTrace(mapTrace(parsed, maxSteps), ctx, flag(options, 'json'));
+            const trace = mapTrace(parsed, maxSteps);
+            const out = optionText(options, 'out');
+            if (out !== undefined) {
+                await writeFile(out, `${JSON.stringify(toDerivationTraceRecord(trace), null, 2)}\n`, 'utf8');
+            }
+            if (flag(options, 'json')) {
+                printJson(trace);
+                return 0;
+            }
+            if (out !== undefined) {
+                ctx.stdout(`wrote ${out}`);
+                return 0;
+            }
+            return renderTrace(trace, ctx, false);
         }),
     );
 
@@ -846,6 +861,7 @@ cli.command('draw', 'cli.cmd.draw')
     .option('--track <n>', 'cli.opt.diagramTrack')
     .option('--mode <mode>', 'cli.opt.mode')
     .option('--record <path>', 'cli.opt.record')
+    .option('--trace <path>', 'cli.opt.traceRecord')
     .option('--take <n>', 'cli.opt.take')
     .option('--index <n>', 'cli.opt.index')
     .option('--indices <list>', 'cli.opt.indices')
@@ -859,15 +875,68 @@ cli.command('draw', 'cli.cmd.draw')
                 options,
                 0,
                 ctx,
-                'gog draw <term> --kind abyss|expansion|block [--system <id>] [--view numbers|matrix] [--track <n>] [--mode fundamental-sequence|continuous] [--steps <n>] [--take <n>] [--indices <i,j,...>] [--index <n>] [--budget <n>] [--record <path>] [--out <path>] [--json]',
+                'gog draw <term> --kind abyss|expansion|block [--system <id>] [--view numbers|matrix] [--track <n>] [--mode fundamental-sequence|continuous] [--steps <n>] [--trace <path>] [--take <n>] [--indices <i,j,...>] [--index <n>] [--budget <n>] [--record <path>] [--out <path>] [--json]',
             );
-            const parsed = parseInput(raw, systemOption(options));
             const kind = diagramKindOption(options, ctx);
             const mode = expansionModeOption(options);
             const take = integerOption(options, 'take', 4);
             const index = indexOption(options, 'index', 0n);
             const indices = indicesOption(options, 'indices');
             const budget = integerOption(options, 'budget', 8192);
+            const tracePath = optionText(options, 'trace');
+            let traceRecord: DerivationTraceRecord | undefined;
+            let parsed: Term;
+            if (tracePath !== undefined) {
+                if (kind !== 'expansion') {
+                    throw new GoogologyError('diagram/invalid-option', '`--trace` applies only to `--kind expansion`');
+                }
+                if (
+                    optionText(options, 'steps') !== undefined ||
+                    optionText(options, 'record') !== undefined ||
+                    indices !== undefined ||
+                    optionText(options, 'index') !== undefined ||
+                    optionText(options, 'mode') !== undefined ||
+                    optionText(options, 'take') !== undefined ||
+                    optionText(options, 'budget') !== undefined
+                ) {
+                    throw new GoogologyError(
+                        'diagram/invalid-option',
+                        '`--trace` cannot be combined with `--steps`, `--record`, `--index`, `--indices`, `--mode`, `--take` or `--budget`',
+                    );
+                }
+                let stored: unknown;
+                try {
+                    stored = JSON.parse(await readFile(tracePath, 'utf8'));
+                } catch (error) {
+                    throw new GoogologyError(
+                        'diagram/invalid-option',
+                        `could not read derivation record \`${tracePath}\`: ${error instanceof Error ? error.message : String(error)}`,
+                    );
+                }
+                traceRecord = parseDerivationTraceRecord(stored);
+                const givenSystem = systemOption(options);
+                if (givenSystem !== undefined && givenSystem !== traceRecord.system) {
+                    throw new GoogologyError('diagram/invalid-option', '`--system` does not match the derivation record system', {
+                        params: { system: givenSystem },
+                    });
+                }
+                parsed = parseDerivationInput(raw, givenSystem ?? traceRecord.system);
+                if (parsed.system !== traceRecord.system) {
+                    throw new GoogologyError('diagram/invalid-option', 'the term system does not match the derivation record', {
+                        params: { system: parsed.system },
+                    });
+                }
+                if (parsed.text !== traceRecord.start) {
+                    throw new GoogologyError('diagram/invalid-option', 'the term does not match the derivation record start', {
+                        params: { expected: traceRecord.start, value: parsed.text },
+                    });
+                }
+            } else {
+                const inputSystem = systemOption(options);
+                parsed = optionText(options, 'steps') !== undefined
+                    ? parseDerivationInput(raw, inputSystem)
+                    : parseInput(raw, inputSystem);
+            }
             if (take < 1) {
                 throw new GoogologyError('diagram/invalid-option', '`--take` must be at least 1');
             }
@@ -914,10 +983,14 @@ cli.command('draw', 'cli.cmd.draw')
                     optionText(options, 'index') !== undefined ||
                     optionText(options, 'mode') !== undefined ||
                     optionText(options, 'record') !== undefined ||
+                    optionText(options, 'trace') !== undefined ||
                     optionText(options, 'take') !== undefined ||
                     optionText(options, 'budget') !== undefined
                 ) {
-                    throw new GoogologyError('diagram/invalid-option', '`--steps` cannot be combined with `--index`, `--indices`, `--mode`, `--record`, `--take` or `--budget`');
+                    throw new GoogologyError(
+                        'diagram/invalid-option',
+                        '`--steps` cannot be combined with `--index`, `--indices`, `--mode`, `--record`, `--trace`, `--take` or `--budget`',
+                    );
                 }
                 derivationSteps = integerOption(options, 'steps', 0);
                 if (derivationSteps < 1) {
@@ -940,7 +1013,9 @@ cli.command('draw', 'cli.cmd.draw')
                       ? await drawBlock(parsed, options, index, budget, legBasedAscension)
                       : derivationSteps !== undefined
                         ? drawStepChain(parsed, derivationSteps)
-                        : drawExpansion(parsed, mode, take, index, indices, budget, optionText(options, 'index') !== undefined, legBasedAscension);
+                        : traceRecord !== undefined
+                          ? reduction(traceRecord)
+                          : drawExpansion(parsed, mode, take, index, indices, budget, optionText(options, 'index') !== undefined, legBasedAscension);
             const out = optionText(options, 'out');
             if (out !== undefined) {
                 await writeFile(out, figure.svg, 'utf8');

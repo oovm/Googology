@@ -41,6 +41,8 @@
 
 图种可用性以 [features.json](features.json) 的 `diagrams` 账本为准：`abyss` 图覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y`、`w-y`，统一以数字本身作节点，保留原列位与深度层次，竖腿和斜腿连接父项。BMS 与 0-Y 支持原位切换 `numbers`/`matrix` 读法与 `track`，其他体系传入 `view` 返回 `diagram/invalid-option`。有基本列规则的体系提供展开图（`bocf`、`mocf`、`pss`、`0-y`、`1-y`、`w-y` 为部分覆盖）；`hydra` 另有规则斩首的记录驱动步进链，`goodstein` 仅提供规则步进链（`expansion` 标记为部分覆盖）。步进链使用 `mode=steps` 与 `#n` 步号标签，不冒充基本列指标 `[i]`，也不把步数上限画成数学停机。块记录图覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y`、`w-y`，以对齐的输入、副本和输出三行呈现，保留好/坏/删除列及非零增量；`w-y` 的块图按所选设置标明 `w-y/fundamental-sequence@1` 或 `@2`。没有对应图种时 API 返回 `diagram/unsupported`，不猜测形状。
 
+推导记录可与图一起保存：`DerivationTraceRecord` 带 `schema: 1`，由 `toDerivationTraceRecord` 生成，`parseDerivationTraceRecord` 与 `diagram.reduction` 共用严格校验，只接受 `goodstein`/`hydra`、匹配已安装版本且非空的 `ruleset`、非空步骤、从 1 连续递增的步号、首尾衔接的 `from`/`result`、`text === result`、`status === "expanded"` 与对应的 `*/step@1` 规则身份；`finished` 必须与 `reason === "finished"` 一致。校验只检查结构与链式关系，不解析项也不重跑数学规则；`gog draw --trace` 与 Rust 展示层只消费通过校验的记录，篡改或断链返回 `diagram/invalid-option`。
+
 ## 展开验收条件
 
 将展开能力标为 `supported` 前，须锁定规则版本与来源，按固定指标复现来源中的展开，记录父列、复制部分、副本数和新增列，并在超出适用域时返回类型化错误。

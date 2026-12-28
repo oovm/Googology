@@ -11,13 +11,16 @@ import {
     convertTerm,
     rankTerm,
     compareTerms,
+    parseDerivationTraceRecord,
     replayRunRecord,
     runPlan,
+    toDerivationTraceRecord,
     toRunRecord,
 } from './terms.js';
 import type {
     AnyTerm,
     ConversionResult,
+    DerivationTraceRecord,
     FundamentalSequence,
     OrdinalTerm,
     RankResult,
@@ -34,7 +37,8 @@ import { bridges, fgh, hardy, resumeGrowth, rules, sgh } from './systems.js';
 export { compareTerms as compare, rankTerm as rank, convertTerm as convert };
 export { bridges, fgh, hardy, resumeGrowth, rules, sgh };
 export { replayRunRecord, toRunRecord };
-export type { RunPlanRecord, RunRecord, RunReplay, RunStepRecord };
+export { parseDerivationTraceRecord, toDerivationTraceRecord };
+export type { DerivationTraceRecord, RunPlanRecord, RunRecord, RunReplay, RunStepRecord };
 
 /** Returns the fundamental sequence of a term that supports expansion. */
 export function fundamentalSequence<T extends OrdinalTerm>(

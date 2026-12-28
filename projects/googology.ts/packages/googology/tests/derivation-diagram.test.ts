@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { reduction } from '../src/diagram.js';
+import { parseDerivationTraceRecord, toDerivationTraceRecord } from '../src/operations.js';
 import { goodstein, hydra } from '../src/systems.js';
 
 test('derivation traces preserve rules and feed step-mode Goodstein figures', () => {
@@ -94,6 +95,49 @@ test('an empty derivation trace is rejected instead of drawing a fake chain', ()
                 finished: true,
                 reason: 'finished',
             }),
+        (error: { code?: string }) => error.code === 'diagram/invalid-option',
+    );
+});
+
+test('derivation records round-trip with schema 1 and render from the saved record', () => {
+    const trace = goodstein.parse('g[2](ω + 1)').sequence({ maxSteps: 2 });
+    const record = toDerivationTraceRecord(trace);
+    assert.equal(record.schema, 1);
+    assert.deepEqual(parseDerivationTraceRecord(JSON.parse(JSON.stringify(record))), record);
+    assert.deepEqual(record.steps, trace.steps);
+    const figure = reduction(record);
+    assert.equal(figure.summary.mode, 'steps');
+    assert.match(figure.svg, /#1/);
+    assert.match(figure.svg, /#2/);
+});
+
+test('derivation record validation rejects malformed or tampered chains', () => {
+    const trace = goodstein.parse('g[2](ω + 1)').sequence({ maxSteps: 2 });
+    const record = toDerivationTraceRecord(trace);
+    const clone = () => JSON.parse(JSON.stringify(record)) as Record<string, any>;
+
+    const cases: Array<[string, Record<string, any>]> = [
+        ['missing schema', (() => { const c = clone(); delete c.schema; return c; })()],
+        ['wrong schema', { ...clone(), schema: 2 }],
+        ['wrong system', { ...clone(), system: 'cnf' }],
+        ['wrong ruleset', { ...clone(), ruleset: 'goodstein@2' }],
+        ['wrong reason flag', { ...clone(), reason: 'finished' }],
+        ['empty steps', { ...clone(), steps: [] }],
+        ['skipped index', { ...clone(), steps: [{ ...clone().steps[1], index: 2 }] }],
+        ['broken chain', { ...clone(), steps: [{ ...clone().steps[0] }, { ...clone().steps[1], from: 'g[99](ω)' }] }],
+        ['mismatched text', { ...clone(), steps: [{ ...clone().steps[0], text: 'g[4](ω)' }, clone().steps[1]] }],
+        ['wrong rule', { ...clone(), steps: [{ ...clone().steps[0], rule: 'goodstein/fundamental-sequence@1' }, clone().steps[1]] }],
+        ['non-expanded status', { ...clone(), steps: [{ ...clone().steps[0], status: 'not-applicable' }, clone().steps[1]] }],
+    ];
+    for (const [name, value] of cases) {
+        assert.throws(
+            () => parseDerivationTraceRecord(value),
+            (error: { code?: string }) => error.code === 'diagram/invalid-option',
+            name,
+        );
+    }
+    assert.throws(
+        () => reduction({ ...record, steps: [{ ...record.steps[0], from: 'g[99](ω)' }, record.steps[1]] }),
         (error: { code?: string }) => error.code === 'diagram/invalid-option',
     );
 });

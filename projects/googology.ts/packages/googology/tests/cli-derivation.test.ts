@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -184,4 +185,155 @@ test('--steps rejects systems, kinds and options outside the derivation figure',
     const wrongKind = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'abyss', '--steps', '2']);
     assert.equal(wrongKind.status, 2);
     assert.match(wrongKind.stderr, /diagram\/invalid-option/);
+});
+
+function tempDir(t: { after: (fn: () => void) => void }): string {
+    const dir = mkdtempSync(path.join(tmpdir(), 'googology-trace-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    return dir;
+}
+
+test('the CLI saves schema-1 derivation records and replays the same step chain', (t) => {
+    const dir = tempDir(t);
+    const recordPath = path.join(dir, 'goodstein.json');
+    const saved = run(['trace', 'goodstein:g[2](ω + 1)', '--max-steps', '2', '--out', recordPath]);
+    assert.equal(saved.status, 0, saved.stderr);
+    assert.match(saved.stdout, /wrote /);
+    const record = JSON.parse(readFileSync(recordPath, 'utf8')) as {
+        schema: number;
+        system: string;
+        ruleset: string;
+        start: string;
+        steps: Record<string, unknown>[];
+        finished: boolean;
+        reason: string;
+    };
+    assert.equal(record.schema, 1);
+    assert.equal(record.system, 'goodstein');
+    assert.equal(record.ruleset, 'goodstein@1');
+    assert.equal(record.start, 'g[2](ω + 1)');
+    assert.deepEqual(record.steps.map((step) => step.index), [1, 2]);
+    for (const step of record.steps) {
+        assert.equal(step.from !== undefined, true);
+        assert.equal(step.result, step.text);
+        assert.equal(step.rule, 'goodstein/step@1');
+        assert.equal(step.status, 'expanded');
+    }
+
+    const direct = run(['--json', 'draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--steps', '2']);
+    assert.equal(direct.status, 0, direct.stderr);
+    const replay = run(['--json', 'draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--trace', recordPath]);
+    assert.equal(replay.status, 0, replay.stderr);
+    assert.deepEqual(JSON.parse(replay.stdout), JSON.parse(direct.stdout));
+
+    const svgDirect = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--steps', '2']);
+    const svgReplay = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--trace', recordPath]);
+    assert.equal(svgDirect.status, 0, svgDirect.stderr);
+    assert.equal(svgReplay.status, 0, svgReplay.stderr);
+    assert.equal(svgReplay.stdout, svgDirect.stdout);
+
+    const hydraRecordPath = path.join(dir, 'hydra.json');
+    const hydraSaved = run(['trace', 'hydra:(()(()))', '--max-steps', '2', '--out', hydraRecordPath]);
+    assert.equal(hydraSaved.status, 0, hydraSaved.stderr);
+    const hydraReplay = run(['--json', 'draw', 'hydra:(()(()))', '--kind', 'expansion', '--trace', hydraRecordPath]);
+    assert.equal(hydraReplay.status, 0, hydraReplay.stderr);
+    const hydraSummary = JSON.parse(hydraReplay.stdout) as {
+        mode?: string;
+        nodes: number;
+        edges: number;
+        stop?: unknown;
+        rules: { id: string }[];
+    };
+    assert.equal(hydraSummary.mode, 'steps');
+    assert.equal(hydraSummary.nodes, 3);
+    assert.equal(hydraSummary.edges, 2);
+    assert.equal(hydraSummary.stop, undefined);
+    assert.deepEqual(
+        hydraSummary.rules.map((rule) => rule.id),
+        ['hydra/syntax@1', 'hydra/step@1'],
+    );
+});
+
+test('draw --trace renders recorded steps without rerunning the derivation and rejects tampering', (t) => {
+    const dir = tempDir(t);
+    const recordPath = path.join(dir, 'synthetic.json');
+    const record = {
+        schema: 1,
+        system: 'goodstein',
+        ruleset: 'goodstein@1',
+        start: 'g[2](ω + 1)',
+        steps: [
+            {
+                index: 1,
+                text: 'g[99](7)',
+                from: 'g[2](ω + 1)',
+                result: 'g[99](7)',
+                rule: 'goodstein/step@1',
+                status: 'expanded',
+            },
+            {
+                index: 2,
+                text: 'g[100](6)',
+                from: 'g[99](7)',
+                result: 'g[100](6)',
+                rule: 'goodstein/step@1',
+                status: 'expanded',
+            },
+        ],
+        finished: false,
+        reason: 'step-limit',
+    };
+    writeFileSync(recordPath, JSON.stringify(record), 'utf8');
+    const replay = run(['--json', 'draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--trace', recordPath]);
+    assert.equal(replay.status, 0, replay.stderr);
+    const summary = JSON.parse(replay.stdout) as {
+        mode?: string;
+        steps: { from: string; result?: string; rule?: string }[];
+    };
+    assert.equal(summary.mode, 'steps');
+    assert.deepEqual(summary.steps.map((step) => step.result), ['g[99](7)', 'g[100](6)']);
+    assert.equal(summary.steps[0]?.from, 'g[2](ω + 1)');
+    assert.equal(summary.steps[0]?.rule, 'goodstein/step@1');
+
+    const tampered: Array<[string, Record<string, unknown>]> = [
+        ['wrong schema', { ...record, schema: 2 }],
+        ['skipped index', { ...record, steps: [{ ...record.steps[1], index: 2 }] }],
+        ['broken chain', { ...record, steps: [record.steps[0], { ...record.steps[1], from: 'g[98](7)' }] }],
+        ['mismatched text', { ...record, steps: [{ ...record.steps[0], text: 'g[98](7)' }, record.steps[1]] }],
+        ['wrong rule', { ...record, steps: [{ ...record.steps[0], rule: 'goodstein/fundamental-sequence@1' }, record.steps[1]] }],
+        ['non-expanded status', { ...record, steps: [{ ...record.steps[0], status: 'not-applicable' }, record.steps[1]] }],
+        ['wrong reason flag', { ...record, reason: 'finished' }],
+    ];
+    for (const [name, value] of tampered) {
+        const tamperedPath = path.join(dir, `${name.replace(/ /g, '-')}.json`);
+        writeFileSync(tamperedPath, JSON.stringify(value), 'utf8');
+        const result = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--trace', tamperedPath]);
+        assert.equal(result.status, 2, `${name}: ${result.stderr}`);
+        assert.match(result.stderr, /diagram\/invalid-option/, name);
+    }
+
+    const wrongSystem = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--trace', recordPath, '--system', 'cnf']);
+    assert.equal(wrongSystem.status, 2);
+    assert.match(wrongSystem.stderr, /diagram\/invalid-option/);
+
+    const wrongTerm = run(['draw', 'goodstein:g[3](ω)', '--kind', 'expansion', '--trace', recordPath]);
+    assert.equal(wrongTerm.status, 2);
+    assert.match(wrongTerm.stderr, /diagram\/invalid-option/);
+
+    const wrongKind = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'abyss', '--trace', recordPath]);
+    assert.equal(wrongKind.status, 2);
+    assert.match(wrongKind.stderr, /diagram\/invalid-option/);
+
+    for (const args of [
+        ['--steps', '1'],
+        ['--record', recordPath],
+        ['--mode', 'continuous'],
+        ['--take', '1'],
+        ['--index', '0'],
+        ['--budget', '100'],
+    ]) {
+        const result = run(['draw', 'goodstein:g[2](ω + 1)', '--kind', 'expansion', '--trace', recordPath, ...args]);
+        assert.equal(result.status, 2, args.join(' '));
+        assert.match(result.stderr, /diagram\/invalid-option/, args.join(' '));
+    }
 });

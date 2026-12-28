@@ -132,6 +132,11 @@ export interface DerivationTrace {
     readonly reason: 'finished' | 'step-limit' | 'not-applicable';
 }
 
+/** A saved derivation trace with an explicit schema version. */
+export interface DerivationTraceRecord extends DerivationTrace {
+    readonly schema: 1;
+}
+
 /** Options for a bounded derivation run. */
 export interface DerivationOptions {
     /** Maximum number of steps. Defaults to 100 and is capped at 10000. */
@@ -1720,6 +1725,153 @@ function derive(
     throw new GoogologyError('rule/not-applicable', `the \`${system}\` system has no bounded derivation driver`, {
         params: { system },
     });
+}
+
+function derivationInvalid(message: string, params?: Readonly<Record<string, unknown>>): never {
+    throw new GoogologyError('diagram/invalid-option', message, params === undefined ? undefined : { params });
+}
+
+/** Validates one recorded derivation chain without parsing terms or rerunning rules. */
+export function validateDerivationTrace(value: unknown): DerivationTrace {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        derivationInvalid('a derivation trace must be an object');
+    }
+    const raw = value as Record<string, unknown>;
+    if (raw.schema !== undefined && raw.schema !== 1) {
+        derivationInvalid('a derivation record must have schema 1', { field: 'schema', value: String(raw.schema) });
+    }
+    const system = raw.system;
+    if (system !== 'goodstein' && system !== 'hydra') {
+        derivationInvalid('a derivation trace only supports `goodstein` and `hydra`', {
+            field: 'system',
+            value: String(system),
+        });
+    }
+    const expectedRuleset = `${system}@${installedVersion(system)}`;
+    if (typeof raw.ruleset !== 'string' || raw.ruleset !== expectedRuleset) {
+        derivationInvalid(`a ${system} derivation record must pin ruleset \`${expectedRuleset}\``, {
+            field: 'ruleset',
+            value: String(raw.ruleset),
+        });
+    }
+    if (typeof raw.start !== 'string' || raw.start.length === 0) {
+        derivationInvalid('a derivation trace needs a non-empty `start`', { field: 'start' });
+    }
+    const start = raw.start;
+    const finished = raw.finished;
+    if (typeof finished !== 'boolean') {
+        derivationInvalid('the derivation trace field `finished` must be a boolean', { field: 'finished' });
+    }
+    const reason = raw.reason;
+    if (reason !== 'finished' && reason !== 'step-limit' && reason !== 'not-applicable') {
+        derivationInvalid('the derivation trace field `reason` is not a recognized stop reason', {
+            field: 'reason',
+            value: String(reason),
+        });
+    }
+    if (finished !== (reason === 'finished')) {
+        derivationInvalid('the derivation trace `finished` flag must agree with `reason`', {
+            field: 'reason',
+            value: reason,
+        });
+    }
+    if (!Array.isArray(raw.steps) || raw.steps.length === 0) {
+        derivationInvalid('a derivation trace must contain at least one step', { field: 'steps' });
+    }
+    const expectedRule = `${system}/step@1`;
+    const steps: DerivationStep[] = [];
+    let previous = start;
+    for (let offset = 0; offset < raw.steps.length; offset += 1) {
+        const rawStep: unknown = raw.steps[offset];
+        const where = `steps[${offset}]`;
+        if (typeof rawStep !== 'object' || rawStep === null || Array.isArray(rawStep)) {
+            derivationInvalid(`${where} must be an object`, { field: where });
+        }
+        const step = rawStep as Record<string, unknown>;
+        if (typeof step.index !== 'number' || !Number.isSafeInteger(step.index) || step.index !== offset + 1) {
+            derivationInvalid(`${where}.index must be the next contiguous one-based step number ${offset + 1}`, {
+                field: `${where}.index`,
+                value: String(step.index),
+            });
+        }
+        if (typeof step.from !== 'string' || step.from.length === 0) {
+            derivationInvalid(`${where}.from must be a non-empty string`, { field: `${where}.from` });
+        }
+        if (step.from !== previous) {
+            derivationInvalid(`${where}.from must continue the previous term`, {
+                field: `${where}.from`,
+                expected: previous,
+                value: step.from,
+            });
+        }
+        if (typeof step.result !== 'string' || step.result.length === 0) {
+            derivationInvalid(`${where}.result must be a non-empty string`, { field: `${where}.result` });
+        }
+        if (step.text !== step.result) {
+            derivationInvalid(`${where}.text must equal steps[${offset}].result`, {
+                field: `${where}.text`,
+                expected: step.result,
+                value: String(step.text),
+            });
+        }
+        if (step.rule !== expectedRule) {
+            derivationInvalid(`${where}.rule must cite \`${expectedRule}\``, {
+                field: `${where}.rule`,
+                expected: expectedRule,
+                value: String(step.rule),
+            });
+        }
+        if (step.status !== 'expanded') {
+            derivationInvalid(`${where}.status must be expanded; stop information belongs in the trace reason`, {
+                field: `${where}.status`,
+                value: String(step.status),
+            });
+        }
+        if (step.ordinalBefore !== undefined && typeof step.ordinalBefore !== 'string') {
+            derivationInvalid(`${where}.ordinalBefore must be a string when present`, {
+                field: `${where}.ordinalBefore`,
+            });
+        }
+        if (step.ordinalAfter !== undefined && typeof step.ordinalAfter !== 'string') {
+            derivationInvalid(`${where}.ordinalAfter must be a string when present`, {
+                field: `${where}.ordinalAfter`,
+            });
+        }
+        const result = step.result;
+        steps.push({
+            index: step.index,
+            text: result,
+            from: step.from,
+            result,
+            rule: expectedRule,
+            status: 'expanded',
+            ...(step.ordinalBefore === undefined ? {} : { ordinalBefore: step.ordinalBefore }),
+            ...(step.ordinalAfter === undefined ? {} : { ordinalAfter: step.ordinalAfter }),
+        });
+        previous = result;
+    }
+    return { system, ruleset: expectedRuleset, start, steps, finished, reason };
+}
+
+/** Wraps one derivation trace in the versioned saved-record envelope. */
+export function toDerivationTraceRecord(trace: DerivationTrace): DerivationTraceRecord {
+    const validated = validateDerivationTrace(trace);
+    return { schema: 1, ...validated };
+}
+
+/** Parses and strictly validates a saved derivation trace record. */
+export function parseDerivationTraceRecord(value: unknown): DerivationTraceRecord {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        derivationInvalid('a derivation record must be a JSON object');
+    }
+    if ((value as Record<string, unknown>).schema !== 1) {
+        derivationInvalid('a derivation record must have schema 1', {
+            field: 'schema',
+            value: String((value as Record<string, unknown>).schema),
+        });
+    }
+    const validated = validateDerivationTrace(value);
+    return { schema: 1, ...validated };
 }
 
 function checkBudget(value: number, name: string): number {

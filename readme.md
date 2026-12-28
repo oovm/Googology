@@ -187,6 +187,9 @@ pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 -
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
 pnpm gog draw goodstein:"g[2](ω + 1)" --kind expansion --steps 2 --out goodstein-steps.svg --json
 
+pnpm gog trace goodstein:"g[2](ω + 1)" --max-steps 2 --out goodstein-trace.json
+pnpm gog draw goodstein:"g[2](ω + 1)" --kind expansion --trace goodstein-trace.json --out replayed-steps.svg --json
+
 pnpm gog example cnf-index-conventions --json
 pnpm gog example bms-single-step --out projects/googology.ts/sites/homepage/public/examples/bms-single-step
 

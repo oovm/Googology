@@ -19,10 +19,12 @@
             "diagramView": "深渊图读法（numbers 或 matrix）",
             "diagramTrack": "深渊图高亮父关系的列",
             "record": "--kind block 使用的已保存块记录 JSON 路径",
+            "traceRecord": "--kind expansion 使用的已保存推导记录 JSON 路径",
             "mode": "展开读法（fundamental-sequence 或 continuous）",
             "drawSteps": "绘制的确定性推导步数（goodstein 或 hydra）",
             "take": "绘制的取样数或步数（默认 4）",
             "out": "把 SVG 写入该路径，而不是标准输出",
+            "traceOut": "把推导记录 JSON 写入该路径",
             "outDir": "把 result.json、formula.tex 与图示写入该目录"
         },
         "cmd": {
