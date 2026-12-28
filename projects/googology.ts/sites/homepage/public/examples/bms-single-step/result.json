@@ -11,9 +11,9 @@
     1
   ],
   "levels": [
-    0,
-    1,
-    2
+    "0",
+    "1",
+    "2"
   ],
   "steps": [
     {
@@ -23,18 +23,19 @@
       "ruleset": "bms@1",
       "rule": "bms/fundamental-sequence@1",
       "bms": {
-        "parent": 1,
+        "root": 1,
         "good": [
           "(0)"
         ],
         "bad": [
           "(1)"
         ],
-        "copies": 1,
+        "copies": "1",
         "added": [
           "(1)"
         ],
-        "result": "(0)(1)"
+        "result": "(0)(1)",
+        "ascended": []
       }
     },
     {
@@ -44,29 +45,30 @@
       "ruleset": "bms@1",
       "rule": "bms/fundamental-sequence@1",
       "bms": {
-        "parent": 1,
+        "root": 1,
         "good": [
           "(0)"
         ],
         "bad": [
           "(1)"
         ],
-        "copies": 2,
+        "copies": "2",
         "added": [
           "(1)",
           "(1)"
         ],
-        "result": "(0)(1)(1)"
+        "result": "(0)(1)(1)",
+        "ascended": []
       }
     }
   ],
   "selectedIndex": "1",
-  "mountain": {
+  "abyss": {
     "nodes": 3,
     "edges": 2,
     "drawn": {
-      "from": 0,
-      "to": 2,
+      "from": "0",
+      "to": "2",
       "count": 3
     },
     "truncated": false
@@ -76,8 +78,8 @@
     "nodes": 3,
     "edges": 2,
     "drawn": {
-      "from": 0,
-      "to": 1,
+      "from": "0",
+      "to": "1",
       "count": 2
     },
     "truncated": false

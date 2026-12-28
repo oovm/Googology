@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="696" viewBox="0 0 1050 696">
+  <rect id="background" data-role="background" x="0" y="0" width="1050" height="696" fill="#ffffff"/>
+  <text id="title" data-role="title" x="32" y="36" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#111827">Block expansion view</text>
+  <text id="subtitle" data-role="label" x="32" y="58" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#64748b">bms@1 · (0,0,0)(1,1,1)(2,1,0)(1,1,1) · root=0 active_row=2 width=— copies=3</text>
+  <text id="original-label" data-role="label" x="32" y="148" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#111827">original matrix</text>
+  <text id="good-label" data-role="label" x="164" y="110" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="start" fill="#64748b">good (0)</text>
+  <text id="bad-label" data-role="label" x="164" y="110" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="start" fill="#0d7490">bad / copy template (3)</text>
+  <rect id="original-0" data-role="node" x="164" y="120" width="82" height="46" rx="8" fill="#eff6ff" stroke="#0d7490" stroke-width="1.5"/>
+  <text id="original-0-text" data-role="label" x="205" y="147" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(0,0,0)</text>
+  <text id="original-0-name" data-role="label" x="205" y="113" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="middle" fill="#0d7490">bad</text>
+  <rect id="original-1" data-role="node" x="256" y="120" width="82" height="46" rx="8" fill="#eff6ff" stroke="#0d7490" stroke-width="1.5"/>
+  <text id="original-1-text" data-role="label" x="297" y="147" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(1,1,1)</text>
+  <text id="original-1-name" data-role="label" x="297" y="113" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="middle" fill="#0d7490">bad</text>
+  <rect id="original-2" data-role="node" x="348" y="120" width="82" height="46" rx="8" fill="#eff6ff" stroke="#0d7490" stroke-width="1.5"/>
+  <text id="original-2-text" data-role="label" x="389" y="147" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(2,1,0)</text>
+  <text id="original-2-name" data-role="label" x="389" y="113" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="middle" fill="#0d7490">bad</text>
+  <rect id="original-3" data-role="node" x="464" y="120" width="82" height="46" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text id="original-3-text" data-role="label" x="505" y="147" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(1,1,1)</text>
+  <text id="original-3-name" data-role="label" x="505" y="113" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="middle" fill="#b91c1c">removed</text>
+  <text id="rule-section-label" data-role="label" x="32" y="242" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#111827">copy rule</text>
+  <rect id="rule-card" data-role="cluster" x="164" y="208" width="854" height="80" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="rule-label" data-role="label" x="176" y="230" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="start" fill="#111827">rule: bms/fundamental-sequence@2 · root c0 · active row 2 · width — · copies 3</text>
+  <text id="delta-label" data-role="label" x="176" y="250" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#0d7490">Delta per row = (1, 1, 0) · nonzero lift applied only at ascension cells · ascension cells: c0r0 c0r1 c0r2 c1r0 c1r1 c1r2 c2r0 c2r1</text>
+  <text id="template-label" data-role="label" x="176" y="270" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">copy template = (0,0,0)(1,1,1)(2,1,0)</text>
+  <text id="copies-label" data-role="label" x="32" y="360" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#111827">copies</text>
+  <line id="rule-to-copies" data-role="edge" x1="205" y1="288" x2="205" y2="314" stroke="#64748b" stroke-width="1.5"/>
+  <text id="copy-0-label" data-role="label" x="297" y="324" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="middle" fill="#0d7490">copy 0</text>
+  <rect id="added-0" data-role="node" x="164" y="332" width="82" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="added-0-text" data-role="label" x="205" y="359" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(0,0,0)</text>
+  <rect id="added-1" data-role="node" x="256" y="332" width="82" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="added-1-text" data-role="label" x="297" y="359" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(1,1,1)</text>
+  <rect id="added-2" data-role="node" x="348" y="332" width="82" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="added-2-text" data-role="label" x="389" y="359" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(2,1,0)</text>
+  <text id="copy-1-label" data-role="label" x="573" y="324" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="middle" fill="#0d7490">copy 1</text>
+  <rect id="added-3" data-role="node" x="440" y="332" width="82" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="added-3-text" data-role="label" x="481" y="359" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(1,1,0)</text>
+  <rect id="added-4" data-role="node" x="532" y="332" width="82" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="added-4-text" data-role="label" x="573" y="359" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(2,2,1)</text>
+  <rect id="added-5" data-role="node" x="624" y="332" width="82" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="added-5-text" data-role="label" x="665" y="359" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(3,2,0)</text>
+  <text id="copy-2-label" data-role="label" x="849" y="324" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="middle" fill="#0d7490">copy 2</text>
+  <rect id="added-6" data-role="node" x="716" y="332" width="82" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="added-6-text" data-role="label" x="757" y="359" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(2,2,0)</text>
+  <rect id="added-7" data-role="node" x="808" y="332" width="82" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="added-7-text" data-role="label" x="849" y="359" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(3,3,1)</text>
+  <rect id="added-8" data-role="node" x="900" y="332" width="82" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text id="added-8-text" data-role="label" x="941" y="359" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(4,3,0)</text>
+  <text id="final-label" data-role="label" x="32" y="478" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#111827">final result</text>
+  <line id="copies-to-final" data-role="edge" x1="205" y1="402" x2="205" y2="436" stroke="#64748b" stroke-width="1.5"/>
+  <rect id="final-0" data-role="node" x="164" y="450" width="82" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="final-0-text" data-role="label" x="205" y="477" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(0,0,0)</text>
+  <rect id="final-1" data-role="node" x="256" y="450" width="82" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="final-1-text" data-role="label" x="297" y="477" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(1,1,1)</text>
+  <rect id="final-2" data-role="node" x="348" y="450" width="82" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="final-2-text" data-role="label" x="389" y="477" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(2,1,0)</text>
+  <rect id="final-3" data-role="node" x="440" y="450" width="82" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="final-3-text" data-role="label" x="481" y="477" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(1,1,0)</text>
+  <rect id="final-4" data-role="node" x="532" y="450" width="82" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="final-4-text" data-role="label" x="573" y="477" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(2,2,1)</text>
+  <rect id="final-5" data-role="node" x="624" y="450" width="82" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="final-5-text" data-role="label" x="665" y="477" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(3,2,0)</text>
+  <rect id="final-6" data-role="node" x="716" y="450" width="82" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="final-6-text" data-role="label" x="757" y="477" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(2,2,0)</text>
+  <rect id="final-7" data-role="node" x="808" y="450" width="82" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="final-7-text" data-role="label" x="849" y="477" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(3,3,1)</text>
+  <rect id="final-8" data-role="node" x="900" y="450" width="82" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text id="final-8-text" data-role="label" x="941" y="477" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="11" text-anchor="middle" fill="#111827">(4,3,0)</text>
+  <text id="result-label" data-role="label" x="164" y="520" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#111827">final read-back: (0,0,0)(1,1,1)(2,1,0)(1,1,0)(2,2,1)(3,2,0)(2,2,0)(3,3,1)(4,3,0)</text>
+  <text id="tape-label" data-role="label" x="32" y="544" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#111827">candidate columns</text>
+  <text id="candidates-empty" data-role="label" x="32" y="566" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">no candidate chain recorded for this block</text>
+  <ellipse id="legend-0-mark" data-role="legend" cx="48" cy="608" rx="7" ry="7" fill="#2563eb"/>
+  <text id="legend-0-text" data-role="legend" x="68" y="612" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">top to bottom: original (good / bad / removed) → copy rule, delta and ascension → numbered copies → final result</text>
+  <ellipse id="legend-1-mark" data-role="legend" cx="48" cy="634" rx="7" ry="7" fill="#b91c1c"/>
+  <text id="legend-1-text" data-role="legend" x="68" y="638" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">dashed red: removed tail or a rejected candidate; accepted candidates are the only parent edges</text>
+  <line id="legend-2-mark" data-role="legend" x1="38" y1="660" x2="58" y2="660" stroke="#64748b" stroke-width="1.6"/>
+  <text id="legend-2-text" data-role="legend" x="68" y="664" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">the figure draws only this supplied record; no expansion is executed while drawing</text>
+</svg>

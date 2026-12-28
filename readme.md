@@ -38,12 +38,12 @@ release chain.
   not decided and no ordinal value or bridge is registered.
 - 1-Y numeric words (`1-y`): leading-one positive words expanded by the official
   `whYmountain` mountain, diagonal bad-root and Mt.Fuji numerical rules, with
-  lexicographic notation order and a layered mountain figure. Only finite
+  lexicographic notation order and a layered abyss figure. Only finite
   numerical expansion is claimed; no ordinal value or bridge is registered.
 - ω-Y numeric words (`w-y`): leading-one positive words expanded by the official
   `StudyAndExpandSequence` default setting (`legBasedAscension=false`), kept
   distinct from 0-Y and 1-Y, with lexicographic notation order and a `dim=1`
-  contour-slice mountain figure. No ordinal value or bridge is registered.
+  contour-slice abyss figure. No ordinal value or bridge is registered.
 - Derivation hierarchies (`fgh@1`, `hardy@1`, `sgh@1`): `F_α(n)`, `H_α(n)` and
   `G_α(n)` evaluated on CNF below ε₀, Buchholz/Madore terms beyond it or direct
   Veblen terms, with explicit overflow, depth, missing-fundamental-sequence and
@@ -64,12 +64,12 @@ release chain.
 - `fs` as a bounded, on-demand fundamental-sequence observation.
 - `conv` as same-system normalization or a registered bridge.
 - `diagram` as deterministic SVG plus a machine-readable summary, for BMS,
-  PSS, PrSS, 0-Y, 1-Y and ω-Y mountains, recorded block figures and the two
+  PSS, PrSS, 0-Y, 1-Y and ω-Y abyss figures, layered block figures and the two
   expansion readings (samples and continuous chain).
 - Every report names its rule ids, domains and derivation steps.
 - The first stable SDK path is per-system imports:
   `cnf.parse → cnf.compare` (or the generic `compare`),
-  `term.fundamentalSequence().take(4)`, and `mountain(matrix).toSvg()` from
+  `term.fundamentalSequence().take(4)`, and `abyss(matrix).toSvg()` from
   `@sxo/googology/diagram`.
 
 The three comparison kinds stay separate: **finite-integer size**, **ordinal-term
@@ -115,7 +115,7 @@ generated `pkg/` directory is a build artifact.
 
 ```ts
 import { bms, cnf, compare, fgh, hardy, sgh, veblen } from '@sxo/googology';
-import { expansion, mountain, reduction } from '@sxo/googology/diagram';
+import { abyss, expansion, reduction } from '@sxo/googology/diagram';
 
 const a = cnf.parse('ω^2 + 3');
 const b = cnf.parse('ω^3');
@@ -134,7 +134,7 @@ const sampling = b.fundamentalSequence().sample({ take: 4 });
 sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));
 
 const plain = b.fundamentalSequence().take(4); // still a normal array
-const ridge = mountain(bms.parse('(0)(1)(2)(1)')); // toSvg() draws it
+const ridge = abyss(bms.parse('(0)(1)(2)(1)')); // toSvg() draws it
 const chain = reduction(b.reduction({ take: 4 }));
 expansion(sampling).toSvg();
 expansion(plain).toSvg();
@@ -182,7 +182,7 @@ pnpm gog hardy cnf:"ω" --index 2
 pnpm gog sgh cnf:"ω" --index 2
 # G_ω(2) = 3
 
-pnpm gog draw bms:"(0)(1)(2)(1)" --kind mountain --out mountain.svg --json
+pnpm gog draw bms:"(0)(1)(2)(1)" --kind abyss --out abyss.svg --json
 pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 --out samples.svg
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
 

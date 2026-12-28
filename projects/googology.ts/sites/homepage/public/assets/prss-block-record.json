@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "source": {
+    "system": "prss",
+    "ruleset": "prss@1",
+    "text": "1,2,3,3"
+  },
+  "ruleset": "prss@1",
+  "plan": {
+    "op": "fs",
+    "indices": [
+      "0"
+    ]
+  },
+  "status": "completed",
+  "advanced": 1,
+  "steps": [
+    {
+      "offset": 0,
+      "input": "0",
+      "from": "1,2,3,3",
+      "to": "1,2,3",
+      "rule": "prss/fundamental-sequence@1",
+      "block": {
+        "rule": "prss/fundamental-sequence@1",
+        "root": 1,
+        "activeRow": 0,
+        "width": 2,
+        "good": [
+          "1"
+        ],
+        "bad": [
+          "2",
+          "3"
+        ],
+        "copies": "1",
+        "removed": "3",
+        "added": [
+          "2",
+          "3"
+        ],
+        "delta": [],
+        "ascended": [],
+        "result": "1,2,3",
+        "candidates": []
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "prss/syntax@1",
+      "version": "1",
+      "domain": "standard primitive sequences: a leading 1 followed by positive integers, each at most the previous entry plus one",
+      "preserves": "the primitive-sequence term"
+    },
+    {
+      "id": "prss/fundamental-sequence@1",
+      "version": "1",
+      "domain": "standard primitive sequences: empty words report not-applicable, non-empty words with no parent delete their tail",
+      "preserves": "the primitive-sequence expansion relation"
+    }
+  ],
+  "budget": {
+    "limit": 100000,
+    "used": 4,
+    "remaining": 99996
+  }
+}

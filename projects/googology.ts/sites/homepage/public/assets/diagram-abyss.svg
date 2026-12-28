@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="397" height="173" viewBox="0 0 397 173">
+  <rect id="background" data-role="background" x="0" y="0" width="397" height="173" fill="#ffffff"/>
+  <path id="abyss-leg-0-1" data-role="edge" d="M178 55 L178 117 L91 55" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-leg-0-2" data-role="edge" d="M265 55 L265 117 L178 55" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-leg-0-3" data-role="edge" d="M352 55 L352 117 L91 55" fill="none" stroke="#bc351d" stroke-width="3"/>
+  <text id="abyss-depth-0" data-role="tick" x="42" y="43" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="400" text-anchor="end" fill="#6a7683">0</text>
+  <text id="abyss-depth-1" data-role="tick" x="42" y="141" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="400" text-anchor="end" fill="#6a7683"></text>
+  <text id="abyss-cell-0-0" data-role="node" x="91" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#bc351d">0</text>
+  <text id="abyss-cell-0-1" data-role="node" x="178" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">1</text>
+  <text id="abyss-cell-0-2" data-role="node" x="265" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">2</text>
+  <text id="abyss-cell-0-3" data-role="node" x="352" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#bc351d">1</text>
+</svg>

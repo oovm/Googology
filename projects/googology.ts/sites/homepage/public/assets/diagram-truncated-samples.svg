@@ -7,56 +7,56 @@
   <text id="term-root-text" data-role="label" x="835" y="123" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" text-anchor="middle" fill="#111827">ω^2</text>
   <text id="term-root-note" data-role="label" x="835" y="82" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α (same input for every edge)</text>
   <line id="edge-0" data-role="edge" x1="835" y1="141" x2="124.777778" y2="275" stroke="#64748b" stroke-width="1.5"/>
-  <rect id="edge-0-label-bg" data-role="edge-label-bg" x="431.977778" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
-  <text id="edge-0-label" data-role="edge-label" x="444.377778" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[0]</text>
+  <rect id="edge-0-label-bg" data-role="edge-label-bg" x="581.124444" y="180.56" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-0-label" data-role="edge-label" x="593.524444" y="190.56" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[0]</text>
   <rect id="sample-0" data-role="node" x="48" y="275" width="153.555556" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text id="sample-0-text" data-role="label" x="124.777778" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">ω</text>
   <text id="sample-0-name" data-role="label" x="124.777778" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[0]</text>
   <line id="edge-1" data-role="edge" x1="835" y1="141" x2="302.333333" y2="275" stroke="#64748b" stroke-width="1.5"/>
-  <rect id="edge-1-label-bg" data-role="edge-label-bg" x="529.633333" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
-  <text id="edge-1-label" data-role="edge-label" x="542.033333" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[1]</text>
+  <rect id="edge-1-label-bg" data-role="edge-label-bg" x="572.246667" y="197.98" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-1-label" data-role="edge-label" x="584.646667" y="207.98" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[1]</text>
   <rect id="sample-1" data-role="node" x="225.555556" y="275" width="153.555556" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text id="sample-1-text" data-role="label" x="302.333333" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">ω·2</text>
   <text id="sample-1-name" data-role="label" x="302.333333" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[1]</text>
   <line id="edge-2" data-role="edge" x1="835" y1="141" x2="479.888889" y2="275" stroke="#64748b" stroke-width="1.5"/>
-  <rect id="edge-2-label-bg" data-role="edge-label-bg" x="627.288889" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
-  <text id="edge-2-label" data-role="edge-label" x="639.688889" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[2]</text>
+  <rect id="edge-2-label-bg" data-role="edge-label-bg" x="609.533333" y="215.4" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-2-label" data-role="edge-label" x="621.933333" y="225.4" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[2]</text>
   <rect id="sample-2" data-role="node" x="403.111111" y="275" width="153.555556" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text id="sample-2-text" data-role="label" x="479.888889" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">ω·3</text>
   <text id="sample-2-name" data-role="label" x="479.888889" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[2]</text>
   <line id="edge-3" data-role="edge" x1="835" y1="141" x2="657.444444" y2="275" stroke="#64748b" stroke-width="1.5"/>
-  <rect id="edge-3-label-bg" data-role="edge-label-bg" x="724.944444" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
-  <text id="edge-3-label" data-role="edge-label" x="737.344444" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[3]</text>
+  <rect id="edge-3-label-bg" data-role="edge-label-bg" x="762.231111" y="180.56" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-3-label" data-role="edge-label" x="774.631111" y="190.56" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[3]</text>
   <rect id="sample-3" data-role="node" x="580.666667" y="275" width="153.555556" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text id="sample-3-text" data-role="label" x="657.444444" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">ω·4</text>
   <text id="sample-3-name" data-role="label" x="657.444444" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[3]</text>
   <line id="edge-4" data-role="edge" x1="835" y1="141" x2="835" y2="275" stroke="#64748b" stroke-width="1.5"/>
-  <rect id="edge-4-label-bg" data-role="edge-label-bg" x="822.6" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
-  <text id="edge-4-label" data-role="edge-label" x="835" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[4]</text>
+  <rect id="edge-4-label-bg" data-role="edge-label-bg" x="822.6" y="197.98" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-4-label" data-role="edge-label" x="835" y="207.98" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[4]</text>
   <rect id="sample-4" data-role="node" x="758.222222" y="275" width="153.555556" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text id="sample-4-text" data-role="label" x="835" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">ω·5</text>
   <text id="sample-4-name" data-role="label" x="835" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[4]</text>
   <line id="edge-5" data-role="edge" x1="835" y1="141" x2="1012.555556" y2="275" stroke="#64748b" stroke-width="1.5"/>
-  <rect id="edge-5-label-bg" data-role="edge-label-bg" x="920.255556" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
-  <text id="edge-5-label" data-role="edge-label" x="932.655556" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[5]</text>
+  <rect id="edge-5-label-bg" data-role="edge-label-bg" x="929.133333" y="215.4" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-5-label" data-role="edge-label" x="941.533333" y="225.4" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[5]</text>
   <rect id="sample-5" data-role="node" x="935.777778" y="275" width="153.555556" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text id="sample-5-text" data-role="label" x="1012.555556" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">ω·6</text>
   <text id="sample-5-name" data-role="label" x="1012.555556" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[5]</text>
   <line id="edge-6" data-role="edge" x1="835" y1="141" x2="1190.111111" y2="275" stroke="#64748b" stroke-width="1.5"/>
-  <rect id="edge-6-label-bg" data-role="edge-label-bg" x="1017.911111" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
-  <text id="edge-6-label" data-role="edge-label" x="1030.311111" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[6]</text>
+  <rect id="edge-6-label-bg" data-role="edge-label-bg" x="943.337778" y="180.56" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-6-label" data-role="edge-label" x="955.737778" y="190.56" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[6]</text>
   <rect id="sample-6" data-role="node" x="1113.333333" y="275" width="153.555556" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text id="sample-6-text" data-role="label" x="1190.111111" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">ω·7</text>
   <text id="sample-6-name" data-role="label" x="1190.111111" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[6]</text>
   <line id="edge-7" data-role="edge" x1="835" y1="141" x2="1367.666667" y2="275" stroke="#64748b" stroke-width="1.5"/>
-  <rect id="edge-7-label-bg" data-role="edge-label-bg" x="1115.566667" y="208.7" width="24.8" height="14" rx="3" fill="#ffffff"/>
-  <text id="edge-7-label" data-role="edge-label" x="1127.966667" y="218.7" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[7]</text>
+  <rect id="edge-7-label-bg" data-role="edge-label-bg" x="1072.953333" y="197.98" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-7-label" data-role="edge-label" x="1085.353333" y="207.98" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[7]</text>
   <rect id="sample-7" data-role="node" x="1290.888889" y="275" width="153.555556" height="50" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text id="sample-7-text" data-role="label" x="1367.666667" y="304" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#111827">ω·8</text>
   <text id="sample-7-name" data-role="label" x="1367.666667" y="352" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#64748b">α[7]</text>
   <line id="edge-8" data-role="edge" x1="835" y1="141" x2="1545.222222" y2="270" stroke="#64748b" stroke-width="1.5"/>
-  <rect id="edge-8-label-bg" data-role="edge-label-bg" x="1213.222222" y="205.95" width="24.8" height="14" rx="3" fill="#ffffff"/>
-  <text id="edge-8-label" data-role="edge-label" x="1225.622222" y="215.95" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[8]</text>
+  <rect id="edge-8-label-bg" data-role="edge-label-bg" x="1248.733333" y="212.4" width="24.8" height="14" rx="3" fill="#ffffff"/>
+  <text id="edge-8-label" data-role="edge-label" x="1261.133333" y="222.4" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="middle" fill="#0d7490">[8]</text>
   <rect id="sample-8" data-role="node" x="1468.444444" y="270" width="153.555556" height="60" rx="10" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" stroke-dasharray="5 4"/>
   <text id="sample-8-stop" data-role="label" x="1545.222222" y="296" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#b91c1c">truncated</text>
   <text id="sample-8-detail" data-role="label" x="1545.222222" y="314" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="9" text-anchor="middle" fill="#64748b">the figure draws at most …</text>

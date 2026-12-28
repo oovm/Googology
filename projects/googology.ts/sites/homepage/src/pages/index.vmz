@@ -93,7 +93,7 @@
                 same-system operations need no repeated <code>system</code>
                 argument and no <code>await</code>.
             </p>
-<pre><code>import { bms, cnf, compare } from '@sxo/googology';<br />import { expansion, mountain, reduction } from '@sxo/googology/diagram';<br /><br />const term = cnf.parse('omega^2 + omega');<br />const a = cnf.parse('ω^2 + 3');<br />const b = cnf.parse('ω^3');<br />cnf.compare(a, b); // 'less'<br />compare(a, b); // decided, undetermined or budget_exhausted<br /><br />term.toString(); // canonical text<br />term.toTex(); // TeX fragment, no $...$<br />term.toJSON(); // system, ruleset and text<br /><br />const sampling = term.fundamentalSequence().sample({ take: 4 });<br />sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));<br />const plain = term.fundamentalSequence().take(4); // still a normal array<br /><br />const ridge = mountain(bms.parse('(0)(1)(2)(1)'));<br />ridge.toSvg();<br />expansion(sampling).toSvg();<br />expansion(plain).toSvg();<br />reduction(b.reduction({ take: 4 })).toSvg();</code></pre>
+<pre><code>import { bms, cnf, compare } from '@sxo/googology';<br />import { abyss, expansion, reduction } from '@sxo/googology/diagram';<br /><br />const term = cnf.parse('omega^2 + omega');<br />const a = cnf.parse('ω^2 + 3');<br />const b = cnf.parse('ω^3');<br />cnf.compare(a, b); // 'less'<br />compare(a, b); // decided, undetermined or budget_exhausted<br /><br />term.toString(); // canonical text<br />term.toTex(); // TeX fragment, no $...$<br />term.toJSON(); // system, ruleset and text<br /><br />const sampling = term.fundamentalSequence().sample({ take: 4 });<br />sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));<br />const plain = term.fundamentalSequence().take(4); // still a normal array<br /><br />const ridge = abyss(bms.parse('(0)(1)(2)(1)'));<br />ridge.toSvg();<br />expansion(sampling).toSvg();<br />expansion(plain).toSvg();<br />reduction(b.reduction({ take: 4 })).toSvg();</code></pre>
             <p class="note">
                 The first lines compare and typeset terms inside one system. The
                 sample record keeps actual indices, rule version and truncation
@@ -116,10 +116,10 @@
                     <h3>Three-row lifting · <span class="mono">claim-unverified</span></h3>
                     <p>
                         Select <code>(2,1,0)</code> from
-                        <code>(0)(1,1,1)(2,1,0)(1,1,1)</code> and follow only that
-                        column through the copies. The public note gives
-                        <code>(2,1,0) → (3,2,0) → (4,3,0)</code>; the second row is
-                        <code>1 + k</code>, not a shared constant.
+                        <code>(0,0,0)(1,1,1)(2,1,0)(1,1,1)</code> and follow only that
+                        column through the copies. At index 2 the finite BM4 engine
+                        reproduces <code>(2,1,0) → (3,2,0) → (4,3,0)</code>; the second
+                        row is <code>1 + k</code>, not a shared constant.
                     </p>
                     <img src="/research/bms-three-row-lifting/figure.svg" width="980" height="600" loading="lazy" decoding="async" alt="Research copy model for the three-row matrix. The selected column (2,1,0) becomes (3,2,0) and (4,3,0); the constant-fold prediction differs first at k=1, second row." />
                     <table class="matrix">
@@ -136,9 +136,18 @@
                         <b>First model difference.</b> At <code>k=1</code>, row 2 is
                         predicted as 1 but the copied column gives 2. That row
                         participates in the later parent search, so this is not an
-                        inert data difference. The parent chain itself is not
-                        exported, because this build has no three-row BM4 parent
-                        engine.
+                        inert data difference. The finite engine exports the copy
+                        columns, delta <code>(1,1,0)</code> and ascension cells; the
+                        ordinal interpretation of that ancestor chain stays open.
+                    </p>
+                    <img src="/research/bms-three-row-lifting/computed.svg" width="1050" height="696" loading="lazy" decoding="async" alt="Rule-derived block diagram from the engine record at index 2: original matrix, rule card with delta (1,1,0), three numbered copies, and the final matrix." />
+                    <p class="note">
+                        Rule-derived finite figure:
+                        <a href="/research/bms-three-row-lifting/computed.svg" rel="noopener">computed.svg</a> and its saved
+                        <a href="/research/bms-three-row-lifting/computed-record.json" rel="noopener">computed-record.json</a>
+                        are produced from the actual index-2 run record. The
+                        schematic above records the copy-model argument; neither
+                        figure proves the ordinal claim.
                     </p>
                     <p class="note">
                         <b>Ordinal side remains open.</b> The naive reading gives
@@ -257,9 +266,9 @@
             </p>
             <div class="figure-grid">
                 <div class="figure">
-                    <img src="/examples/bms-single-step/mountain.svg" width="760" height="440" loading="lazy" decoding="async" alt="Mountain view of the matrix (0)(1)(2). Columns sit at levels zero, one and two; the last column is highlighted as the expansion boundary." />
+                    <img src="/examples/bms-single-step/abyss.svg" width="310" height="173" loading="lazy" decoding="async" alt="Abyss view of the matrix (0)(1)(2). Columns sit at levels zero, one and two; explicit values and auxiliary read-back nodes are shown, with the last column highlighted as the expansion boundary." />
                     <p class="note">
-                        <b>Mountain.</b> Levels are the matrix entries, not ordinal
+                        <b>Abyss view.</b> Explicit matrix entries and auxiliary read-back values are both shown; they are not ordinal
                         ranks. Parents are <code>-, 0, 1</code>.
                     </p>
                 </div>
@@ -286,7 +295,7 @@
             <p class="note">
                 <a href="/examples/bms-single-step/result.json" rel="noopener">result.json</a> ·
                 <a href="/examples/bms-single-step/formula.tex" rel="noopener">formula.tex</a> ·
-                <a href="/examples/bms-single-step/mountain.svg" rel="noopener">mountain.svg</a> ·
+                <a href="/examples/bms-single-step/abyss.svg" rel="noopener">abyss.svg</a> ·
                 <a href="/examples/bms-single-step/expansion.svg" rel="noopener">expansion.svg</a>
             </p>
             <p class="note">
@@ -307,7 +316,7 @@
                 The Rust core decides the parent references, the expansion records
                 and the rules used. The figure layer only maps those facts to stable
                 node, edge and label ids, and Boost Plotter emits the SVG. The SDK
-                draws the same figures with <code>mountain(matrix)</code>,
+                draws the same figures with <code>abyss(matrix)</code>,
                 <code>expansion(samples)</code>, <code>reduction(trace)</code> and
                 <code>block(system, input, record)</code>;
                 none of them re-runs an expansion. Animation is not part of this
@@ -315,13 +324,9 @@
             </p>
 
             <div class="figure">
-                <img src="/assets/diagram-mountain.svg" width="760" height="440" loading="lazy" decoding="async" alt="Mountain view of the BM4 height-one matrix with four columns at levels 0, 1, 2 and 1. Parent edges point from column 1 to 0, column 2 to 1 and column 3 to 0. The last column is highlighted red and marked as the expansion boundary." />
+                <img src="/assets/diagram-abyss.svg" width="397" height="173" loading="lazy" decoding="async" alt="Abyss view of the BM4 height-one matrix with four columns at levels 0, 1, 2 and 1. Parent edges point from column 1 to 0, column 2 to 1 and column 3 to 0. Explicit cells and auxiliary read-back nodes are separate, and the last column is highlighted red as the expansion boundary." />
                 <p class="note">
-                    <b>Mountain view.</b> The vertical position of a column is its
-                    single matrix entry, not an ordinal rank or a growth-strength
-                    claim. An edge points to the rightmost earlier column with a
-                    smaller entry. The red column is the last column, the boundary
-                    used by expansion.
+                    <b>Abyss view.</b> Explicit matrix cells and auxiliary read-back values are drawn separately, so a height-zero column still has a visible node. An edge points to the rightmost earlier column with a smaller entry. The red column is the last column, the boundary used by expansion.
                 </p>
             </div>
 
@@ -348,38 +353,39 @@
             <h3>More systems, lanes and one recorded block</h3>
             <div class="figure-grid">
                 <div class="figure">
-                    <img src="/assets/diagram-one-y-mountain.svg" width="760" height="540" loading="lazy" decoding="async" alt="Mountain view of the 1-y word 1,4,16. Three columns hold lane row 0 values 1, 4 and 16, lane row 1 values 3 and 12, and lane row 2 value 9; parent edges follow each lane&#39;s own chain and the last column is red." />
+                    <img src="/assets/diagram-one-y-abyss.svg" width="760" height="540" loading="lazy" decoding="async" alt="Abyss view of the 1-y word 1,4,16. Three lanes hold row values 1, 4 and 16; row values 3 and 12; and row value 9. Each cell keeps its original column position, with parent edges inside each lane." />
                     <p class="note">
-                        <b>1-y mountain.</b> Each layer is a lane built from the
+                        <b>1-y abyss.</b> Each layer is a lane built from the
                         official construction of the word <code>1,4,16</code>, not a
-                        numeric rank.
+                        numeric rank. Sparse layers keep their original column positions.
                     </p>
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-w-y-mountain.svg" width="760" height="908" loading="lazy" decoding="async" alt="Mountain view of the w-y word 1,4,16 with seven contour-slice lanes. The top lanes hold 1,4,16 and 3,12; lower lanes hold the remaining contour entries, with the last column highlighted red." />
+                    <img src="/assets/diagram-w-y-abyss.svg" width="760" height="908" loading="lazy" decoding="async" alt="Abyss view of the w-y word 1,4,16 with seven contour-slice lanes. Slice r0 holds 1, 4 and 16; r1 holds 3 and 12; r2 holds 9; deeper slices keep their own positions and parent edges." />
                     <p class="note">
-                        <b>w-y mountain.</b> The seven <code>dim-1</code> contour
+                        <b>w-y abyss.</b> The seven <code>dim-1</code> contour
                         slices become separate lanes in reference DFS order; edges
                         stay inside each slice.
                     </p>
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-bms-multi-row.svg" width="760" height="448" loading="lazy" decoding="async" alt="Mountain view of the two-row BM4 matrix (0,0)(1,1)(2,2). Each matrix row has its own lane with values 0, 1 and 2 and its own parent chain; the last column is red." />
+                    <img src="/assets/diagram-bms-multi-row-abyss.svg" width="310" height="271" loading="lazy" decoding="async" alt="Abyss view of the two-row BM4 matrix (0,0)(1,1)(2,2). Each matrix row has its own lane with parent edges, and the active row is marked." />
                     <p class="note">
-                        <b>Multi-row BM4 mountain.</b> A matrix with two rows gets
+                        <b>Multi-row BM4 abyss.</b> A matrix with two rows gets
                         two lanes and per-row parent chains, not a flattened
-                        height-one sequence.
+                        height-one sequence. The active row is marked.
                     </p>
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-prss-block.svg" width="760" height="540" loading="lazy" decoding="async" alt="Block expansion view of the prss word 1,2,3,3. The retained good part is 1, the bad part is 2 and 3, one copy appends 2 and 3, the removed tail 3 is dashed red, and the final read-back is 1,2,3." />
+                    <img src="/assets/diagram-prss-block.svg" width="760" height="696" loading="lazy" decoding="async" alt="Layered block expansion view of the prss word 1,2,3,3. The original matrix separates good, bad and removed columns; the rule card reports root, active row, width and copies; numbered copy rows follow; the final result is the last layer." />
                     <p class="note">
                         <b>Recorded block expansion.</b> The prss block figure
-                        draws the supplied record only: accepted parent edge,
-                        verbatim bad-part copies, removed tail and final read-back.
+                        draws the supplied record in four layers: original matrix,
+                        rule card, numbered copies and final result. A zero delta is
+                        never described as verbatim unless the record says so.
                     </p>
                 </div>
             </div>
@@ -396,22 +402,22 @@
                 </p>
             </div>
 
-<pre><code>$ pnpm gog draw "(0)(1)(2)(1)" --system bms --kind mountain --out mountain.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode fundamental-sequence --take 4 --out samples.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode continuous --take 4 --out chain.svg --json<br />$ pnpm gog draw "1,4,16" --system 1-y --kind mountain --out one-y.svg --json<br />$ pnpm gog draw "1,4,16" --system w-y --kind mountain --out w-y.svg --json<br />$ pnpm gog draw "(0,0)(1,1)(2,2)" --system bms --kind mountain --out bms-multi-row.svg --json<br />$ pnpm gog draw "1,2,3,3" --system prss --kind block --record prss-block-record.json --out prss-block.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --take 12 --budget 100000 --out truncated.svg --json</code></pre>
+<pre><code>$ pnpm gog draw "(0)(1)(2)(1)" --system bms --kind abyss --out abyss.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode fundamental-sequence --take 4 --out samples.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode continuous --take 4 --out chain.svg --json<br />$ pnpm gog draw "1,4,16" --system 1-y --kind abyss --out one-y.svg --json<br />$ pnpm gog draw "1,4,16" --system w-y --kind abyss --out w-y.svg --json<br />$ pnpm gog draw "(0,0)(1,1)(2,2)" --system bms --kind abyss --out bms-multi-row.svg --json<br />$ pnpm gog draw "1,2,3,3" --system prss --kind block --record prss-block-record.json --out prss-block.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --take 12 --budget 100000 --out truncated.svg --json</code></pre>
             <p class="note">
                 The machine-readable summary reports the system and ruleset, the
                 drawn range, <code>truncated</code>, <code>stop</code> and every
                 expansion record, so a script can verify the picture. A system
-                without a mountain rule returns <code>diagram/unsupported</code>
+                without an abyss rule returns <code>diagram/unsupported</code>
                 instead of a guessed shape.
             </p>
             <p class="note">
                 Standalone files:
-                <a href="/assets/diagram-mountain.svg" rel="noopener">mountain</a> ·
+                <a href="/assets/diagram-abyss.svg" rel="noopener">abyss</a> ·
                 <a href="/assets/diagram-fundamental-sequence.svg" rel="noopener">fundamental-sequence</a> ·
                 <a href="/assets/diagram-continuous.svg" rel="noopener">continuous</a> ·
-                <a href="/assets/diagram-one-y-mountain.svg" rel="noopener">1-y mountain</a> ·
-                <a href="/assets/diagram-w-y-mountain.svg" rel="noopener">w-y mountain</a> ·
-                <a href="/assets/diagram-bms-multi-row.svg" rel="noopener">multi-row BM4</a> ·
+                <a href="/assets/diagram-one-y-abyss.svg" rel="noopener">1-y abyss</a> ·
+                <a href="/assets/diagram-w-y-abyss.svg" rel="noopener">w-y abyss</a> ·
+                <a href="/assets/diagram-bms-multi-row-abyss.svg" rel="noopener">multi-row BM4</a> ·
                 <a href="/assets/diagram-prss-block.svg" rel="noopener">prss block</a> ·
                 <a href="/assets/diagram-truncated-samples.svg" rel="noopener">truncated samples</a>.
             </p>

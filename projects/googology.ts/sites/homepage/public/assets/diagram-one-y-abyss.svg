@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="540" viewBox="0 0 760 540">
   <rect id="background" data-role="background" x="0" y="0" width="760" height="540" fill="#ffffff"/>
-  <text id="title" data-role="title" x="32" y="36" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#111827">Mountain view · 1-y</text>
-  <text id="subtitle" data-role="label" x="32" y="58" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#64748b">1-y@1 · official whYmountain mountain construction · layers from bottom to top · 1,4,16 · 3 columns</text>
-  <text id="note" data-role="label" x="32" y="78" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#0d7490">1-Y mountain: layers are the rows built by the official whYmountain mountain construction; an edge joins a cell to its par…</text>
+  <text id="title" data-role="title" x="32" y="36" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#111827">Abyss view · 1-y</text>
+  <text id="subtitle" data-role="label" x="32" y="58" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="start" fill="#64748b">1-y@1 · official whY mountain construction · layers listed top to bottom · 1,4,16 · 3 columns</text>
+  <text id="note" data-role="label" x="32" y="78" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#0d7490">1-Y abyss: lanes are drawn top to bottom, layer 0 is the input word (the bottom of the mountain); an edge joins a cell to …</text>
   <line id="grid-row-0" data-role="axis" x1="62" y1="190" x2="740" y2="190" stroke="#e2e8f0" stroke-width="1"/>
   <text id="row-0-label" data-role="tick" x="56" y="162" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="end" fill="#64748b">row 0</text>
   <line id="edge-r0-c1" data-role="edge" x1="70" y1="183.125" x2="401" y2="174.5" stroke="#64748b" stroke-width="1.5"/>
-  <line id="edge-r0-c2" data-role="edge" x1="401" y1="174.5" x2="732" y2="140" stroke="#64748b" stroke-width="1.5"/>
+  <line id="edge-r0-c2" data-role="edge" x1="401" y1="174.5" x2="732" y2="140" stroke="#b91c1c" stroke-width="2"/>
   <line id="grid-row-1" data-role="axis" x1="62" y1="282" x2="740" y2="282" stroke="#e2e8f0" stroke-width="1"/>
   <text id="row-1-label" data-role="tick" x="56" y="254" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="end" fill="#64748b">row 1</text>
   <line id="edge-r1-c1" data-role="edge" x1="70" y1="266.5" x2="401" y2="232" stroke="#64748b" stroke-width="1.5"/>
@@ -36,5 +36,5 @@
   <line id="legend-1-mark" data-role="legend" x1="38" y1="478" x2="58" y2="478" stroke="#64748b" stroke-width="1.6"/>
   <text id="legend-1-text" data-role="legend" x="68" y="482" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">edge within a row: parent = rightmost earlier column (per that row&apos;s rule) with a smaller entry; each row has its own parent chain</text>
   <ellipse id="legend-2-mark" data-role="legend" cx="48" cy="504" rx="7" ry="7" fill="#b91c1c"/>
-  <text id="legend-2-text" data-role="legend" x="68" y="508" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">red last column: the key column; per-column labels list the parent in every row (r0:p=.. r1:p=..)</text>
+  <text id="legend-2-text" data-role="legend" x="68" y="508" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="10" text-anchor="start" fill="#64748b">red column: the tracked column (default: the true last column when fully shown); per-column labels list parents in every row</text>
 </svg>

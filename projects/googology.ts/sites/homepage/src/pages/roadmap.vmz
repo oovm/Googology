@@ -55,7 +55,7 @@
                 Extension 5: <code>prss</code>, independent primitive sequences with
                 their own block record. Extension 6: <code>1-y</code> and
                 <code>w-y</code>, official finite numerical expansions with
-                separate rule ids, error codes and mountain figures, but no
+                separate rule ids, error codes and abyss figures, but no
                 ordinal value or bridge. The derivation layer <code>fgh@1</code>,
                 <code>hardy@1</code> and <code>sgh@1</code> runs over the bridged
                 ordinal values.
