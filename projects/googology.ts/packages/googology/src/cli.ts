@@ -28,8 +28,8 @@ import { RESEARCH_NOTICE, researchCase, researchCases } from './research.js';
 import { researchFigure } from './research-figure.js';
 import type { ResearchCase } from './research.js';
 import * as service from './service.js';
-import { bridges, compare, fgh, hardy, parseTerm, rules, sgh, systems, version } from './systems.js';
-import type { AnyTerm } from './terms.js';
+import { bridges, compare, fgh, hardy, hydra, parseTerm, rules, sgh, systems, version } from './systems.js';
+import type { AnyTerm, DerivationTrace } from './terms.js';
 import type { Basis, CompareResult, ComparisonKind, DiagramKind, ExpansionMode, GrowthResult, SystemId } from './types.js';
 
 type Term = AnyTerm;
@@ -60,6 +60,18 @@ interface ConvertView {
     readonly term?: { readonly system: SystemId; readonly text: string };
     readonly bridge?: { readonly id: string; readonly version: string; readonly preserves: string };
     readonly bridges?: readonly { readonly id: string; readonly version: string; readonly preserves: string }[];
+    readonly rules: readonly { readonly id: string }[];
+    readonly reasoning?: readonly ReasoningView[];
+    readonly reason?: { readonly code: string; readonly message: string };
+}
+
+interface StepView {
+    readonly status: 'stepped' | 'finished' | 'not-applicable';
+    readonly system: SystemId;
+    readonly input: string;
+    readonly result?: string;
+    readonly ordinalBefore?: string;
+    readonly ordinalAfter?: string;
     readonly rules: readonly { readonly id: string }[];
     readonly reasoning?: readonly ReasoningView[];
     readonly reason?: { readonly code: string; readonly message: string };
@@ -428,6 +440,47 @@ function renderConvert(report: ConvertView, term: Term, ctx: CommandContext, jso
     return 0;
 }
 
+function renderStep(report: StepView, ctx: CommandContext, json: boolean): number {
+    if (json) {
+        printJson(report);
+        return report.status === 'not-applicable' ? 1 : 0;
+    }
+    if (report.status === 'stepped' && report.result !== undefined) {
+        ctx.stdout(`${report.system}:${report.input} -> ${report.system}:${report.result}`);
+        if (report.ordinalBefore !== undefined && report.ordinalAfter !== undefined) {
+            ctx.stdout(`ordinal: ${report.ordinalBefore} -> ${report.ordinalAfter}`);
+        }
+        printRules(report, ctx);
+        printReasoning(report, ctx);
+        return 0;
+    }
+    const label = report.status === 'finished' ? 'finished' : 'not applicable';
+    ctx.stdout(`${report.system}:${report.input}: ${label}`);
+    if (report.reason !== undefined) {
+        ctx.stdout(`reason: ${report.reason.message}`);
+    }
+    printRules(report, ctx);
+    printReasoning(report, ctx);
+    return report.status === 'finished' ? 0 : 1;
+}
+
+function renderTrace(trace: DerivationTrace, ctx: CommandContext, json: boolean): number {
+    if (json) {
+        printJson(trace);
+        return 0;
+    }
+    ctx.stdout(`trace ${trace.system}:${trace.start}`);
+    for (const step of trace.steps) {
+        const ordinal =
+            step.ordinalBefore !== undefined && step.ordinalAfter !== undefined
+                ? `  [ordinal: ${step.ordinalBefore} -> ${step.ordinalAfter}]`
+                : '';
+        ctx.stdout(`  ${step.index}. ${step.text}${ordinal}`);
+    }
+    ctx.stdout(`status: ${trace.reason} after ${trace.steps.length} step${trace.steps.length === 1 ? '' : 's'}`);
+    return 0;
+}
+
 function renderSystems(ctx: CommandContext): void {
     for (const system of systems()) {
         ctx.stdout(`${system.id}@${system.version} - ${system.domain}`);
@@ -481,6 +534,48 @@ function exitCode(error: GoogologyError): number {
 function parseInput(raw: string, system?: SystemId): Term {
     const operand = parseOperand(raw, system);
     return parseTerm(operand.term, operand.system);
+}
+
+/** Derivation steps act on the written tree; other systems keep normal parsing. */
+function parseDerivationInput(raw: string, system?: SystemId): Term {
+    const operand = parseOperand(raw, system);
+    if (operand.system === 'hydra') {
+        return hydra.parse(operand.term);
+    }
+    return parseTerm(operand.term, operand.system);
+}
+
+function mapStep(term: Term, copies: bigint): StepView {
+    const report = service.step(term.system, term.text, copies);
+    let status: StepView['status'];
+    if (report.status === 'stepped' || report.status === 'finished' || report.status === 'not-applicable') {
+        status = report.status;
+    } else {
+        throw new GoogologyError('native/error', `unknown step status: ${report.status}`);
+    }
+    return {
+        status,
+        system: term.system,
+        input: term.text,
+        result: report.result,
+        ordinalBefore: report.ordinal_before,
+        ordinalAfter: report.ordinal_after,
+        rules: report.rules,
+        reasoning: report.reasoning,
+        reason: report.reason,
+    };
+}
+
+function mapTrace(term: Term, maxSteps: number): DerivationTrace {
+    if (term.system === 'hydra') {
+        return term.battle({ maxSteps });
+    }
+    if (term.system === 'goodstein') {
+        return term.sequence({ maxSteps });
+    }
+    throw new GoogologyError('rule/not-applicable', `the \`${term.system}\` system has no bounded derivation driver`, {
+        params: { system: term.system },
+    });
 }
 
 function mapFs(term: Term, index: bigint, budget: number): FsView {
@@ -638,6 +733,37 @@ cli.command('fs', 'cli.cmd.fs')
                 printJson(reports.length === 1 ? reports[0] : reports);
             }
             return reports.length === 0 ? 0 : fsExit(reports[reports.length - 1] as FsView);
+        }),
+    );
+
+cli.command('step', 'cli.cmd.step')
+    .option('--system <system>', 'cli.opt.system')
+    .option('--copies <n>', 'cli.opt.copies')
+    .actionCtx((options, _args, ctx) =>
+        guard(ctx, () => {
+            const raw = positional(options, 0, ctx, 'gog step <term> [--system <id>] [--copies <n>]');
+            const parsed = parseDerivationInput(raw, systemOption(options));
+            const hasCopies = optionText(options, 'copies') !== undefined;
+            if (hasCopies && parsed.system !== 'hydra') {
+                throw new GoogologyError('cli/invalid-option', '`--copies` only applies to hydra');
+            }
+            const copies = hasCopies ? BigInt(integerOption(options, 'copies', 1)) : 1n;
+            return renderStep(mapStep(parsed, copies), ctx, flag(options, 'json'));
+        }),
+    );
+
+cli.command('trace', 'cli.cmd.trace')
+    .option('--system <system>', 'cli.opt.system')
+    .option('--max-steps <n>', 'cli.opt.maxSteps')
+    .actionCtx((options, _args, ctx) =>
+        guard(ctx, () => {
+            const raw = positional(options, 0, ctx, 'gog trace <term> [--system <id>] [--max-steps <n>]');
+            const parsed = parseDerivationInput(raw, systemOption(options));
+            const maxSteps = integerOption(options, 'max-steps', 100);
+            if (maxSteps < 1 || maxSteps > 10_000) {
+                throw new GoogologyError('cli/invalid-number', '`--max-steps` must be between 1 and 10000');
+            }
+            return renderTrace(mapTrace(parsed, maxSteps), ctx, flag(options, 'json'));
         }),
     );
 

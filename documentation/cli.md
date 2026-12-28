@@ -15,6 +15,8 @@
 | `cmp` | `compare(..., { details: true })` → `renderCompare` | 省略种类时使用原生比较。跨体系时保留转换路径和规则依据，记号次序只在同体系内比较。 |
 | `rank` | `service.rank` → `mapRank` → `renderRank` | `nat` 默认取 `finite-size`，其余默认取 `ordinal-order`。核心的 `undecided` 映射为 `undetermined`；区间的上下界分别附依据。 |
 | `fs` | `service.fs` → `mapFs` → `fsExit` | 对同一输入递增指标，逐次传递剩余预算。保留第一条停止报告，随即结束。 |
+| `step` | `service.step` → `mapStep` → `renderStep` | 执行一步确定性推导。九头蛇按书写树解析（`hydra.parse`），保留字面形状；`--copies` 只适用于九头蛇，默认 1。状态为 `stepped`、`finished` 或 `not-applicable`；前两者退出码 0，后者退出码 1。 |
+| `trace` | `hydra.battle` / `goodstein.sequence` → `mapTrace` → `renderTrace` | 运行有限步推导轨迹。`--max-steps` 默认 100，范围 1–10000；只接受有确定性推导器的九头蛇与 Goodstein，其他体系返回 `rule/not-applicable`。轨迹完成或达到步数上限都以 0 退出并在 `reason` 中区分。 |
 | `fgh`、`hardy`、`sgh` | 同名 SDK 函数 → `renderGrowth` | 分别计算快增长、Hardy、慢增长层级的一个值。保留层级、指标、序数和桥接依据。单点求值不能判定增长率的最终支配关系。 |
 | `conv` | `service.convert` → `mapConvert` → `renderConvert` | `--to` 必须指向已注册体系。默认要求序数保持，`--require image` 接受构造像。成功时使用目标体系和正规化结果，保留 `bridge` 与 `bridges`；未转换的报告映射为 `undetermined`。 |
 
@@ -56,5 +58,10 @@
 | `gog fs bms:"(0)(1)(2)" --index 0 --steps 3 --json` | 三条结果依次为 `(0)(1)`、`(0)(1)(1)`、`(0)(1)(1)(1)`，退出码 0 |
 | `gog fs cnf:0 --steps 3 --json` | 一条停止报告，退出码 1 |
 | `gog fs cnf:ω --steps 0` | 标准错误含 `cli/invalid-number`，退出码 2 |
+| `gog step 'hydra:(()(()))' --copies 2 --json` | 书写树一步砍伐得到 `(()()()())`，保留砍伐前后序数，退出码 0 |
+| `gog step goodstein:'g[2](ω + 1)' --json` | 得到 `g[3](ω)`，退出码 0 |
+| `gog step cnf:1 --json` | 报告 `not-applicable`，退出码 1 |
+| `gog trace goodstein:'g[2](ω + 1)' --max-steps 2 --json` | 两条轨迹项，首项 `g[3](ω)`，`reason` 为 `step-limit`，退出码 0 |
+| `gog trace cnf:1` | 标准错误含 `rule/not-applicable`，退出码 1 |
 | `gog draw cnf:ω^2 --kind expansion --indices 2,9007199254740993 --budget 1000 --json` | 两条采样指标精确保留为 `"2"` 与 `"9007199254740993"`，退出码 0 |
 | `gog draw goodstein:"g[2](1)" --kind expansion` | 标准错误含 `diagram/unsupported`，不猜测基本列，退出码 2 |
