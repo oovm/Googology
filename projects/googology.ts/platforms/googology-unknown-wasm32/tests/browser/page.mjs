@@ -48,7 +48,8 @@ try {
     if (
         oneY.summary.system !== '1-y' ||
         new Set(oneY.summary.cells.map((cell) => cell.column)).size !== 3 ||
-        oneY.summary.cells.length !== 6
+        oneY.summary.cells.length !== 9 ||
+        oneY.summary.cells.filter((cell) => cell.value !== '').length !== 6
     ) {
         throw new Error(`1-y mountain came back malformed: ${JSON.stringify(oneY.summary.cells)}`);
     }
