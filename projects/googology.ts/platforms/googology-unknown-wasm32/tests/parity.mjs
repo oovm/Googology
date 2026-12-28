@@ -262,9 +262,16 @@ for (const testCase of corpus.cases) {
         continue;
     }
     assert.ok(report.y !== undefined, `0y ${testCase.name}: record present`);
-    for (const field of ['root', 'active_row', 'width', 'copies', 'head', 'result']) {
-        assert.equal(report.y[field], testCase.record[field], `0y ${testCase.name}: ${field}`);
+    for (const [field, wireField] of [
+        ['root', 'root'],
+        ['active_row', 'activeRow'],
+        ['width', 'width'],
+        ['head', 'head'],
+        ['result', 'result'],
+    ]) {
+        assert.equal(report.y[wireField], testCase.record[field], `0y ${testCase.name}: ${field}`);
     }
+    assert.equal(report.y.copies, BigInt(testCase.record.copies), `0y ${testCase.name}: copies`);
     for (const field of ['good', 'bad', 'added']) {
         assert.deepEqual(report.y[field], testCase.record[field], `0y ${testCase.name}: ${field}`);
     }
@@ -290,7 +297,7 @@ for (const testCase of bmsCorpus.cases) {
         continue;
     }
     assert.ok(report.bms !== undefined, `bms ${testCase.name}: record present`);
-    assert.equal(report.bms.parent, testCase.record.parent, `bms ${testCase.name}: parent`);
+    assert.equal(report.bms.root, testCase.record.root, `bms ${testCase.name}: root`);
     assert.equal(report.bms.copies, BigInt(testCase.record.copies), `bms ${testCase.name}: copies`);
     assert.equal(report.bms.result, testCase.record.result, `bms ${testCase.name}: result`);
     for (const field of ['good', 'bad', 'added']) {
