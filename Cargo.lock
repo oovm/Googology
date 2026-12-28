@@ -101,7 +101,7 @@ dependencies = [
 
 [[package]]
 name = "gog-napi"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology",
  "googology-wire",
@@ -113,7 +113,7 @@ dependencies = [
 
 [[package]]
 name = "gog-wasm"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology",
  "googology-wire",
@@ -126,7 +126,7 @@ dependencies = [
 
 [[package]]
 name = "googology"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology-bridge",
  "googology-engine",
@@ -140,7 +140,7 @@ dependencies = [
 
 [[package]]
 name = "googology-bridge"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology-ordinal",
  "googology-rewrite",
@@ -151,7 +151,7 @@ dependencies = [
 
 [[package]]
 name = "googology-engine"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology-bridge",
  "googology-growth",
@@ -165,7 +165,7 @@ dependencies = [
 
 [[package]]
 name = "googology-growth"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology-ordinal",
  "googology-types",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "googology-ordinal"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology-types",
  "serde_json",
@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "googology-presentation"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology-ordinal",
  "googology-rewrite",
@@ -195,7 +195,7 @@ dependencies = [
 
 [[package]]
 name = "googology-rewrite"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology-ordinal",
  "googology-types",
@@ -205,7 +205,7 @@ dependencies = [
 
 [[package]]
 name = "googology-types"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology-types-macros",
  "serde",
@@ -214,7 +214,7 @@ dependencies = [
 
 [[package]]
 name = "googology-types-macros"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -223,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "googology-wire"
-version = "0.0.0"
+version = "0.0.1"
 dependencies = [
  "googology-bridge",
  "googology-engine",

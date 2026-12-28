@@ -16,10 +16,10 @@
 | `gog-napi` | 依赖 `googology` 门面，只映射值；请求和报告都是 JS 对象，数学整数以 `bigint` 传输。 |
 | `gog-wasm` | 面向 `wasm32` 的浏览器值映射，依赖同一门面；请求和报告都是 JS 对象，数学整数以 `bigint` 传输。 |
 | `@sxo/googology` | SDK 和 CLI，提供分体系的项模块、参数整理、显示文本、退出码和惰性观测流。 |
-| `@sxo/googology-unknown-wasm32` | 工作区私有包，包装 `gog-wasm`，初始化浏览器模块并直接传递对象。不属于 SDK，不单独发布。 |
-| VMZ 官网 | 静态展示安装方法、示例、支持矩阵和规则来源。浏览器端使用工作区内的 WASM 包。 |
+| `@sxo/googology-unknown-wasm32` | 与 SDK 同版本发布的 WASM 包，包装 `gog-wasm`，初始化浏览器模块并直接传递对象。不属于 SDK，但单独发布。 |
+| VMZ 官网 | 静态展示安装方法、示例、支持矩阵和规则来源。浏览器端使用同仓库构建的 WASM 包。 |
 
-Rust、Node-API、WASM 和 CLI 使用完全相同的小写连字符系统 ID。当前九个 ID 均为单个单词，`bms` 专指 BM4。
+Rust、Node-API、WASM 和 CLI 使用完全相同的小写连字符系统 ID，例如 `0-y`、`1-y`、`w-y`；`bms` 专指 BM4。
 
 `googology/src` 只包含模块声明与 `pub use`。调用方通过 `googology::types`、`googology::ordinal`、`googology::rewrite`、`googology::bridge`、`googology::growth`、`googology::presentation` 和 `googology::engine` 访问实现。函数体、`impl`、注册表、默认策略及委托逻辑由负责该行为的 crate 实现。
 

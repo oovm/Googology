@@ -2,7 +2,7 @@ name: publish-npm
 
 # Trusted Publisher contract (sole npm trusted workflow — keep this filename):
 #   file = publish-npm.yml
-#   repo = nyar-os/OpenGoogology
+#   repo = oovm/Googology
 #   env  = NPM_PUBLISH
 
 on:
@@ -98,6 +98,14 @@ jobs:
           done
       - name: Build TypeScript
         run: pnpm run build:ts
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --version 0.15.0 --locked
+      - name: Build and stage the WASM package
+        run: |
+          rustup target add wasm32-unknown-unknown
+          pnpm exec wae wasm build
+      - name: Smoke-test the WASM package
+        run: pnpm --filter @sxo/googology-unknown-wasm32 run test
       - name: Publish packages to npm
         shell: bash
         run: pnpm exec nifty publish --access public --version="${RELEASE_TAG#v}"

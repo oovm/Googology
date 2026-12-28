@@ -4,8 +4,8 @@ An extensible Googology toolbox for large-number and ordinal notations. A Rust
 core owns notation systems, normalization, fundamental sequences, budgets and
 reasoning records. `@sxo/googology` is the TypeScript SDK and ships the `gog`
 CLI over that core. The product homepage is a static VMZ site; its browser
-client uses the private `@sxo/googology-unknown-wasm32` workspace package, which wraps the
-same core for `wasm32` and is not part of the SDK or published to npm.
+client uses `@sxo/googology-unknown-wasm32`, which wraps the same core for
+`wasm32` and is published alongside the SDK.
 
 **Status:** first version usable (Gate 1), with the first cross-system bridge
 (`nat` ↔ `cnf`). No GUI. No Lean or termination proof in the build, run or
@@ -82,7 +82,7 @@ Requires Rust, Node 22.6+, pnpm 10, and the WAE CLI (installed as a workspace
 dependency).
 
 ```sh
-git clone https://github.com/nyar-os/OpenGoogology.git
+git clone https://github.com/oovm/Googology.git
 cd OpenGoogology
 pnpm install
 pnpm exec wae native build
@@ -90,14 +90,16 @@ pnpm build:ts
 pnpm gog version
 ```
 
-The published package target is `@sxo/googology`; npm publication is gated and
-not enabled in this source build.
+The published packages are `@sxo/googology` (with platform addons
+`@sxo/googology-<os>-<arch>`) and `@sxo/googology-unknown-wasm32`. This release
+is version `0.0.1`; publish from the matching `v0.0.1` tag through the
+`publish-npm` workflow.
 
 ## Browser WASM
 
-The homepage consumes `@sxo/googology-unknown-wasm32`, a private workspace package that
-wraps the same Rust core for the browser. It is not part of
-`@sxo/googology`, and it is not published to npm.
+The homepage consumes `@sxo/googology-unknown-wasm32`, which wraps the same
+Rust core for the browser. It is not part of `@sxo/googology` and is published
+at the same version.
 
 ```sh
 pnpm build:wasm

@@ -15,9 +15,9 @@
   "repository": {
     "directory": "projects/googology.ts/platforms/googology-win32-x64",
     "type": "git",
-    "url": "git+https://github.com/nyar-os/OpenGoogology.git"
+    "url": "git+https://github.com/oovm/Googology.git"
   },
-  "version": "0.0.0",
+  "version": "0.0.1",
   "main": "gog.win32-x64.node",
   "description": "Native addon for @sxo/googology (win32-x64)",
   "os": [

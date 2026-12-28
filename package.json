@@ -13,7 +13,7 @@
         "vmz"
     ],
     "license": "MPL-2.0",
-    "repository": "https://github.com/nyar-os/OpenGoogology",
+    "repository": "https://github.com/oovm/Googology",
     "scripts": {
         "build": "wae build",
         "build:rust": "cargo build --workspace",

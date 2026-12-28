@@ -1,7 +1,6 @@
 {
     "name": "@sxo/googology",
-    "version": "0.0.0",
-    "private": true,
+    "version": "0.0.1",
     "description": "OpenGoogology TypeScript SDK: finite integers, Cantor normal form and BM4 height-one notations with on-demand fundamental sequences",
     "license": "MPL-2.0",
     "type": "module",
@@ -11,7 +10,7 @@
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "bin": {
-        "gog": "./dist/cli.js"
+        "gog": "dist/cli.js"
     },
     "exports": {
         ".": {
@@ -52,7 +51,7 @@
     ],
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/nyar-os/OpenGoogology.git",
+        "url": "git+https://github.com/oovm/Googology.git",
         "directory": "projects/googology.ts/packages/googology"
     },
     "dependencies": {

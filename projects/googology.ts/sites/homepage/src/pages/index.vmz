@@ -30,7 +30,7 @@
                 same package ships the SDK and the <code>gog</code> command. Until
                 npm publication is enabled, it is built from the repository.
             </p>
-<pre><code>git clone https://github.com/nyar-os/OpenGoogology.git<br />cd OpenGoogology<br />pnpm install<br />pnpm exec wae native build<br />pnpm build:ts<br />pnpm gog version</code></pre>
+<pre><code>git clone https://github.com/oovm/Googology.git<br />cd OpenGoogology<br />pnpm install<br />pnpm exec wae native build<br />pnpm build:ts<br />pnpm gog version</code></pre>
                 <p class="note">
                     From the repository, <code>pnpm gog</code> runs the built CLI.
                     The published package exposes the same command as
@@ -243,9 +243,9 @@
             </p>
             <p class="note">
                 Provenance:
-                <a href="https://github.com/nyar-os/OpenGoogology/blob/dev/documentation/rules.md#cnf-version-1" rel="noopener">cnf@1 rule</a>
+                <a href="https://github.com/oovm/Googology/blob/dev/documentation/rules.md#cnf-version-1" rel="noopener">cnf@1 rule</a>
                 and
-                <a href="https://github.com/nyar-os/OpenGoogology/blob/dev/documentation/rules.md#sampling-indices" rel="noopener">zero-based sampling</a>.
+                <a href="https://github.com/oovm/Googology/blob/dev/documentation/rules.md#sampling-indices" rel="noopener">zero-based sampling</a>.
             </p>
 
             <h3>2 · BMS: which columns does this step copy?</h3>
@@ -291,7 +291,7 @@
             </p>
             <p class="note">
                 Provenance:
-                <a href="https://github.com/nyar-os/OpenGoogology/blob/dev/documentation/rules.md#bms-version-1-bm4-height-one-standard-forms" rel="noopener">bms@1 rule and good/bad split</a>.
+                <a href="https://github.com/oovm/Googology/blob/dev/documentation/rules.md#bms-version-1-bm4-height-one-standard-forms" rel="noopener">bms@1 rule and good/bad split</a>.
             </p>
             <p class="note">
                 Mathematical claims and implementation differences are tracked in

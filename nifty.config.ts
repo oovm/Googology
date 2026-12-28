@@ -3,7 +3,7 @@
 export default {
     trust: {
         npm: {
-            repo: "nyar-os/OpenGoogology",
+            repo: "oovm/Googology",
             file: "publish-npm.yml",
             environment: "NPM_PUBLISH",
         },

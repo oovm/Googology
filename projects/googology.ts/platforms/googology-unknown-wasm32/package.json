@@ -1,7 +1,6 @@
 {
     "name": "@sxo/googology-unknown-wasm32",
-    "version": "0.0.0",
-    "private": true,
+    "version": "0.0.1",
     "type": "module",
     "description": "Browser WebAssembly binding for the OpenGoogology core",
     "license": "MPL-2.0",
@@ -26,5 +25,9 @@
         "test": "node tests/smoke.mjs && node tests/parity.mjs",
         "test:browser": "node tests/browser/check.mjs"
     },
-    "repository": "https://github.com/oovm/Googology"
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/oovm/Googology.git",
+        "directory": "projects/googology.ts/platforms/googology-unknown-wasm32"
+    }
 }

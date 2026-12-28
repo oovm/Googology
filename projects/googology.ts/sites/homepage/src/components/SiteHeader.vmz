@@ -15,7 +15,7 @@
                 <Link to="RoadmapPage" :data-active="activeId === 'roadmap' ? 'true' : 'false'">Roadmap</Link>
             </nav>
             <div class="header-actions">
-                <a class="nav-source" href="https://github.com/nyar-os/OpenGoogology" rel="noopener">SOURCE</a>
+                <a class="nav-source" href="https://github.com/oovm/Googology" rel="noopener">SOURCE</a>
                 <button
                     type="button"
                     class="menu-toggle"
