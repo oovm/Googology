@@ -30,7 +30,7 @@ test('the catalog covers all requested families and schemes', () => {
 
 test('planned and partial schemes do not claim executable expansion', () => {
     for (const scheme of CATALOG.schemes()) {
-        if (scheme.id !== 'cnf' && scheme.id !== 'veblen' && scheme.id !== 'hydra' && scheme.id !== 'bms') {
+        if (!['cnf', 'veblen', 'hydra', 'bms', 'prss'].includes(scheme.id)) {
             assert.notEqual(scheme.layers.expand, 'supported', `${scheme.id} must not claim expansion`);
         }
     }
@@ -66,6 +66,21 @@ test('planned and partial schemes do not claim executable expansion', () => {
     assert.equal(CATALOG.scheme('hydra')?.layers.compare, 'supported');
     assert.equal(CATALOG.scheme('hydra')?.layers.expand, 'supported');
     assert.equal(CATALOG.scheme('hydra')?.layers.convert, 'supported');
+    assert.equal(CATALOG.scheme('hydra')?.layers.diagram, 'supported');
+    assert.equal(CATALOG.scheme('prss')?.layers.expand, 'supported');
+    assert.equal(CATALOG.scheme('prss')?.layers.ordinal, 'not-supported');
+    assert.equal(CATALOG.scheme('prss')?.layers.diagram, 'supported');
+    assert.equal(CATALOG.scheme('pss')?.layers.diagram, 'supported');
+    assert.equal(CATALOG.scheme('0-y')?.layers.diagram, 'supported');
+    assert.equal(CATALOG.scheme('bms')?.layers.diagram, 'supported');
+    assert.equal(CATALOG.scheme('bms')?.layers.export, 'supported');
+    assert.equal(CATALOG.scheme('bocf')?.layers.diagram, 'partial');
+    assert.equal(CATALOG.scheme('mocf')?.layers.diagram, 'partial');
+    assert.equal(CATALOG.scheme('fgh')?.layers.syntax, 'supported');
+    assert.equal(CATALOG.scheme('hardy')?.family, 'large-number');
+    assert.equal(CATALOG.scheme('hardy')?.layers.syntax, 'supported');
+    assert.equal(CATALOG.scheme('hardy')?.layers.compare, 'not-supported');
+    assert.equal(CATALOG.scheme('sgh')?.layers.syntax, 'supported');
     assert.equal(CATALOG.scheme('goodstein')?.layers.compare, 'supported');
     assert.equal(CATALOG.scheme('goodstein')?.layers.expand, 'not-supported');
     assert.equal(CATALOG.scheme('goodstein')?.layers.convert, 'supported');

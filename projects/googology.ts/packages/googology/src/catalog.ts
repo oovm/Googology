@@ -146,7 +146,7 @@ const bocfLayers = layers({
     termination: 'evidence-gap',
     ordinal: 'supported',
     convert: 'partial',
-    diagram: 'not-supported',
+    diagram: 'partial',
     export: 'supported',
 });
 
@@ -158,7 +158,7 @@ const mocfLayers = layers({
     termination: 'evidence-gap',
     ordinal: 'supported',
     convert: 'partial',
-    diagram: 'not-supported',
+    diagram: 'partial',
     export: 'supported',
 });
 
@@ -170,7 +170,7 @@ const hydraLayers = layers({
     termination: 'evidence-gap',
     ordinal: 'supported',
     convert: 'supported',
-    diagram: 'not-supported',
+    diagram: 'supported',
     export: 'supported',
 });
 
@@ -195,6 +195,30 @@ const commonLayers = layers({
     ordinal: 'supported',
     convert: 'supported',
     diagram: 'supported',
+    export: 'supported',
+});
+
+const prssLayers = layers({
+    syntax: 'supported',
+    construct: 'supported',
+    compare: 'partial',
+    expand: 'supported',
+    termination: 'evidence-gap',
+    ordinal: 'not-supported',
+    convert: 'not-supported',
+    diagram: 'supported',
+    export: 'supported',
+});
+
+const growthFunctionLayers = layers({
+    syntax: 'supported',
+    construct: 'supported',
+    compare: 'not-supported',
+    expand: 'not-supported',
+    termination: 'evidence-gap',
+    ordinal: 'supported',
+    convert: 'not-supported',
+    diagram: 'not-supported',
     export: 'supported',
 });
 
@@ -294,7 +318,13 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
         kind: 'sequence',
         sources: ['https://zhuanlan.zhihu.com/p/655052562', 'https://zhuanlan.zhihu.com/p/668076705'],
         schemes: [
-            { id: 'prss', name: 'PrSS' },
+            {
+                id: 'prss',
+                name: 'PrSS',
+                version: 'prss@1, standard primitive-sequence fragment',
+                scope: 'Parse, compare and expand standard primitive sequences. Comparison is lexicographic notation order, expansion copies the bad block under the nearest smaller parent; no ordinal value, rank or conversion is claimed.',
+                layers: prssLayers,
+            },
             { id: 'pss-hydra', name: 'PSS Hydra' },
             {
                 id: 'hydra',
@@ -312,7 +342,14 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
             { id: 'hss', name: 'HSS' },
             { id: 'sss', name: 'SSS' },
             { id: 'zss-hydra', name: 'ZSS Hydra' },
-            { id: 'sgh', name: 'SGH', kind: 'function' },
+            {
+                id: 'sgh',
+                name: 'SGH',
+                kind: 'function',
+                version: 'sgh/definition@1, single-point evaluation',
+                scope: 'Evaluate the slow-growing hierarchy at one finite index on an ordinal-valued term. Single-point values do not decide growth-strength comparison.',
+                layers: growthFunctionLayers,
+            },
             { id: 'catching', name: 'Catching function', kind: 'function' },
         ],
     }),
@@ -341,8 +378,8 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                     termination: 'evidence-gap',
                     ordinal: 'partial',
                     convert: 'partial',
-                    diagram: 'partial',
-                    export: 'partial',
+                    diagram: 'supported',
+                    export: 'supported',
                 }),
                 relatedResearch: ['bms-three-row-lifting', 'bms4-part6', 'bms4-part7', 'bms4-retraction'],
             },
@@ -360,7 +397,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                     termination: 'evidence-gap',
                     ordinal: 'not-supported',
                     convert: 'partial',
-                    diagram: 'not-supported',
+                    diagram: 'supported',
                     export: 'partial',
                 }),
                 sources: ['local formalization: ペア数列の停止性 (2024), sections 5–6'],
@@ -399,7 +436,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                     termination: 'evidence-gap',
                     ordinal: 'not-supported',
                     convert: 'not-supported',
-                    diagram: 'not-supported',
+                    diagram: 'supported',
                     export: 'partial',
                 }),
                 sources: ['https://zhuanlan.zhihu.com/p/658396025'],
@@ -508,7 +545,22 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
         kind: 'function',
         sources: ['https://zhuanlan.zhihu.com/p/2000485220730835308', 'https://zhuanlan.zhihu.com/p/353087818'],
         schemes: [
-            { id: 'fgh', name: 'Fast-growing hierarchy', kind: 'function' },
+            {
+                id: 'fgh',
+                name: 'Fast-growing hierarchy',
+                kind: 'function',
+                version: 'fgh/definition@1, single-point evaluation',
+                scope: 'Evaluate the fast-growing hierarchy at one finite index on an ordinal-valued term. Single-point values do not decide growth-strength comparison.',
+                layers: growthFunctionLayers,
+            },
+            {
+                id: 'hardy',
+                name: 'Hardy hierarchy',
+                kind: 'function',
+                version: 'hardy/definition@1, single-point evaluation',
+                scope: 'Evaluate the Hardy hierarchy at one finite index on an ordinal-valued term. Single-point values do not decide growth-strength comparison.',
+                layers: growthFunctionLayers,
+            },
             { id: 'hydra-function', name: 'Hydra function', kind: 'function' },
             { id: 'bad-sequence-function', name: 'Bad-sequence function', kind: 'function' },
             { id: 'slow-descent', name: 'Slow descent', kind: 'function' },

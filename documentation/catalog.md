@@ -32,7 +32,7 @@
 | 反射与稳定性 | Π₁ 至 Πω 反射、满射复合、I/M 函数、不可达基数、Mahlo 基数、弱紧致基数、稳定性及 M 记号 |
 | 投影 | 一、二、三重投影，向上投影、ψH、投影序列和 OCF 内的反射行为 |
 | Worm 与 Cutting | Cutting、BO、超限 Worm、P 记号、复杂度与传递模式、自定义方案 |
-| 大数函数 | FGH、SGH、Hydra 函数、坏序列函数、缓慢下降、Goodstein、TREE、SCG |
+| 大数函数 | FGH、Hardy、SGH、Hydra 函数、坏序列函数、缓慢下降、Goodstein、TREE、SCG |
 
 ## 注册表
 
