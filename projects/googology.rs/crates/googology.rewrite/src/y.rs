@@ -342,13 +342,7 @@ impl Structure {
                 (0..row_count)
                     .map(|row| MountainNode {
                         row,
-                        value: self
-                            .grid
-                            .get(row)
-                            .and_then(|line| line.get(column))
-                            .copied()
-                            .unwrap_or(1)
-                            .to_string(),
+                        value: self.grid.get(row).and_then(|line| line.get(column)).copied().unwrap_or(1).to_string(),
                         parent: self.parents.get(column).and_then(|parents| parents.get(row)).copied(),
                     })
                     .collect()
@@ -827,7 +821,8 @@ mod tests {
         let mut budget = Budget::new(1_000_000);
         let mut trace = Vec::new();
         let (outcome, record) = expand_recorded(&parse("1,2,5,3").unwrap(), 1, &mut budget, &mut trace).unwrap();
-        let FsOutcome::Expanded(result) = outcome else {
+        let FsOutcome::Expanded(result) = outcome
+        else {
             panic!("a non-empty word must expand");
         };
         assert_eq!(result.display(), "1,2,5,2,5");

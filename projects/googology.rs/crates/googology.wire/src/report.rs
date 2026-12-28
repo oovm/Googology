@@ -7,7 +7,10 @@
 use std::collections::HashMap;
 
 use googology_engine::FsReport as EngineFsReport;
-use googology_rewrite::{bms::ExpansionRecord, y::{BlockRecord, CandidateRelation}};
+use googology_rewrite::{
+    bms::ExpansionRecord,
+    y::{BlockRecord, CandidateRelation},
+};
 use googology_types::{
     budget::BudgetReport as EngineBudget,
     reasoning::{Reason as EngineReason, ReasoningStep as EngineStep, RuleReference as EngineRule, StepKind},
@@ -230,11 +233,7 @@ impl From<&googology_engine::diagram::DiagramBlock> for WireBlockExpansion {
                 })
                 .collect(),
             rule: record.rule.clone(),
-            ascended: record
-                .ascended
-                .iter()
-                .map(|cell| WireAscendedCell { column: cell.column, row: cell.row })
-                .collect(),
+            ascended: record.ascended.iter().map(|cell| WireAscendedCell { column: cell.column, row: cell.row }).collect(),
         }
     }
 }
@@ -267,10 +266,7 @@ impl From<&WireBlockExpansion> for googology_engine::diagram::DiagramBlock {
             ascended: record
                 .ascended
                 .iter()
-                .map(|cell| googology_engine::diagram::DiagramAscendedCell {
-                    column: cell.column,
-                    row: cell.row,
-                })
+                .map(|cell| googology_engine::diagram::DiagramAscendedCell { column: cell.column, row: cell.row })
                 .collect(),
         }
     }
@@ -533,12 +529,9 @@ mod tests {
 
     #[test]
     fn relation_round_trips_and_unknown_is_not_equal() {
-        for relation in [
-            CandidateRelation::Less,
-            CandidateRelation::Equal,
-            CandidateRelation::Greater,
-            CandidateRelation::Unknown,
-        ] {
+        for relation in
+            [CandidateRelation::Less, CandidateRelation::Equal, CandidateRelation::Greater, CandidateRelation::Unknown]
+        {
             let text = relation_text(relation);
             assert_eq!(parse_relation(&text), relation);
         }

@@ -580,11 +580,7 @@ fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<D
         drawn: DiagramRange { from: 0, to: drawn.saturating_sub(1) as u64, count: drawn as u32 },
         truncated,
         stop,
-        rules: vec![
-            notation_rule("bms/syntax@1"),
-            notation_rule("bms/fundamental-sequence@1"),
-            notation_rule("bms/order@1"),
-        ],
+        rules: vec![notation_rule("bms/syntax@1"), notation_rule("bms/fundamental-sequence@1"), notation_rule("bms/order@1")],
         levels: level_values.iter().map(u32::to_string).collect(),
         parents,
         steps: Vec::new(),
@@ -612,18 +608,11 @@ fn bms_multi_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<Dia
                 .collect()
         })
         .collect();
-    let levels: Vec<String> = matrix.columns.iter().take(drawn).map(|column| column.first().copied().unwrap_or(0).to_string()).collect();
+    let levels: Vec<String> =
+        matrix.columns.iter().take(drawn).map(|column| column.first().copied().unwrap_or(0).to_string()).collect();
     let parents: Vec<Option<usize>> = table.first().map(|line| line.iter().take(drawn).copied().collect()).unwrap_or_default();
-    let active_row = matrix
-        .columns
-        .last()
-        .and_then(|tip| tip.iter().rposition(|&value| value > 0))
-        .map(|row| row as u32);
-    let rules = vec![
-        notation_rule("bms/syntax@2"),
-        notation_rule("bms/fundamental-sequence@2"),
-        notation_rule("bms/order@2"),
-    ];
+    let active_row = matrix.columns.last().and_then(|tip| tip.iter().rposition(|&value| value > 0)).map(|row| row as u32);
+    let rules = vec![notation_rule("bms/syntax@2"), notation_rule("bms/fundamental-sequence@2"), notation_rule("bms/order@2")];
     draw_lanes(LaneFigure {
         system: SystemId::Bms.as_str(),
         version: bms::VERSION,
@@ -711,18 +700,15 @@ fn zero_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErro
     let total = view.columns.len();
     let drawn = total.min(MAX_MOUNTAIN_COLUMNS);
     let row_count = view.row_count;
-    let cells: Vec<Vec<String>> = (0..drawn)
-        .map(|column| view.columns[column].iter().map(|node| node.value.clone()).collect())
-        .collect();
+    let cells: Vec<Vec<String>> =
+        (0..drawn).map(|column| view.columns[column].iter().map(|node| node.value.clone()).collect()).collect();
     let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
         .map(|column| view.columns[column].iter().map(|node| node.parent.map(|parent| parent as u32)).collect())
         .collect();
-    let levels: Vec<String> = (0..drawn)
-        .map(|column| view.columns[column].first().map(|node| node.value.clone()).unwrap_or_default())
-        .collect();
-    let parents: Vec<Option<usize>> = (0..drawn)
-        .map(|column| view.columns[column].first().and_then(|node| node.parent))
-        .collect();
+    let levels: Vec<String> =
+        (0..drawn).map(|column| view.columns[column].first().map(|node| node.value.clone()).unwrap_or_default()).collect();
+    let parents: Vec<Option<usize>> =
+        (0..drawn).map(|column| view.columns[column].first().and_then(|node| node.parent)).collect();
     draw_lanes(LaneFigure {
         system: SystemId::ZeroY.as_str(),
         version: y::VERSION,
@@ -750,13 +736,7 @@ struct SparseCell {
 }
 
 /// 稀疏车道排布结果：格子、各行父址、首层条目、首层父引用与总列数。
-type SparseLayout = (
-    Vec<Vec<String>>,
-    Vec<Vec<Option<u32>>>,
-    Vec<String>,
-    Vec<Option<usize>>,
-    usize,
-);
+type SparseLayout = (Vec<Vec<String>>, Vec<Vec<Option<u32>>>, Vec<String>, Vec<Option<usize>>, usize);
 
 /// 按原始位置把多条车道排布到全局列：缺位保留，跨层对齐按原位置；
 /// 父下标是车道内局部序号，这里只按原位置映射到全局列，不回推父链。
@@ -793,9 +773,7 @@ fn sparse_lane_layout(lanes: &[Vec<SparseCell>]) -> SparseLayout {
         .map(|lane| {
             positions
                 .iter()
-                .map(|&position| {
-                    lane.iter().find(|cell| cell.position == position).and_then(|cell| cell.parent)
-                })
+                .map(|&position| lane.iter().find(|cell| cell.position == position).and_then(|cell| cell.parent))
                 .collect()
         })
         .unwrap_or_default();
@@ -1207,10 +1185,8 @@ fn block_figure(
     let label_text = input.unwrap_or("").to_string();
     let block_rule = record.rule.clone().unwrap_or_else(|| resolve_fs_rule(system, &[], Some(&label_text), &[]));
     let normalized = record.result.clone();
-    let groups: Vec<(&str, &[String], Color, Color)> = vec![
-        ("good", record.good.as_slice(), WASH, EDGE),
-        ("bad", record.bad.as_slice(), NODE_WASH, ACCENT),
-    ];
+    let groups: Vec<(&str, &[String], Color, Color)> =
+        vec![("good", record.good.as_slice(), WASH, EDGE), ("bad", record.bad.as_slice(), NODE_WASH, ACCENT)];
     let added_group: (&str, &[String], Color, Color) = ("added", record.added.as_slice(), NODE_WASH, NODE);
     let box_count = record.good.len() + record.bad.len() + record.added.len() + usize::from(record.head.is_some());
     let candidate_count = record.candidates.len();
@@ -1242,7 +1218,12 @@ fn block_figure(
     let box_h = 42.0f64;
     let row_y = 140.0f64;
     let mut x_cursor = 32.0f64;
-    let draw_group = |name: &str, items: &[String], fill: Color, stroke: Color, x_cursor: &mut f64, scene: &mut DisplayScene| {
+    let draw_group = |name: &str,
+                      items: &[String],
+                      fill: Color,
+                      stroke: Color,
+                      x_cursor: &mut f64,
+                      scene: &mut DisplayScene| {
         for (index, item) in items.iter().enumerate() {
             let id = format!("{name}-{index}");
             scene.push(box_node(&id, *x_cursor, row_y, box_w, box_h, Some(fill), Some(stroke), None, 8.0, SemanticRole::Node));
@@ -1481,7 +1462,10 @@ fn block_figure(
                 LegendMark::Dot(NODE),
                 "blue/grey boxes: retained good part; accent boxes: bad part copied verbatim; head/added: new block head and appended columns",
             ),
-            (LegendMark::Dot(LAST), "dashed red: removed tail or a rejected candidate (relation shown: smaller/equal/greater/unknown; never a parent edge)"),
+            (
+                LegendMark::Dot(LAST),
+                "dashed red: removed tail or a rejected candidate (relation shown: smaller/equal/greater/unknown; never a parent edge)",
+            ),
             (LegendMark::Line, "the figure draws only this supplied record; no expansion is executed while drawing"),
         ],
     );
@@ -2133,8 +2117,7 @@ fn resolve_fs_rule(system: SystemId, provided: &[String], source: Option<&str>, 
     }
     match system {
         SystemId::Bms => {
-            if bms_multi(source, samples) { "bms/fundamental-sequence@2" } else { "bms/fundamental-sequence@1" }
-                .to_string()
+            if bms_multi(source, samples) { "bms/fundamental-sequence@2" } else { "bms/fundamental-sequence@1" }.to_string()
         }
         other => fundamental_sequence_rule(other).to_string(),
     }
@@ -2455,7 +2438,8 @@ mod tests {
     fn custom_indices_and_wide_integers_survive_samples_and_chain_figures() {
         let wide = 9_007_199_254_740_993u64;
         let inputs = vec!["α".to_string(), "β".to_string()];
-        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[2, wide], None, &[]).unwrap();
+        let report =
+            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[2, wide], None, &[]).unwrap();
         assert_eq!(report.summary.steps[0].index, 2);
         assert_eq!(report.summary.steps[1].index, wide);
         assert_eq!(report.summary.drawn.from, 2);
@@ -2480,7 +2464,8 @@ mod tests {
             at_index: Some(4),
         };
         let report =
-            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &["ω".to_string()], &[4], Some(stop), &[]).unwrap();
+            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &["ω".to_string()], &[4], Some(stop), &[])
+                .unwrap();
         assert!(!report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "operation/aborted");
         assert_eq!(report.summary.steps.last().unwrap().status, "cancelled");
@@ -2612,7 +2597,12 @@ mod tests {
             delta: vec!["2".to_string(), "0".to_string()],
             result: "(0,0)(1,1)(2,1)".to_string(),
             candidates: vec![
-                BlockCandidate { column: 1, value: "(1,1)".to_string(), accepted: false, relation: y::CandidateRelation::Equal },
+                BlockCandidate {
+                    column: 1,
+                    value: "(1,1)".to_string(),
+                    accepted: false,
+                    relation: y::CandidateRelation::Equal,
+                },
                 BlockCandidate { column: 0, value: "(0,0)".to_string(), accepted: true, relation: y::CandidateRelation::Less },
             ],
             rule: None,
@@ -2715,10 +2705,7 @@ mod tests {
             result: "(0,0)(1,1)(2,1)(3,1)".to_string(),
             candidates: Vec::new(),
             rule: Some("bms/fundamental-sequence@2".to_string()),
-            ascended: vec![
-                DiagramAscendedCell { column: 1, row: 0 },
-                DiagramAscendedCell { column: 1, row: 1 },
-            ],
+            ascended: vec![DiagramAscendedCell { column: 1, row: 0 }, DiagramAscendedCell { column: 1, row: 1 }],
         };
         let report = block(SystemId::Bms, bms::VERSION, Some("(0,0)(1,1)(2,2)"), &record).unwrap();
         let block = report.summary.block.as_ref().expect("the block figure carries the record");
@@ -2768,21 +2755,10 @@ mod tests {
         .unwrap();
         assert_eq!(requested.summary.steps[0].rule, Some("bms/fundamental-sequence@2".to_string()));
         let requested_ids: Vec<_> = requested.summary.rules.iter().map(|rule| rule.id.as_str()).collect();
-        assert_eq!(
-            requested_ids,
-            vec!["bms/syntax@2", "bms/fundamental-sequence@2", "bms/order@2"]
-        );
+        assert_eq!(requested_ids, vec!["bms/syntax@2", "bms/fundamental-sequence@2", "bms/order@2"]);
 
-        let one = samples(
-            SystemId::Bms,
-            bms::VERSION,
-            Some("(0)(1)(2)"),
-            &["(0)(1)(1)(1)".to_string()],
-            &[],
-            None,
-            &[],
-        )
-        .unwrap();
+        let one =
+            samples(SystemId::Bms, bms::VERSION, Some("(0)(1)(2)"), &["(0)(1)(1)(1)".to_string()], &[], None, &[]).unwrap();
         assert_eq!(one.summary.steps[0].rule, Some("bms/fundamental-sequence@1".to_string()));
     }
 }

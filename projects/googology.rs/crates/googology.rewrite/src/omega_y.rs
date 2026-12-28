@@ -489,10 +489,8 @@ impl Arena {
                 let dim = branch.dim;
                 let coord = branch.coord.clone();
                 let children = branch.children.clone();
-                let mapped: Vec<usize> = children
-                    .into_iter()
-                    .map(|child| self.clone_tree(child))
-                    .collect::<std::result::Result<_, _>>()?;
+                let mapped: Vec<usize> =
+                    children.into_iter().map(|child| self.clone_tree(child)).collect::<std::result::Result<_, _>>()?;
                 self.push_branch(dim, coord, mapped)
             }
         }
@@ -1667,7 +1665,8 @@ mod tests {
     #[test]
     fn mountain_view_rejects_before_allocating_when_node_limit_exceeded() {
         let limited = mountain_view_with_limit("1,4,16", 4);
-        let Err(OmegaYError::TooLarge { .. }) = limited else {
+        let Err(OmegaYError::TooLarge { .. }) = limited
+        else {
             panic!("expected a TooLarge rejection under the tiny node limit");
         };
         assert!(mountain_view("1,4,16").is_ok(), "the normal mountain must still build under the default limit");

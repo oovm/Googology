@@ -65,6 +65,7 @@ try {
         samples: ['ω', 'ω·2'],
         source: 'ω^2',
         indices: [2n, exact],
+        rules: [],
         stop: { code: 'budget/exhausted', message: 'stopped after the drawn samples', at_index: exact },
     });
     if (
@@ -102,7 +103,8 @@ try {
             added: ['2', '3', '2', '3'],
             delta: [],
             result: '1,2,3,2,3',
-            candidates: [{ column: 1, value: '1', accepted: true }],
+            candidates: [{ column: 1, value: '1', accepted: true, relation: 'less' }],
+            ascended: [],
         },
     });
     if (blockFigure.summary.kind !== 'block' || blockFigure.summary.edges !== 2) {

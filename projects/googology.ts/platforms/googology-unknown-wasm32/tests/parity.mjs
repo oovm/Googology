@@ -81,29 +81,44 @@ const prssBlock = await same(
             added: ['2', '3', '2', '3'],
             delta: [],
             result: '1,2,3,2,3',
-            candidates: [{ column: 1, value: '1', accepted: true }],
+            candidates: [{ column: 1, value: '1', accepted: true, relation: 'less' }],
+            ascended: [],
         },
     },
     'diagramBlock',
 );
 assert.equal(prssBlock.summary.kind, 'block');
 assert.equal(prssBlock.summary.edges, 2);
-const figure = await same('diagram_expansion', { system: 'cnf', samples: ['ω', 'ω·2'], source: 'ω^2', indices: [] }, 'diagramExpansion');
+const figure = await same(
+    'diagram_expansion',
+    { system: 'cnf', samples: ['ω', 'ω·2'], source: 'ω^2', indices: [], rules: [] },
+    'diagramExpansion',
+);
 assert.equal(figure.summary.mode, 'fundamental-sequence');
-const stopped = await same('diagram_expansion', {
-    system: 'cnf',
-    samples: ['ω'],
-    stop: { code: 'budget/exhausted', message: 'stopped', at_index: exact },
-    indices: [],
-}, 'diagramExpansion');
+const stopped = await same(
+    'diagram_expansion',
+    {
+        system: 'cnf',
+        samples: ['ω'],
+        stop: { code: 'budget/exhausted', message: 'stopped', at_index: exact },
+        indices: [],
+        rules: [],
+    },
+    'diagramExpansion',
+);
 assert.equal(stopped.summary.stop.at_index, exact);
 assert.equal(stopped.summary.truncated, false);
-const nonContiguous = await same('diagram_expansion', {
-    system: 'cnf',
-    samples: ['ω', 'ω·2'],
-    source: 'ω^2',
-    indices: [2n, exact],
-}, 'diagramExpansion');
+const nonContiguous = await same(
+    'diagram_expansion',
+    {
+        system: 'cnf',
+        samples: ['ω', 'ω·2'],
+        source: 'ω^2',
+        indices: [2n, exact],
+        rules: [],
+    },
+    'diagramExpansion',
+);
 assert.deepEqual(nonContiguous.summary.steps.map((step) => step.index), [2n, exact]);
 assert.equal(nonContiguous.summary.drawn.from, 2n);
 assert.equal(nonContiguous.summary.drawn.to, exact);
@@ -125,7 +140,7 @@ assert.equal(cancelledTrace.summary.stop.code, 'operation/aborted');
 assert.equal(cancelledTrace.summary.steps.at(-1).status, 'cancelled');
 assert.equal(cancelledTrace.svg.includes('cancelled'), true);
 for (const [label, request] of [
-    ['diagram_expansion', { system: 'goodstein', samples: ['1'], source: '1', indices: [] }],
+    ['diagram_expansion', { system: 'goodstein', samples: ['1'], source: '1', indices: [], rules: [] }],
     ['diagram_reduction', { system: 'nat', source: '1', steps: [] }],
 ]) {
     assert.throws(() => native[label](request), (error) => error.code === 'diagram/unsupported');

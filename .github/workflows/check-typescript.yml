@@ -210,6 +210,7 @@ jobs:
               samples: ['ω', 'ω·2'],
               source: 'ω^2',
               indices: [2n, exact],
+              rules: [],
               stop: { code: 'budget/exhausted', message: 'stopped after the drawn samples', at_index: exact },
           });
           assert.deepEqual(wasmExpansion.summary.steps.slice(0, 2).map((step) => step.index), [2n, exact]);
@@ -237,7 +238,8 @@ jobs:
               added: ['2', '3', '2', '3'],
               delta: [],
               result: '1,2,3,2,3',
-              candidates: [{ column: 1, value: '1', accepted: true }],
+              candidates: [{ column: 1, value: '1', accepted: true, relation: 'less' }],
+              ascended: [],
           };
           const nodeBlock = block('prss', '1,2,3,3', blockRecord);
           const wasmBlock = await wasm.diagramBlock({ system: 'prss', input: '1,2,3,3', record: blockRecord });

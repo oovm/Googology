@@ -294,7 +294,8 @@ pub fn diagram_expansion(request: JsValue) -> Result<JsValue, JsValue> {
     let request = ExpansionRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
     let stop = request.stop.map(DiagramStop::try_from).transpose().map_err(argument_error)?;
-    let report = diagram::samples(system, request.source.as_deref(), &request.samples, &request.indices, stop, &request.rules).map_err(fail)?;
+    let report = diagram::samples(system, request.source.as_deref(), &request.samples, &request.indices, stop, &request.rules)
+        .map_err(fail)?;
     to_wasm(WireDiagramReport::try_from(&report).map_err(internal_error)?)
 }
 

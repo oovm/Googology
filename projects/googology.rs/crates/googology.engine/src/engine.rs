@@ -2362,10 +2362,7 @@ fn prss_block(record: prss::ExpansionRecord) -> googology_presentation::diagram:
     }
 }
 
-fn bms_block(
-    record: &bms::ExpansionRecord,
-    rule: &str,
-) -> googology_presentation::diagram::DiagramBlock {
+fn bms_block(record: &bms::ExpansionRecord, rule: &str) -> googology_presentation::diagram::DiagramBlock {
     let ascended = record
         .ascended
         .as_ref()
