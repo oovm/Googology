@@ -23,10 +23,9 @@ use googology::{
 };
 use googology_wire::{
     BlockRequest, CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest,
-    RankRequest,
-    ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport, WireDriveReport,
-    WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest,
-    WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
+    RankRequest, ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport,
+    WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest,
+    WireGrowthResumeRequest, WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
 };
 use wae_wasm::{FromWasm, ToWasm};
 

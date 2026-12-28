@@ -1,7 +1,9 @@
 //! 带注册记法版本的图示入口。
 
 use crate::systems;
-pub use googology_presentation::diagram::{BlockCandidate, DiagramBlock, DiagramRange, DiagramReport, DiagramStep, DiagramStop, DiagramSummary};
+pub use googology_presentation::diagram::{
+    BlockCandidate, DiagramBlock, DiagramRange, DiagramReport, DiagramStep, DiagramStop, DiagramSummary,
+};
 use googology_types::{error::Result, system::SystemId};
 
 /// 绘制某个记法系统的山视图。

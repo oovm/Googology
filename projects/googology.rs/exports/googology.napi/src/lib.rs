@@ -22,10 +22,10 @@ use googology::{
     },
 };
 use googology_wire::{
-    BlockRequest, CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest, RankRequest,
-    ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport, WireDriveReport,
-    WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest, WireGrowthResumeRequest,
-    WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
+    BlockRequest, CompareRequest, ConvertRequest, ExpansionRequest, MAX_STEPS, MountainRequest, OperandRequest, ParseRequest,
+    RankRequest, ReductionRequest, TexRequest, WireBridgeInfo, WireCompareReport, WireConvertReport, WireDiagramReport,
+    WireDriveReport, WireDriveRequest, WireFsReport, WireFsRequest, WireGrowthReport, WireGrowthRequest,
+    WireGrowthResumeRequest, WireParseReport, WireRankReport, WireRuleInfo, WireStepReport, WireStepRequest, WireSystemInfo,
 };
 
 fn argument_error(message: impl Into<String>) -> Error {

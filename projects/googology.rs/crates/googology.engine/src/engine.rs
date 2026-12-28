@@ -14,7 +14,7 @@ use crate::{
 use googology_bridge::{self as bridge, BridgeMeta, BridgeReference};
 use googology_growth as growth;
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
-use googology_rewrite::{bms, goodstein, hydra, one_y, omega_y, prss, pss, y};
+use googology_rewrite::{bms, goodstein, hydra, omega_y, one_y, prss, pss, y};
 use googology_types::{
     budget::{Budget, BudgetReport},
     error::{ErrorCode, GogError, Result},

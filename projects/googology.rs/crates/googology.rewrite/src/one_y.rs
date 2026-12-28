@@ -124,12 +124,7 @@ pub enum FsOutcome {
 }
 
 /// 在预算与推导轨迹下执行一次 1-Y 基本列展开。
-pub fn expand_recorded(
-    term: &OneY,
-    index: u64,
-    budget: &mut Budget,
-    trace: &mut Vec<ReasoningStep>,
-) -> GogResult<FsOutcome> {
+pub fn expand_recorded(term: &OneY, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> GogResult<FsOutcome> {
     budget.spend(1)?;
     if term.entries.is_empty() {
         return Ok(FsOutcome::NotApplicable(Reason::new(
@@ -231,10 +226,7 @@ pub fn parse(text: &str) -> std::result::Result<OneY, OneYError> {
             position += 1;
         }
         if start == position {
-            return Err(OneYError::InvalidTerm {
-                position: position + 1,
-                expected: "a positive integer entry".to_string(),
-            });
+            return Err(OneYError::InvalidTerm { position: position + 1, expected: "a positive integer entry".to_string() });
         }
         if position < chars.len() && !(chars[position].is_whitespace() || chars[position] == ',') {
             return Err(OneYError::InvalidTerm {
@@ -250,10 +242,7 @@ pub fn parse(text: &str) -> std::result::Result<OneY, OneYError> {
         entries.push(value);
     }
     if entries.is_empty() {
-        return Err(OneYError::InvalidTerm {
-            position: 0,
-            expected: "at least one entry or the literal `0`".to_string(),
-        });
+        return Err(OneYError::InvalidTerm { position: 0, expected: "at least one entry or the literal `0`".to_string() });
     }
     for (column, &entry) in entries.iter().enumerate() {
         if entry == 0 {
@@ -267,16 +256,13 @@ pub fn parse(text: &str) -> std::result::Result<OneY, OneYError> {
 }
 
 fn calc_mountain(entries: &[(u64, isize, bool)]) -> Mountain {
-    let mut mountain: Mountain = vec![entries
-        .iter()
-        .enumerate()
-        .map(|(i, &(value, parent, forced))| Cell {
-            value,
-            position: i as isize,
-            parent,
-            forced,
-        })
-        .collect()];
+    let mut mountain: Mountain = vec![
+        entries
+            .iter()
+            .enumerate()
+            .map(|(i, &(value, parent, forced))| Cell { value, position: i as isize, parent, forced })
+            .collect(),
+    ];
     loop {
         let rows = mountain.len();
         let current = rows - 1;
@@ -294,9 +280,7 @@ fn calc_mountain(entries: &[(u64, isize, bool)]) -> Mountain {
                     if candidate < 0 {
                         break None;
                     }
-                    let Some(cell) = mountain[current]
-                        .iter()
-                        .find(|cell| cell.position == candidate)
+                    let Some(cell) = mountain[current].iter().find(|cell| cell.position == candidate)
                     else {
                         break None;
                     };
@@ -330,15 +314,11 @@ fn calc_mountain(entries: &[(u64, isize, bool)]) -> Mountain {
                     break;
                 }
                 let target = upper[up].position - 1;
-                let Some(j) = mountain[current]
-                    .iter()
-                    .position(|cell| cell.position == target)
+                let Some(j) = mountain[current].iter().position(|cell| cell.position == target)
                 else {
                     break;
                 };
-                if j + 1 < mountain[current].len()
-                    && mountain[current][j].position + 1 != mountain[current][j + 1].position
-                {
+                if j + 1 < mountain[current].len() && mountain[current][j].position + 1 != mountain[current][j + 1].position {
                     break;
                 }
                 if mountain[current][j].value < mountain[current][i].value {
@@ -372,7 +352,6 @@ fn plain_mountain(entries: &[u64]) -> Mountain {
     calc_mountain(&parsed)
 }
 
-
 fn parse_encoded(text: &str) -> Mountain {
     let parsed: Vec<(u64, isize, bool)> = text
         .split(',')
@@ -384,7 +363,8 @@ fn parse_encoded(text: &str) -> Mountain {
                 let raw = part[at + 1..].parse::<isize>().unwrap_or(-1);
                 let parent = raw.clamp(-1, i as isize - 1);
                 (value, parent, true)
-            } else {
+            }
+            else {
                 (part.parse::<u64>().unwrap_or(0), -1, false)
             }
         })
@@ -393,7 +373,8 @@ fn parse_encoded(text: &str) -> Mountain {
 }
 
 fn calc_diagonal(mountain: &Mountain) -> String {
-    let Some(bottom) = mountain.first() else {
+    let Some(bottom) = mountain.first()
+    else {
         return String::new();
     };
     let mut diagonal: Vec<u64> = Vec::new();
@@ -401,9 +382,7 @@ fn calc_diagonal(mountain: &Mountain) -> String {
     for i in 0..bottom.len() {
         'column: for j in (0..mountain.len()).rev() {
             let row = &mountain[j];
-            let Some(start) = row
-                .iter()
-                .position(|cell| cell.position + j as isize >= i as isize)
+            let Some(start) = row.iter().position(|cell| cell.position + j as isize >= i as isize)
             else {
                 continue;
             };
@@ -414,15 +393,11 @@ fn calc_diagonal(mountain: &Mountain) -> String {
             let mut last = start as isize;
             loop {
                 if height == 0 {
-                    last = mountain[0]
-                        .get(last.max(0) as usize)
-                        .map(|cell| cell.parent)
-                        .unwrap_or(-1);
-                } else {
+                    last = mountain[0].get(last.max(0) as usize).map(|cell| cell.parent).unwrap_or(-1);
+                }
+                else {
                     let current_position = mountain[height][last as usize].position;
-                    let Some(l) = mountain[height - 1]
-                        .iter()
-                        .position(|cell| cell.position == current_position + 1)
+                    let Some(l) = mountain[height - 1].iter().position(|cell| cell.position == current_position + 1)
                     else {
                         diagonal.push(mountain[j][start].value);
                         tree.push(-1 + height as isize);
@@ -432,13 +407,11 @@ fn calc_diagonal(mountain: &Mountain) -> String {
                     if parent < 0 {
                         height -= 1;
                         last = parent;
-                    } else {
+                    }
+                    else {
                         let parent_position = mountain[height - 1][parent as usize].position;
                         let target = parent_position - 1;
-                        match mountain[height]
-                            .iter()
-                            .position(|cell| cell.position >= target)
-                        {
+                        match mountain[height].iter().position(|cell| cell.position >= target) {
                             Some(m) if mountain[height][m].position == target => last = m as isize,
                             _ => {
                                 height -= 1;
@@ -447,9 +420,7 @@ fn calc_diagonal(mountain: &Mountain) -> String {
                         }
                     }
                 }
-                let cell = (last >= 0)
-                    .then(|| mountain[height].get(last as usize).copied())
-                    .flatten();
+                let cell = (last >= 0).then(|| mountain[height].get(last as usize).copied()).flatten();
                 if cell.map(|cell| cell.parent == -1).unwrap_or(true) {
                     diagonal.push(mountain[j][start].value);
                     let position = cell.map(|cell| cell.position).unwrap_or(-1);
@@ -498,7 +469,8 @@ fn calc_diagonal(mountain: &Mountain) -> String {
         }
         if p == previous_smaller[i] {
             out.push(diagonal[i].to_string());
-        } else {
+        }
+        else {
             out.push(format!("{}v{}", diagonal[i], p));
         }
     }
@@ -516,7 +488,8 @@ fn get_bad_root(mountain: &Mountain) -> Result<isize, OneYError> {
     }
     let target = mountain[0].len() as isize - 1;
     for i in (0..mountain.len()).rev() {
-        let Some(cell) = mountain[i].last() else {
+        let Some(cell) = mountain[i].last()
+        else {
             continue;
         };
         if cell.position + i as isize == target {
@@ -539,9 +512,8 @@ fn cell_at_seam(row: &[Cell], height: usize, seam: isize) -> Option<Cell> {
 
 fn expand_mountain(mountain: &Mountain, index: u64, _stringify: bool) -> Result<Mountain, OneYError> {
     let mut result = mountain.clone();
-    let bottom_last = mountain[0]
-        .last()
-        .ok_or_else(|| OneYError::ExpansionFailed { reason: "empty bottom row".to_string() })?;
+    let bottom_last =
+        mountain[0].last().ok_or_else(|| OneYError::ExpansionFailed { reason: "empty bottom row".to_string() })?;
     if bottom_last.parent == -1 {
         result[0].pop();
         return Ok(result);
@@ -567,16 +539,18 @@ fn expand_mountain(mountain: &Mountain, index: u64, _stringify: bool) -> Result<
         let base_len = mountain[0].len();
         for _ in 0..index {
             for j in bad_root_seam as usize..base_len.saturating_sub(1) {
-                let source = nd[0].get(j).copied().ok_or_else(|| OneYError::ExpansionFailed {
-                    reason: "diagonal copy out of range".to_string(),
-                })?;
+                let source = nd[0]
+                    .get(j)
+                    .copied()
+                    .ok_or_else(|| OneYError::ExpansionFailed { reason: "diagonal copy out of range".to_string() })?;
                 nd[0].push(source);
             }
         }
         cut_height = cut_height.saturating_sub(1);
         bad_root_height = cut_height;
         new_diagonal = nd;
-    } else {
+    }
+    else {
         new_diagonal = expand_mountain(&diagonal, index, false)?;
         let mut h = mountain.len() - 1;
         loop {
@@ -647,11 +621,8 @@ fn expand_mountain(mountain: &Mountain, index: u64, _stringify: bool) -> Result<
             seam_height_for_j += 1;
             let is_replacing_cut = j == bad_root_seam;
             let height_delta = cut_height as isize - bad_root_height as isize;
-            let limit: isize = if is_ascending {
-                seam_height_for_j as isize + height_delta * i
-            } else {
-                seam_height_for_j as isize
-            };
+            let limit: isize =
+                if is_ascending { seam_height_for_j as isize + height_delta * i } else { seam_height_for_j as isize };
             for k in 0..limit {
                 let ku = k as usize;
                 if result.len() <= ku {
@@ -660,30 +631,29 @@ fn expand_mountain(mountain: &Mountain, index: u64, _stringify: bool) -> Result<
                 let sy: isize = if is_ascending {
                     if k < bad_root_height as isize {
                         k
-                    } else if k <= bad_root_height as isize
-                        + height_delta * (i - if is_replacing_cut { 1 } else { 0 })
-                    {
+                    }
+                    else if k <= bad_root_height as isize + height_delta * (i - if is_replacing_cut { 1 } else { 0 }) {
                         bad_root_height as isize
-                    } else if is_replacing_cut && k <= bad_root_height as isize + height_delta * i {
+                    }
+                    else if is_replacing_cut && k <= bad_root_height as isize + height_delta * i {
                         k - height_delta * (i - 1)
-                    } else {
+                    }
+                    else {
                         k - height_delta * i
                     }
-                } else {
+                }
+                else {
                     k
                 };
                 if sy < 0 || sy as usize >= mountain.len() {
                     return Err(OneYError::ExpansionFailed { reason: "source row out of range".to_string() });
                 }
                 let syu = sy as usize;
-                let sx = if is_replacing_cut
-                    && (k < bad_root_height as isize || !is_ascending || !yamakazi)
-                {
+                let sx = if is_replacing_cut && (k < bad_root_height as isize || !is_ascending || !yamakazi) {
                     mountain[syu].len().saturating_sub(1)
-                } else {
-                    let Some(sx) = mountain[syu]
-                        .iter()
-                        .position(|cell| cell.position + sy >= j)
+                }
+                else {
+                    let Some(sx) = mountain[syu].iter().position(|cell| cell.position + sy >= j)
                     else {
                         return Err(OneYError::ExpansionFailed { reason: "source cell not found".to_string() });
                     };
@@ -697,13 +667,12 @@ fn expand_mountain(mountain: &Mountain, index: u64, _stringify: bool) -> Result<
                 }
                 let source = mountain[syu][sx];
                 let parent_shifts = i - if is_replacing_cut { 1 } else { 0 };
-                let parent_position: isize = if source.parent >= 0
-                    && (source.parent as usize) < mountain[syu].len()
-                {
+                let parent_position: isize = if source.parent >= 0 && (source.parent as usize) < mountain[syu].len() {
                     let pc = mountain[syu][source.parent as usize];
                     let inside = (pc.position + sy >= bad_root_seam) as isize;
                     pc.position + parent_shifts * width_shift * inside - (k - sy)
-                } else {
+                }
+                else {
                     -1
                 };
                 let parent_index = {
@@ -712,23 +681,10 @@ fn expand_mountain(mountain: &Mountain, index: u64, _stringify: bool) -> Result<
                     while idx < row.len() && row[idx].position < parent_position {
                         idx += 1;
                     }
-                    if idx < row.len() && row[idx].position == parent_position {
-                        idx as isize
-                    } else {
-                        -1
-                    }
+                    if idx < row.len() && row[idx].position == parent_position { idx as isize } else { -1 }
                 };
-                let value = if parent_index == -1 {
-                    new_diagonal_value(j, i)?
-                } else {
-                    u64::MAX
-                };
-                result[ku].push(Cell {
-                    value,
-                    position: j + width_shift * i - k,
-                    parent: parent_index,
-                    forced: source.forced,
-                });
+                let value = if parent_index == -1 { new_diagonal_value(j, i)? } else { u64::MAX };
+                result[ku].push(Cell { value, position: j + width_shift * i - k, parent: parent_index, forced: source.forced });
             }
         }
     }
@@ -796,10 +752,7 @@ pub fn expand(term: &OneY, index: u64) -> Result<OneYExpansion, OneYError> {
     let mountain = plain_mountain(&term.entries);
     let root_seam = get_bad_root(&mountain)?;
     let expanded = expand_mountain(&mountain, index, true)?;
-    let entries: Vec<u64> = expanded
-        .first()
-        .map(|row| row.iter().map(|cell| cell.value).collect())
-        .unwrap_or_default();
+    let entries: Vec<u64> = expanded.first().map(|row| row.iter().map(|cell| cell.value).collect()).unwrap_or_default();
     if entries.len() > MAX_EXPANDED_ENTRIES {
         return Err(OneYError::TooLarge { limit: MAX_EXPANDED_ENTRIES });
     }

@@ -254,14 +254,10 @@ impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
                     rows.iter()
                         .enumerate()
                         .flat_map(|(offset, flags)| {
-                            flags
-                                .iter()
-                                .enumerate()
-                                .filter(|(_, flag)| **flag)
-                                .map(move |(row, _)| WireAscendedCell {
-                                    column: (record.parent + offset) as u32,
-                                    row: row as u32,
-                                })
+                            flags.iter().enumerate().filter(|(_, flag)| **flag).map(move |(row, _)| WireAscendedCell {
+                                column: (record.parent + offset) as u32,
+                                row: row as u32,
+                            })
                         })
                         .collect()
                 })

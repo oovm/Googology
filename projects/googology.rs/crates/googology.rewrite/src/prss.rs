@@ -190,10 +190,7 @@ pub fn parse(text: &str) -> std::result::Result<Prss, PrssParseError> {
         entries.push(value);
     }
     if entries.is_empty() {
-        return Err(PrssParseError::InvalidTerm {
-            position: 0,
-            expected: "at least one entry or the literal `0`".to_string(),
-        });
+        return Err(PrssParseError::InvalidTerm { position: 0, expected: "at least one entry or the literal `0`".to_string() });
     }
     for (column, &entry) in entries.iter().enumerate() {
         if entry == 0 {
@@ -256,7 +253,8 @@ pub fn expand_recorded(
     trace: &mut Vec<ReasoningStep>,
 ) -> Result<(FsOutcome, Option<ExpansionRecord>)> {
     budget.spend(1)?;
-    let Some(last) = term.entries.len().checked_sub(1) else {
+    let Some(last) = term.entries.len().checked_sub(1)
+    else {
         return Ok((
             FsOutcome::NotApplicable(Reason::new(
                 "rule/not-applicable",
@@ -266,7 +264,8 @@ pub fn expand_recorded(
         ));
     };
     let removed = Some(term.entries[last].to_string());
-    let Some(parent) = term.parent(last) else {
+    let Some(parent) = term.parent(last)
+    else {
         let result = Prss { entries: term.entries[..last].to_vec() };
         trace.push(ReasoningStep::new(
             "prss/fundamental-sequence@1",
@@ -397,7 +396,8 @@ mod tests {
         let term = parse("1,2,3,3").unwrap();
         let mut budget = Budget::new(1000);
         let mut trace = Vec::new();
-        let (FsOutcome::Expanded(result), record) = expand_recorded(&term, 1, &mut budget, &mut trace).unwrap() else {
+        let (FsOutcome::Expanded(result), record) = expand_recorded(&term, 1, &mut budget, &mut trace).unwrap()
+        else {
             panic!("expected expansion");
         };
         let record = record.unwrap();
@@ -437,7 +437,8 @@ mod tests {
         for word in words {
             let prss = Prss { entries: word.clone() };
             let text = word.iter().map(|value| format!("({})", value - 1)).collect::<String>();
-            let Ok(matrix) = crate::bms::parse(&text) else {
+            let Ok(matrix) = crate::bms::parse(&text)
+            else {
                 continue;
             };
             compared += 1;
@@ -450,11 +451,8 @@ mod tests {
                     crate::bms::FsOutcome::Expanded(result) => result,
                     crate::bms::FsOutcome::NotApplicable(_) => continue,
                 };
-                let expected: Vec<u64> = bms_text
-                    .columns
-                    .iter()
-                    .map(|column| u64::from(column.first().copied().unwrap_or(0)) + 1)
-                    .collect();
+                let expected: Vec<u64> =
+                    bms_text.columns.iter().map(|column| u64::from(column.first().copied().unwrap_or(0)) + 1).collect();
                 match prss_out {
                     FsOutcome::Expanded(result) => assert_eq!(result.entries, expected, "{text}[{index}]"),
                     FsOutcome::NotApplicable(reason) => panic!("prss unexpectedly stopped for {text}: {reason:?}"),

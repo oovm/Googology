@@ -16,7 +16,7 @@ use plotter_scene::{
     Color, DisplayScene, NodeKind, Point, Rect, SceneNode, SemanticRole, ShapeStyle, Size, TextAnchor, TextStyle,
 };
 
-use googology_rewrite::{bms, one_y, omega_y, prss, pss, y};
+use googology_rewrite::{bms, omega_y, one_y, prss, pss, y};
 use googology_types::{
     Diagnostic,
     budget::Budget,
@@ -547,10 +547,8 @@ fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<D
     });
     let edges = parents.iter().flatten().count();
     let cells: Vec<Vec<String>> = levels.iter().map(|value| vec![value.to_string()]).collect();
-    let parent_rows: Vec<Vec<Option<u32>>> = parents
-        .iter()
-        .map(|parent| vec![parent.and_then(|value| u32::try_from(value).ok())])
-        .collect();
+    let parent_rows: Vec<Vec<Option<u32>>> =
+        parents.iter().map(|parent| vec![parent.and_then(|value| u32::try_from(value).ok())]).collect();
     let summary = DiagramSummary {
         kind: "mountain",
         mode: None,
@@ -582,15 +580,13 @@ fn bms_multi_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<Dia
     let total = matrix.columns.len();
     let drawn = total.min(MAX_MOUNTAIN_COLUMNS);
     let table = bms::parent_rows(matrix);
-    let cells: Vec<Vec<String>> = matrix
-        .columns
-        .iter()
-        .take(drawn)
-        .map(|column| column.iter().map(u32::to_string).collect::<Vec<_>>())
-        .collect();
+    let cells: Vec<Vec<String>> =
+        matrix.columns.iter().take(drawn).map(|column| column.iter().map(u32::to_string).collect::<Vec<_>>()).collect();
     let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
         .map(|column| {
-            (0..row_count).map(|row| table.get(row).and_then(|line| line.get(column).copied().flatten()).map(|p| p as u32)).collect()
+            (0..row_count)
+                .map(|row| table.get(row).and_then(|line| line.get(column).copied().flatten()).map(|p| p as u32))
+                .collect()
         })
         .collect();
     let levels: Vec<u32> = matrix.columns.iter().take(drawn).map(|column| column.first().copied().unwrap_or(0)).collect();
@@ -623,9 +619,8 @@ fn pss_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError> 
     let table = pss::parent_table(&parsed);
     let cells: Vec<Vec<String>> =
         parsed.columns.iter().take(drawn).map(|column| vec![column[0].to_string(), column[1].to_string()]).collect();
-    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
-        .map(|column| (0..2).map(|row| table[row][column].map(|p| p as u32)).collect())
-        .collect();
+    let parent_rows: Vec<Vec<Option<u32>>> =
+        (0..drawn).map(|column| (0..2).map(|row| table[row][column].map(|p| p as u32)).collect()).collect();
     let levels: Vec<u32> = parsed.columns.iter().take(drawn).map(|column| column[0]).collect();
     let parents: Vec<Option<usize>> = table[0].iter().take(drawn).copied().collect();
     draw_lanes(LaneFigure {
@@ -654,8 +649,7 @@ fn prss_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError>
     let drawn = total.min(MAX_MOUNTAIN_COLUMNS);
     let cells: Vec<Vec<String>> = parsed.entries.iter().take(drawn).map(|value| vec![value.to_string()]).collect();
     let parents: Vec<Option<usize>> = (0..drawn).map(|column| parsed.parent(column)).collect();
-    let parent_rows: Vec<Vec<Option<u32>>> =
-        parents.iter().map(|parent| vec![parent.map(|value| value as u32)]).collect();
+    let parent_rows: Vec<Vec<Option<u32>>> = parents.iter().map(|parent| vec![parent.map(|value| value as u32)]).collect();
     let levels: Vec<u32> = parsed.entries.iter().take(drawn).map(|value| u32::try_from(*value).unwrap_or(u32::MAX)).collect();
     draw_lanes(LaneFigure {
         system: SystemId::Prss.as_str(),
@@ -680,7 +674,7 @@ fn zero_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErro
     let word = y::parse(term).map_err(GogError::from)?;
     let normalized = word.display();
     let mut budget = Budget::new(1_000_000);
-    let structure = y::structure(&word, &mut budget).map_err(GogError::from)?;
+    let structure = y::structure(&word, &mut budget)?;
     let total = structure.heights.len();
     let drawn = total.min(MAX_MOUNTAIN_COLUMNS);
     let row_count = structure.heights.iter().copied().max().unwrap_or(0).max(1);
@@ -691,16 +685,19 @@ fn zero_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErro
                 .collect()
         })
         .collect();
-    let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
-        .map(|column| structure.parents[column].iter().map(|parent| Some(*parent as u32)).collect())
-        .collect();
+    let parent_rows: Vec<Vec<Option<u32>>> =
+        (0..drawn).map(|column| structure.parents[column].iter().map(|parent| Some(*parent as u32)).collect()).collect();
     let levels: Vec<u32> = (0..drawn)
         .map(|column| {
-            structure.grid.first().and_then(|line| line.get(column)).map(|value| u32::try_from(*value).unwrap_or(u32::MAX)).unwrap_or(0)
+            structure
+                .grid
+                .first()
+                .and_then(|line| line.get(column))
+                .map(|value| u32::try_from(*value).unwrap_or(u32::MAX))
+                .unwrap_or(0)
         })
         .collect();
-    let parents: Vec<Option<usize>> =
-        (0..drawn).map(|column| structure.parents[column].first().copied()).collect();
+    let parents: Vec<Option<usize>> = (0..drawn).map(|column| structure.parents[column].first().copied()).collect();
     draw_lanes(LaneFigure {
         system: SystemId::ZeroY.as_str(),
         version: y::VERSION,
@@ -728,9 +725,7 @@ fn one_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramError
     let drawn = total_columns.min(MAX_MOUNTAIN_COLUMNS);
     let cells: Vec<Vec<String>> = (0..drawn)
         .map(|column| {
-            (0..layer_count)
-                .filter_map(|row| view.layers[row].get(column).map(|cell| cell.value.to_string()))
-                .collect()
+            (0..layer_count).filter_map(|row| view.layers[row].get(column).map(|cell| cell.value.to_string())).collect()
         })
         .collect();
     let parent_rows: Vec<Vec<Option<u32>>> = (0..drawn)
@@ -791,7 +786,12 @@ fn omega_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErr
         .map(|column| {
             (0..slice_count)
                 .map(|lane| {
-                    view.slices[lane].leaves.get(column).and_then(|leaf| leaf.parent).filter(|parent| *parent < column).map(|parent| parent as u32)
+                    view.slices[lane]
+                        .leaves
+                        .get(column)
+                        .and_then(|leaf| leaf.parent)
+                        .filter(|parent| *parent < column)
+                        .map(|parent| parent as u32)
                 })
                 .collect()
         })
@@ -805,9 +805,8 @@ fn omega_y_mountain(term: &str) -> std::result::Result<DiagramReport, DiagramErr
                 .unwrap_or(0)
         })
         .collect();
-    let parents: Vec<Option<usize>> = (0..drawn)
-        .map(|column| bottom_slice.and_then(|slice| slice.leaves.get(column)).and_then(|leaf| leaf.parent))
-        .collect();
+    let parents: Vec<Option<usize>> =
+        (0..drawn).map(|column| bottom_slice.and_then(|slice| slice.leaves.get(column)).and_then(|leaf| leaf.parent)).collect();
     let mut note = format!(
         "w-y mountain: {} dim-1 contour slices in reference DFS order (outer dimension {}); each lane is one slice, edges are within-slice parent links",
         total_slices, view.dimension
@@ -896,7 +895,16 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
         SemanticRole::Label,
     ));
     if let Some(note) = &note {
-        scene.push(label("note", 32.0, 78.0, fit_text(note, width - 64.0, 10.0), 10.0, ACCENT, TextAnchor::Start, SemanticRole::Label));
+        scene.push(label(
+            "note",
+            32.0,
+            78.0,
+            fit_text(note, width - 64.0, 10.0),
+            10.0,
+            ACCENT,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
     }
     if truncated {
         scene.push(label(
@@ -964,14 +972,16 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
             .fold(0.0f64, f64::max)
             .max(1.0);
         let y_of = |column: usize| -> f64 {
-            let value = cells.get(column).and_then(|cell| cell.get(row)).and_then(|text| text.parse::<f64>().ok()).unwrap_or(0.0);
+            let value =
+                cells.get(column).and_then(|cell| cell.get(row)).and_then(|text| text.parse::<f64>().ok()).unwrap_or(0.0);
             lane_top + 74.0 - (value / max_value).clamp(0.0, 1.0) * 46.0
         };
-        for column in 0..drawn {
-            if cells[column].get(row).is_none() {
+        for (column, cell) in cells.iter().enumerate().take(drawn) {
+            if cell.get(row).is_none() {
                 continue;
             }
-            let Some(parent) = parent_rows.get(column).and_then(|line| line.get(row)).copied().flatten() else {
+            let Some(parent) = parent_rows.get(column).and_then(|line| line.get(row)).copied().flatten()
+            else {
                 continue;
             };
             let parent = parent as usize;
@@ -1007,7 +1017,8 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
     for column in 0..drawn {
         let is_last = column + 1 == drawn;
         for row in 0..rows {
-            let Some(value) = cells[column].get(row) else {
+            let Some(value) = cells[column].get(row)
+            else {
                 continue;
             };
             let max_value = (0..drawn)
@@ -1016,8 +1027,7 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
                 .fold(0.0f64, f64::max)
                 .max(1.0);
             let lane_top = top + row as f64 * lane;
-            let y = lane_top + 74.0
-                - (value.parse::<f64>().unwrap_or(0.0) / max_value).clamp(0.0, 1.0) * 46.0;
+            let y = lane_top + 74.0 - (value.parse::<f64>().unwrap_or(0.0) / max_value).clamp(0.0, 1.0) * 46.0;
             let x = x_of(column);
             let fill = if is_last { LAST } else { NODE };
             scene.push(
@@ -1083,9 +1093,18 @@ fn draw_lanes(input: LaneFigure<'_>) -> std::result::Result<DiagramReport, Diagr
         &mut scene,
         height,
         &[
-            (LegendMark::Dot(NODE), "each row is a lane: nodes show that row's entry, vertical position is relative within the lane; height is not ordinal size"),
-            (LegendMark::Line, "edge within a row: parent = rightmost earlier column (per that row's rule) with a smaller entry; each row has its own parent chain"),
-            (LegendMark::Dot(LAST), "red last column: the key column; per-column labels list the parent in every row (r0:p=.. r1:p=..)"),
+            (
+                LegendMark::Dot(NODE),
+                "each row is a lane: nodes show that row's entry, vertical position is relative within the lane; height is not ordinal size",
+            ),
+            (
+                LegendMark::Line,
+                "edge within a row: parent = rightmost earlier column (per that row's rule) with a smaller entry; each row has its own parent chain",
+            ),
+            (
+                LegendMark::Dot(LAST),
+                "red last column: the key column; per-column labels list the parent in every row (r0:p=.. r1:p=..)",
+            ),
         ],
     );
 
@@ -1199,17 +1218,64 @@ fn block_figure(
     }
     if let Some(head) = &record.head {
         scene.push(box_node("head", x_cursor, row_y, box_w, box_h, Some(WASH), Some(ACCENT), None, 8.0, SemanticRole::Node));
-        scene.push(label("head-text", x_cursor + box_w / 2.0, row_y + 25.0, fit_text(head, box_w - 10.0, 11.0), 11.0, INK, TextAnchor::Middle, SemanticRole::Label));
-        scene.push(label("head-name", x_cursor + box_w / 2.0, row_y - 6.0, "block head", 9.0, ACCENT, TextAnchor::Middle, SemanticRole::Label));
+        scene.push(label(
+            "head-text",
+            x_cursor + box_w / 2.0,
+            row_y + 25.0,
+            fit_text(head, box_w - 10.0, 11.0),
+            11.0,
+            INK,
+            TextAnchor::Middle,
+            SemanticRole::Label,
+        ));
+        scene.push(label(
+            "head-name",
+            x_cursor + box_w / 2.0,
+            row_y - 6.0,
+            "block head",
+            9.0,
+            ACCENT,
+            TextAnchor::Middle,
+            SemanticRole::Label,
+        ));
         x_cursor += box_w + 12.0;
         slot += 1;
     }
     let _ = slot;
     if let Some(removed) = &record.removed {
         let x = (x_cursor + 12.0).min(width - box_w - 16.0);
-        scene.push(box_node("removed", x, row_y + 74.0, box_w, box_h, Some(STOP_WASH), Some(LAST), Some([5.0, 4.0]), 8.0, SemanticRole::Node));
-        scene.push(label("removed-text", x + box_w / 2.0, row_y + 74.0 + 25.0, fit_text(removed, box_w - 10.0, 11.0), 11.0, LAST, TextAnchor::Middle, SemanticRole::Label));
-        scene.push(label("removed-name", x + box_w / 2.0, row_y + 74.0 - 6.0, "removed tail", 9.0, LAST, TextAnchor::Middle, SemanticRole::Label));
+        scene.push(box_node(
+            "removed",
+            x,
+            row_y + 74.0,
+            box_w,
+            box_h,
+            Some(STOP_WASH),
+            Some(LAST),
+            Some([5.0, 4.0]),
+            8.0,
+            SemanticRole::Node,
+        ));
+        scene.push(label(
+            "removed-text",
+            x + box_w / 2.0,
+            row_y + 74.0 + 25.0,
+            fit_text(removed, box_w - 10.0, 11.0),
+            11.0,
+            LAST,
+            TextAnchor::Middle,
+            SemanticRole::Label,
+        ));
+        scene.push(label(
+            "removed-name",
+            x + box_w / 2.0,
+            row_y + 74.0 - 6.0,
+            "removed tail",
+            9.0,
+            LAST,
+            TextAnchor::Middle,
+            SemanticRole::Label,
+        ));
     }
 
     // Good-to-bad and bad-to-copies arrows (block boundaries).
@@ -1262,7 +1328,10 @@ fn block_figure(
             "delta-label",
             32.0,
             facts_y,
-            format!("delta per row: {} (only the active row and below shift; which row moved is visible here)", record.delta.join(", ")),
+            format!(
+                "delta per row: {} (only the active row and below shift; which row moved is visible here)",
+                record.delta.join(", ")
+            ),
             11.0,
             ACCENT,
             TextAnchor::Start,
@@ -1287,10 +1356,16 @@ fn block_figure(
         let y = facts_y + index as f64 * 24.0;
         let color = if candidate.accepted { ACCENT } else { LAST };
         let verdict = if candidate.accepted {
-            format!("candidate c{}: value {} · accepted → root {} (final parent edge)", candidate.column, candidate.value, candidate.column)
+            format!(
+                "candidate c{}: value {} · accepted → root {} (final parent edge)",
+                candidate.column, candidate.value, candidate.column
+            )
         }
         else {
-            format!("candidate c{}: value {} · skipped (equal, rejected; not drawn as a parent edge)", candidate.column, candidate.value)
+            format!(
+                "candidate c{}: value {} · skipped (equal, rejected; not drawn as a parent edge)",
+                candidate.column, candidate.value
+            )
         };
         scene.push(line(
             &format!("candidate-{index}-mark"),
@@ -1301,7 +1376,16 @@ fn block_figure(
             if candidate.accepted { None } else { Some([4.0, 3.0]) },
             if candidate.accepted { SemanticRole::Edge } else { SemanticRole::Cluster },
         ));
-        scene.push(label(&format!("candidate-{index}-text"), 68.0, y, verdict, 11.0, color, TextAnchor::Start, SemanticRole::Label));
+        scene.push(label(
+            &format!("candidate-{index}-text"),
+            68.0,
+            y,
+            verdict,
+            11.0,
+            color,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
         if candidate.accepted {
             scene.push(label(
                 "parent-edge",
@@ -1320,7 +1404,10 @@ fn block_figure(
         &mut scene,
         height,
         &[
-            (LegendMark::Dot(NODE), "blue/grey boxes: retained good part; accent boxes: bad part copied verbatim; head/added: new block head and appended columns"),
+            (
+                LegendMark::Dot(NODE),
+                "blue/grey boxes: retained good part; accent boxes: bad part copied verbatim; head/added: new block head and appended columns",
+            ),
             (LegendMark::Dot(LAST), "dashed red: removed tail or a rejected equal candidate (never a parent edge)"),
             (LegendMark::Line, "the figure draws only this supplied record; no expansion is executed while drawing"),
         ],
@@ -1396,8 +1483,11 @@ fn samples_figure(
             status: "expanded".to_string(),
         })
         .collect();
-    let mut figures: Vec<Sample> =
-        drawn_samples.iter().enumerate().map(|(position, text)| Sample::Term { text: text.clone(), index: index_of(position) }).collect();
+    let mut figures: Vec<Sample> = drawn_samples
+        .iter()
+        .enumerate()
+        .map(|(position, text)| Sample::Term { text: text.clone(), index: index_of(position) })
+        .collect();
     let was_truncated = requested > limit;
     let stop = if was_truncated {
         Some(DiagramStop {
@@ -1482,7 +1572,16 @@ fn samples_figure(
         10.0,
         SemanticRole::Node,
     ));
-    scene.push(label("term-root-text", width / 2.0, root_y + 5.0, normalized.clone(), 13.0, INK, TextAnchor::Middle, SemanticRole::Label));
+    scene.push(label(
+        "term-root-text",
+        width / 2.0,
+        root_y + 5.0,
+        normalized.clone(),
+        13.0,
+        INK,
+        TextAnchor::Middle,
+        SemanticRole::Label,
+    ));
     scene.push(label(
         "term-root-note",
         width / 2.0,
@@ -1619,7 +1718,7 @@ fn samples_figure(
     );
 
     let from = steps.first().map(|step| step.index).unwrap_or(0);
-    let to = steps.iter().filter(|step| step.status == "expanded").last().map(|step| step.index).unwrap_or(from);
+    let to = steps.iter().rfind(|step| step.status == "expanded").map(|step| step.index).unwrap_or(from);
     let summary = DiagramSummary {
         kind: "expansion",
         mode: Some("fundamental-sequence"),
@@ -2235,16 +2334,14 @@ mod tests {
             message: "cancelled before the next attempt".to_string(),
             at_index: Some(4),
         };
-        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &["ω".to_string()], &[4], Some(stop)).unwrap();
+        let report =
+            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &["ω".to_string()], &[4], Some(stop)).unwrap();
         assert!(!report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "operation/aborted");
         assert_eq!(report.summary.steps.last().unwrap().status, "cancelled");
         assert!(report.svg.contains("cancelled"));
 
-        let steps = vec![
-            step(4, "ω^2", Some("ω"), "expanded"),
-            step(4, "ω", None, "cancelled"),
-        ];
+        let steps = vec![step(4, "ω^2", Some("ω"), "expanded"), step(4, "ω", None, "cancelled")];
         let chain = reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap();
         assert!(!chain.summary.truncated);
         assert_eq!(chain.summary.stop.as_ref().unwrap().code, "operation/aborted");
@@ -2313,10 +2410,7 @@ mod tests {
 
     #[test]
     fn a_stop_after_cancelled_is_rejected_and_no_successor_is_drawn() {
-        let steps = vec![
-            step(0, "ω^2", None, "cancelled"),
-            step(0, "ω", Some("1"), "expanded"),
-        ];
+        let steps = vec![step(0, "ω^2", None, "cancelled"), step(0, "ω", Some("1"), "expanded")];
         let error = GogError::from(reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &steps).unwrap_err());
         assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
     }

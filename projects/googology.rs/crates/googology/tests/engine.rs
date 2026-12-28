@@ -441,7 +441,8 @@ fn zero_y_words_expand_compare_and_stay_without_a_rank() {
     assert_eq!(report.kind, "notation-order");
     assert_eq!(report.relation, Some("lt"));
 
-    let error = engine().compare(operand("0-y", "1,2"), operand("0-y", "1,2,3"), Some(ComparisonKind::OrdinalOrder)).unwrap_err();
+    let error =
+        engine().compare(operand("0-y", "1,2"), operand("0-y", "1,2,3"), Some(ComparisonKind::OrdinalOrder)).unwrap_err();
     assert_eq!(error.code, ErrorCode::CompareKindNotSupported);
 
     let report = engine().compare(operand("0-y", "1,3"), operand("cnf", "ω"), None).unwrap();

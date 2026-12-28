@@ -358,7 +358,8 @@ pub fn expansion_record(term: &Pss, index: u64, result: &Pss) -> Option<Expansio
     }
     let row = if last[1] > 0 { 1 } else { 0 };
     let parent = if row == 1 { parent1(&term.columns, last_index) } else { parent0(&term.columns, last_index) };
-    let Some(parent) = parent else {
+    let Some(parent) = parent
+    else {
         return Some(ExpansionRecord {
             row,
             parent: 0,
@@ -379,17 +380,7 @@ pub fn expansion_record(term: &Pss, index: u64, result: &Pss) -> Option<Expansio
     for (offset, slot) in delta.iter_mut().enumerate().take(row) {
         *slot = (u64::from(last[offset]) - u64::from(term.columns[parent][offset])).to_string();
     }
-    Some(ExpansionRecord {
-        row,
-        parent,
-        good,
-        bad,
-        copies,
-        added,
-        removed: Some(cell(&last)),
-        delta,
-        result: result.display(),
-    })
+    Some(ExpansionRecord { row, parent, good, bad, copies, added, removed: Some(cell(&last)), delta, result: result.display() })
 }
 
 /// 一次 PSS 展开的结果。

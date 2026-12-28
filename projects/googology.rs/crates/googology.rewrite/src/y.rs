@@ -526,7 +526,9 @@ pub fn expand_recorded(
     let before_grid = levels(&tape)?;
     let removed = tape.len().checked_sub(1).map(|last| column_digits(&tape, &before_grid, last));
     let candidates = match selection {
-        Some((_, row, _)) => tape.len().checked_sub(1).map(|last| candidate_chain(&tape, &before_grid, last, row)).unwrap_or_default(),
+        Some((_, row, _)) => {
+            tape.len().checked_sub(1).map(|last| candidate_chain(&tape, &before_grid, last, row)).unwrap_or_default()
+        }
         None => Vec::new(),
     };
     tape.pop();

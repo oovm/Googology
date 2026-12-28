@@ -5,7 +5,7 @@
 //! 仍与核心其余部分一样经由相同的系统规则运行。
 
 use googology_ordinal::{bocf, cnf, mocf, nat, veblen};
-use googology_rewrite::{bms, goodstein, hydra, one_y, omega_y, prss, pss, y};
+use googology_rewrite::{bms, goodstein, hydra, omega_y, one_y, prss, pss, y};
 use googology_types::{error::Result, system::SystemId};
 
 /// 将一个已解析项渲染为 TeX 片段。
