@@ -102,8 +102,8 @@ impl From<&EngineReason> for WireReason {
 #[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WireBmsExpansion {
-    /// 最后一列的父列。
-    pub parent: u32,
+    /// 最后一列的父列（块根）。
+    pub root: u32,
     /// 父列之前、保持不变的列。
     pub good: Vec<String>,
     /// 被规则复制的列。
@@ -116,7 +116,7 @@ pub struct WireBmsExpansion {
     pub result: String,
     /// 多行展开的活动行；一行展开不携带该字段。
     #[js_name = "active_row"]
-    pub active_row: Option<String>,
+    pub active_row: Option<u32>,
     /// 多行展开的升迁偏移；一行展开不携带该字段。
     pub delta: Option<Vec<String>>,
     /// 多行展开中被升迁的格（坏部列与行）；未被升迁的格不在其中。
@@ -126,7 +126,7 @@ pub struct WireBmsExpansion {
 /// 多行 BM4 展开中被升迁的一个格。
 #[cfg_attr(feature = "native", wae::object)]
 #[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 pub struct WireAscendedCell {
     /// 原始矩阵中的列下标（`root + offset`）。
     pub column: u32,
@@ -197,6 +197,12 @@ pub struct WireBlockExpansion {
     pub result: String,
     /// 选根候选链。
     pub candidates: Vec<WireBlockCandidate>,
+    /// 产生该记录的规则 id；旧记录缺省为未知，不臆断。
+    #[serde(default)]
+    pub rule: Option<String>,
+    /// 多行展开中被升迁的格；一行展开为空。
+    #[serde(default)]
+    pub ascended: Vec<WireAscendedCell>,
 }
 
 impl From<&googology_engine::diagram::DiagramBlock> for WireBlockExpansion {
@@ -222,6 +228,12 @@ impl From<&googology_engine::diagram::DiagramBlock> for WireBlockExpansion {
                     accepted: candidate.accepted,
                     relation: relation_text(candidate.relation),
                 })
+                .collect(),
+            rule: record.rule.clone(),
+            ascended: record
+                .ascended
+                .iter()
+                .map(|cell| WireAscendedCell { column: cell.column, row: cell.row })
                 .collect(),
         }
     }
@@ -251,6 +263,15 @@ impl From<&WireBlockExpansion> for googology_engine::diagram::DiagramBlock {
                     relation: parse_relation(&candidate.relation),
                 })
                 .collect(),
+            rule: record.rule.clone(),
+            ascended: record
+                .ascended
+                .iter()
+                .map(|cell| googology_engine::diagram::DiagramAscendedCell {
+                    column: cell.column,
+                    row: cell.row,
+                })
+                .collect(),
         }
     }
 }
@@ -259,16 +280,15 @@ impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
     type Error = String;
 
     fn try_from(record: &ExpansionRecord) -> Result<Self, Self::Error> {
-        let parent = u32::try_from(record.parent).map_err(|_| format!("bms.parent does not fit u32: {}", record.parent))?;
-        let copies = record.copies.parse::<u64>().map_err(|_| format!("bms.copies is not a decimal u64: {}", record.copies))?;
+        let root = u32::try_from(record.root).map_err(|_| format!("bms.root does not fit u32: {}", record.root))?;
         Ok(Self {
-            parent,
+            root,
             good: record.good.clone(),
             bad: record.bad.clone(),
-            copies,
+            copies: record.copies,
             added: record.added.clone(),
             result: record.result.clone(),
-            active_row: record.active_row.clone(),
+            active_row: record.active_row,
             delta: record.delta.clone(),
             ascended: record
                 .ascended
@@ -278,7 +298,7 @@ impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
                         .enumerate()
                         .flat_map(|(offset, flags)| {
                             flags.iter().enumerate().filter(|(_, flag)| **flag).map(move |(row, _)| WireAscendedCell {
-                                column: (record.parent + offset) as u32,
+                                column: (root as usize + offset) as u32,
                                 row: row as u32,
                             })
                         })
@@ -290,26 +310,22 @@ impl TryFrom<&ExpansionRecord> for WireBmsExpansion {
 }
 
 /// 0-Y 块复制切分的结构化记录。
-///
-/// 下标与计数以十进制字符串传输，与推导记录中的
-/// 宽整数字段保持同一约定。
 #[cfg_attr(feature = "native", wae::object)]
 #[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WireYExpansion {
     /// 末列在活动行上的父列，即块根。
-    pub root: String,
+    pub root: u32,
     /// 决定块头的最高有效行。
-    #[js_name = "active_row"]
-    pub active_row: String,
+    pub active_row: u32,
     /// 块宽。
-    pub width: String,
+    pub width: u32,
     /// 块根之前保持不变的列。
     pub good: Vec<String>,
     /// 被复制的列。
     pub bad: Vec<String>,
     /// 追加的副本份数。
-    pub copies: String,
+    pub copies: u64,
     /// 新块头。
     pub head: String,
     /// 按顺序追加的列。
@@ -325,12 +341,12 @@ pub struct WireYExpansion {
 impl From<&BlockRecord> for WireYExpansion {
     fn from(record: &BlockRecord) -> Self {
         Self {
-            root: record.root.clone(),
-            active_row: record.active_row.clone(),
-            width: record.width.clone(),
+            root: record.root,
+            active_row: record.active_row,
+            width: record.width,
             good: record.good.clone(),
             bad: record.bad.clone(),
-            copies: record.copies.clone(),
+            copies: record.copies,
             head: record.head.clone(),
             added: record.added.clone(),
             result: record.result.clone(),
@@ -352,12 +368,12 @@ impl From<&BlockRecord> for WireYExpansion {
 impl From<&BlockRecord> for WireBlockExpansion {
     fn from(record: &BlockRecord) -> Self {
         Self {
-            root: record.root.parse::<u32>().ok(),
-            active_row: record.active_row.parse::<u32>().ok(),
-            width: record.width.parse::<u32>().ok(),
+            root: Some(record.root),
+            active_row: Some(record.active_row),
+            width: Some(record.width),
             good: record.good.clone(),
             bad: record.bad.clone(),
-            copies: record.copies.parse::<u64>().unwrap_or(0),
+            copies: record.copies,
             head: Some(record.head.clone()),
             removed: record.removed.clone(),
             added: record.added.clone(),
@@ -373,6 +389,8 @@ impl From<&BlockRecord> for WireBlockExpansion {
                     relation: relation_text(candidate.relation),
                 })
                 .collect(),
+            rule: Some("0-y/fundamental-sequence@1".to_string()),
+            ascended: Vec::new(),
         }
     }
 }
@@ -458,7 +476,7 @@ mod tests {
     use super::*;
     use googology_types::reasoning::{Reason as EngineReason, ReasoningStep as EngineStep, RuleReference as EngineRule};
 
-    fn engine_report(copies: &str, parent: usize) -> EngineFsReport {
+    fn engine_report(copies: u64, root: usize) -> EngineFsReport {
         EngineFsReport {
             status: "expanded",
             system: "bms".to_string(),
@@ -480,10 +498,10 @@ mod tests {
             )],
             reason: Some(EngineReason { code: "rule/not-applicable".to_string(), message: "no".to_string(), params: None }),
             bms: Some(ExpansionRecord {
-                parent,
+                root,
                 good: vec!["(1)".to_string()],
                 bad: vec!["(2)".to_string()],
-                copies: copies.to_string(),
+                copies,
                 added: vec!["(2)".to_string()],
                 result: "(())".to_string(),
                 active_row: None,
@@ -497,19 +515,20 @@ mod tests {
 
     #[test]
     fn wide_integers_keep_their_exact_values() {
-        let report = WireFsReport::try_from(&engine_report("18446744073709551615", 7)).unwrap();
+        let report = WireFsReport::try_from(&engine_report(u64::MAX, 7)).unwrap();
         assert_eq!(report.index, u64::MAX);
         assert_eq!(report.budget.limit, u64::MAX);
         assert_eq!(report.budget.remaining, u64::MAX - 1);
         assert_eq!(report.bms.as_ref().unwrap().copies, u64::MAX);
-        assert_eq!(report.bms.as_ref().unwrap().parent, 7);
+        assert_eq!(report.bms.as_ref().unwrap().root, 7);
         assert_eq!(report.reasoning[0].kind, "expand");
         assert_eq!(report.reasoning[0].params["index"], Value::String("9007199254740993".to_string()));
     }
 
     #[test]
-    fn a_corrupt_bms_record_is_an_internal_error() {
-        assert!(WireFsReport::try_from(&engine_report("not-a-number", 0)).is_err());
+    fn a_root_that_does_not_fit_u32_is_an_internal_error() {
+        let report = engine_report(1, u32::MAX as usize + 1);
+        assert!(WireFsReport::try_from(&report).is_err());
     }
 
     #[test]
@@ -540,15 +559,21 @@ mod tests {
         assert!(budget.text.contains("limit: bigint"), "{}", budget.text);
         assert!(budget.text.contains("used: bigint"), "{}", budget.text);
         let bms = declarations.iter().find(|decl| decl.name == "WireBmsExpansion").unwrap();
-        assert!(bms.text.contains("parent: number"), "{}", bms.text);
+        assert!(bms.text.contains("root: number"), "{}", bms.text);
         assert!(bms.text.contains("copies: bigint"), "{}", bms.text);
+        assert!(bms.text.contains("active_row?: number"), "{}", bms.text);
         let report = declarations.iter().find(|decl| decl.name == "WireFsReport").unwrap();
         assert!(report.text.contains("index: bigint"), "{}", report.text);
         assert!(report.text.contains("bms?: WireBmsExpansion"), "{}", report.text);
         assert!(report.text.contains("y?: WireYExpansion"), "{}", report.text);
         let y = declarations.iter().find(|decl| decl.name == "WireYExpansion").unwrap();
-        assert!(y.text.contains("root: string"), "{}", y.text);
-        assert!(y.text.contains("active_row: string"), "{}", y.text);
+        assert!(y.text.contains("root: number"), "{}", y.text);
+        assert!(y.text.contains("activeRow: number"), "{}", y.text);
+        assert!(y.text.contains("width: number"), "{}", y.text);
+        assert!(y.text.contains("copies: bigint"), "{}", y.text);
+        let block = declarations.iter().find(|decl| decl.name == "WireBlockExpansion").unwrap();
+        assert!(block.text.contains("rule?: string"), "{}", block.text);
+        assert!(block.text.contains("ascended: Array<WireAscendedCell>"), "{}", block.text);
 
         #[cfg_attr(feature = "native", wae::object)]
         #[derive(Debug)]

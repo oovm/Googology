@@ -2,7 +2,8 @@
 
 use crate::systems;
 pub use googology_presentation::diagram::{
-    BlockCandidate, DiagramBlock, DiagramRange, DiagramReport, DiagramStep, DiagramStop, DiagramSummary,
+    BlockCandidate, DiagramAscendedCell, DiagramBlock, DiagramRange, DiagramReport, DiagramStep,
+    DiagramStop, DiagramSummary,
 };
 use googology_types::{error::Result, system::SystemId};
 
@@ -18,8 +19,9 @@ pub fn samples(
     samples: &[String],
     indices: &[u64],
     stop: Option<DiagramStop>,
+    rules: &[String],
 ) -> Result<DiagramReport> {
-    Ok(googology_presentation::diagram::samples(system, systems::version(system), source, samples, indices, stop)?)
+    Ok(googology_presentation::diagram::samples(system, systems::version(system), source, samples, indices, stop, rules)?)
 }
 
 /// 绘制记录下来的归约步序列。

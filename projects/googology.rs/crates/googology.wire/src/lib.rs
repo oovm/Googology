@@ -311,6 +311,10 @@ pub struct ExpansionRequest {
     /// 可选停止标记；与报告里的停止记录同一份结构。
     #[serde(default)]
     pub stop: Option<WireDiagramStop>,
+    /// 样本实际使用的规则 id（含版本后缀，如 `bms/fundamental-sequence@2`）；
+    /// 缺省为空，由绘图侧按系统与源文本推断。
+    #[serde(default)]
+    pub rules: Vec<String>,
 }
 
 /// `diagram_block` 请求：由一份已记录的块展开绘制，不再执行展开。

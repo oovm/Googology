@@ -169,6 +169,15 @@ pub struct BlockCandidate {
     pub relation: y::CandidateRelation,
 }
 
+/// 多行展开中被升迁的一个格（坏部列与行）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DiagramAscendedCell {
+    /// 原始矩阵中的列下标（`root + offset`）。
+    pub column: u32,
+    /// 行下标。
+    pub row: u32,
+}
+
 /// 一次块展开的结构化记录；图只读此记录，不再执行展开。
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DiagramBlock {
@@ -208,6 +217,12 @@ pub struct DiagramBlock {
     /// 选根候选链；被拒候选只作为标注，不画成父边。
     #[serde(default)]
     pub candidates: Vec<BlockCandidate>,
+    /// 产生该记录的规则 id；旧记录缺省为未知，不臆断。
+    #[serde(default)]
+    pub rule: Option<String>,
+    /// 多行展开中被升迁的格；一行展开为空。
+    #[serde(default)]
+    pub ascended: Vec<DiagramAscendedCell>,
 }
 
 /// 一张已渲染图形的机器可读描述。
@@ -300,6 +315,7 @@ pub fn samples(
     samples: &[String],
     indices: &[u64],
     stop: Option<DiagramStop>,
+    rules: &[String],
 ) -> std::result::Result<DiagramReport, DiagramError> {
     if matches!(system, SystemId::Nat | SystemId::Goodstein) {
         return Err(DiagramError::unsupported(
@@ -307,7 +323,7 @@ pub fn samples(
             "the system has no fundamental-sequence rule, so it has no computed samples to draw",
         ));
     }
-    samples_figure(system, version, source, samples, indices, stop)
+    samples_figure(system, version, source, samples, indices, stop, rules)
 }
 
 /// 由一份已记录的块展开绘制块展开图；不执行任何展开。
@@ -564,7 +580,11 @@ fn bms_one_row_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<D
         drawn: DiagramRange { from: 0, to: drawn.saturating_sub(1) as u64, count: drawn as u32 },
         truncated,
         stop,
-        rules: vec![notation_rule("bms/syntax@1"), notation_rule("bms/order@1")],
+        rules: vec![
+            notation_rule("bms/syntax@1"),
+            notation_rule("bms/fundamental-sequence@1"),
+            notation_rule("bms/order@1"),
+        ],
         levels: level_values.iter().map(u32::to_string).collect(),
         parents,
         steps: Vec::new(),
@@ -594,7 +614,16 @@ fn bms_multi_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<Dia
         .collect();
     let levels: Vec<String> = matrix.columns.iter().take(drawn).map(|column| column.first().copied().unwrap_or(0).to_string()).collect();
     let parents: Vec<Option<usize>> = table.first().map(|line| line.iter().take(drawn).copied().collect()).unwrap_or_default();
-    let rules = vec![notation_rule("bms/syntax@2"), notation_rule("bms/order@1")];
+    let active_row = matrix
+        .columns
+        .last()
+        .and_then(|tip| tip.iter().rposition(|&value| value > 0))
+        .map(|row| row as u32);
+    let rules = vec![
+        notation_rule("bms/syntax@2"),
+        notation_rule("bms/fundamental-sequence@2"),
+        notation_rule("bms/order@2"),
+    ];
     draw_lanes(LaneFigure {
         system: SystemId::Bms.as_str(),
         version: bms::VERSION,
@@ -605,7 +634,7 @@ fn bms_multi_figure(term: &str, matrix: &bms::Matrix) -> std::result::Result<Dia
         cells: &cells,
         parent_rows: &parent_rows,
         row_count,
-        active_row: None,
+        active_row,
         total_columns: total,
         rules,
         levels,
@@ -1176,6 +1205,7 @@ fn block_figure(
     let heading = "Block expansion view";
     let system_id = system.as_str();
     let label_text = input.unwrap_or("").to_string();
+    let block_rule = record.rule.clone().unwrap_or_else(|| resolve_fs_rule(system, &[], Some(&label_text), &[]));
     let normalized = record.result.clone();
     let groups: Vec<(&str, &[String], Color, Color)> = vec![
         ("good", record.good.as_slice(), WASH, EDGE),
@@ -1348,6 +1378,17 @@ fn block_figure(
         ));
         facts_y += 24.0;
     }
+    scene.push(label(
+        "rule-label",
+        32.0,
+        facts_y,
+        format!("rule: {block_rule}"),
+        11.0,
+        MUTED,
+        TextAnchor::Start,
+        SemanticRole::Label,
+    ));
+    facts_y += 22.0;
     if !record.delta.is_empty() {
         scene.push(label(
             "delta-label",
@@ -1445,7 +1486,12 @@ fn block_figure(
         ],
     );
 
-    let rules = expansion_rules(system);
+    let mut rules = resolve_expansion_rules(system, &[], Some(&label_text), &[]);
+    if let Some(rule) = &record.rule {
+        if !rules.iter().any(|reference| &reference.id == rule) {
+            rules.insert(0, notation_rule(rule));
+        }
+    }
     let summary = DiagramSummary {
         kind: "block",
         mode: Some("block"),
@@ -1491,6 +1537,7 @@ fn samples_figure(
     samples: &[String],
     indices: &[u64],
     stop: Option<DiagramStop>,
+    request_rules: &[String],
 ) -> std::result::Result<DiagramReport, DiagramError> {
     if samples.is_empty() && stop.is_none() {
         return Err(DiagramError::invalid_option("expansion", "at least one computed sample is required"));
@@ -1501,8 +1548,8 @@ fn samples_figure(
     let drawn_count = drawn_samples.len();
     let input = source.unwrap_or_default().to_string();
     let normalized = source.map(str::to_string).unwrap_or_else(|| "α".to_string());
-    let rules = expansion_rules(system);
-    let fs_rule = fundamental_sequence_rule(system);
+    let rules = resolve_expansion_rules(system, request_rules, source, samples);
+    let fs_rule = resolve_fs_rule(system, request_rules, source, samples);
     let index_of = |position: usize| -> u64 { indices.get(position).copied().unwrap_or(position as u64) };
     let mut steps: Vec<DiagramStep> = drawn_samples
         .iter()
@@ -1511,7 +1558,7 @@ fn samples_figure(
             index: index_of(position),
             from: normalized.clone(),
             result: Some(text.clone()),
-            rule: Some(fs_rule.to_string()),
+            rule: Some(fs_rule.clone()),
             status: "expanded".to_string(),
         })
         .collect();
@@ -2068,6 +2115,72 @@ fn expansion_rules(system: SystemId) -> Vec<RuleReference> {
     rules
 }
 
+/// 解析源文本（取样图回退到首条样本）的 BMS 矩阵高度。
+fn bms_matrix_height(source: Option<&str>, samples: &[String]) -> Option<usize> {
+    let text = source.or_else(|| samples.first().map(String::as_str))?;
+    bms::parse(text).ok().map(|matrix| matrix.height())
+}
+
+/// 源文本是否为多行（高度 ≥ 2）BMS 矩阵；解析不出时按一行处理。
+fn bms_multi(source: Option<&str>, samples: &[String]) -> bool {
+    bms_matrix_height(source, samples).map(|height| height >= 2).unwrap_or(false)
+}
+
+/// 取样图实际使用的 fs 规则：优先请求给定规则，否则按系统与源文本推断。
+fn resolve_fs_rule(system: SystemId, provided: &[String], source: Option<&str>, samples: &[String]) -> String {
+    if let Some(rule) = provided.iter().find(|id| id.contains("fundamental-sequence")) {
+        return rule.clone();
+    }
+    match system {
+        SystemId::Bms => {
+            if bms_multi(source, samples) { "bms/fundamental-sequence@2" } else { "bms/fundamental-sequence@1" }
+                .to_string()
+        }
+        other => fundamental_sequence_rule(other).to_string(),
+    }
+}
+
+/// 展开/取样图规则集：优先请求给定规则；缺省时按系统与源文本推断 BMS 版本。
+fn resolve_expansion_rules(
+    system: SystemId,
+    provided: &[String],
+    source: Option<&str>,
+    samples: &[String],
+) -> Vec<RuleReference> {
+    if !provided.is_empty() {
+        if system == SystemId::Bms {
+            // 请求里只带实际执行的 fs 规则；BMS 图的规则集始终按同一版本补齐。
+            let version = provided
+                .iter()
+                .find_map(|id| {
+                    id.strip_prefix("bms/fundamental-sequence@")
+                        .or_else(|| id.strip_prefix("bms/order@"))
+                        .or_else(|| id.strip_prefix("bms/syntax@"))
+                })
+                .filter(|version| *version == "1" || *version == "2")
+                .map(str::to_string)
+                .unwrap_or_else(|| if bms_multi(source, samples) { "2".into() } else { "1".into() });
+            return vec![
+                notation_rule(&format!("bms/syntax@{version}")),
+                notation_rule(&format!("bms/fundamental-sequence@{version}")),
+                notation_rule(&format!("bms/order@{version}")),
+            ];
+        }
+        return provided.iter().map(|id| notation_rule(id)).collect();
+    }
+    match system {
+        SystemId::Bms => {
+            let version = if bms_multi(source, samples) { "2" } else { "1" };
+            vec![
+                notation_rule(&format!("bms/syntax@{version}")),
+                notation_rule(&format!("bms/fundamental-sequence@{version}")),
+                notation_rule(&format!("bms/order@{version}")),
+            ]
+        }
+        other => expansion_rules(other),
+    }
+}
+
 fn fundamental_sequence_rule(system: SystemId) -> &'static str {
     match system {
         SystemId::Nat | SystemId::Goodstein => "rule/not-applicable",
@@ -2300,7 +2413,7 @@ mod tests {
     #[test]
     fn samples_are_drawn_as_supplied() {
         let inputs = vec!["ω".to_string(), "ω·2".to_string(), "ω·3".to_string(), "ω·4".to_string()];
-        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[], None).unwrap();
+        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[], None, &[]).unwrap();
         assert_eq!(report.summary.mode, Some("fundamental-sequence"));
         let results: Vec<_> = report.summary.steps.iter().map(|step| step.result.clone().unwrap()).collect();
         assert_eq!(results, inputs);
@@ -2310,14 +2423,14 @@ mod tests {
 
     #[test]
     fn empty_samples_are_rejected() {
-        let error = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &[], &[], None).unwrap_err();
+        let error = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &[], &[], None, &[]).unwrap_err();
         assert_eq!(error.code(), "diagram/invalid-option");
         assert_eq!(error.params()["option"], serde_json::json!("expansion"));
 
-        let unsupported = samples(SystemId::Nat, "1", Some("1"), &[], &[], None).unwrap_err();
+        let unsupported = samples(SystemId::Nat, "1", Some("1"), &[], &[], None, &[]).unwrap_err();
         assert_eq!(unsupported.code(), "diagram/unsupported");
         assert_eq!(unsupported.params()["system"], serde_json::json!("nat"));
-        let unsupported = samples(SystemId::Goodstein, "1", Some("1"), &[], &[], None).unwrap_err();
+        let unsupported = samples(SystemId::Goodstein, "1", Some("1"), &[], &[], None, &[]).unwrap_err();
         assert_eq!(unsupported.code(), "diagram/unsupported");
         let unsupported = reduction(SystemId::Goodstein, "1", "1", &[]).unwrap_err();
         assert_eq!(unsupported.code(), "diagram/unsupported");
@@ -2330,7 +2443,7 @@ mod tests {
             message: "the last term is a successor".to_string(),
             at_index: Some(0),
         };
-        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω+1"), &[], &[], Some(stop)).unwrap();
+        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω+1"), &[], &[], Some(stop), &[]).unwrap();
         assert!(!report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "rule/not-applicable");
         assert_eq!(report.summary.nodes, 2);
@@ -2342,7 +2455,7 @@ mod tests {
     fn custom_indices_and_wide_integers_survive_samples_and_chain_figures() {
         let wide = 9_007_199_254_740_993u64;
         let inputs = vec!["α".to_string(), "β".to_string()];
-        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[2, wide], None).unwrap();
+        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[2, wide], None, &[]).unwrap();
         assert_eq!(report.summary.steps[0].index, 2);
         assert_eq!(report.summary.steps[1].index, wide);
         assert_eq!(report.summary.drawn.from, 2);
@@ -2367,7 +2480,7 @@ mod tests {
             at_index: Some(4),
         };
         let report =
-            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &["ω".to_string()], &[4], Some(stop)).unwrap();
+            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &["ω".to_string()], &[4], Some(stop), &[]).unwrap();
         assert!(!report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "operation/aborted");
         assert_eq!(report.summary.steps.last().unwrap().status, "cancelled");
@@ -2422,7 +2535,7 @@ mod tests {
     #[test]
     fn too_many_samples_are_truncated_and_marked() {
         let inputs: Vec<String> = (0..20).map(|value| format!("s{value}")).collect();
-        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[], None).unwrap();
+        let report = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &inputs, &[], None, &[]).unwrap();
         assert!(report.summary.truncated);
         assert_eq!(report.summary.stop.as_ref().unwrap().code, "diagram/truncated");
         assert_eq!(report.summary.steps.len(), MAX_EXPANSION_SAMPLES as usize);
@@ -2502,6 +2615,8 @@ mod tests {
                 BlockCandidate { column: 1, value: "(1,1)".to_string(), accepted: false, relation: y::CandidateRelation::Equal },
                 BlockCandidate { column: 0, value: "(0,0)".to_string(), accepted: true, relation: y::CandidateRelation::Less },
             ],
+            rule: None,
+            ascended: Vec::new(),
         };
         let report = block(SystemId::Pss, googology_rewrite::pss::VERSION, Some("(0,0)(1,1)(2,1)"), &record).unwrap();
         assert_eq!(report.summary.active_row, Some(1));
@@ -2573,6 +2688,8 @@ mod tests {
                 BlockCandidate { column: 4, value: "5".to_string(), accepted: false, relation: y::CandidateRelation::Greater },
                 BlockCandidate { column: 3, value: "2".to_string(), accepted: true, relation: y::CandidateRelation::Less },
             ],
+            rule: None,
+            ascended: Vec::new(),
         };
         let report = block(SystemId::ZeroY, googology_rewrite::y::VERSION, Some("1,2,5,3"), &record).unwrap();
         assert!(report.svg.contains("greater than target"));
@@ -2580,5 +2697,92 @@ mod tests {
         assert!(report.svg.contains("before the last copy"));
         assert!(report.svg.contains("post-copy tape, before tail removal"));
         assert!(report.svg.contains("final read-back: 1,2,5,2,5"));
+    }
+
+    #[test]
+    fn bms_block_figure_keeps_rule_and_ascended_cells_with_the_record() {
+        let record = DiagramBlock {
+            root: Some(1),
+            active_row: Some(1),
+            width: Some(1),
+            good: vec!["(0,0)".to_string()],
+            bad: vec!["(1,1)".to_string()],
+            copies: 3,
+            head: None,
+            removed: None,
+            added: vec!["(1,1)".to_string(), "(2,1)".to_string(), "(3,1)".to_string()],
+            delta: vec!["1".to_string(), "0".to_string()],
+            result: "(0,0)(1,1)(2,1)(3,1)".to_string(),
+            candidates: Vec::new(),
+            rule: Some("bms/fundamental-sequence@2".to_string()),
+            ascended: vec![
+                DiagramAscendedCell { column: 1, row: 0 },
+                DiagramAscendedCell { column: 1, row: 1 },
+            ],
+        };
+        let report = block(SystemId::Bms, bms::VERSION, Some("(0,0)(1,1)(2,2)"), &record).unwrap();
+        let block = report.summary.block.as_ref().expect("the block figure carries the record");
+        assert_eq!(block.root, Some(1));
+        assert_eq!(block.active_row, Some(1));
+        assert_eq!(block.copies, 3);
+        assert_eq!(block.added, record.added);
+        assert_eq!(block.delta, record.delta);
+        assert_eq!(block.ascended, record.ascended);
+        assert_eq!(block.rule, Some("bms/fundamental-sequence@2".to_string()));
+        let ids: Vec<_> = report.summary.rules.iter().map(|rule| rule.id.as_str()).collect();
+        assert!(ids.contains(&"bms/syntax@2"));
+        assert!(ids.contains(&"bms/fundamental-sequence@2"));
+        assert!(ids.contains(&"bms/order@2"));
+        assert!(!ids.contains(&"bms/order@1"));
+        assert!(report.svg.contains("rule: bms/fundamental-sequence@2"));
+    }
+
+    #[test]
+    fn bms_samples_infer_rule_version_from_matrix_height() {
+        let multi = samples(
+            SystemId::Bms,
+            bms::VERSION,
+            Some("(0,0)(1,1)(2,2)"),
+            &["(0,0)(1,1)(2,1)(3,1)".to_string()],
+            &[],
+            None,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(multi.summary.steps[0].rule, Some("bms/fundamental-sequence@2".to_string()));
+        let ids: Vec<_> = multi.summary.rules.iter().map(|rule| rule.id.as_str()).collect();
+        assert!(ids.contains(&"bms/syntax@2"));
+        assert!(ids.contains(&"bms/fundamental-sequence@2"));
+        assert!(ids.contains(&"bms/order@2"));
+
+        let provided = vec!["bms/fundamental-sequence@2".to_string()];
+        let requested = samples(
+            SystemId::Bms,
+            bms::VERSION,
+            Some("(0,0)(1,1)(2,2)"),
+            &["(0,0)(1,1)(2,1)(3,1)".to_string()],
+            &[],
+            None,
+            &provided,
+        )
+        .unwrap();
+        assert_eq!(requested.summary.steps[0].rule, Some("bms/fundamental-sequence@2".to_string()));
+        let requested_ids: Vec<_> = requested.summary.rules.iter().map(|rule| rule.id.as_str()).collect();
+        assert_eq!(
+            requested_ids,
+            vec!["bms/syntax@2", "bms/fundamental-sequence@2", "bms/order@2"]
+        );
+
+        let one = samples(
+            SystemId::Bms,
+            bms::VERSION,
+            Some("(0)(1)(2)"),
+            &["(0)(1)(1)(1)".to_string()],
+            &[],
+            None,
+            &[],
+        )
+        .unwrap();
+        assert_eq!(one.summary.steps[0].rule, Some("bms/fundamental-sequence@1".to_string()));
     }
 }

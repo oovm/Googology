@@ -118,7 +118,8 @@ test('1-y and w-y mountain figures expose the official construction and contour 
     assert.equal(one.summary.edges, 3);
     assert.deepEqual(one.summary.levels, ['1', '4', '16']);
     assert.ok(one.summary.rules.some((rule) => rule.id === '1-y/fundamental-sequence@1') === false);
-    assert.ok(one.svg.includes('official whYmountain'));
+    assert.ok(one.svg.includes('official whY mountain construction'));
+    assert.ok(one.svg.includes('top to bottom'));
     const omega = mountain(omegaY.parse('1,4,16'));
     assert.equal(omega.summary.system, 'w-y');
     assert.deepEqual(omega.summary.cells, [

@@ -199,7 +199,7 @@ fn diagram_mountain(request: MountainRequest) -> Result<WireDiagramReport> {
 fn diagram_expansion(request: ExpansionRequest) -> Result<WireDiagramReport> {
     let system = request_system(&request.system)?;
     let stop = request.stop.map(DiagramStop::try_from).transpose().map_err(argument_error)?;
-    diagram::samples(system, request.source.as_deref(), &request.samples, &request.indices, stop)
+    diagram::samples(system, request.source.as_deref(), &request.samples, &request.indices, stop, &request.rules)
         .map_err(fail)
         .and_then(|report| WireDiagramReport::try_from(&report).map_err(internal_error))
 }

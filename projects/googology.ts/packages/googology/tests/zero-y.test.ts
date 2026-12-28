@@ -22,12 +22,12 @@ interface FixtureCase {
     readonly code?: string;
     readonly error?: string;
     readonly record?: {
-        readonly root: string;
-        readonly active_row: string;
-        readonly width: string;
+        readonly root: number;
+        readonly active_row: number;
+        readonly width: number;
         readonly good: readonly string[];
         readonly bad: readonly string[];
-        readonly copies: string;
+        readonly copies: number;
         readonly head: string;
         readonly added: readonly string[];
         readonly result: string;
@@ -58,10 +58,10 @@ const needsNative = { skip: addon === undefined };
 
 function checkRecord(name: string, expected: FixtureCase['record'], actual: notation.YExpansion | undefined): void {
     assert.ok(expected !== undefined && actual !== undefined, `${name}: record presence`);
-    assert.equal(expected.root, String(actual!.root), `${name}: root`);
-    assert.equal(expected.active_row, String(actual!.activeRow), `${name}: active row`);
-    assert.equal(expected.width, String(actual!.width), `${name}: width`);
-    assert.equal(expected.copies, actual!.copies.toString(), `${name}: copies`);
+    assert.equal(expected.root, actual!.root, `${name}: root`);
+    assert.equal(expected.active_row, actual!.activeRow, `${name}: active row`);
+    assert.equal(expected.width, actual!.width, `${name}: width`);
+    assert.equal(expected.copies, Number(actual!.copies), `${name}: copies`);
     assert.equal(expected.head, actual!.head, `${name}: head`);
     assert.equal(expected.result, actual!.result, `${name}: result`);
     assert.deepEqual([...expected.good], [...actual!.good], `${name}: good`);
@@ -94,9 +94,9 @@ test('the addon decides every shared 0-Y case', needsNative, () => {
         }
         const y = report.y!;
         assert.equal(testCase.record.root, y.root, `${testCase.name}: root`);
-        assert.equal(testCase.record.active_row, y.active_row, `${testCase.name}: active row`);
+        assert.equal(testCase.record.active_row, y.activeRow, `${testCase.name}: active row`);
         assert.equal(testCase.record.width, y.width, `${testCase.name}: width`);
-        assert.equal(testCase.record.copies, y.copies, `${testCase.name}: copies`);
+        assert.equal(testCase.record.copies, Number(y.copies), `${testCase.name}: copies`);
         assert.equal(testCase.record.head, y.head, `${testCase.name}: head`);
         assert.equal(testCase.record.result, y.result, `${testCase.name}: result`);
         assert.deepEqual([...testCase.record.good], [...y.good], `${testCase.name}: good`);

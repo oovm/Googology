@@ -84,6 +84,13 @@ test('a multi-row BM4 mountain has one lane per row and per-row parents', () => 
     const figure = mountain(bms.parse('(0,0)(1,1)(2,2)'));
     assert.equal(figure.summary.system, 'bms');
     assert.ok(figure.summary.rules.some((rule) => rule.id === 'bms/syntax@2'), 'multi-row figures cite the @2 rule');
+    assert.deepEqual(
+        figure.summary.rules.map((rule) => rule.id).sort(),
+        ['bms/fundamental-sequence@2', 'bms/order@2', 'bms/syntax@2'],
+    );
+    assert.equal(figure.summary.activeRow, 1);
+    assert.equal(figure.summary.nodes, 6);
+    assert.equal(figure.summary.edges, 4);
     assert.deepEqual(figure.summary.cells, [
         ['0', '0'],
         ['1', '1'],
@@ -91,6 +98,49 @@ test('a multi-row BM4 mountain has one lane per row and per-row parents', () => 
     ]);
     assert.deepEqual(figure.summary.parentRows?.map((line) => line[1]), [null, 0, 1]);
     assert.match(figure.svg, /cell-r1-c2/);
+    assert.match(figure.svg, /active row 1/);
+});
+
+test('a multi-row BM4 sample and block figure carry the actual @2 fundamental-sequence rule', () => {
+    const sampling = bms.parse('(0,0)(1,1)(2,2)').fundamentalSequence().sample({ indices: [2n] });
+    const entry = sampling.entries[0]!;
+    assert.equal(entry.rule, 'bms/fundamental-sequence@2');
+    const expansionFigure = expansion(sampling);
+    assert.deepEqual(
+        expansionFigure.summary.rules.map((rule) => rule.id).sort(),
+        ['bms/fundamental-sequence@2', 'bms/order@2', 'bms/syntax@2'],
+    );
+    assert.equal(expansionFigure.summary.steps?.[0]?.rule, 'bms/fundamental-sequence@2');
+    const split = entry.bms!;
+    assert.ok(split, 'the sample entry carries the BM4 split');
+    assert.equal(split.root, 1);
+    assert.equal(split.activeRow, 1);
+    assert.equal(split.copies, 3n);
+    assert.ok((split.ascended?.length ?? 0) > 0, 'the block record carries the ascension cells');
+    const record = {
+        rule: entry.rule,
+        root: split.root,
+        ...(split.activeRow === undefined ? {} : { activeRow: split.activeRow }),
+        good: [...split.good],
+        bad: [...split.bad],
+        copies: split.copies,
+        added: [...split.added],
+        delta: [...(split.delta ?? [])],
+        ascended: [...(split.ascended ?? [])],
+        result: split.result,
+        candidates: [],
+    };
+    const blockFigure = block('bms', entry.term.text, record);
+    assert.deepEqual(
+        blockFigure.summary.rules.map((rule) => rule.id).sort(),
+        ['bms/fundamental-sequence@2', 'bms/order@2', 'bms/syntax@2'],
+    );
+    assert.equal(blockFigure.summary.activeRow, 1);
+    assert.equal(blockFigure.summary.block?.rule, 'bms/fundamental-sequence@2');
+    assert.equal(blockFigure.summary.block?.activeRow, 1);
+    assert.equal(blockFigure.summary.block?.copies, 3n);
+    assert.deepEqual(blockFigure.summary.block?.ascended, record.ascended);
+    assert.match(blockFigure.svg, /rule: bms\/fundamental-sequence@2/);
 });
 
 test('sample figure keeps original non-contiguous and wide observation indices through the public entry', () => {

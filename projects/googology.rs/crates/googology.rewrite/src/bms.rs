@@ -356,22 +356,21 @@ fn column_text(column: &[u32]) -> String {
 /// 一次高度为一展开的结构化记录。
 #[derive(Debug, Clone, Serialize)]
 pub struct ExpansionRecord {
-    /// 最后一列的父列。
-    pub parent: usize,
+    /// 最后一列的父列（块根）。
+    pub root: usize,
     /// 父列之前、保持不变的列。
     pub good: Vec<String>,
     /// 被规则复制的列。
     pub bad: Vec<String>,
-    /// 追加的坏部副本数量，写成十进制字符串，
-    /// 使完整的 `u64` 能穿过每一处 JSON 边界。
-    pub copies: String,
+    /// 追加的坏部副本数量。
+    pub copies: u64,
     /// 按顺序追加的列。
     pub added: Vec<String>,
     /// 规范结果。
     pub result: String,
     /// 多行展开的活动行；一行展开不携带该字段。
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub active_row: Option<String>,
+    pub active_row: Option<u32>,
     /// 多行展开的升迁偏移，按行写成十进制字符串。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delta: Option<Vec<String>>,
@@ -460,9 +459,9 @@ pub fn expand_recorded(
         "bms/fundamental-sequence@1",
         StepKind::Expand,
         serde_json::json!({
-            "parent": parent,
+            "root": parent,
             "bad": bad.len(),
-            "copies": copies.to_string(),
+            "copies": copies,
             "from": matrix.display(),
             "index": index.to_string(),
             "to": result.display(),
@@ -475,10 +474,10 @@ pub fn expand_recorded(
         added.extend(bad_text.iter().cloned());
     }
     let record = ExpansionRecord {
-        parent,
+        root: parent,
         good: good_text,
         bad: bad_text,
-        copies: copies.to_string(),
+        copies,
         added,
         result: result.display(),
         active_row: None,
@@ -636,7 +635,7 @@ pub fn expand_multi_recorded(
         StepKind::Expand,
         serde_json::json!({
             "root": root,
-            "active_row": active_row.to_string(),
+            "active_row": active_row,
             "delta": delta.iter().map(u32::to_string).collect::<Vec<_>>(),
             "from": matrix.display(),
             "index": index.to_string(),
@@ -646,13 +645,13 @@ pub fn expand_multi_recorded(
     let good_text = matrix.columns[..root].iter().map(|column| column_text(column)).collect::<Vec<_>>();
     let bad_text = bad.iter().map(|column| column_text(column)).collect::<Vec<_>>();
     let record = ExpansionRecord {
-        parent: root,
+        root,
         good: good_text,
         bad: bad_text,
-        copies: copies.to_string(),
+        copies,
         added,
         result: result.display(),
-        active_row: Some(active_row.to_string()),
+        active_row: Some(active_row as u32),
         delta: Some(delta.iter().map(u32::to_string).collect()),
         ascended: Some(ascends.clone()),
     };
@@ -944,10 +943,10 @@ mod tests {
             panic!("expected an expansion");
         };
         let record = record.unwrap();
-        assert_eq!(record.parent, 1);
+        assert_eq!(record.root, 1);
         assert_eq!(record.good, vec!["(0)"]);
         assert_eq!(record.bad, vec!["(1)"]);
-        assert_eq!(record.copies, "2");
+        assert_eq!(record.copies, 2);
         assert_eq!(record.added, vec!["(1)", "(1)"]);
         assert_eq!(record.result, "(0)(1)(1)");
     }
@@ -1052,10 +1051,10 @@ mod tests {
         let (_, record) =
             expand_multi_recorded(&parse("(0,0,0)(1,1,1)(2,2,2)(3,3,3)(4,2,0)").unwrap(), 4, &mut budget, &mut trace).unwrap();
         let record = record.expect("a limit expansion carries a record");
-        assert_eq!(record.active_row.as_deref(), Some("1"));
-        assert_eq!(record.parent, 1);
+        assert_eq!(record.active_row, Some(1));
+        assert_eq!(record.root, 1);
         assert_eq!(record.delta.as_deref().unwrap(), ["3", "0", "0"]);
-        assert_eq!(record.copies, "5");
+        assert_eq!(record.copies, 5);
         assert_eq!(record.bad.len(), 3);
         assert_eq!(record.added.len(), 15);
     }

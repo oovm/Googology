@@ -232,19 +232,18 @@ pub struct BlockRecord {
     pub candidates: Vec<BlockCandidate>,
     /// 从纸带删除的待定末列文本。
     pub removed: Option<String>,
-    /// 末列在活动行上的父列，即块根。写成十进制字符串，
-    /// 使完整的下标能穿过每一处 JSON 边界。
-    pub root: String,
+    /// 末列在活动行上的父列，即块根。
+    pub root: u32,
     /// 决定块头的最高有效行。
-    pub active_row: String,
+    pub active_row: u32,
     /// 块宽 `n - j`。
-    pub width: String,
+    pub width: u32,
     /// 保留的列（含块根），写成数字列文本。
     pub good: Vec<String>,
     /// 被复制且仍保留在纸带上的列 `(j, n)`，写成数字列文本。
     pub bad: Vec<String>,
-    /// 追加的副本份数，写成十进制字符串。
-    pub copies: String,
+    /// 追加的副本份数。
+    pub copies: u64,
     /// 新块头的数字列文本。
     pub head: String,
     /// 按顺序追加的列，写成数字列文本。
@@ -633,12 +632,12 @@ pub fn expand_recorded(
         BlockRecord {
             candidates,
             removed,
-            root: root.to_string(),
-            active_row: row.to_string(),
-            width: width.to_string(),
+            root: root as u32,
+            active_row: row as u32,
+            width: width as u32,
             good,
             bad,
-            copies: index.to_string(),
+            copies: index,
             head,
             added,
             result: result.display(),
@@ -732,12 +731,12 @@ mod tests {
         assert_eq!(trace[3].params["digits"], serde_json::json!(["()", "(3,2)", "(4)", "(6,2)", "(7)", "(9,2)"]));
 
         let record = record.expect("an expanded word carries a block record");
-        assert_eq!(record.root, "2");
-        assert_eq!(record.active_row, "1");
-        assert_eq!(record.width, "2");
+        assert_eq!(record.root, 2);
+        assert_eq!(record.active_row, 1);
+        assert_eq!(record.width, 2);
         assert_eq!(record.good, vec!["()".to_string(), "(3,2)".to_string(), "(4)".to_string()]);
         assert_eq!(record.bad, vec!["(6,2)".to_string()]);
-        assert_eq!(record.copies, "2");
+        assert_eq!(record.copies, 2);
         assert_eq!(record.head, "(7)");
         assert_eq!(record.added, vec!["(9,2)".to_string()]);
         assert_eq!(record.result, "1,3,4,6,7,9");
@@ -756,8 +755,8 @@ mod tests {
         assert_eq!(result.display(), "1,2,3");
         assert_eq!(trace[0].params["heights"], serde_json::json!([0, 2]));
         let record = record.expect("an expanded word carries a block record");
-        assert_eq!(record.root, "1");
-        assert_eq!(record.active_row, "1");
+        assert_eq!(record.root, 1);
+        assert_eq!(record.active_row, 1);
         assert_eq!(record.good, vec!["()".to_string(), "(2)".to_string()]);
         assert_eq!(record.bad, Vec::<String>::new());
         assert_eq!(record.head, "(3)");

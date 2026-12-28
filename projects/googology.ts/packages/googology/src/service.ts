@@ -287,12 +287,14 @@ export function diagramExpansion(
     source?: string,
     stop?: { readonly code: string; readonly message: string; readonly at_index?: bigint },
     indices: readonly bigint[] = [],
+    rules: readonly string[] = [],
 ): WireDiagramReport {
     return invoke<WireDiagramReport>(() =>
         binding('diagram_expansion').diagram_expansion({
             system,
             samples: [...samples],
             indices: [...indices],
+            rules: [...rules],
             ...(source === undefined ? {} : { source }),
             ...(stop === undefined ? {} : { stop }),
         }),
@@ -310,6 +312,7 @@ export function diagramBlock(
             system,
             ...(input === undefined ? {} : { input }),
             record: {
+                ...(record.rule === undefined ? {} : { rule: record.rule }),
                 ...(record.root === undefined ? {} : { root: record.root }),
                 ...(record.activeRow === undefined ? {} : { activeRow: record.activeRow }),
                 ...(record.width === undefined ? {} : { width: record.width }),
@@ -320,6 +323,7 @@ export function diagramBlock(
                 ...(record.removed === undefined ? {} : { removed: record.removed }),
                 added: [...record.added],
                 delta: [...record.delta],
+                ascended: (record.ascended ?? []).map((cell) => ({ column: cell.column, row: cell.row })),
                 result: record.result,
                 candidates: record.candidates.map((candidate) => ({
                     column: candidate.column,

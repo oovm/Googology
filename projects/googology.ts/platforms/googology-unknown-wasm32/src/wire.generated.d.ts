@@ -31,6 +31,7 @@ export interface ExpansionRequest {
     samples: Array<string>
     indices: Array<bigint>
     stop?: WireDiagramStop
+    rules: Array<string>
 }
 
 export interface MountainRequest {
@@ -89,16 +90,18 @@ export interface WireBlockExpansion {
     delta: Array<string>
     result: string
     candidates: Array<WireBlockCandidate>
+    rule?: string
+    ascended: Array<WireAscendedCell>
 }
 
 export interface WireBmsExpansion {
-    parent: number
+    root: number
     good: Array<string>
     bad: Array<string>
     copies: bigint
     added: Array<string>
     result: string
-    active_row?: string
+    active_row?: number
     delta?: Array<string>
     ascended: Array<WireAscendedCell>
 }
@@ -433,12 +436,12 @@ export interface WireSystemInfo {
 }
 
 export interface WireYExpansion {
-    root: string
-    active_row: string
-    width: string
+    root: number
+    activeRow: number
+    width: number
     good: Array<string>
     bad: Array<string>
-    copies: string
+    copies: bigint
     head: string
     added: Array<string>
     result: string

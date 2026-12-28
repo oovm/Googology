@@ -61,12 +61,26 @@ fn multi_row_expansion_uses_the_second_rule_version() {
     assert_eq!(report.result.as_deref(), Some("(0,0)(1,1)(2,1)(3,1)"));
     assert!(report.rules.iter().any(|rule| rule.id == "bms/fundamental-sequence@2"));
     let record = report.bms.expect("a limit expansion carries a record");
-    assert_eq!(record.active_row.as_deref(), Some("1"));
+    assert_eq!(record.active_row, Some(1));
+    assert_eq!(record.root, 1);
     assert_eq!(record.delta.as_deref().unwrap(), ["1", "0"]);
+    assert_eq!(record.copies, 3);
+    assert_eq!(record.ascended.as_ref().unwrap().len(), 1);
+
+    let block = report.block.as_ref().expect("the bms report carries a block record");
+    assert_eq!(block.root, Some(1));
+    assert_eq!(block.active_row, Some(1));
+    assert_eq!(block.rule, Some("bms/fundamental-sequence@2".to_string()));
+    assert_eq!(block.copies, 3);
+    assert_eq!(block.added, record.added);
+    assert_eq!(block.delta, record.delta.as_deref().unwrap());
+    let ascended_flags = record.ascended.as_ref().unwrap().iter().flatten().filter(|flag| **flag).count();
+    assert_eq!(block.ascended.len(), ascended_flags);
 
     let driven = engine().run(SystemId::Bms, "(0,0)(1,1)(2,2)", &[2], 100_000).unwrap();
     let event = driven.steps[0].event.as_ref().expect("the driven step carries an event");
-    assert_eq!(event["bms"]["active_row"], "1");
+    assert_eq!(event["bms"]["root"], 1);
+    assert_eq!(event["bms"]["active_row"], 1);
     assert_eq!(event["to"], "(0,0)(1,1)(2,1)(3,1)");
 }
 
@@ -94,6 +108,16 @@ fn the_mountain_figure_covers_multiple_rows() {
     assert_eq!(report.summary.cells[2], vec!["2".to_string(), "2".to_string()]);
     assert_eq!(report.summary.parent_rows[1], vec![Some(0), Some(0)]);
     assert_eq!(report.summary.parent_rows[2], vec![Some(1), Some(1)]);
+    // 6 个数据格（3 列 × 2 行），父边总数 4；活动行标出为 1。
+    assert_eq!(report.summary.nodes, 6);
+    assert_eq!(report.summary.edges, 4);
+    assert_eq!(report.summary.active_row, Some(1));
+    assert!(report.svg.contains("active row 1"));
+    let rule_ids: Vec<_> = report.summary.rules.iter().map(|rule| rule.id.as_str()).collect();
+    assert!(rule_ids.contains(&"bms/syntax@2"));
+    assert!(rule_ids.contains(&"bms/fundamental-sequence@2"));
+    assert!(rule_ids.contains(&"bms/order@2"));
+    assert!(!rule_ids.contains(&"bms/order@1"));
     assert!(report.svg.contains("cell-r1-c2"));
     assert!(googology::presentation::diagram::mountain(SystemId::Bms, "(0)(1)(2)").is_ok());
     let unsupported = googology::presentation::diagram::mountain(SystemId::Nat, "7").unwrap_err();

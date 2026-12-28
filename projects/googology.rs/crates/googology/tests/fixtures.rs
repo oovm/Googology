@@ -106,7 +106,7 @@ fn every_bms_case_matches_the_shared_corpus() {
             }
             Some(expected) => {
                 let wire = serde_json::to_value(report.bms.as_ref().unwrap_or_else(|| panic!("`{name}` record"))).unwrap();
-                assert_eq!(&expected["parent"], &wire["parent"], "`{name}` parent");
+                assert_eq!(&expected["root"], &wire["root"], "`{name}` root");
                 assert_eq!(&expected["copies"], &wire["copies"], "`{name}` copies");
                 assert_eq!(&expected["result"], &wire["result"], "`{name}` result record");
                 for field in ["good", "bad", "added"] {

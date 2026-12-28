@@ -42,6 +42,7 @@ function isRelation(value: string | undefined): value is CandidateRelation {
 
 function mapBlock(source: WireBlockExpansion): DiagramBlock {
     return {
+        ...(source.rule === undefined ? {} : { rule: source.rule }),
         root: source.root,
         activeRow: source.activeRow,
         width: source.width,
@@ -52,6 +53,7 @@ function mapBlock(source: WireBlockExpansion): DiagramBlock {
         removed: source.removed,
         added: [...source.added],
         delta: [...source.delta],
+        ascended: source.ascended.map((cell) => ({ column: cell.column, row: cell.row })),
         result: source.result,
         candidates: source.candidates.map((candidate): BlockCandidate => ({
             column: candidate.column,
@@ -154,6 +156,7 @@ function renderExpansion(
     source: AnyTerm | undefined,
     stop: { code: string; message: string; at_index?: bigint } | undefined,
     indices?: readonly bigint[],
+    rules: readonly string[] = [],
 ): Figure {
     if (samples.length === 0 && stop === undefined) {
         throw new GoogologyError('diagram/invalid-option', '`expansion` needs at least one computed sample', {
@@ -183,8 +186,19 @@ function renderExpansion(
             source?.text,
             stop,
             indices,
+            rules,
         ),
     );
+}
+
+function sampleRules(entries: readonly { readonly rule?: string }[]): readonly string[] {
+    const rules: string[] = [];
+    for (const entry of entries) {
+        if (entry.rule !== undefined && !rules.includes(entry.rule)) {
+            rules.push(entry.rule);
+        }
+    }
+    return rules;
 }
 
 /**
@@ -207,6 +221,7 @@ export function expansion(input: readonly AnyTerm[] | Sampling<OrdinalTerm>, sou
             input.source,
             stop,
             input.entries.map((entry) => entry.index),
+            sampleRules(input.entries),
         );
     }
     return renderExpansion(input, source, undefined);

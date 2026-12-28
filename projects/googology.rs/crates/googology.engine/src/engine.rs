@@ -1266,9 +1266,9 @@ impl Engine {
                         rules,
                         reasoning,
                         reason: None,
-                        bms: record,
+                        bms: record.clone(),
                         y: None,
-                        block: None,
+                        block: record.as_ref().map(|record| bms_block(record, fs_rule)),
                     }),
                     Ok((bms::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
@@ -2338,6 +2338,8 @@ fn pss_block(record: pss::ExpansionRecord) -> googology_presentation::diagram::D
         delta: record.delta,
         result: record.result,
         candidates: Vec::new(),
+        rule: None,
+        ascended: Vec::new(),
     }
 }
 
@@ -2355,6 +2357,47 @@ fn prss_block(record: prss::ExpansionRecord) -> googology_presentation::diagram:
         delta: Vec::new(),
         result: record.result,
         candidates: Vec::new(),
+        rule: None,
+        ascended: Vec::new(),
+    }
+}
+
+fn bms_block(
+    record: &bms::ExpansionRecord,
+    rule: &str,
+) -> googology_presentation::diagram::DiagramBlock {
+    let ascended = record
+        .ascended
+        .as_ref()
+        .map(|rows| {
+            rows.iter()
+                .enumerate()
+                .flat_map(|(offset, flags)| {
+                    flags.iter().enumerate().filter(|(_, flag)| **flag).map(move |(row, _)| {
+                        googology_presentation::diagram::DiagramAscendedCell {
+                            column: (record.root + offset) as u32,
+                            row: row as u32,
+                        }
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    googology_presentation::diagram::DiagramBlock {
+        root: Some(record.root),
+        active_row: record.active_row.map(|value| value as usize),
+        width: Some(record.bad.len()),
+        good: record.good.clone(),
+        bad: record.bad.clone(),
+        copies: record.copies,
+        head: None,
+        removed: None,
+        added: record.added.clone(),
+        delta: record.delta.clone().unwrap_or_default(),
+        result: record.result.clone(),
+        candidates: Vec::new(),
+        rule: Some(rule.to_string()),
+        ascended,
     }
 }
 
