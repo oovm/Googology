@@ -13,7 +13,8 @@
 
         <section class="section">
             <h2>Notation systems</h2>
-            <table class="matrix">
+            <div class="table-scroll table-scroll--system">
+            <table class="matrix matrix--systems">
                 <thead>
                     <tr>
                         <th>System</th>
@@ -145,6 +146,7 @@
                     </tr>
                 </tbody>
             </table>
+            </div>
             <p class="note">
                 <code>bms</code> declares <code>ordinal value: partial</code>:
                 the whole height-one domain has no ordinal value, but the
@@ -201,6 +203,7 @@
                 schemes, methods, structures and functions separately; a name in
                 the catalog does not imply an executable rule.
             </p>
+            <div class="table-scroll table-scroll--catalog">
             <table class="matrix">
                 <thead>
                     <tr>
@@ -222,6 +225,7 @@
                     <tr><td>Large-number functions</td><td>8</td><td><code>fgh</code>, <code>hardy</code>, <code>sgh</code> layers</td><td>FGH, Goodstein, TREE, SCG</td></tr>
                 </tbody>
             </table>
+            </div>
             <p class="note">
                 Eleven systems have a fundamental sequence: <code>cnf</code>,
                 <code>bms</code>, <code>veblen</code>, <code>bocf</code>,
@@ -251,7 +255,8 @@
                 applicable. A notation is not marked as supporting expansion
                 until a source sample can be replayed.
             </p>
-            <table class="matrix">
+            <div class="table-scroll table-scroll--ops">
+            <table class="matrix matrix--ops">
                 <thead>
                     <tr>
                         <th>Notation</th>
@@ -288,6 +293,7 @@
                     <tr><td class="mono">iii-y</td><td>experimental</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td><td>plan</td></tr>
                 </tbody>
             </table>
+            </div>
             <p class="note">
                 <code>bms</code> is BMS4 by default: <code>bms@1</code> covers
                 height-one primitive sequences with ordinal-order comparison, and
@@ -319,7 +325,8 @@
                 preserves the ordinal value and its order on the declared
                 domain.
             </p>
-            <table class="matrix">
+            <div class="table-scroll table-scroll--bridges">
+            <table class="matrix matrix--bridges">
                 <thead>
                     <tr>
                         <th>Bridge</th>
@@ -351,6 +358,7 @@
                     <tr><td class="mono">pss-to-bocf@1</td><td>Reduced pair sequences whose recursive P components are reduced and whose Buchholz image is standard.</td><td>The section 7.3 Buchholz image only; no ordinal-order claim.</td></tr>
                 </tbody>
             </table>
+            </div>
             <p class="note">
                 Inputs outside a bridge domain are rejected with
                 <code>bridge/out-of-domain</code>. A pair with no registered path
@@ -365,7 +373,8 @@
                 These are the rules present in the engine. Each report names the
                 subset it used, in derivation order.
             </p>
-            <table class="matrix">
+            <div class="table-scroll table-scroll--rules">
+            <table class="matrix matrix--rules">
                 <thead>
                     <tr>
                         <th>Owner</th>
@@ -390,6 +399,7 @@
                     <tr><td class="mono">growth</td><td class="mono">fgh/definition@1 · hardy/definition@1 · sgh/definition@1</td></tr>
                 </tbody>
             </table>
+            </div>
             <p class="note">
                 That is 65 notation rules, 21 bridge rules and 3 growth rules,
                 89 in total. <code>gog rules</code> prints the same ids with
@@ -406,8 +416,8 @@
                 <code>mocf</code>, <code>hydra</code> and
                 <code>goodstein</code> has an executable comparison path: 64
                 ordered pairs. The tests
-                <code>every_ordered_system_pair_decides_a_shared_finite_value</code>
-                and <code>every_ordinal_system_pair_decides_a_shared_omega_power</code>
+                <code class="code-wrap">every_ordered_system_pair_decides_a_shared_finite_value</code>
+                and <code class="code-wrap">every_ordinal_system_pair_decides_a_shared_omega_power</code>
                 compare the same values after conversion.
             </p>
             <ul>
@@ -514,8 +524,18 @@
 
 <style>
 .page-title {
-    margin: 8px 0 18px;
-    font-size: clamp(34px, 5vw, 56px);
+    margin: 16px 0 20px;
+    font-family: var(--gog-display);
+    font-size: clamp(40px, 5.4vw, 64px);
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+}
+
+@media (max-width: 620px) {
+    .page-title {
+        font-size: clamp(34px, 10vw, 46px);
+    }
 }
 </style>
 

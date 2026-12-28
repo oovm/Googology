@@ -10,12 +10,12 @@
                 </span>
             </Link>
             <nav id="primary-nav" aria-label="Primary" class="nav" :data-open="open ? 'true' : 'false'">
-                <Link to="IndexPage" :data-active="activeId === 'home' ? 'true' : 'false'">Home</Link>
+                <Link to="IndexPage" :data-active="activeId === 'home' ? 'true' : 'false'">Overview</Link>
                 <Link to="SupportPage" :data-active="activeId === 'support' ? 'true' : 'false'">Support</Link>
                 <Link to="RoadmapPage" :data-active="activeId === 'roadmap' ? 'true' : 'false'">Roadmap</Link>
             </nav>
             <div class="header-actions">
-                <a class="nav-source" href="https://github.com/oovm/Googology" rel="noopener">SOURCE</a>
+                <a class="nav-source" href="https://github.com/oovm/Googology" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
                 <button
                     type="button"
                     class="menu-toggle"
@@ -23,7 +23,7 @@
                     :aria-expanded="open ? 'true' : 'false'"
                     aria-controls="primary-nav"
                 >
-                    {{ open ? "CLOSE" : "MENU" }}
+                    {{ open ? "Close" : "Menu" }}
                 </button>
             </div>
         </div>
@@ -33,28 +33,32 @@
 <style>
 .skip-link {
     position: absolute;
-    left: 12px;
-    top: -48px;
-    z-index: 30;
-    padding: 7px 12px;
-    border: 1px solid var(--gog-ink);
-    background: var(--gog-paper);
-    font-family: var(--gog-mono);
-    font-size: 11px;
-    text-transform: uppercase;
+    left: 16px;
+    top: -60px;
+    z-index: 60;
+    padding: 8px 14px;
+    border: 1px solid var(--gog-line-strong);
+    border-radius: 999px;
+    background: var(--gog-surface);
+    color: var(--gog-ink);
+    font-family: var(--gog-sans);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
 }
 
 .skip-link:focus {
-    top: 10px;
-    border-bottom: 1px solid var(--gog-ink);
+    top: 12px;
 }
 
 .site-header {
     position: sticky;
     top: 0;
-    z-index: 10;
-    border-bottom: 1px solid var(--gog-ink);
-    background: var(--gog-paper);
+    z-index: 50;
+    border-bottom: 1px solid rgba(21, 25, 31, 0.08);
+    background: rgba(245, 242, 235, 0.82);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
 }
 
 .site-header__inner {
@@ -63,81 +67,104 @@
     gap: 24px;
     max-width: var(--gog-maxw);
     margin: 0 auto;
-    padding: 12px 20px;
+    padding: 13px 28px;
 }
 
 .brand {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 11px;
     flex: none;
-    border-bottom: 0;
+    text-decoration: none;
+    color: var(--gog-ink);
 }
 
 .brand:hover {
-    background: transparent;
     color: var(--gog-ink);
 }
 
 .brand__mark {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
     background: var(--gog-ink);
-    color: var(--gog-paper);
+    color: #fbf7ee;
+    box-shadow: 0 8px 18px -10px rgba(21, 25, 31, 0.55);
     font-family: var(--gog-mono);
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
+}
+
+.brand__mark::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #e25d42;
 }
 
 .brand__text {
     display: flex;
     flex-direction: column;
+    gap: 1px;
     line-height: 1.2;
 }
 
 .brand__name {
-    font-family: var(--gog-mono);
-    font-size: 16px;
-    font-weight: 650;
+    font-family: var(--gog-display);
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
 }
 
 .brand__sub {
     color: var(--gog-muted);
     font-family: var(--gog-mono);
-    font-size: 8.5px;
-    letter-spacing: 0.09em;
+    font-size: 8px;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
 }
 
 .nav {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0;
-    border-left: 1px solid var(--gog-line);
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border: 1px solid rgba(21, 25, 31, 0.07);
+    border-radius: 999px;
+    background: rgba(21, 25, 31, 0.045);
 }
 
 .nav a {
-    padding: 4px 13px;
-    border-bottom: 0;
-    color: var(--gog-muted);
-    font-family: var(--gog-mono);
-    font-size: 11px;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 999px;
+    color: #5e6975;
+    font-family: var(--gog-sans);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+    text-decoration: none;
+    transition: color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
 .nav a:hover {
-    background: transparent;
+    background: rgba(255, 253, 249, 0.72);
     color: var(--gog-ink);
 }
 
 .nav a[data-active="true"] {
-    box-shadow: inset 0 -2px 0 var(--gog-ink);
+    background: var(--gog-surface);
     color: var(--gog-ink);
+    box-shadow: 0 1px 2px rgba(21, 25, 31, 0.08), inset 0 0 0 1px rgba(21, 25, 31, 0.05);
 }
 
 .header-actions {
@@ -148,32 +175,60 @@
 }
 
 .nav-source {
-    padding: 5px 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
     border: 1px solid var(--gog-ink);
-    font-family: var(--gog-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
+    border-radius: 999px;
+    background: var(--gog-ink);
+    color: #fbf7ee;
+    font-family: var(--gog-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    box-shadow: 0 8px 18px -12px rgba(21, 25, 31, 0.6);
+    transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.nav-source:hover {
+    background: #2b323c;
+    color: #ffffff;
+    transform: translateY(-1px);
 }
 
 .menu-toggle {
     display: none;
-    padding: 5px 10px;
-    border: 1px solid var(--gog-ink);
-    background: transparent;
+    padding: 8px 13px;
+    border: 1px solid var(--gog-line-strong);
+    border-radius: 999px;
+    background: rgba(255, 253, 249, 0.7);
     color: var(--gog-ink);
-    font-family: var(--gog-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
+    font-family: var(--gog-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
 }
 
 @media (max-width: 760px) {
     .site-header__inner {
         flex-wrap: wrap;
-        gap: 8px 12px;
-        padding: 9px 16px 10px;
+        gap: 10px 12px;
+        padding: 10px 18px 11px;
     }
 
-    .nav-source {
+    .brand__mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+    }
+
+    .brand__name {
+        font-size: 17px;
+    }
+
+    .brand__sub {
         display: none;
     }
 
@@ -185,8 +240,11 @@
         order: 3;
         width: 100%;
         flex-direction: column;
-        border-top: 1px solid var(--gog-line);
-        border-left: 0;
+        align-items: stretch;
+        gap: 2px;
+        padding: 6px;
+        border-radius: 16px;
+        background: rgba(255, 253, 249, 0.82);
     }
 
     .nav[data-open="false"] {
@@ -194,11 +252,8 @@
     }
 
     .nav a {
-        padding: 8px 2px;
-    }
-
-    .brand__sub {
-        display: none;
+        padding: 9px 12px;
+        border-radius: 10px;
     }
 }
 </style>

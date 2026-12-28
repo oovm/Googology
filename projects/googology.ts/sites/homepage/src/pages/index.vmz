@@ -1,45 +1,72 @@
 <template>
     <SiteShell page="home">
         <section class="hero">
-            <span class="eyebrow">Googology toolbox · source build · no GUI</span>
-            <h1>
-                Read a notation.<br />
-                Compare it.<br />
-                Watch one step expand.
-            </h1>
-            <p class="lead">
-                OpenGoogology is an extensible Googology toolbox. A Rust core owns
-                notation systems, normalization and fundamental sequences. The
-                command is <code>gog</code>: a thin WAE CLI over the same native
-                engine. Every conclusion names the rules that produced it.
-            </p>
-            <div class="hero__actions">
-                <Link to="SupportPage" class="button button--solid">Support matrix</Link>
-                <Link to="RoadmapPage" class="button button--outline">Delivery gates</Link>
+            <div class="hero__copy">
+                <span class="eyebrow">Rust core · source build · rule-named outputs</span>
+                <h1>
+                    Read a notation.<br />
+                    Compare it.<br />
+                    <span class="hero__accent">Watch one step expand.</span>
+                </h1>
+                <p class="lead">
+                    OpenGoogology is an extensible Googology toolbox. A Rust core owns
+                    notation systems, normalization and fundamental sequences. The
+                    command is <code>gog</code>: a thin WAE CLI over the same native
+                    engine. Every conclusion names the rules that produced it.
+                </p>
+                <div class="hero__actions">
+                    <Link to="SupportPage" class="button button--solid">Explore the support matrix <span aria-hidden="true">→</span></Link>
+                    <Link to="RoadmapPage" class="button button--outline">Delivery gates</Link>
+                </div>
+                <p class="hero__scope">
+                    <span class="scope-dot" aria-hidden="true"></span>
+                    <span>This build is not a well-order or termination proof. A finite
+                    observation only reports what the current rules produced.</span>
+                </p>
             </div>
-            <p class="note">
-                This build is not a well-order or termination proof. A finite
-                observation only reports what the current rules produced.
-            </p>
+
+            <aside class="hero__showcase" aria-label="Rule-derived abyss diagram preview">
+                <div class="showcase__top">
+                    <span class="showcase__tag"><span class="live-dot" aria-hidden="true"></span>Rule-derived figure</span>
+                    <span class="showcase__code">bms@1 · abyss</span>
+                </div>
+                <div class="showcase__canvas">
+                    <img src="/assets/diagram-abyss.svg" width="397" height="173" decoding="async" alt="Abyss view of the BM4 height-one matrix (0)(1)(2)(1). Numbers 0, 1, 2 and 1 stand at their original columns; parent legs run from column 1 to 0 and from column 2 to 1, while the red leg traces the tracked last column back to column 0." />
+                </div>
+                <div class="showcase__caption">
+                    <p><b>Abyss view.</b> Numbers stay in their original columns. A vertical leg drops to the next depth, and the red leg traces the last column back to its parent.</p>
+                </div>
+                <div class="showcase__stats" aria-label="Build scope">
+                    <div><b>13</b><span>notation systems</span></div>
+                    <div><b>89</b><span>registered rules</span></div>
+                    <div><b>21</b><span>named bridges</span></div>
+                </div>
+            </aside>
         </section>
 
-        <section class="section">
-            <h2>Install from source</h2>
-            <p>
-                The published package target is <code>@sxo/googology</code>. The
-                same package ships the SDK and the <code>gog</code> command. Until
-                npm publication is enabled, it is built from the repository.
-            </p>
-<pre><code>git clone https://github.com/oovm/Googology.git<br />cd OpenGoogology<br />pnpm install<br />pnpm exec wae native build<br />pnpm build:ts<br />pnpm gog version</code></pre>
+        <section class="section section--quickstart">
+            <div class="quickstart__copy">
+                <h2>Install from source</h2>
+                <p>
+                    The published package target is <code>@sxo/googology</code>. The
+                    same package ships the SDK and the <code>gog</code> command. Until
+                    npm publication is enabled, it is built from the repository.
+                </p>
                 <p class="note">
                     From the repository, <code>pnpm gog</code> runs the built CLI.
                     The published package exposes the same command as
-                    <code>gog</code>.
+                    <code>gog</code>. The native addon is loaded through the WAE
+                    platform package; no environment variable is needed after
+                    staging.
                 </p>
-            <p class="note">
-                The native addon is loaded through the WAE platform package. No
-                environment variable is needed after staging.
-            </p>
+            </div>
+            <div class="code-shell">
+                <div class="code-shell__bar">
+                    <span class="code-shell__lights" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span>Terminal · source checkout</span>
+                </div>
+<pre><code>git clone https://github.com/oovm/Googology.git<br />cd OpenGoogology<br />pnpm install<br />pnpm exec wae native build<br />pnpm build:ts<br />pnpm gog version</code></pre>
+            </div>
         </section>
 
         <section class="section">
@@ -51,7 +78,7 @@
                 registered bridge.
             </p>
 
-            <div class="examples">
+            <div class="examples examples--cards">
                 <div class="example">
                     <h3>1 · finite-integer size</h3>
 <pre><code>$ pnpm gog cmp nat:5 nat:100<br />5 &lt; 100<br />kind: finite-size<br />compared in: nat<br />rules: nat/decimal@1, nat/size-order@1</code></pre>
@@ -93,7 +120,13 @@
                 same-system operations need no repeated <code>system</code>
                 argument and no <code>await</code>.
             </p>
+<div class="code-shell">
+                <div class="code-shell__bar">
+                    <span class="code-shell__lights" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span>TypeScript · SDK + figures</span>
+                </div>
 <pre><code>import { bms, cnf, compare } from '@sxo/googology';<br />import { abyss, expansion, reduction } from '@sxo/googology/diagram';<br /><br />const term = cnf.parse('omega^2 + omega');<br />const a = cnf.parse('ω^2 + 3');<br />const b = cnf.parse('ω^3');<br />cnf.compare(a, b); // 'less'<br />compare(a, b); // decided, undetermined or budget_exhausted<br /><br />term.toString(); // canonical text<br />term.toTex(); // TeX fragment, no $...$<br />term.toJSON(); // system, ruleset and text<br /><br />const sampling = term.fundamentalSequence().sample({ take: 4 });<br />sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));<br />const plain = term.fundamentalSequence().take(4); // still a normal array<br /><br />const ridge = abyss(bms.parse('(0)(1)(2)(1)'));<br />ridge.toSvg();<br />expansion(sampling).toSvg();<br />expansion(plain).toSvg();<br />reduction(b.reduction({ take: 4 })).toSvg();</code></pre>
+            </div>
             <p class="note">
                 The first lines compare and typeset terms inside one system. The
                 sample record keeps actual indices, rule version and truncation
@@ -111,7 +144,7 @@
                 an unverified community claim or a page marked “contains errors”
                 is not a counterexample.
             </p>
-            <div class="examples">
+            <div class="examples examples--research">
                 <div class="example">
                     <h3>Three-row lifting · <span class="mono">claim-unverified</span></h3>
                     <p>
@@ -122,7 +155,7 @@
                         row is <code>1 + k</code>, not a shared constant.
                     </p>
                     <img src="/research/bms-three-row-lifting/figure.svg" width="980" height="600" loading="lazy" decoding="async" alt="Research copy model for the three-row matrix. The selected column (2,1,0) becomes (3,2,0) and (4,3,0); the constant-fold prediction differs first at k=1, second row." />
-                    <table class="matrix">
+                    <div class="table-scroll"><table class="matrix">
                         <thead>
                             <tr><th>k</th><th>copied column</th><th>row 2</th><th>constant fold</th></tr>
                         </thead>
@@ -131,7 +164,7 @@
                             <tr><td class="mono">1</td><td class="mono">(3,2,0)</td><td class="mono">2</td><td class="mono">1</td></tr>
                             <tr><td class="mono">2</td><td class="mono">(4,3,0)</td><td class="mono">3</td><td class="mono">1</td></tr>
                         </tbody>
-                    </table>
+                    </table></div>
                     <p class="note">
                         <b>First model difference.</b> At <code>k=1</code>, row 2 is
                         predicted as 1 but the copied column gives 2. That row
@@ -224,7 +257,7 @@
                 terms are the same; only the labels move. Four matching rows are an
                 observation, not a proof that another convention agrees everywhere.
             </p>
-            <table class="matrix">
+            <div class="table-scroll"><table class="matrix">
                 <thead>
                     <tr><th>0-based index</th><th>1-based index</th><th>term</th></tr>
                 </thead>
@@ -234,7 +267,7 @@
                     <tr><td class="mono">2</td><td class="mono">3</td><td class="mono">ω^2 + 3</td></tr>
                     <tr><td class="mono">3</td><td class="mono">4</td><td class="mono">ω^2 + 4</td></tr>
                 </tbody>
-            </table>
+            </table></div>
             <div class="figure">
                 <img src="/examples/cnf-index-conventions/expansion.svg" width="680" height="250" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared plus omega at indices zero to three. Each child is labelled with its index and term." />
                 <p class="note">
@@ -282,7 +315,7 @@
                     </p>
                 </div>
             </div>
-            <table class="matrix">
+            <div class="table-scroll"><table class="matrix">
                 <thead>
                     <tr><th>index</th><th>result</th><th>good</th><th>bad</th><th>copies</th><th>added</th></tr>
                 </thead>
@@ -290,7 +323,7 @@
                     <tr><td class="mono">0</td><td class="mono">(0)(1)</td><td class="mono">(0)</td><td class="mono">(1)</td><td class="mono">1</td><td class="mono">(1)</td></tr>
                     <tr><td class="mono">1</td><td class="mono">(0)(1)(1)</td><td class="mono">(0)</td><td class="mono">(1)</td><td class="mono">2</td><td class="mono">(1)(1)</td></tr>
                 </tbody>
-            </table>
+            </table></div>
             <p class="note">TeX fragment (KaTeX/MathJax-ready):</p>
 <pre><code>\begin{aligned}<br />\left(\begin{pmatrix}0 &amp; 1 &amp; 2\end{pmatrix}\right)[0] &amp;= \begin{pmatrix}0 &amp; 1\end{pmatrix} \\<br />\left(\begin{pmatrix}0 &amp; 1 &amp; 2\end{pmatrix}\right)[1] &amp;= \begin{pmatrix}0 &amp; 1 &amp; 1\end{pmatrix}<br />\end{aligned}</code></pre>
             <p class="note">
@@ -455,7 +488,7 @@
                     </p>
                 </div>
             </div>
-            <div class="grid-3" style="margin-top: 16px">
+            <div class="grid-3 grid-3--follow">
                 <div class="card">
                     <h3>conv</h3>
                     <p>
@@ -480,7 +513,7 @@
             </div>
         </section>
 
-        <section class="section">
+        <section class="section section--limits">
             <h2>What is deliberately absent</h2>
             <ul>
                 <li>No graphical interface and no interactive workbench.</li>
@@ -500,108 +533,597 @@
 
 <style>
 .hero {
-    padding: 26px 0 8px;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    align-items: center;
+    gap: 54px;
+    padding: 58px 0 24px;
+    scroll-margin-top: 92px;
+    overflow-x: clip;
+}
+
+.hero::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -110px;
+    right: -150px;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(188, 53, 29, 0.14), rgba(188, 53, 29, 0) 68%);
+    filter: blur(8px);
+    pointer-events: none;
+}
+
+.hero__copy {
+    min-width: 0;
 }
 
 .hero h1 {
-    margin: 6px 0 20px;
-    font-size: clamp(38px, 6vw, 68px);
+    margin: 16px 0 24px;
+    font-size: clamp(44px, 5.35vw, 74px);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+}
+
+.hero__accent {
+    color: var(--gog-accent);
+    font-style: italic;
+    letter-spacing: -0.03em;
 }
 
 .hero .lead {
-    margin-bottom: 22px;
+    max-width: 590px;
+    margin-bottom: 26px;
 }
 
 .hero__actions {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-bottom: 16px;
+    margin-bottom: 26px;
 }
 
 .button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 10px 18px;
+    gap: 8px;
+    padding: 12px 20px;
     border: 1px solid var(--gog-ink);
-    font-family: var(--gog-mono);
-    font-size: 11px;
+    border-radius: 999px;
+    font-family: var(--gog-sans);
+    font-size: 13.5px;
     font-weight: 650;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
 .button:hover {
-    background: var(--gog-ink);
-    color: var(--gog-paper);
+    transform: translateY(-1px);
 }
 
 .button--solid {
     background: var(--gog-ink);
-    color: var(--gog-paper);
+    color: #fbf7ee;
+    box-shadow: 0 12px 24px -16px rgba(21, 25, 31, 0.65);
 }
 
 .button--solid:hover {
+    background: #2b323c;
+    color: #ffffff;
+    box-shadow: 0 16px 28px -16px rgba(21, 25, 31, 0.65);
+}
+
+.button--outline {
+    border-color: var(--gog-line-strong);
+    background: rgba(255, 253, 249, 0.65);
+    color: var(--gog-ink);
+}
+
+.button--outline:hover {
+    border-color: var(--gog-ink);
     background: var(--gog-surface);
     color: var(--gog-ink);
 }
 
+.hero__scope {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 560px;
+    margin: 0;
+    padding-top: 18px;
+    border-top: 1px solid var(--gog-line);
+    color: var(--gog-muted);
+    font-size: 12.5px;
+    line-height: 1.68;
+}
+
+.scope-dot {
+    width: 7px;
+    height: 7px;
+    margin-top: 5px;
+    flex: none;
+    border: 2px solid var(--gog-accent);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(188, 53, 29, 0.1);
+}
+
+.hero__showcase {
+    position: relative;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid rgba(21, 25, 31, 0.1);
+    border-radius: 26px;
+    background: linear-gradient(155deg, rgba(255, 253, 249, 0.96) 0%, rgba(250, 246, 238, 0.84) 100%);
+    box-shadow: var(--gog-shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+}
+
+.hero__showcase::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 14px -16px -18px 18px;
+    border: 1px solid rgba(188, 53, 29, 0.18);
+    border-radius: 28px;
+    background: rgba(188, 53, 29, 0.035);
+    transform: rotate(2.2deg);
+}
+
+.showcase__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.showcase__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--gog-ink-soft);
+    font-family: var(--gog-mono);
+    font-size: 9.5px;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gog-accent);
+    box-shadow: 0 0 0 3px rgba(188, 53, 29, 0.12);
+}
+
+.showcase__code {
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(21, 25, 31, 0.06);
+    color: var(--gog-muted);
+    font-family: var(--gog-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+.showcase__canvas {
+    margin-top: 14px;
+    padding: 24px 22px;
+    border: 1px solid rgba(21, 25, 31, 0.09);
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: inset 0 1px 0 #ffffff, 0 14px 30px -24px rgba(21, 25, 31, 0.28);
+    overflow: hidden;
+}
+
+.showcase__canvas img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.showcase__caption {
+    margin-top: 15px;
+    padding: 0 3px;
+}
+
+.showcase__caption p {
+    margin: 0;
+    color: #4d5864;
+    font-size: 13.2px;
+    line-height: 1.65;
+}
+
+.showcase__caption b {
+    margin-right: 0.24em;
+    color: var(--gog-ink);
+    font-weight: 650;
+}
+
+.showcase__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 17px;
+    padding-top: 15px;
+    border-top: 1px solid var(--gog-line);
+}
+
+.showcase__stats div {
+    padding: 0 14px;
+    border-left: 1px solid var(--gog-line);
+}
+
+.showcase__stats div:first-child {
+    padding-left: 3px;
+    border-left: 0;
+}
+
+.showcase__stats b {
+    display: block;
+    color: var(--gog-ink);
+    font-family: var(--gog-display);
+    font-size: 27px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+}
+
+.showcase__stats span {
+    display: block;
+    margin-top: 5px;
+    color: var(--gog-muted);
+    font-family: var(--gog-mono);
+    font-size: 8.5px;
+    line-height: 1.45;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.section.section--quickstart {
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+    align-items: start;
+    gap: 38px;
+    padding: 32px;
+    border: 1px solid var(--gog-line);
+    border-radius: 22px;
+    background: linear-gradient(160deg, rgba(255, 253, 249, 0.94), rgba(250, 246, 238, 0.86));
+    box-shadow: var(--gog-shadow-sm);
+}
+
+.section--quickstart h2 {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 14px;
+    font-family: var(--gog-display);
+    font-size: clamp(26px, 2.8vw, 32px);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+}
+
+.section--quickstart h2::before {
+    content: "";
+    width: 24px;
+    height: 2px;
+    flex: none;
+    border-radius: 2px;
+    background: var(--gog-accent);
+}
+
+.quickstart__copy p {
+    max-width: none;
+}
+
+.section .quickstart__copy .note {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--gog-line);
+}
+
+.section--quickstart .code-shell {
+    margin: 2px 0 0;
+}
+
 .examples {
     display: grid;
-    gap: 20px;
-    margin-top: 18px;
+    gap: 18px;
+    margin-top: 22px;
+}
+
+.examples--cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+}
+
+.examples--research {
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.62fr);
+    grid-template-rows: max-content 1fr;
+    align-items: start;
+}
+
+.examples--research .example:first-child {
+    grid-row: span 2;
 }
 
 .example {
-    padding: 16px;
+    min-width: 0;
+    padding: 22px;
     border: 1px solid var(--gog-line);
-    background: var(--gog-surface);
+    border-radius: 18px;
+    background: linear-gradient(180deg, var(--gog-surface) 0%, #fbf8f1 100%);
+    box-shadow: var(--gog-shadow-sm);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.example:hover {
+    border-color: rgba(188, 53, 29, 0.2);
+    box-shadow: var(--gog-shadow-md);
 }
 
 .example h3 {
-    margin: 0 0 10px;
-    font-size: 15px;
+    margin: 0 0 14px;
+    color: var(--gog-accent-dark);
+    font-family: var(--gog-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.075em;
+    line-height: 1.55;
+    text-transform: uppercase;
 }
 
-.example .note {
-    margin-top: 10px;
-    margin-bottom: 0;
+.example h3 .mono {
+    color: var(--gog-muted);
+    font-size: inherit;
+}
+
+.section .example > p {
+    margin-bottom: 12px;
+    color: #414c58;
+    font-size: 14.5px;
+}
+
+.example > pre {
+    margin: 0 0 14px;
+    padding: 15px 16px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.7;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.examples--cards .example {
+    display: flex;
+    flex-direction: column;
+}
+
+.section .examples--cards .example .note {
+    margin: auto 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--gog-line);
+    font-size: 12.6px;
+    line-height: 1.65;
+}
+
+.examples--research .example:first-child {
+    display: flex;
+    flex-direction: column;
+}
+
+.examples--research .example img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 16px 0 12px;
+    border: 1px solid var(--gog-line);
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.examples--research .example .matrix {
+    margin-top: 14px;
+}
+
+.section .examples--research .example .note {
+    font-size: 12.7px;
+}
+
+.grid-3--follow {
+    margin-top: 18px;
 }
 
 .figure {
-    margin: 18px 0 0;
-    padding: 14px;
+    margin: 22px 0 0;
+    padding: 16px;
     border: 1px solid var(--gog-line);
-    background: var(--gog-surface);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #fffdf9 0%, #faf7f0 100%);
+    box-shadow: var(--gog-shadow-sm);
 }
 
 .figure img {
     display: block;
     width: 100%;
+    max-width: 900px;
     height: auto;
-    border: 1px solid var(--gog-line);
+    max-height: 420px;
+    margin: 0 auto;
+    object-fit: contain;
+    border: 1px solid rgba(21, 25, 31, 0.08);
+    border-radius: 12px;
     background: #ffffff;
-}
-
-.figure figcaption {
-    margin-top: 10px;
 }
 
 .figure-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    margin-top: 16px;
+    align-items: start;
+    gap: 18px;
+    margin-top: 20px;
 }
 
 .figure-grid .figure {
     margin: 0;
 }
 
+.figure-grid .figure img {
+    width: auto;
+    max-width: 100%;
+    max-height: 360px;
+}
+
+.section .figure .note {
+    margin: 14px 0 0;
+    padding: 0 2px;
+    font-size: 12.8px;
+    line-height: 1.66;
+}
+
+.section.section--limits ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 980px;
+    margin: 20px 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.section.section--limits li {
+    position: relative;
+    margin: 0;
+    padding: 15px 16px 15px 42px;
+    border: 1px solid var(--gog-line);
+    border-radius: 14px;
+    background: rgba(255, 253, 249, 0.72);
+    color: #3e4854;
+    font-size: 14px;
+    line-height: 1.65;
+    box-shadow: 0 1px 2px rgba(21, 25, 31, 0.03);
+}
+
+.section.section--limits li::before {
+    content: "";
+    position: absolute;
+    left: 17px;
+    top: 22px;
+    width: 12px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--gog-accent);
+}
+
+@media (max-width: 1020px) {
+    .hero {
+        grid-template-columns: 1fr;
+        gap: 40px;
+        padding-top: 46px;
+    }
+
+    .hero__showcase {
+        width: 100%;
+        max-width: 620px;
+    }
+
+    .hero h1 {
+        font-size: clamp(44px, 7vw, 66px);
+    }
+}
+
 @media (max-width: 900px) {
+    .examples--cards,
+    .examples--research {
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+    }
+
+    .examples--research .example:first-child {
+        grid-row: auto;
+    }
+
+    .section.section--quickstart {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 26px;
+    }
+
     .figure-grid {
         grid-template-columns: 1fr;
+    }
+
+    .section.section--limits ul {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 620px) {
+    .hero {
+        gap: 32px;
+        padding-top: 36px;
+    }
+
+    .hero h1 {
+        font-size: clamp(38px, 11vw, 50px);
+    }
+
+    .hero__actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .button {
+        width: 100%;
+    }
+
+    .hero__showcase {
+        padding: 15px;
+        border-radius: 20px;
+    }
+
+    .showcase__canvas {
+        padding: 16px 12px;
+        border-radius: 14px;
+    }
+
+    .showcase__stats div {
+        padding: 0 9px;
+    }
+
+    .showcase__stats b {
+        font-size: 22px;
+    }
+
+    .section.section--quickstart {
+        padding: 22px 18px;
+        border-radius: 18px;
+    }
+
+    .section--quickstart h2 {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .section--quickstart h2::before {
+        margin-top: 0.52em;
+    }
+
+    .example {
+        padding: 18px;
+    }
+
+    .figure {
+        padding: 12px;
+        border-radius: 16px;
     }
 }
 </style>

@@ -2,7 +2,7 @@
     <footer class="site-footer">
         <div class="site-footer__inner">
             <div class="footer-lead">
-                <b class="mono">OpenGoogology</b>
+                <b class="mono"><span class="footer-mark">GOG</span>OpenGoogology</b>
                 <p>
                     An extensible Googology toolbox. Every conclusion names its
                     rules; every observation is bounded. No GUI, and no Lean or
@@ -31,45 +31,84 @@
 
 <style>
 .site-footer {
-    border-top: 1px solid var(--gog-ink);
-    margin-top: 64px;
+    position: relative;
+    margin-top: 72px;
+    border-top: 0;
+    background:
+        radial-gradient(620px 240px at 88% 0%, rgba(188, 53, 29, 0.18), transparent 70%),
+        #14181e;
+    color: #d3d9e0;
+    overflow: hidden;
 }
 
 .site-footer__inner {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr;
-    gap: 26px 30px;
+    grid-template-columns: 2.1fr 1fr 1fr;
+    gap: 34px 40px;
     max-width: var(--gog-maxw);
     margin: 0 auto;
-    padding: 28px 20px;
+    padding: 50px 28px 28px;
+}
+
+.footer-lead b {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #fffaf2;
+    font-family: var(--gog-display);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.footer-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.09);
+    color: #fffaf2;
+    font-family: var(--gog-mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
 }
 
 .footer-lead p {
-    max-width: 460px;
-    margin: 8px 0 0;
-    color: var(--gog-muted);
-    font-size: 13px;
+    max-width: 450px;
+    margin: 14px 0 0;
+    color: #98a3b0;
+    font-size: 13.5px;
+    line-height: 1.72;
 }
 
 .footer-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .footer-group b {
-    margin-bottom: 2px;
-    color: var(--gog-muted);
+    margin-bottom: 4px;
+    color: #768290;
     font-family: var(--gog-mono);
-    font-size: 9px;
+    font-size: 9.5px;
     font-weight: 650;
     letter-spacing: 0.12em;
     text-transform: uppercase;
 }
 
 .footer-group a {
-    border-bottom: 0;
-    font-size: 13px;
+    color: #d3d9e0;
+    font-size: 13.5px;
+    text-decoration: none;
+    transition: color 0.16s ease;
+}
+
+.footer-group a:hover {
+    color: #ff8a70;
 }
 
 .site-footer__bottom {
@@ -77,25 +116,32 @@
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    margin-top: 22px;
-    padding-top: 12px;
-    border-top: 1px solid var(--gog-line);
-    color: var(--gog-muted);
+    margin-top: 10px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    color: #7e8a97;
     font-family: var(--gog-mono);
     font-size: 9.5px;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
 }
 
 @media (max-width: 760px) {
+    .site-footer {
+        margin-top: 72px;
+    }
+
     .site-footer__inner {
         grid-template-columns: 1fr;
+        gap: 26px;
+        padding: 38px 18px 22px;
     }
 
     .site-footer__bottom {
         flex-direction: column;
         align-items: flex-start;
-        gap: 5px;
+        gap: 6px;
+        margin-top: 4px;
     }
 }
 </style>

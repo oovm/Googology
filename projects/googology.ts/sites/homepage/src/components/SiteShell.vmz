@@ -20,7 +20,13 @@
     width: 100%;
     max-width: var(--gog-maxw);
     margin: 0 auto;
-    padding: 34px 20px 72px;
+    padding: 0 28px 56px;
+}
+
+@media (max-width: 720px) {
+    .site-main {
+        padding: 0 18px 64px;
+    }
 }
 </style>
 
