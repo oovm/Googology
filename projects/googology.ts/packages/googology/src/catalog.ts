@@ -445,7 +445,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                 id: '1-y',
                 name: '1-Y',
                 version: '1-y@1, leading-one numeric words, finite numerical expansion',
-                scope: 'Parse, compare and expand leading-one numeric words under the official whYmountain mountain, diagonal bad-root and Mt.Fuji numerical rules. Order is lexicographic notation order. Only finite numerical expansion and a layered abyss view are claimed; ordinal value, termination and conversion are not claimed.',
+                scope: 'Parse, compare and expand leading-one numeric words under the official whYmountain mountain, diagonal bad-root and Mt.Fuji numerical rules. Order is lexicographic notation order. Only finite numerical expansion and layered abyss, expansion and recorded block views are claimed; ordinal value, termination and conversion are not claimed.',
                 layers: layers({
                     syntax: 'partial',
                     construct: 'partial',
@@ -454,7 +454,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                     termination: 'evidence-gap',
                     ordinal: 'not-supported',
                     convert: 'not-supported',
-                    diagram: 'partial',
+                    diagram: 'supported',
                     export: 'partial',
                 }),
                 sources: ['https://zhuanlan.zhihu.com/p/1977173571437609075'],
@@ -462,8 +462,8 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
             {
                 id: 'w-y',
                 name: 'ω-Y',
-                version: 'w-y@1, leading-one numeric words, finite numerical expansion',
-                scope: 'Parse, compare and expand leading-one numeric words under the official StudyAndExpandSequence default setting (legBasedAscension=false). Kept separate from 0-Y and 1-Y; the legBasedAscension=true variant is not implemented. Order is lexicographic notation order; ordinal value, termination and conversion are not claimed.',
+                version: 'w-y@1 + @2 legBasedAscension variant, leading-one numeric words, finite numerical expansion',
+                scope: 'Parse, compare and expand leading-one numeric words under the official StudyAndExpandSequence setting with default legBasedAscension=false and explicit legBasedAscension=true variant. Kept separate from 0-Y and 1-Y. Order is lexicographic notation order; ordinal value, termination and conversion are not claimed.',
                 layers: layers({
                     syntax: 'partial',
                     construct: 'partial',
@@ -472,7 +472,7 @@ export const NOTATION_FAMILIES: readonly NotationFamily[] = [
                     termination: 'evidence-gap',
                     ordinal: 'not-supported',
                     convert: 'not-supported',
-                    diagram: 'partial',
+                    diagram: 'supported',
                     export: 'partial',
                 }),
                 sources: ['https://github.com/Naruyoko/StudyAndExpandSequence'],

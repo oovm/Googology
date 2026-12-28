@@ -78,7 +78,7 @@ test('the capability table states figure availability per system', () => {
     }
     assert.deepEqual(DIAGRAM_AVAILABILITY.prss, { abyss: 'supported', expansion: 'supported', block: 'supported' });
     for (const id of ['1-y', 'w-y']) {
-        assert.deepEqual(DIAGRAM_AVAILABILITY[id], { abyss: 'supported', expansion: 'partial', block: 'unavailable' });
+        assert.deepEqual(DIAGRAM_AVAILABILITY[id], { abyss: 'supported', expansion: 'partial', block: 'supported' });
     }
 });
 

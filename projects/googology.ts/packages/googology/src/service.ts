@@ -159,8 +159,22 @@ export function rank(system: SystemId, term: string, kind?: ComparisonKind): Wir
 }
 
 /** Observes one fundamental-sequence step. */
-export function fs(system: SystemId, term: string, index: bigint, budget: number): WireFsReport {
-    return invoke<WireFsReport>(() => binding('fs').fs({ system, term, index, budget: BigInt(budget) }));
+export function fs(
+    system: SystemId,
+    term: string,
+    index: bigint,
+    budget: number,
+    legBasedAscension?: boolean,
+): WireFsReport {
+    return invoke<WireFsReport>(() =>
+        binding('fs').fs({
+            system,
+            term,
+            index,
+            budget: BigInt(budget),
+            ...(legBasedAscension === undefined ? {} : { legBasedAscension }),
+        }),
+    );
 }
 
 /** Evaluates a derivation hierarchy on one operand's CNF value. */
@@ -257,6 +271,7 @@ export interface DriveRequest {
     readonly index?: bigint;
     readonly count?: number;
     readonly budget: number;
+    readonly legBasedAscension?: boolean;
 }
 
 /** Drives one request through the unified executor. */
@@ -272,6 +287,7 @@ export function drive(system: SystemId, term: string, request: DriveRequest): Wi
             ...(request.copies === undefined ? {} : { copies: [...request.copies] }),
             ...(request.index === undefined ? {} : { index: request.index }),
             ...(request.count === undefined ? {} : { count: BigInt(request.count) }),
+            ...(request.legBasedAscension === undefined ? {} : { legBasedAscension: request.legBasedAscension }),
         }),
     );
 }

@@ -263,6 +263,8 @@ export interface SamplingOptions {
     readonly indices?: readonly bigint[];
     /** Total sampling budget across the record. */
     readonly budget?: number;
+    /** Use the official ω-Y legBasedAscension=true expansion; valid only for `w-y`. */
+    readonly legBasedAscension?: boolean;
     readonly signal?: AbortSignal;
 }
 
@@ -1910,6 +1912,7 @@ function driveStop(report: WireDriveReport): SampleStop {
 class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
     readonly ruleset: string;
     private readonly budget: number;
+    private readonly legBasedAscension: boolean;
     private readonly signal: AbortSignal | undefined;
 
     constructor(
@@ -1919,6 +1922,12 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
     ) {
         this.ruleset = source.ruleset;
         this.budget = checkBudget(options.budget ?? DEFAULT_BUDGET, 'budget');
+        this.legBasedAscension = options.legBasedAscension ?? false;
+        if (this.legBasedAscension && source.system !== 'w-y') {
+            throw new GoogologyError('input/out-of-domain', '`legBasedAscension` is only defined for the w-y system', {
+                params: { option: 'legBasedAscension', system: source.system },
+            });
+        }
         this.signal = options.signal;
     }
 
@@ -1939,6 +1948,7 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
             mode: 'sample',
             indices: [index],
             budget,
+            legBasedAscension: this.legBasedAscension,
         });
         if (report.status === 'completed' && report.steps.length === 1) {
             return this.make(this.ruleset, report.steps[0].to);
@@ -1957,6 +1967,7 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
             mode: 'sample',
             indices: this.sampleIndices(count),
             budget,
+            legBasedAscension: this.legBasedAscension,
         });
         if (report.status !== 'completed' || report.steps.length !== count) {
             throw driveError(report, this.source.system);
@@ -1975,6 +1986,12 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
                 ? options.indices.map(checkIndex)
                 : this.sampleIndices(checkCount(options.take ?? 4, 'take'));
         const budget = this.requestBudget(options.budget, options.signal);
+        const legBasedAscension = options.legBasedAscension ?? this.legBasedAscension;
+        if (legBasedAscension && this.source.system !== 'w-y') {
+            throw new GoogologyError('input/out-of-domain', '`legBasedAscension` is only defined for the w-y system', {
+                params: { option: 'legBasedAscension', system: this.source.system },
+            });
+        }
         const report =
             requested.length === 0
                 ? undefined
@@ -1983,6 +2000,7 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
                       mode: 'sample',
                       indices: requested,
                       budget,
+                      legBasedAscension,
                   });
         const entries: SampleEntry<T>[] = (report?.steps ?? []).map((step, position) => ({
             index: requested[position] ?? BigInt(step.offset),
@@ -2010,6 +2028,7 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
             (ruleset, text) => this.make(ruleset, text),
             this.budget,
             this.signal,
+            this.legBasedAscension,
         );
     }
 }
@@ -2050,11 +2069,18 @@ function reduce<T extends OrdinalTerm>(
     make: (ruleset: string, text: string) => T = (ruleset, text) => makeTerm(source.system, ruleset, text) as T,
     inheritedBudget: number = DEFAULT_BUDGET,
     inheritedSignal: AbortSignal | undefined = undefined,
+    inheritedLegBasedAscension: boolean = false,
 ): ExpansionTrace {
     throwIfAborted(options.signal ?? inheritedSignal);
     const take = checkCount(options.take ?? 4, 'take');
     const index = checkIndex(options.index ?? 0n);
     const budget = checkBudget(options.budget ?? inheritedBudget, 'budget');
+    const legBasedAscension = options.legBasedAscension ?? inheritedLegBasedAscension;
+    if (legBasedAscension && source.system !== 'w-y') {
+        throw new GoogologyError('input/out-of-domain', '`legBasedAscension` is only defined for the w-y system', {
+            params: { option: 'legBasedAscension', system: source.system },
+        });
+    }
     if (take === 0) {
         return new ExpansionTrace(source.system, source.ruleset, source.text, []);
     }
@@ -2064,6 +2090,7 @@ function reduce<T extends OrdinalTerm>(
         index,
         count: take,
         budget,
+        legBasedAscension,
     });
     const steps: ExpansionStep[] = report.steps.map((step) => ({
         index,

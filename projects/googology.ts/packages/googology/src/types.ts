@@ -207,6 +207,8 @@ export interface FundamentalSequenceOptions {
     /** Total sampling budget for iteration. Defaults to 8192. */
     readonly budget?: number;
     readonly signal?: AbortSignal;
+    /** Use the official ω-Y legBasedAscension=true expansion; valid only for `w-y`. */
+    readonly legBasedAscension?: boolean;
 }
 
 /** Options accepted by one `at` lookup. */
@@ -231,6 +233,8 @@ export interface ReductionOptions {
     readonly take?: number;
     /** Observation index used on every step. Defaults to `0n`. */
     readonly index?: bigint;
+    /** Use the official ω-Y legBasedAscension=true expansion; valid only for `w-y`. */
+    readonly legBasedAscension?: boolean;
     /** Total work budget across the recorded steps. */
     readonly budget?: number;
     readonly signal?: AbortSignal;

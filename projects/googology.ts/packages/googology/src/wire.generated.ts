@@ -348,6 +348,7 @@ export interface WireDriveRequest {
     copies?: Array<bigint>
     count?: bigint
     index?: bigint
+    legBasedAscension?: boolean
 }
 
 export interface WireFsReport {
@@ -371,6 +372,7 @@ export interface WireFsRequest {
     term: string
     index?: bigint
     budget?: bigint
+    legBasedAscension?: boolean
 }
 
 export interface WireGrowthFrame {

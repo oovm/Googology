@@ -11,6 +11,7 @@
             "copies": "单次九头蛇砍伐附着的子树副本数（默认 1）",
             "maxSteps": "轨迹中的最大推导步数（默认 100，最多 10000）",
             "budget": "以规则应用单位计的工作预算（默认 8192）",
+            "legBasedAscension": "选择 ω-Y 官方 legBasedAscension=true 展开变体",
             "to": "目标体系",
             "require": "要求的保持关系（ordinal 或 image）",
             "basis": "增长函数使用的序数体系（native、cnf、veblen、bocf 或 mocf）",

@@ -578,8 +578,8 @@ function mapTrace(term: Term, maxSteps: number): DerivationTrace {
     });
 }
 
-function mapFs(term: Term, index: bigint, budget: number): FsView {
-    const report = service.fs(term.system, term.text, index, budget);
+function mapFs(term: Term, index: bigint, budget: number, legBasedAscension = false): FsView {
+    const report = service.fs(term.system, term.text, index, budget, legBasedAscension ? true : undefined);
     return {
         status: fsStatus(report.status),
         index,
@@ -707,10 +707,12 @@ cli.command('fs', 'cli.cmd.fs')
     .option('--index <n>', 'cli.opt.index')
     .option('--steps <n>', 'cli.opt.steps')
     .option('--budget <n>', 'cli.opt.budget')
+    .option('--leg-based-ascension', 'cli.opt.legBasedAscension')
     .actionCtx((options, _args, ctx) =>
         guard(ctx, () => {
             const term = positional(options, 0, ctx, 'gog fs <term> [--system <id>] [--index <n>] [--steps <k>]');
             const parsed = parseInput(term, systemOption(options));
+            const legBasedAscension = legBasedAscensionFlag(options, parsed);
             const start = indexOption(options, 'index', 0n);
             const steps = integerOption(options, 'steps', 1);
             let budget = integerOption(options, 'budget', 8192);
@@ -719,7 +721,7 @@ cli.command('fs', 'cli.cmd.fs')
             }
             const reports: FsView[] = [];
             for (let step = 0; step < steps; step += 1) {
-                const report = mapFs(parsed, start + BigInt(step), budget);
+                const report = mapFs(parsed, start + BigInt(step), budget, legBasedAscension);
                 reports.push(report);
                 budget = Math.max(0, report.budget.remaining);
                 if (!flag(options, 'json')) {
@@ -848,6 +850,7 @@ cli.command('draw', 'cli.cmd.draw')
     .option('--index <n>', 'cli.opt.index')
     .option('--indices <list>', 'cli.opt.indices')
     .option('--budget <n>', 'cli.opt.budget')
+    .option('--leg-based-ascension', 'cli.opt.legBasedAscension')
     .option('--out <path>', 'cli.opt.out')
     .actionCtx((options, _args, ctx) =>
         guard(ctx, async () => {
@@ -868,13 +871,19 @@ cli.command('draw', 'cli.cmd.draw')
                 throw new GoogologyError('diagram/invalid-option', '`--take` must be at least 1');
             }
             if (
-                kind !== 'expansion' &&
+                kind === 'abyss' &&
                 (indices !== undefined ||
                     optionText(options, 'index') !== undefined ||
                     optionText(options, 'mode') !== undefined ||
                     optionText(options, 'budget') !== undefined)
             ) {
-                throw new GoogologyError('diagram/invalid-option', '`--index`, `--indices`, `--mode` and `--budget` apply only to `--kind expansion`');
+                throw new GoogologyError('diagram/invalid-option', '`--index`, `--indices`, `--mode` and `--budget` apply only to `--kind expansion` or `--kind block`');
+            }
+            if (
+                kind === 'block' &&
+                (indices !== undefined || optionText(options, 'mode') !== undefined)
+            ) {
+                throw new GoogologyError('diagram/invalid-option', '`--indices` and `--mode` apply only to `--kind expansion`');
             }
             if (
                 kind !== 'abyss' &&
@@ -888,12 +897,21 @@ cli.command('draw', 'cli.cmd.draw')
             if (indices !== undefined && optionText(options, 'take') !== undefined) {
                 throw new GoogologyError('diagram/invalid-option', '`--indices` and `--take` cannot be combined');
             }
+            const legBasedAscension = flag(options, 'leg-based-ascension');
+            if (legBasedAscension) {
+                if (kind !== 'expansion' && kind !== 'block') {
+                    throw new GoogologyError('diagram/invalid-option', '`--leg-based-ascension` applies only to `--kind expansion` or `--kind block`');
+                }
+                if (parsed.system !== 'w-y') {
+                    throw new GoogologyError('cli/invalid-option', '`--leg-based-ascension` only applies to the w-y system');
+                }
+            }
             const figure =
                 kind === 'abyss'
                     ? drawAbyss(parsed, options)
                     : kind === 'block'
-                      ? await drawBlock(parsed, options)
-                      : drawExpansion(parsed, mode, take, index, indices, budget, optionText(options, 'index') !== undefined);
+                      ? await drawBlock(parsed, options, index, budget, legBasedAscension)
+                      : drawExpansion(parsed, mode, take, index, indices, budget, optionText(options, 'index') !== undefined, legBasedAscension);
             const out = optionText(options, 'out');
             if (out !== undefined) {
                 await writeFile(out, figure.svg, 'utf8');
@@ -1069,10 +1087,28 @@ function diagramBlockFromRecord(raw: unknown, where: string, legacy: string[]): 
     };
 }
 
-async function drawBlock(term: Term, options: ParsedOptions) {
+async function drawBlock(term: Term, options: ParsedOptions, index: bigint, budget: number, legBasedAscension: boolean) {
     const path = optionText(options, 'record');
     if (path === undefined) {
-        throw new GoogologyError('diagram/invalid-option', '`--kind block` requires `--record <path>` pointing to a saved block record JSON');
+        if (term.system === 'nat' || term.system === 'goodstein') {
+            throw new GoogologyError(
+                'diagram/unsupported',
+                `the \`${term.system}\` system has no fundamental-sequence rule, so it has no block figure`,
+                { params: { system: term.system } },
+            );
+        }
+        const sequence = term.fundamentalSequence({ budget, legBasedAscension });
+        const sampling = sequence.sample({ indices: [index], budget });
+        const entry = sampling.entries[0];
+        if (entry?.block === undefined) {
+            const stop = sampling.stop;
+            throw new GoogologyError(
+                'diagram/unsupported',
+                stop?.message ?? `the \`${term.system}\` expansion at index ${index} has no block record`,
+                { params: { system: term.system, index: index.toString() } },
+            );
+        }
+        return block(term.system, term.text, entry.block);
     }
     const raw = JSON.parse(await readFile(path, 'utf8')) as unknown;
     const legacy: string[] = [];
@@ -1115,6 +1151,7 @@ function drawExpansion(
     indices: readonly bigint[] | undefined,
     budget: number,
     indexWasGiven: boolean,
+    legBasedAscension = false,
 ) {
     if (term.system === 'nat' || term.system === 'goodstein') {
         throw new GoogologyError(
@@ -1123,7 +1160,7 @@ function drawExpansion(
             { params: { system: term.system } },
         );
     }
-    const sequence = term.fundamentalSequence({ budget });
+    const sequence = term.fundamentalSequence({ budget, legBasedAscension });
     if (mode === 'continuous') {
         return reduction(sequence.reduction({ take, index, budget }));
     }
@@ -1134,6 +1171,14 @@ function drawExpansion(
         return expansion(sequence.sample({ indices: [index], budget }));
     }
     return expansion(sequence.sample({ take, budget }));
+}
+
+function legBasedAscensionFlag(options: ParsedOptions, term: Term): boolean {
+    const enabled = flag(options, 'leg-based-ascension');
+    if (enabled && term.system !== 'w-y') {
+        throw new GoogologyError('cli/invalid-option', '`--leg-based-ascension` only applies to the w-y system');
+    }
+    return enabled;
 }
 
 function renderExample(result: ExampleResult, ctx: CommandContext): void {
