@@ -150,7 +150,7 @@ export const CAPABILITY_ROWS: readonly CapabilityRow[] = [
             expand: { status: 'supported', note: 'height one @1; multi-row @2 with the official ascension matrix' },
             trace: { status: 'supported', note: 'parent, active row, per-row offsets, good/bad split and added columns' },
             diagram: { status: 'supported', note: 'height-one and multi-row lane abyss; expansion and recorded block figures' },
-            tex: { status: 'partial', note: 'height-one matrices' },
+            tex: { status: 'supported', note: 'height-one and multi-row matrices' },
             convert: { status: 'partial', note: 'canonical primitive sequences to CNF; zero-row matrices also to nat; multi-row rejected' },
             step: { status: 'not-supported' },
         },

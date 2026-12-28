@@ -39,6 +39,7 @@ test('planned rows do not advertise expansion support', () => {
     assert.ok(bms);
     assert.equal(bms.operations.expand.status, 'supported');
     assert.match(bms.operations.expand.note ?? '', /multi-row @2/);
+    assert.equal(bms.operations.tex.status, 'supported');
     assert.match(bms.scope, /Height one/);
     assert.match(bms.scope, /lexicographic notation order/);
     const pss = capabilityRows().find((row) => row.id === 'pss');

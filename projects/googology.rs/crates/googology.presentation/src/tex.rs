@@ -176,21 +176,20 @@ fn cnf_term_tex(term: &cnf::Term) -> String {
     if term.coeff == 1 { base } else { format!("{base} \\cdot {}", term.coeff) }
 }
 
-/// 将矩阵渲染为单行 `pmatrix`；零高度矩阵保持字面形式。
+/// 将矩阵渲染为按行组织的 `pmatrix`；零高度矩阵保持字面形式。
 fn bms_tex(matrix: &bms::Matrix) -> String {
     if matrix.columns.is_empty() {
         return "0".to_string();
     }
-    if matrix.columns.iter().all(Vec::is_empty) {
+    let height = matrix.height();
+    if height == 0 {
         return matrix.columns.iter().map(|_| "\\left(\\right)").collect::<Vec<_>>().join("");
     }
-    let entries = matrix
-        .columns
-        .iter()
-        .map(|column| column.iter().map(u32::to_string).collect::<Vec<_>>().join(" & "))
+    let rows = (0..height)
+        .map(|row| matrix.columns.iter().map(|column| column[row].to_string()).collect::<Vec<_>>().join(" & "))
         .collect::<Vec<_>>()
-        .join(" & ");
-    format!("\\begin{{pmatrix}}{entries}\\end{{pmatrix}}")
+        .join(" \\\\ ");
+    format!("\\begin{{pmatrix}}{rows}\\end{{pmatrix}}")
 }
 
 #[cfg(test)]
@@ -208,6 +207,10 @@ mod tests {
     #[test]
     fn renders_matrices_and_finite_integers() {
         assert_eq!(render(SystemId::Bms, "(0)(1)(2)").unwrap(), "\\begin{pmatrix}0 & 1 & 2\\end{pmatrix}");
+        assert_eq!(
+            render(SystemId::Bms, "(0,0)(1,1)(2,1)").unwrap(),
+            "\\begin{pmatrix}0 & 1 & 2 \\\\ 0 & 1 & 1\\end{pmatrix}"
+        );
         assert_eq!(render(SystemId::Bms, "0").unwrap(), "0");
         assert_eq!(render(SystemId::Nat, "0042").unwrap(), "42");
     }
