@@ -941,6 +941,24 @@ impl Engine {
 
     /// 观察一个基本列步。
     pub fn fs(&self, system: SystemId, term: &str, index: u64, budget_limit: u64) -> Result<FsReport> {
+        self.fs_with_options(system, term, index, budget_limit, false)
+    }
+
+    /// 观察一个基本列步；`leg_based_ascension` 仅适用于 ω-Y 的官方升支变体。
+    pub fn fs_with_options(
+        &self,
+        system: SystemId,
+        term: &str,
+        index: u64,
+        budget_limit: u64,
+        leg_based_ascension: bool,
+    ) -> Result<FsReport> {
+        if leg_based_ascension && system != SystemId::OmegaY {
+            return Err(GogError::new(
+                ErrorCode::NativeArgumentInvalid,
+                "legBasedAscension is only defined for the w-y system",
+            ));
+        }
         let parsed = parse_operand(&Operand::new(system, term))?;
         let mut rules = Vec::new();
         push_rule(&mut rules, parsed.rule_id());
@@ -1411,7 +1429,7 @@ impl Engine {
                 let fs_rule = "1-y/fundamental-sequence@1";
                 push_rule(&mut rules, fs_rule);
                 match one_y::expand_recorded(value, index, &mut budget, &mut reasoning) {
-                    Ok(one_y::FsOutcome::Expanded(result)) => Ok(FsReport {
+                    Ok((one_y::FsOutcome::Expanded(result), record)) => Ok(FsReport {
                         status: "expanded",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1424,9 +1442,9 @@ impl Engine {
                         reason: None,
                         bms: None,
                         y: None,
-                        block: None,
+                        block: record.map(one_y_block),
                     }),
-                    Ok(one_y::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                    Ok((one_y::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1460,10 +1478,10 @@ impl Engine {
                 }
             }
             Value::OmegaY(value) => {
-                let fs_rule = "w-y/fundamental-sequence@1";
+                let fs_rule = if leg_based_ascension { "w-y/fundamental-sequence@2" } else { "w-y/fundamental-sequence@1" };
                 push_rule(&mut rules, fs_rule);
-                match omega_y::expand_recorded(value, index, &mut budget, &mut reasoning) {
-                    Ok(omega_y::FsOutcome::Expanded(result)) => Ok(FsReport {
+                match omega_y::expand_recorded_with(value, index, &mut budget, &mut reasoning, leg_based_ascension) {
+                    Ok((omega_y::FsOutcome::Expanded(result), record)) => Ok(FsReport {
                         status: "expanded",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1476,9 +1494,9 @@ impl Engine {
                         reason: None,
                         bms: None,
                         y: None,
-                        block: None,
+                        block: record.map(|record| omega_y_block(record, leg_based_ascension)),
                     }),
-                    Ok(omega_y::FsOutcome::NotApplicable(reason)) => Ok(FsReport {
+                    Ok((omega_y::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
                         system: system.as_str().to_string(),
                         input: parsed.input.clone(),
@@ -1685,12 +1703,36 @@ impl Engine {
 
     /// 从一个固定状态取样基本列观察。
     pub fn sample(&self, system: SystemId, term: &str, indices: &[u64], budget_limit: u64) -> Result<DriveReport> {
-        self.drive_fs(system, term, indices, Mode::Sample, budget_limit)
+        self.sample_with(system, term, indices, budget_limit, false)
+    }
+
+    /// 从一个固定状态取样；`leg_based_ascension` 仅适用于 ω-Y。
+    pub fn sample_with(
+        &self,
+        system: SystemId,
+        term: &str,
+        indices: &[u64],
+        budget_limit: u64,
+        leg_based_ascension: bool,
+    ) -> Result<DriveReport> {
+        self.drive_fs(system, term, indices, Mode::Sample, budget_limit, leg_based_ascension)
     }
 
     /// 运行一条连续的基本列路径。
     pub fn run(&self, system: SystemId, term: &str, indices: &[u64], budget_limit: u64) -> Result<DriveReport> {
-        self.drive_fs(system, term, indices, Mode::Run, budget_limit)
+        self.run_with(system, term, indices, budget_limit, false)
+    }
+
+    /// 运行一条连续的基本列路径；`leg_based_ascension` 仅适用于 ω-Y。
+    pub fn run_with(
+        &self,
+        system: SystemId,
+        term: &str,
+        indices: &[u64],
+        budget_limit: u64,
+        leg_based_ascension: bool,
+    ) -> Result<DriveReport> {
+        self.drive_fs(system, term, indices, Mode::Run, budget_limit, leg_based_ascension)
     }
 
     /// 把一条基本列指令重复 `count` 次。
@@ -1698,8 +1740,28 @@ impl Engine {
     /// 驱动器把计划输入截断在输出上限，因此很大的
     /// `count` 绝不会为每个请求的步分配一个条目。
     pub fn reduction(&self, system: SystemId, term: &str, index: u64, count: usize, budget_limit: u64) -> Result<DriveReport> {
+        self.reduction_with(system, term, index, count, budget_limit, false)
+    }
+
+    /// 重复基本列指令；`leg_based_ascension` 仅适用于 ω-Y。
+    pub fn reduction_with(
+        &self,
+        system: SystemId,
+        term: &str,
+        index: u64,
+        count: usize,
+        budget_limit: u64,
+        leg_based_ascension: bool,
+    ) -> Result<DriveReport> {
+        if leg_based_ascension && system != SystemId::OmegaY {
+            return Err(GogError::new(
+                ErrorCode::NativeArgumentInvalid,
+                "legBasedAscension is only defined for the w-y system",
+            ));
+        }
         let parsed = parse_operand(&Operand::new(system, term))?;
-        let driven = vm::reduce(&FsProgram, &parsed.value, index, count, budget_limit, MAX_DRIVE_STEPS)?;
+        let program = FsProgram::new(leg_based_ascension);
+        let driven = vm::reduce(&program, &parsed.value, index, count, budget_limit, MAX_DRIVE_STEPS)?;
         Ok(self.finish_drive(system, &parsed, "fs", driven))
     }
 
@@ -1735,9 +1797,24 @@ impl Engine {
         Ok(self.finish_drive(system, &parsed, "chop", driven))
     }
 
-    fn drive_fs(&self, system: SystemId, term: &str, indices: &[u64], mode: Mode, budget_limit: u64) -> Result<DriveReport> {
+    fn drive_fs(
+        &self,
+        system: SystemId,
+        term: &str,
+        indices: &[u64],
+        mode: Mode,
+        budget_limit: u64,
+        leg_based_ascension: bool,
+    ) -> Result<DriveReport> {
+        if leg_based_ascension && system != SystemId::OmegaY {
+            return Err(GogError::new(
+                ErrorCode::NativeArgumentInvalid,
+                "legBasedAscension is only defined for the w-y system",
+            ));
+        }
         let parsed = parse_operand(&Operand::new(system, term))?;
-        let driven = vm::drive(&FsProgram, &parsed.value, indices, mode, budget_limit, MAX_DRIVE_STEPS)?;
+        let program = FsProgram::new(leg_based_ascension);
+        let driven = vm::drive(&program, &parsed.value, indices, mode, budget_limit, MAX_DRIVE_STEPS)?;
         Ok(self.finish_drive(system, &parsed, "fs", driven))
     }
 
@@ -2343,6 +2420,57 @@ fn pss_block(record: pss::ExpansionRecord) -> googology_presentation::diagram::D
     }
 }
 
+fn block_event<T: serde::Serialize>(record: T, rule: &str) -> serde_json::Value {
+    let mut value = serde_json::to_value(record).unwrap_or(serde_json::Value::Null);
+    if let serde_json::Value::Object(map) = &mut value {
+        map.insert("rule".to_string(), serde_json::Value::String(rule.to_string()));
+    }
+    value
+}
+
+fn one_y_block(record: one_y::ExpansionRecord) -> googology_presentation::diagram::DiagramBlock {
+    googology_presentation::diagram::DiagramBlock {
+        root: record.root,
+        active_row: Some(record.active_row),
+        width: Some(record.width),
+        good: record.good,
+        bad: record.bad,
+        copies: record.copies,
+        head: None,
+        removed: record.removed,
+        added: record.added,
+        delta: Vec::new(),
+        result: record.result,
+        candidates: Vec::new(),
+        rule: Some("1-y/fundamental-sequence@1".to_string()),
+        ascended: Vec::new(),
+    }
+}
+
+fn omega_y_block(record: omega_y::ExpansionRecord, leg_based_ascension: bool) -> googology_presentation::diagram::DiagramBlock {
+    googology_presentation::diagram::DiagramBlock {
+        root: record.root,
+        active_row: Some(record.active_row),
+        width: Some(record.width),
+        good: record.good,
+        bad: record.bad,
+        copies: record.copies,
+        head: None,
+        removed: record.removed,
+        added: record.added,
+        delta: Vec::new(),
+        result: record.result,
+        candidates: Vec::new(),
+        rule: Some(if leg_based_ascension {
+            "w-y/fundamental-sequence@2".to_string()
+        }
+        else {
+            "w-y/fundamental-sequence@1".to_string()
+        }),
+        ascended: Vec::new(),
+    }
+}
+
 fn prss_block(record: prss::ExpansionRecord) -> googology_presentation::diagram::DiagramBlock {
     googology_presentation::diagram::DiagramBlock {
         root: record.root,
@@ -2416,7 +2544,15 @@ fn fs_rule_id(state: &Value) -> &'static str {
     }
 }
 
-struct FsProgram;
+struct FsProgram {
+    leg_based_ascension: bool,
+}
+
+impl FsProgram {
+    fn new(leg_based_ascension: bool) -> Self {
+        Self { leg_based_ascension }
+    }
+}
 
 impl Program for FsProgram {
     type State = Value;
@@ -2424,7 +2560,12 @@ impl Program for FsProgram {
     type Event = serde_json::Value;
 
     fn rule(&self, state: &Value) -> &'static str {
-        fs_rule_id(state)
+        if self.leg_based_ascension && matches!(state, Value::OmegaY(_)) {
+            "w-y/fundamental-sequence@2"
+        }
+        else {
+            fs_rule_id(state)
+        }
     }
 
     fn exec(&self, state: &Value, index: &u64, cx: &mut Context<'_>) -> Result<Outcome<Value, serde_json::Value>> {
@@ -2546,28 +2687,38 @@ impl Program for FsProgram {
                 (prss::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
             },
             Value::OneY(value) => match one_y::expand_recorded(value, index, budget, trace)? {
-                one_y::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
-                    event: serde_json::json!({
+                (one_y::FsOutcome::Expanded(next), record) => {
+                    let mut event = serde_json::json!({
                         "rule": "1-y/fundamental-sequence@1",
                         "index": index.to_string(),
                         "from": value.display(),
                         "to": next.display(),
-                    }),
-                    next: Value::OneY(next),
-                }),
-                one_y::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+                    });
+                    if let Some(record) = record {
+                        event["block"] = block_event(record, "1-y/fundamental-sequence@1");
+                    }
+                    Ok(Outcome::Advanced { event, next: Value::OneY(next) })
+                }
+                (one_y::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
             },
-            Value::OmegaY(value) => match omega_y::expand_recorded(value, index, budget, trace)? {
-                omega_y::FsOutcome::Expanded(next) => Ok(Outcome::Advanced {
-                    event: serde_json::json!({
-                        "rule": "w-y/fundamental-sequence@1",
-                        "index": index.to_string(),
-                        "from": value.display(),
-                        "to": next.display(),
-                    }),
-                    next: Value::OmegaY(next),
-                }),
-                omega_y::FsOutcome::NotApplicable(reason) => Ok(Outcome::NotApplicable(reason)),
+            Value::OmegaY(value) => {
+                let rule = if self.leg_based_ascension { "w-y/fundamental-sequence@2" } else { "w-y/fundamental-sequence@1" };
+                match omega_y::expand_recorded_with(value, index, budget, trace, self.leg_based_ascension)? {
+                    (omega_y::FsOutcome::Expanded(next), record) => {
+                        let mut event = serde_json::json!({
+                            "rule": rule,
+                            "leg_based_ascension": self.leg_based_ascension,
+                            "index": index.to_string(),
+                            "from": value.display(),
+                            "to": next.display(),
+                        });
+                        if let Some(record) = record {
+                            event["block"] = block_event(record, rule);
+                        }
+                        Ok(Outcome::Advanced { event, next: Value::OmegaY(next) })
+                    }
+                    (omega_y::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
+                }
             },
             Value::ZeroY(value) => match y::expand_recorded(value, index, budget, trace)? {
                 (y::FsOutcome::Expanded(next), record) => {

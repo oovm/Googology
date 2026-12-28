@@ -167,32 +167,78 @@ pub enum FsOutcome {
     NotApplicable(Reason),
 }
 
-/// 在预算与推导轨迹下执行一次 ω-Y 基本列展开。
-pub fn expand_recorded(term: &OmegaY, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> GogResult<FsOutcome> {
+/// 一次 ω-Y 展开的结构化块记录。
+///
+/// 原词分成 `good + bad + removed`，结果保留 `good + bad` 后按指标追加
+/// `copies` 组，每组宽 `bad.len()`。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ExpansionRecord {
+    /// 坏根所在的底层列下标；无坏根只删尾时为空。
+    pub root: Option<usize>,
+    /// 决定复制的唯一一行（恒为 0）。
+    pub active_row: usize,
+    /// 被复制的坏部宽度。
+    pub width: usize,
+    /// 保留前缀（坏根之前）。
+    pub good: Vec<String>,
+    /// 被复制的坏部 `[root, cut)`。
+    pub bad: Vec<String>,
+    /// 追加副本总数（等于观察指标）。
+    pub copies: u64,
+    /// 被删去的末项。
+    pub removed: Option<String>,
+    /// 按顺序追加的新列。
+    pub added: Vec<String>,
+    /// 规范结果。
+    pub result: String,
+}
+
+/// 在预算与推导轨迹下按默认设置（`legBasedAscension=false`）执行一次 ω-Y 展开。
+pub fn expand_recorded(
+    term: &OmegaY,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> GogResult<(FsOutcome, Option<ExpansionRecord>)> {
+    expand_recorded_with(term, index, budget, trace, false)
+}
+
+/// 在预算与推导轨迹下执行一次 ω-Y 展开，可显式选择官方升支变体。
+pub fn expand_recorded_with(
+    term: &OmegaY,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+    leg_based_ascension: bool,
+) -> GogResult<(FsOutcome, Option<ExpansionRecord>)> {
     budget.spend(1)?;
     if term.entries.is_empty() {
-        return Ok(FsOutcome::NotApplicable(Reason::new(
-            "rule/not-applicable",
-            "the empty w-y word denotes zero, so it has no fundamental sequence",
-        )));
+        return Ok((
+            FsOutcome::NotApplicable(Reason::new(
+                "rule/not-applicable",
+                "the empty w-y word denotes zero, so it has no fundamental sequence",
+            )),
+            None,
+        ));
     }
     if index > MAX_EXPANDED_ENTRIES as u64 {
         return Err(GogError::new(ErrorCode::OmegaYTooLarge, "observation index exceeds the w-y working limit"));
     }
-    let step = expand(term, index)?;
+    let (step, record) = expand_with_record(term, index, leg_based_ascension)?;
     let result = step.result;
     budget.spend((result.entries.len() as u64).max(1))?;
     trace.push(ReasoningStep::new(
-        "w-y/fundamental-sequence@1",
+        if leg_based_ascension { "w-y/fundamental-sequence@2" } else { "w-y/fundamental-sequence@1" },
         StepKind::Expand,
         serde_json::json!({
             "successor": step.successor,
+            "leg_based_ascension": leg_based_ascension,
             "from": term.display(),
             "index": index.to_string(),
             "to": result.display(),
         }),
     ));
-    Ok(FsOutcome::Expanded(result))
+    Ok((FsOutcome::Expanded(result), record))
 }
 
 /// 已解析的 ω-Y 数值词。
@@ -943,7 +989,7 @@ impl Arena {
         Ok(())
     }
 
-    fn expand(&mut self, s: usize, n: u64) -> Result<usize> {
+    fn expand(&mut self, s: usize, n: u64, leg_based_ascension: bool) -> Result<usize> {
         let mountain = s;
         let result = self.clone_tree(mountain)?;
         let bad_root = self.get_bad_root(mountain)?;
@@ -1071,27 +1117,46 @@ impl Arena {
                     else {
                         continue;
                     };
-                    // The public configuration fixes legBasedAscension=false.
                     let is_ascending = if let Some(row) = sub_bad_root_row {
-                        let second = self.coord(row).get(1).copied().unwrap_or(0);
-                        let reference_row = if second != 0 {
-                            let adjusted = add_coord(self.coord(row), 1, -1);
-                            self.find_by_coord(source_sub, &adjusted, 1).unwrap_or(row)
+                        if leg_based_ascension {
+                            let mut node_in_sub_bad_root_row = self.find_highest_with_position(row, x)?;
+                            while let Some(candidate) = node_in_sub_bad_root_row {
+                                let leaf = self.leaf(candidate)?;
+                                if leaf.position <= bad_position {
+                                    break;
+                                }
+                                let left_leg_position = match &leaf.left_leg {
+                                    Some(coord) => sum_coord(coord),
+                                    None => leaf.position - 1,
+                                };
+                                node_in_sub_bad_root_row = self.find_highest_with_position(row, left_leg_position)?;
+                            }
+                            node_in_sub_bad_root_row
+                                .map(|id| self.leaf(id).map(|leaf| leaf.position == bad_position))
+                                .transpose()?
+                                .unwrap_or(false)
                         }
                         else {
-                            row
-                        };
-                        let mut node_in_reference = self.find_highest_with_position(reference_row, x)?;
-                        while let Some(candidate) = node_in_reference {
-                            if self.leaf(candidate)?.position <= bad_position {
-                                break;
+                            let second = self.coord(row).get(1).copied().unwrap_or(0);
+                            let reference_row = if second != 0 {
+                                let adjusted = add_coord(self.coord(row), 1, -1);
+                                self.find_by_coord(source_sub, &adjusted, 1).unwrap_or(row)
                             }
-                            node_in_reference = self.parent(reference_row, candidate)?;
+                            else {
+                                row
+                            };
+                            let mut node_in_reference = self.find_highest_with_position(reference_row, x)?;
+                            while let Some(candidate) = node_in_reference {
+                                if self.leaf(candidate)?.position <= bad_position {
+                                    break;
+                                }
+                                node_in_reference = self.parent(reference_row, candidate)?;
+                            }
+                            node_in_reference
+                                .map(|id| self.leaf(id).map(|leaf| leaf.position == bad_position))
+                                .transpose()?
+                                .unwrap_or(false)
                         }
-                        node_in_reference
-                            .map(|id| self.leaf(id).map(|leaf| leaf.position == bad_position))
-                            .transpose()?
-                            .unwrap_or(false)
                     }
                     else {
                         false
@@ -1488,13 +1553,35 @@ pub struct OmegaYExpansion {
 
 /// 在指标 `index` 处按官方默认设置展开 ω-Y 数值词（`legBasedAscension=false`）。
 pub fn expand(term: &OmegaY, index: u64) -> Result<OmegaYExpansion> {
+    expand_with_record(term, index, false).map(|(step, _)| step)
+}
+
+/// 展开 ω-Y 数值词并返回与算法同源的块记录；可显式选择官方升支变体。
+pub fn expand_with_record(
+    term: &OmegaY,
+    index: u64,
+    leg_based_ascension: bool,
+) -> Result<(OmegaYExpansion, Option<ExpansionRecord>)> {
     if term.entries.is_empty() {
         return Err(OmegaYError::ExpansionFailed { reason: "empty word has no fundamental sequence".to_string() });
     }
     if *term.entries.last().expect("nonempty") == 1 {
         let mut entries = term.entries.clone();
-        entries.pop();
-        return Ok(OmegaYExpansion { successor: true, result: OmegaY { entries } });
+        let removed = entries.pop().map(|value| value.to_string());
+        let good: Vec<String> = entries.iter().map(u64::to_string).collect();
+        let result = OmegaY { entries };
+        let record = ExpansionRecord {
+            root: None,
+            active_row: 0,
+            width: 0,
+            good,
+            bad: Vec::new(),
+            copies: 0,
+            removed,
+            added: Vec::new(),
+            result: result.display(),
+        };
+        return Ok((OmegaYExpansion { successor: true, result }, Some(record)));
     }
     let mut arena = Arena::default();
     let elems: Vec<Elem> = term
@@ -1504,8 +1591,14 @@ pub fn expand(term: &OmegaY, index: u64) -> Result<OmegaYExpansion> {
         .map(|(i, &value)| Elem { value, position: i as isize, parent_index: -1, forced_parent: false })
         .collect();
     let mountain = arena.parse_mountain(&elems)?;
-    let expanded = arena.expand(mountain, index)?;
-    let result = if arena.children(expanded).is_empty() {
+    let bad_root = arena.get_bad_root(mountain)?.map(|id| arena.leaf(id).map(|leaf| leaf.position)).transpose()?;
+    let root = match bad_root {
+        Some(position) if position >= 0 => Some(position as usize),
+        Some(_) => return Err(OmegaYError::ExpansionFailed { reason: "negative bad root position".to_string() }),
+        None => None,
+    };
+    let expanded = arena.expand(mountain, index, leg_based_ascension)?;
+    let entries = if arena.children(expanded).is_empty() {
         Vec::new()
     }
     else {
@@ -1520,10 +1613,41 @@ pub fn expand(term: &OmegaY, index: u64) -> Result<OmegaYExpansion> {
         let entries: Vec<u64> = arena.children(bottom).iter().map(|&child| arena.value(child)).collect::<Result<Vec<_>>>()?;
         entries
     };
-    if result.len() > MAX_EXPANDED_ENTRIES {
+    if entries.len() > MAX_EXPANDED_ENTRIES {
         return Err(OmegaYError::TooLarge { limit: MAX_EXPANDED_ENTRIES });
     }
-    Ok(OmegaYExpansion { successor: false, result: OmegaY { entries: result } })
+    let kept = term.entries.len() - 1;
+    if entries.len() < kept || entries[..kept] != term.entries[..kept] {
+        return Err(OmegaYError::ExpansionFailed { reason: "expansion no longer extends the kept prefix".to_string() });
+    }
+    let record = match root {
+        Some(root) if root <= kept => ExpansionRecord {
+            root: Some(root),
+            active_row: 0,
+            width: kept - root,
+            good: term.entries[..root].iter().map(u64::to_string).collect(),
+            bad: term.entries[root..kept].iter().map(u64::to_string).collect(),
+            copies: index,
+            removed: term.entries.last().map(u64::to_string),
+            added: entries[kept..].iter().map(u64::to_string).collect(),
+            result: OmegaY { entries: entries.clone() }.display(),
+        },
+        Some(_) => {
+            return Err(OmegaYError::ExpansionFailed { reason: "bad root is beyond the kept prefix".to_string() });
+        }
+        None => ExpansionRecord {
+            root: None,
+            active_row: 0,
+            width: 0,
+            good: term.entries[..kept].iter().map(u64::to_string).collect(),
+            bad: Vec::new(),
+            copies: 0,
+            removed: term.entries.last().map(u64::to_string),
+            added: entries[kept..].iter().map(u64::to_string).collect(),
+            result: OmegaY { entries: entries.clone() }.display(),
+        },
+    };
+    Ok((OmegaYExpansion { successor: false, result: OmegaY { entries } }, Some(record)))
 }
 
 // A compact diagnostic view used by tests and future diagram adapters. It intentionally
@@ -1552,7 +1676,7 @@ pub fn expand_bottom_summary(text: &str, index: u64) -> Result<Vec<OmegaYRowSumm
         .map(|(i, &value)| Elem { value, position: i as isize, parent_index: -1, forced_parent: false })
         .collect();
     let mountain = arena.parse_mountain(&elems)?;
-    let expanded = arena.expand(mountain, index)?;
+    let expanded = arena.expand(mountain, index, false)?;
     let mut bottom = expanded;
     while arena.dim(bottom) > 1 {
         bottom = arena
@@ -1600,6 +1724,88 @@ mod tests {
         assert_eq!(at("1,4,16", 0), "1,4");
         assert_eq!(at("1,4,16", 1), "1,4,15,57");
         assert_eq!(at("1,4,16", 2), "1,4,15,57,230,1011");
+    }
+
+    #[test]
+    fn records_the_kept_prefix_removed_tail_and_added_copies() {
+        let term = parse("1,4,16").unwrap();
+        let mut budget = Budget::new(128);
+        let mut trace = Vec::new();
+        let (outcome, record) = expand_recorded(&term, 1, &mut budget, &mut trace).unwrap();
+        let FsOutcome::Expanded(result) = outcome else {
+            panic!("expected expanded w-y result");
+        };
+        assert_eq!(result.display(), "1,4,15,57");
+        let record = record.expect("expanded record");
+        assert_eq!(record.root, Some(0));
+        assert_eq!(record.width, 2);
+        assert_eq!(record.good, Vec::<String>::new());
+        assert_eq!(record.bad, vec!["1".to_string(), "4".to_string()]);
+        assert_eq!(record.copies, 1);
+        assert_eq!(record.removed.as_deref(), Some("16"));
+        assert_eq!(record.added, vec!["15".to_string(), "57".to_string()]);
+        assert_eq!(record.result, "1,4,15,57");
+    }
+
+    #[test]
+    fn successor_record_has_no_root_and_no_copies() {
+        let term = parse("1,2,1").unwrap();
+        let mut budget = Budget::new(128);
+        let mut trace = Vec::new();
+        let (outcome, record) = expand_recorded(&term, 0, &mut budget, &mut trace).unwrap();
+        let FsOutcome::Expanded(result) = outcome else {
+            panic!("expected expanded w-y successor");
+        };
+        assert_eq!(result.display(), "1,2");
+        let record = record.expect("successor record");
+        assert_eq!(record.root, None);
+        assert_eq!(record.width, 0);
+        assert_eq!(record.good, vec!["1".to_string(), "2".to_string()]);
+        assert_eq!(record.bad, Vec::<String>::new());
+        assert_eq!(record.copies, 0);
+        assert_eq!(record.removed.as_deref(), Some("1"));
+        assert!(record.added.is_empty());
+        assert_eq!(record.result, "1,2");
+    }
+
+    #[test]
+    fn leg_based_ascension_variant_matches_official_reference_corpus() {
+        let cases = [
+            ("1,4,16", 1, "1,4,15,57"),
+            ("1,4,16", 2, "1,4,15,57,230,1011"),
+            ("1,2,4,5,4", 1, "1,2,4,5,3,5,6"),
+            ("1,2,4,5,4,4", 1, "1,2,4,5,4,3,5,6,5"),
+            ("1,1,2,4,5,4", 1, "1,1,2,4,5,3,5,6"),
+            ("1,2,4,5,4,5,4", 1, "1,2,4,5,4,5,3,5,6,5,6"),
+            ("1,4,16,18,17,16,18", 1, "1,4,16,18,17,16,17,21,37,55,72,88"),
+        ];
+        for (text, index, expected) in cases {
+            let term = parse(text).unwrap();
+            let mut budget = Budget::new(1024);
+            let mut trace = Vec::new();
+            let (outcome, record) = expand_recorded_with(&term, index, &mut budget, &mut trace, true).unwrap();
+            let FsOutcome::Expanded(result) = outcome else {
+                panic!("expected expanded variant for {text}[{index}]");
+            };
+            assert_eq!(result.display(), expected, "{text}[{index}] ascension=true");
+            assert!(record.is_some(), "{text}[{index}] keeps a block record");
+            assert_eq!(
+                trace.last().map(|step| step.rule.as_str()),
+                Some("w-y/fundamental-sequence@2"),
+                "{text}[{index}] uses the explicit rule version"
+            );
+            let mut default_trace = Vec::new();
+            let (default_outcome, _) =
+                expand_recorded_with(&term, index, &mut budget, &mut default_trace, false).unwrap();
+            let FsOutcome::Expanded(default_result) = default_outcome else {
+                panic!("expected default expansion for {text}[{index}]");
+            };
+            assert_eq!(default_result.display(), expected, "{text}[{index}] ascension=false");
+            assert_eq!(
+                default_trace.last().map(|step| step.rule.as_str()),
+                Some("w-y/fundamental-sequence@1"),
+            );
+        }
     }
 
     fn assert_slices(text: &str, expected: &[Vec<(u64, isize, Option<usize>)>]) {

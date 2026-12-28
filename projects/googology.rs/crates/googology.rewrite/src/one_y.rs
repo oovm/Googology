@@ -123,19 +123,53 @@ pub enum FsOutcome {
     NotApplicable(Reason),
 }
 
+/// 一次 1-Y 展开的结构化块记录。
+///
+/// 记录直接取自展开时的坏根接缝与保留前缀：原词被分成 `good + bad + removed`，
+/// 结果保留 `good + bad` 后按指标追加 `copies` 组副本，每组宽 `bad.len()`。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ExpansionRecord {
+    /// 坏根接缝对应的底层列下标；只删尾时为空。
+    pub root: Option<usize>,
+    /// 决定复制的唯一一行（恒为 0）。
+    pub active_row: usize,
+    /// 被复制的坏部宽度。
+    pub width: usize,
+    /// 保留前缀（坏根之前）。
+    pub good: Vec<String>,
+    /// 被复制的坏部 `[root, last)`。
+    pub bad: Vec<String>,
+    /// 追加副本总数（等于观察指标）。
+    pub copies: u64,
+    /// 被删去的末项。
+    pub removed: Option<String>,
+    /// 按顺序追加的新列。
+    pub added: Vec<String>,
+    /// 规范结果。
+    pub result: String,
+}
+
 /// 在预算与推导轨迹下执行一次 1-Y 基本列展开。
-pub fn expand_recorded(term: &OneY, index: u64, budget: &mut Budget, trace: &mut Vec<ReasoningStep>) -> GogResult<FsOutcome> {
+pub fn expand_recorded(
+    term: &OneY,
+    index: u64,
+    budget: &mut Budget,
+    trace: &mut Vec<ReasoningStep>,
+) -> GogResult<(FsOutcome, Option<ExpansionRecord>)> {
     budget.spend(1)?;
     if term.entries.is_empty() {
-        return Ok(FsOutcome::NotApplicable(Reason::new(
-            "rule/not-applicable",
-            "the empty 1-Y word denotes zero, so it has no fundamental sequence",
-        )));
+        return Ok((
+            FsOutcome::NotApplicable(Reason::new(
+                "rule/not-applicable",
+                "the empty 1-Y word denotes zero, so it has no fundamental sequence",
+            )),
+            None,
+        ));
     }
     if index > MAX_EXPANDED_ENTRIES as u64 {
         return Err(GogError::new(ErrorCode::OneYTooLarge, "observation index exceeds the 1-Y working limit"));
     }
-    let step = expand(term, index)?;
+    let (step, record) = expand_with_record(term, index)?;
     let result = step.result;
     let cost = result.entries.len() as u64;
     budget.spend(cost.max(1))?;
@@ -150,7 +184,7 @@ pub fn expand_recorded(term: &OneY, index: u64, budget: &mut Budget, trace: &mut
             "to": result.display(),
         }),
     ));
-    Ok(FsOutcome::Expanded(result))
+    Ok((FsOutcome::Expanded(result), record))
 }
 
 /// 已解析的 1-Y 数值词。
@@ -741,13 +775,34 @@ pub struct OneYExpansion {
 
 /// 在指标 `index` 处展开 1-Y 数值词。
 pub fn expand(term: &OneY, index: u64) -> Result<OneYExpansion, OneYError> {
+    expand_with_record(term, index).map(|(step, _)| step)
+}
+
+/// 展开并返回与算法同源的块记录。
+pub fn expand_with_record(
+    term: &OneY,
+    index: u64,
+) -> Result<(OneYExpansion, Option<ExpansionRecord>), OneYError> {
     if term.entries.is_empty() {
         return Err(OneYError::ExpansionFailed { reason: "empty word has no fundamental sequence".to_string() });
     }
     if *term.entries.last().expect("nonempty") == 1 {
         let mut entries = term.entries.clone();
-        entries.pop();
-        return Ok(OneYExpansion { successor: true, root_seam: None, result: OneY { entries } });
+        let removed = entries.pop().map(|value| value.to_string());
+        let good: Vec<String> = entries.iter().map(u64::to_string).collect();
+        let result = OneY { entries };
+        let record = ExpansionRecord {
+            root: None,
+            active_row: 0,
+            width: 0,
+            good,
+            bad: Vec::new(),
+            copies: 0,
+            removed,
+            added: Vec::new(),
+            result: result.display(),
+        };
+        return Ok((OneYExpansion { successor: true, root_seam: None, result }, Some(record)));
     }
     let mountain = plain_mountain(&term.entries);
     let root_seam = get_bad_root(&mountain)?;
@@ -759,7 +814,25 @@ pub fn expand(term: &OneY, index: u64) -> Result<OneYExpansion, OneYError> {
     if entries.is_empty() {
         return Err(OneYError::ExpansionFailed { reason: "empty expansion".to_string() });
     }
-    Ok(OneYExpansion { successor: false, root_seam: Some(root_seam), result: OneY { entries } })
+    let root = usize::try_from(root_seam)
+        .map_err(|_| OneYError::ExpansionFailed { reason: "negative bad root seam".to_string() })?;
+    let kept = term.entries.len() - 1;
+    if root > kept || entries.len() < kept || entries[..kept] != term.entries[..kept] {
+        return Err(OneYError::ExpansionFailed { reason: "expansion no longer extends the kept prefix".to_string() });
+    }
+    let outcome = OneYExpansion { successor: false, root_seam: Some(root_seam), result: OneY { entries: entries.clone() } };
+    let record = ExpansionRecord {
+        root: Some(root),
+        active_row: 0,
+        width: kept - root,
+        good: term.entries[..root].iter().map(u64::to_string).collect(),
+        bad: term.entries[root..kept].iter().map(u64::to_string).collect(),
+        copies: index,
+        removed: term.entries.last().map(u64::to_string),
+        added: entries[kept..].iter().map(u64::to_string).collect(),
+        result: OneY { entries }.display(),
+    };
+    Ok((outcome, Some(record)))
 }
 
 #[cfg(test)]
@@ -803,5 +876,47 @@ mod tests {
         // The middle seam is missing: the second leaf keeps its original position 2,
         // it must not be compressed to 1.
         assert_eq!(layer1, vec![(1, 0, None), (2, 2, None)]);
+    }
+
+    #[test]
+    fn records_the_kept_prefix_removed_tail_and_added_copies() {
+        let term = parse("1,3,5").unwrap();
+        let mut budget = Budget::new(128);
+        let mut trace = Vec::new();
+        let (outcome, record) = expand_recorded(&term, 1, &mut budget, &mut trace).unwrap();
+        let FsOutcome::Expanded(result) = outcome else {
+            panic!("expected expanded 1-Y result");
+        };
+        assert_eq!(result.display(), "1,3,4,7");
+        let record = record.expect("expanded record");
+        assert_eq!(record.root, Some(0));
+        assert_eq!(record.width, 2);
+        assert_eq!(record.good, Vec::<String>::new());
+        assert_eq!(record.bad, vec!["1".to_string(), "3".to_string()]);
+        assert_eq!(record.copies, 1);
+        assert_eq!(record.removed.as_deref(), Some("5"));
+        assert_eq!(record.added, vec!["4".to_string(), "7".to_string()]);
+        assert_eq!(record.result, "1,3,4,7");
+    }
+
+    #[test]
+    fn successor_record_has_no_root_and_no_copies() {
+        let term = parse("1,2,1").unwrap();
+        let mut budget = Budget::new(128);
+        let mut trace = Vec::new();
+        let (outcome, record) = expand_recorded(&term, 0, &mut budget, &mut trace).unwrap();
+        let FsOutcome::Expanded(result) = outcome else {
+            panic!("expected expanded 1-Y successor");
+        };
+        assert_eq!(result.display(), "1,2");
+        let record = record.expect("successor record");
+        assert_eq!(record.root, None);
+        assert_eq!(record.width, 0);
+        assert_eq!(record.good, vec!["1".to_string(), "2".to_string()]);
+        assert_eq!(record.bad, Vec::<String>::new());
+        assert_eq!(record.copies, 0);
+        assert_eq!(record.removed.as_deref(), Some("1"));
+        assert!(record.added.is_empty());
+        assert_eq!(record.result, "1,2");
     }
 }

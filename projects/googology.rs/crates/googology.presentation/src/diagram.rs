@@ -766,10 +766,13 @@ pub fn block(
     input: Option<&str>,
     record: &DiagramBlock,
 ) -> std::result::Result<DiagramReport, DiagramError> {
-    if !matches!(system, SystemId::Bms | SystemId::Pss | SystemId::Prss | SystemId::ZeroY) {
+    if !matches!(
+        system,
+        SystemId::Bms | SystemId::Pss | SystemId::Prss | SystemId::ZeroY | SystemId::OneY | SystemId::OmegaY
+    ) {
         return Err(DiagramError::unsupported(
             system.as_str(),
-            "the block expansion figure is declared for bms, pss, prss and 0-y records",
+            "the block expansion figure is declared for bms, pss, prss, 0-y, 1-y and w-y records",
         ));
     }
     block_figure(system, version, input, record)
@@ -1420,9 +1423,10 @@ fn block_figure(
 
     let mut rules = resolve_expansion_rules(system, &[], Some(&label_text), &[]);
     if let Some(rule) = &record.rule {
-        if !rules.iter().any(|reference| &reference.id == rule) {
-            rules.insert(0, notation_rule(rule));
+        if let Some(family) = rule.split('@').next() {
+            rules.retain(|reference| reference.id.split('@').next() != Some(family));
         }
+        rules.insert(0, notation_rule(rule));
     }
     let summary = DiagramSummary {
         kind: "block",

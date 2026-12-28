@@ -54,7 +54,7 @@ pub(crate) const fn domain(system: SystemId) -> &'static str {
             "1-Y numeric words: a leading 1 followed by positive integers, expanded by the official whYmountain mountain, diagonal bad-root and Mt.Fuji rules (numerical finite expansion only)"
         }
         SystemId::OmegaY => {
-            "w-y (omega-Y) numeric words: a leading 1 followed by positive integers, expanded by the official StudyAndExpandSequence default setting (legBasedAscension=false; numerical finite expansion only)"
+            "w-y (omega-Y) numeric words: a leading 1 followed by positive integers, expanded by the official StudyAndExpandSequence setting with default legBasedAscension=false and explicit legBasedAscension=true variant (numerical finite expansion only)"
         }
     }
 }
@@ -148,7 +148,13 @@ fn rules(system: SystemId) -> Vec<RuleReference> {
         SystemId::Prss => &["prss/syntax@1", "prss/order@1", "prss/fundamental-sequence@1", "prss/normalize@1"],
         SystemId::ZeroY => &["0-y/syntax@1", "0-y/order@1", "0-y/fundamental-sequence@1", "0-y/normalize@1"],
         SystemId::OneY => &["1-y/syntax@1", "1-y/order@1", "1-y/fundamental-sequence@1", "1-y/normalize@1"],
-        SystemId::OmegaY => &["w-y/syntax@1", "w-y/order@1", "w-y/fundamental-sequence@1", "w-y/normalize@1"],
+        SystemId::OmegaY => &[
+            "w-y/syntax@1",
+            "w-y/order@1",
+            "w-y/fundamental-sequence@1",
+            "w-y/fundamental-sequence@2",
+            "w-y/normalize@1",
+        ],
     };
     ids.iter().map(|id| reference(id)).collect()
 }

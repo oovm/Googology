@@ -325,6 +325,14 @@ pub const RULES: &[RuleMeta] = &[
         description: "Builds the nested omega-Y mountain and executes the official Mt.Fuji copy with the default legBasedAscension=false setting, then reads the bottom row.",
     },
     RuleMeta {
+        id: "w-y/fundamental-sequence@2",
+        system: "w-y",
+        version: "2",
+        domain: "non-empty w-y numeric words whose expansion stays within the working limit",
+        preserves: "the official omega-Y (StudyAndExpandSequence) expansion relation M[n] <= M under legBasedAscension=true",
+        description: "Builds the nested omega-Y mountain and executes the official Mt.Fuji copy with the explicit legBasedAscension=true setting, then reads the bottom row.",
+    },
+    RuleMeta {
         id: "w-y/normalize@1",
         system: "w-y",
         version: "1",

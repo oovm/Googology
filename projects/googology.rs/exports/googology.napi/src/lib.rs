@@ -142,7 +142,13 @@ fn rank(request: RankRequest) -> Result<WireRankReport> {
 fn fs(request: WireFsRequest) -> Result<WireFsReport> {
     let system = request_system(&request.system)?;
     Engine
-        .fs(system, &request.term, request.index_or_zero(), request.budget_or_default())
+        .fs_with_options(
+            system,
+            &request.term,
+            request.index_or_zero(),
+            request.budget_or_default(),
+            request.leg_based_ascension.unwrap_or(false),
+        )
         .map_err(fail)
         .and_then(|report| WireFsReport::try_from(&report).map_err(internal_error))
 }
@@ -249,9 +255,13 @@ fn drive(request: WireDriveRequest) -> Result<WireDriveReport> {
     let system = request_system(&request.system)?;
     let budget = request.budget_or_default();
     let index = request.index_or_zero();
+    let leg_based_ascension = request.leg_based_ascension.unwrap_or(false);
     let WireDriveRequest { term, op, mode, indices, copies, count, .. } = request;
     let indices = indices.unwrap_or_default();
     let copies = copies.unwrap_or_default();
+    if leg_based_ascension && (op != "fs" || count.is_some()) {
+        return Err(argument_error("legBasedAscension is only valid for fs sample or run requests"));
+    }
     let report = match op.as_str() {
         "fs" => match count {
             Some(count) => {
@@ -259,8 +269,8 @@ fn drive(request: WireDriveRequest) -> Result<WireDriveReport> {
                 Engine.reduction(system, &term, index, count, budget)
             }
             None => match mode.as_deref().unwrap_or("sample") {
-                "sample" => Engine.sample(system, &term, &indices, budget),
-                "run" => Engine.run(system, &term, &indices, budget),
+                "sample" => Engine.sample_with(system, &term, &indices, budget, leg_based_ascension),
+                "run" => Engine.run_with(system, &term, &indices, budget, leg_based_ascension),
                 other => return Err(argument_error(format!("unknown drive mode `{other}`; use sample or run"))),
             },
         },

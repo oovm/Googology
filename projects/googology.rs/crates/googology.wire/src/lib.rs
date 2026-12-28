@@ -55,6 +55,9 @@ pub struct WireFsRequest {
     /// 预算；缺省为 [`DEFAULT_BUDGET`]。
     #[serde(default)]
     pub budget: Option<u64>,
+    /// ω-Y 官方升支变体开关；仅对 `w-y` 有效，缺省为 `false`。
+    #[serde(default)]
+    pub leg_based_ascension: Option<bool>,
 }
 
 impl WireFsRequest {
@@ -189,6 +192,9 @@ pub struct WireDriveRequest {
     /// 固定指标归约的起始指标。
     #[serde(default)]
     pub index: Option<u64>,
+    /// ω-Y 官方升支变体开关；仅对 `w-y` 的 `fs` 有效，缺省为 `false`。
+    #[serde(default)]
+    pub leg_based_ascension: Option<bool>,
 }
 
 impl WireDriveRequest {

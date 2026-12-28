@@ -160,7 +160,15 @@ pub fn rank(request: JsValue) -> Result<JsValue, JsValue> {
 pub fn fs(request: JsValue) -> Result<JsValue, JsValue> {
     let request = WireFsRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
-    let report = Engine.fs(system, &request.term, request.index_or_zero(), request.budget_or_default()).map_err(fail)?;
+    let report = Engine
+        .fs_with_options(
+            system,
+            &request.term,
+            request.index_or_zero(),
+            request.budget_or_default(),
+            request.leg_based_ascension.unwrap_or(false),
+        )
+        .map_err(fail)?;
     WireFsReport::try_from(&report)
         .map_err(|error| JsValue::from_str(&format!("wasm/internal: {error}")))?
         .to_wasm()
@@ -242,9 +250,13 @@ pub fn drive(request: JsValue) -> Result<JsValue, JsValue> {
     let system = request_system(&request.system)?;
     let budget = request.budget_or_default();
     let index = request.index_or_zero();
+    let leg_based_ascension = request.leg_based_ascension.unwrap_or(false);
     let WireDriveRequest { term, op, mode, indices, copies, count, .. } = request;
     let indices = indices.unwrap_or_default();
     let copies = copies.unwrap_or_default();
+    if leg_based_ascension && (op != "fs" || count.is_some()) {
+        return Err(argument_error("legBasedAscension is only valid for fs sample or run requests"));
+    }
     let report = match op.as_str() {
         "fs" => match count {
             Some(count) => {
@@ -252,8 +264,8 @@ pub fn drive(request: JsValue) -> Result<JsValue, JsValue> {
                 Engine.reduction(system, &term, index, count, budget)
             }
             None => match mode.as_deref().unwrap_or("sample") {
-                "sample" => Engine.sample(system, &term, &indices, budget),
-                "run" => Engine.run(system, &term, &indices, budget),
+                "sample" => Engine.sample_with(system, &term, &indices, budget, leg_based_ascension),
+                "run" => Engine.run_with(system, &term, &indices, budget, leg_based_ascension),
                 other => return Err(argument_error(format!("unknown drive mode `{other}`; use sample or run"))),
             },
         },
