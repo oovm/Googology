@@ -1,6 +1,6 @@
 {
     "name": "@sxo/googology-unknown-wasm32",
-    "version": "0.0.1",
+    "version": "0.0.0",
     "type": "module",
     "description": "Browser WebAssembly binding for the OpenGoogology core",
     "license": "MPL-2.0",

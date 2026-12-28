@@ -1,7 +1,7 @@
 # @sxo/googology-unknown-wasm32
 
 WebAssembly facade for the OpenGoogology core. It is published alongside the
-SDK at the same version (`0.0.1` in this release). It loads in the browser over
+SDK at the same version (`0.0.0` in this release). It loads in the browser over
 HTTP and in Node from bytes.
 
 ```sh
@@ -45,7 +45,7 @@ comparison, expansion, TeX and figures stay in the Rust capability crates.
   tarball，与同一提交的 SDK、平台 addon 一起装进空项目。`pack:check` 要求
   tarball 同时含胶水、`*_bg.wasm`、声明与浏览器合同页；安装态用字节初始化，
   浏览器用 HTTP 加载。
-- **SDK 兼容关系。** 包版本与 SDK 工作区保持一致（本版本 `0.0.1`），wire 类型由
+- **SDK 兼容关系。** 包版本与 SDK 工作区保持一致（本版本 `0.0.0`），wire 类型由
   同一提交的 addon `__waeTypes` 生成。不同提交或不同版本的 SDK 与 WASM tarball
   混用不受支持：`node scripts/generate-wire-declarations.mjs --check` 会发现声明
   漂移，加载时的胶水/`.wasm` 版本不一致会直接失败。发布前以实际打包产物重跑

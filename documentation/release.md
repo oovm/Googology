@@ -2,6 +2,8 @@
 
 发布对象是 7 个非 private 的 npm 包：`@sxo/googology`、`@sxo/googology-unknown-wasm32` 以及 5 个平台原生包 `@sxo/googology-{win32-x64,darwin-x64,darwin-arm64,linux-x64,linux-arm64}`。`@sxo/googology-homepage` 和仓库根包不发布。版本号以根 `package.json`、各子包 `package.json` 与 Cargo workspace 为准，发布时必须一致。
 
+当前仓库版本为 `0.0.0`，用于首次占位认领（`nifty publish --access public --placeholder`）；包名认领并配好 Trusted Publisher 后再升到正式版本（从 `0.0.1` 起）走常规发布。
+
 ## 发布前检查
 
 在 `dev` 上完成并推送版本与变更，确认对应提交的 CI 全绿：
@@ -17,7 +19,7 @@ pnpm --filter @sxo/googology-unknown-wasm32 run test
 pnpm --filter @sxo/googology-homepage run check
 ```
 
-打 annotated tag 并推送，例如 `v0.0.1`，由 `.github/workflows/publish-npm.yml` 在 5 个平台构建原生 addon、构建并冒烟测试 WASM、最后执行 `nifty publish`。该 workflow 是唯一受信任发布入口，文件名、GitHub Environment `NPM_PUBLISH` 与仓库 `oovm/Googology` 必须和 Trusted Publisher 配置一致。
+打 annotated tag 并推送，例如 `v0.0.0`，由 `.github/workflows/publish-npm.yml` 在 5 个平台构建原生 addon、构建并冒烟测试 WASM、最后执行 `nifty publish`。该 workflow 是唯一受信任发布入口，文件名、GitHub Environment `NPM_PUBLISH` 与仓库 `oovm/Googology` 必须和 Trusted Publisher 配置一致。
 
 ## 首次发布与认领包名
 
@@ -39,7 +41,7 @@ pnpm exec nifty trust
 
 1. 同步升级根包、子包与 Cargo workspace 版本并刷新 `Cargo.lock`、`pnpm-lock.yaml`。
 2. 在 `dev` 提交并推送，等待 Rust、TypeScript、Lean CI 成功。
-3. 推送新版本的 annotated tag，例如 `v0.0.1`。
+3. 推送新版本的 annotated tag，例如 `v0.0.0`。
 4. 观察 `publish-npm` 全流程成功，再核验 registry：
 
 ```sh

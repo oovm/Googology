@@ -1,6 +1,6 @@
 {
     "name": "@sxo/googology-homepage",
-    "version": "0.0.1",
+    "version": "0.0.0",
     "private": true,
     "type": "module",
     "description": "OpenGoogology product homepage built with VMZ",

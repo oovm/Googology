@@ -17,7 +17,7 @@
     "type": "git",
     "url": "git+https://github.com/oovm/Googology.git"
   },
-  "version": "0.0.1",
+  "version": "0.0.0",
   "main": "gog.linux-arm64.node",
   "description": "Native addon for @sxo/googology (linux-arm64)",
   "os": [

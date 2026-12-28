@@ -92,7 +92,7 @@ pnpm gog version
 
 The published packages are `@sxo/googology` (with platform addons
 `@sxo/googology-<os>-<arch>`) and `@sxo/googology-unknown-wasm32`. This release
-is version `0.0.1`; publish from the matching `v0.0.1` tag through the
+is version `0.0.0`; publish from the matching `v0.0.0` tag through the
 `publish-npm` workflow. The first-time npm bootstrap and troubleshooting steps
 are in [documentation/release.md](documentation/release.md).
 
