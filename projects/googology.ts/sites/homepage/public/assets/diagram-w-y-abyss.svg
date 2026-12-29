@@ -1,27 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="280.7552" height="678" viewBox="0 0 280.7552 678">
-  <rect id="background" data-role="background" x="0" y="0" width="280.7552" height="678" fill="#ffffff"/>
-  <path id="abyss-leg-0-1" data-role="edge" d="M152.8208 56 L152.8208 66 L65.8208 66 L65.8208 56" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-leg-0-2" data-role="edge" d="M239.8208 56 L239.8208 76 L152.8208 76 L152.8208 56" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-leg-1-2" data-role="edge" d="M239.8208 154 L239.8208 164 L152.8208 164 L152.8208 154" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-leg-3-2" data-role="edge" d="M239.8208 350 L239.8208 360 L152.8208 360 L152.8208 350" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <line id="abyss-difference-1-1-minuend" data-role="edge" x1="152.8208" y1="123.16" x2="152.8208" y2="68.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-1-1-subtrahend" data-role="edge" x1="152.8208" y1="123.16" x2="65.8208" y2="68.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-1-2-minuend" data-role="edge" x1="239.8208" y1="123.16" x2="239.8208" y2="68.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-1-2-subtrahend" data-role="edge" x1="239.8208" y1="123.16" x2="152.8208" y2="68.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-2-2-minuend" data-role="edge" x1="239.8208" y1="221.16" x2="239.8208" y2="166.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-2-2-subtrahend" data-role="edge" x1="239.8208" y1="221.16" x2="152.8208" y2="166.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-3-1-minuend" data-role="edge" x1="152.8208" y1="319.16" x2="152.8208" y2="166.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-3-1-subtrahend" data-role="edge" x1="152.8208" y1="319.16" x2="65.8208" y2="68.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-3-2-minuend" data-role="edge" x1="239.8208" y1="319.16" x2="239.8208" y2="264.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-3-2-subtrahend" data-role="edge" x1="239.8208" y1="319.16" x2="152.8208" y2="166.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-4-2-minuend" data-role="edge" x1="239.8208" y1="417.16" x2="239.8208" y2="362.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-4-2-subtrahend" data-role="edge" x1="239.8208" y1="417.16" x2="152.8208" y2="362.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-5-2-minuend" data-role="edge" x1="239.8208" y1="515.16" x2="239.8208" y2="460.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-5-2-subtrahend" data-role="edge" x1="239.8208" y1="515.16" x2="152.8208" y2="362.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-6-1-minuend" data-role="edge" x1="152.8208" y1="613.16" x2="152.8208" y2="362.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-6-1-subtrahend" data-role="edge" x1="152.8208" y1="613.16" x2="65.8208" y2="68.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-6-2-minuend" data-role="edge" x1="239.8208" y1="613.16" x2="239.8208" y2="558.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <line id="abyss-difference-6-2-subtrahend" data-role="edge" x1="239.8208" y1="613.16" x2="65.8208" y2="68.84" stroke="#15191f" stroke-width="1.3" stroke-dasharray="4 3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="280.7552" height="668" viewBox="0 0 280.7552 668">
+  <rect id="background" data-role="background" x="0" y="0" width="280.7552" height="668" fill="#ffffff"/>
+  <path id="abyss-difference-1-1-minuend" data-role="edge" d="M152.8208 55 L152.8208 117" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-1-1-subtrahend" data-role="edge" d="M65.8208 55 L152.8208 117" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-1-2-minuend" data-role="edge" d="M239.8208 55 L239.8208 117" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-1-2-subtrahend" data-role="edge" d="M152.8208 55 L239.8208 117" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-2-2-minuend" data-role="edge" d="M239.8208 153 L239.8208 215" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-2-2-subtrahend" data-role="edge" d="M152.8208 153 L239.8208 215" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-3-1-minuend" data-role="edge" d="M152.8208 153 L152.8208 313" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-3-1-subtrahend" data-role="edge" d="M65.8208 55 L65.8208 251 L152.8208 313" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-3-2-minuend" data-role="edge" d="M239.8208 251 L239.8208 313" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-3-2-subtrahend" data-role="edge" d="M152.8208 153 L152.8208 251 L239.8208 313" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-4-2-minuend" data-role="edge" d="M239.8208 349 L239.8208 411" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-4-2-subtrahend" data-role="edge" d="M152.8208 349 L239.8208 411" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-5-2-minuend" data-role="edge" d="M239.8208 447 L239.8208 509" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-5-2-subtrahend" data-role="edge" d="M152.8208 349 L152.8208 447 L239.8208 509" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-6-1-minuend" data-role="edge" d="M152.8208 349 L152.8208 607" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-6-1-subtrahend" data-role="edge" d="M65.8208 55 L65.8208 545 L152.8208 607" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-6-2-minuend" data-role="edge" d="M239.8208 545 L239.8208 607" fill="none" stroke="#15191f" stroke-width="2.1"/>
+  <path id="abyss-difference-6-2-subtrahend" data-role="edge" d="M65.8208 55 L65.8208 545 L239.8208 607" fill="none" stroke="#15191f" stroke-width="2.1"/>
   <text id="abyss-depth-0" data-role="tick" x="26.8864" y="43" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">0</text>
   <text id="abyss-depth-1" data-role="tick" x="26.8864" y="141" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">1</text>
   <text id="abyss-depth-2" data-role="tick" x="26.8864" y="239" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">2</text>

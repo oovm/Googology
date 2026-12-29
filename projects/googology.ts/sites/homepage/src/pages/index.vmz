@@ -390,19 +390,19 @@
             <h3>More systems and one recorded block</h3>
             <div class="figure-grid">
                 <div class="figure">
-                    <img src="/assets/diagram-one-y-abyss.svg" width="281" height="286" loading="lazy" decoding="async" alt="Abyss view of the 1-y word 1,4,16 in three depth rows at their original columns: row 0 has 1, 4, 16 at columns 0, 1, 2; row 1 has 3 at column 0 and 12 at column 1, leaving column 2 blank; row 2 has 9 at column 0. Horizontal and vertical legs join each value to its parent at the same depth." />
+                    <img src="/assets/diagram-one-y-abyss.svg" width="281" height="276" loading="lazy" decoding="async" alt="Abyss view of the 1-y word 1,4,16 in three depth rows at their original columns: row 0 has 1, 4, 16 at columns 0, 1, 2; row 1 has 3 at column 0 and 12 at column 1, leaving column 2 blank; row 2 has 9 at column 0. Each difference joins its two sources one row above." />
                     <p class="note">
                         <b>1-y abyss.</b> Three depth rows hold the construction of <code>1,4,16</code> at fixed original columns: row 0 is <code>1, 4, 16</code>; row 1 is <code>3, 12</code> at columns 0–1; row 2 is <code>9</code> at column 0. The blank slot at column 2 of row 1 is kept, never compressed.
                     </p>
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-w-y-abyss.svg" width="281" height="678" loading="lazy" decoding="async" alt="Abyss view of the w-y word 1,4,16 in seven depth rows numbered 0 to 6. Row 0 holds 1, 4 and 16; row 1 holds 3 and 12; row 2 holds 9; row 3 holds 2 and 6; rows 4 and 5 hold 4 and 2; row 6 holds two 1s, all at their original columns." />
+                    <img src="/assets/diagram-w-y-abyss.svg" width="281" height="668" loading="lazy" decoding="async" alt="Abyss view of the w-y word 1,4,16 in seven depth rows numbered 0 to 6. Row 0 holds 1, 4 and 16; row 1 holds 3 and 12; row 2 holds 9; row 3 holds 2 and 6; rows 4 and 5 hold 4 and 2; row 6 holds two 1s, all at their original columns." />
                     <p class="note">
                         <b>w-y abyss.</b> The seven <code>dim-1</code> contour slices
                         become seven depth rows in reference DFS order; row numbers
-                        are slice positions, not ordinal labels, and edges stay
-                        inside each slice.
+                        are slice positions, not ordinal labels. Follow both legs
+                        up from each difference to its sources, even across slices.
                     </p>
                 </div>
 

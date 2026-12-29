@@ -38,7 +38,9 @@ test('1-y keeps original positions in sparse layers instead of compressing gaps'
     const lanes = figure.summary.abyss?.lanes;
     assert.ok(lanes);
     assert.equal(lanes.rows[1]?.cells[1]?.position, 2);
-    assert.match(figure.svg, /id="abyss-leg-0-3"/);
+    assert.doesNotMatch(figure.svg, /id="abyss-leg-/);
+    assert.match(figure.svg, /id="abyss-difference-1-2-minuend"/);
+    assert.match(figure.svg, /id="abyss-difference-1-2-subtrahend"/);
     assert.doesNotMatch(figure.svg, /official whY|each row is a lane|top to bottom/);
 });
 

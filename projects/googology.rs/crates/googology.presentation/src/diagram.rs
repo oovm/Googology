@@ -1231,7 +1231,7 @@ fn omega_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<Diagra
     })
 }
 
-/// 绘制 1-Y、ω-Y、PSS、PrSS 的统一深渊图：数字即节点、原位置对齐、同层父边在数字下方。
+/// Y 系列用真实差值两端连线；没有差分的 PSS、PrSS 单独画同层父边。
 fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, DiagramError> {
     let SparseAbyssInput { system, version, input: term, normalized, total_rows, rows, requested_track, rules } = input;
     let visible_rows = rows.len().min(MAX_MOUNTAIN_LAYERS);
@@ -1261,6 +1261,7 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
         None => None,
     };
 
+    let show_parents = matches!(system, "prss" | "pss");
     let mut lanes = AbyssLanes { columns: drawn_columns, total_rows, sparse: true, rows: Vec::with_capacity(visible_rows) };
     let mut dense_cells = vec![vec![String::new(); drawn_columns]; visible_rows];
     let mut visible_parents: Vec<Vec<Option<usize>>> = vec![vec![None; drawn_columns]; visible_rows];
@@ -1310,11 +1311,25 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
         }
         lanes.rows.push(AbyssLaneRow { index: row.index, kind: row.kind.to_string(), cells });
     }
+    // A 1-Y result can be one position left of the minuend. Track the actual
+    // input column and both sources, never a coincident result in that column.
+    let follows = |leg: &AbyssDifferenceLeg| tracked.is_some() && leg.minuend.column == tracked;
+    for leg in difference_legs.iter().filter(|leg| follows(leg)) {
+        tracked_cell_set.insert((leg.depth, leg.column));
+        for source in [&leg.minuend, &leg.subtrahend] {
+            if let Some(column) = source.column {
+                tracked_cell_set.insert((source.slice, column));
+            }
+        }
+    }
     let tracked_cells: Vec<(usize, usize)> = tracked_cell_set.into_iter().collect();
     let edge_levels: Vec<std::collections::BTreeMap<usize, usize>> = lanes
         .rows
         .iter()
         .map(|lane| {
+            if !show_parents {
+                return std::collections::BTreeMap::new();
+            }
             let mut edges: Vec<(usize, usize)> =
                 lane.cells.iter().filter_map(|cell| cell.parent.map(|parent| (cell.column, parent))).collect();
             edges.sort_by_key(|&(child, parent)| {
@@ -1370,74 +1385,37 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
     scene.push(background(width, height));
     let line_width = if compact { 2.1 } else { 1.8 };
     let tracked_width = 3.0;
-    for (row, lane) in lanes.rows.iter().enumerate() {
-        for cell in &lane.cells {
-            let Some(parent) = cell.parent
-            else {
-                continue;
-            };
-            if Some(cell.column) == tracked {
-                continue;
-            }
-            let level = edge_levels[row].get(&cell.column).copied().unwrap_or(0);
-            push_sparse_abyss_edge(&mut scene, &column_x, &baseline, row, cell.column, parent, level, ABYSS_INK, line_width);
-        }
-    }
-    if let Some(column) = tracked {
-        for (row, lane) in lanes.rows.iter().enumerate() {
-            if let Some(cell) = lane.cells.iter().find(|cell| cell.column == column) {
-                if let Some(parent) = cell.parent {
-                    let level = edge_levels[row].get(&column).copied().unwrap_or(0);
-                    push_sparse_abyss_edge(
-                        &mut scene,
-                        &column_x,
-                        &baseline,
-                        row,
-                        column,
-                        parent,
-                        level,
-                        ABYSS_RED,
-                        tracked_width,
-                    );
+    // Draw the selected pair last, including its shared vertical stem.
+    for highlight in [false, true] {
+        let (color, stroke) = if highlight { (ABYSS_RED, tracked_width) } else { (ABYSS_INK, line_width) };
+        for (row, levels) in edge_levels.iter().enumerate() {
+            for (&child, &level) in levels {
+                if (Some(child) == tracked) == highlight {
+                    let parent = visible_parents[row][child].expect("each rail has a parent");
+                    push_sparse_abyss_edge(&mut scene, &column_x, &baseline, row, child, parent, level, color, stroke);
                 }
             }
         }
-    }
-    for leg in &difference_legs {
-        for (side, endpoint) in [("minuend", &leg.minuend), ("subtrahend", &leg.subtrahend)] {
-            let Some(endpoint_column) = endpoint.column
-            else {
-                continue;
-            };
-            if endpoint.slice >= lanes.rows.len() || (endpoint.slice == leg.depth && endpoint_column == leg.column) {
-                continue;
+        for leg in difference_legs.iter().filter(|leg| follows(leg) == highlight) {
+            // Descend in the empty source column. Only the gap immediately
+            // above the result is available for the diagonal, even across slices.
+            let tip = Point::new(column_x(leg.column), baseline(leg.depth) - font);
+            for (side, source) in [("minuend", &leg.minuend), ("subtrahend", &leg.subtrahend)] {
+                let Some(column) = source.column
+                else {
+                    continue;
+                };
+                let x = column_x(column);
+                let mut path = PathData::new().move_to(Point::new(x, baseline(source.slice) + 8.0));
+                if source.slice + 1 < leg.depth && column != leg.column {
+                    path = path.line_to(Point::new(x, baseline(leg.depth - 1) + 8.0));
+                }
+                scene.push(
+                    SceneNode::new(NodeKind::Path { path: path.line_to(tip), style: ShapeStyle::stroked(color, stroke) })
+                        .with_id(format!("abyss-difference-{}-{}-{side}", leg.depth, leg.column))
+                        .with_role(SemanticRole::Edge),
+                );
             }
-            let gap = font * 0.78;
-            let result_x = column_x(leg.column);
-            let result_y = baseline(leg.depth);
-            let endpoint_x = column_x(endpoint_column);
-            let endpoint_y = baseline(endpoint.slice);
-            let (from, to) = if endpoint.slice == leg.depth {
-                (Point::new(result_x, result_y - gap), Point::new(endpoint_x, endpoint_y - gap))
-            }
-            else if endpoint.slice < leg.depth {
-                (Point::new(result_x, result_y - gap), Point::new(endpoint_x, endpoint_y + gap))
-            }
-            else {
-                (Point::new(result_x, result_y + gap), Point::new(endpoint_x, endpoint_y - gap))
-            };
-            let tracked_leg = Some(leg.column) == tracked || Some(endpoint_column) == tracked;
-            let color = if tracked_leg { ABYSS_RED } else { ABYSS_INK };
-            let width = if tracked_leg { 2.4 } else { 1.3 };
-            scene.push(line(
-                &format!("abyss-difference-{}-{}-{side}", leg.depth, leg.column),
-                from,
-                to,
-                color,
-                width,
-                Some([4.0, 3.0]),
-                SemanticRole::Edge,
-            ));
         }
     }
     for (row, lane) in lanes.rows.iter().enumerate() {
@@ -3190,10 +3168,10 @@ mod tests {
         assert_eq!(figure.view, AbyssView::Positions);
         let lanes = figure.lanes.as_ref().expect("sparse rows carry the original positions");
         assert_eq!(lanes.rows[1].cells[1].position, 2);
-        assert_eq!(lanes.rows[1].cells[1].position, 2);
         assert_eq!(lanes.rows[1].cells[1].parent, None);
         assert_eq!(lanes.rows[0].cells[3].parent, Some(2));
-        assert!(report.svg.contains("id=\"abyss-leg-0-3\""));
+        assert!(!report.svg.contains("abyss-leg-"));
+        assert_eq!(svg_lines(&report.svg, "abyss-difference-").len(), 4);
         assert!(!report.svg.contains("official whY"));
         assert!(!report.svg.contains("each row is a lane"));
     }
@@ -3258,8 +3236,25 @@ mod tests {
         let r10: Vec<_> = figure.difference_legs.iter().filter(|leg| leg.depth == 10).collect();
         assert_eq!(r10.iter().map(|leg| leg.value.as_str()).collect::<Vec<_>>(), vec!["17", "1"]);
         let tracked = abyss_with(SystemId::OmegaY, "1,6,30,155,575,1046,867", None, Some(6)).unwrap();
-        assert!(tracked.svg.contains("stroke=\"#bc351d\""));
-        assert_eq!(tracked.summary.abyss.as_ref().unwrap().tracked, Some(6));
+        let selected = tracked.summary.abyss.as_ref().unwrap();
+        assert_eq!(selected.tracked, Some(6));
+        for address in [(2, 2), (3, 6), (5, 6), (8, 2), (10, 6)] {
+            assert!(selected.tracked_cells.contains(&address));
+        }
+        assert!(!report.svg.contains("abyss-leg-"));
+        assert!(!report.svg.contains("stroke-dasharray"));
+        assert_eq!(svg_lines(&report.svg, "abyss-difference-").len(), 106);
+        // The leg from 19 stays vertical past 82 and only turns below 112.
+        let path = attr(svg_line(&report.svg, "abyss-difference-5-6-subtrahend"), "d");
+        let points: Vec<_> =
+            path.split_whitespace().map(|s| s.trim_start_matches(['M', 'L']).parse::<f64>().unwrap()).collect();
+        let coord = |cell, axis| attr(svg_line(&report.svg, cell), axis).parse::<f64>().unwrap();
+        assert_eq!(points.len(), 6);
+        assert_eq!(points[0], coord("abyss-cell-2-2", "x"));
+        assert_eq!(points[0], points[2]);
+        assert!(points[3] > coord("abyss-cell-4-4", "y"));
+        assert_eq!(points[4], coord("abyss-cell-5-6", "x"));
+        assert!(points[5] < coord("abyss-cell-5-6", "y"));
     }
 
     #[test]
@@ -3673,8 +3668,10 @@ mod tests {
         assert_eq!(figure.tracked, Some(3));
         assert_eq!(figure.tracked_legs.len(), 1);
         assert_eq!(figure.tracked_legs[0].parent, 2);
-        assert!(report.svg.contains("id=\"abyss-leg-0-3\""));
-        assert!(report.svg.contains("id=\"abyss-difference-1-2-minuend\""));
+        assert!(figure.tracked_cells.contains(&(1, 2)));
+        for side in ["minuend", "subtrahend"] {
+            assert_eq!(attr(svg_line(&report.svg, &format!("abyss-difference-1-2-{side}")), "stroke"), "#bc351d");
+        }
         assert_eq!(figure.difference_legs.len(), 2);
         let tracked_difference =
             figure.difference_legs.iter().find(|leg| leg.depth == 1 && leg.column == 2).expect("the visible difference cell");
