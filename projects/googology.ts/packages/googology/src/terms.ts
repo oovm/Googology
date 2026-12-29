@@ -2397,49 +2397,107 @@ function bmsRows(text: string): number {
     return column[1].split(',').length;
 }
 
-function validateBlockRecord(
-    record: {
-        readonly root?: number;
-        readonly activeRow?: number;
-        readonly width?: number;
-        readonly good: readonly string[];
-        readonly bad: readonly string[];
-        readonly copies: string;
-        readonly added: readonly string[];
-        readonly result: string;
-    },
-    term: string,
+/** Check the saved word boundaries without executing the requested operation. */
+function validateYBlock(
+    record: StoredSplit,
     system: SystemId,
+    source: string,
+    index: string,
     where: string,
 ): void {
-    if (record.root !== undefined && record.root > record.good.length) {
-        samplingInvalid(`${where}.root`, `${where}.root points past the retained prefix ${record.good.length}`, {
-            expected: `<= ${record.good.length}`,
-            value: record.root,
-        });
+    const copies = BigInt(record.copies);
+    const input = source.split(',');
+    const last = input.pop();
+    const output = record.result === '0' ? [] : record.result.split(',');
+    const width = record.width;
+    if (width === undefined || (width === 0 ? copies !== 0n : copies !== BigInt(index))) {
+        samplingInvalid(where, `${where}.copies or width contradicts the selected index`);
     }
-    if (system === 'bms' && record.activeRow !== undefined && record.activeRow >= bmsRows(term)) {
-        samplingInvalid(`${where}.activeRow`, `${where}.activeRow points outside the ${bmsRows(term)}-row matrix`, {
-            value: record.activeRow,
-        });
+    if (BigInt(output.length - input.length) !== copies * BigInt(width) || input.some((x, i) => output[i] !== x)) {
+        samplingInvalid(where, `${where}.result contradicts the retained prefix or copy count`);
+    }
+    if (system === '0-y' && copies > 0n) {
+        // This split describes the final tape, including earlier rounds in good.
+        if (record.head === undefined || record.removed === undefined || record.root !== record.good.length - 1 ||
+            width !== record.bad.length + 1 || width !== record.added.length + 1) {
+            samplingInvalid(where, `${where} has an inconsistent last-round 0-y split`);
+        }
+        const tape = [...record.good, ...record.bad, record.head, ...record.added];
+        const digit = (token: string) => token === '()' ? '1' : /^\(([1-9][0-9]*)(?:,[1-9][0-9]*)*\)$/.exec(token)?.[1];
+        if (digit(record.removed) === undefined || tape.length !== output.length || tape.some((token, i) => digit(token) !== output[i])) {
+            samplingInvalid(where, `${where} has an invalid pending tail or tape inconsistent with the result`);
+        }
+    } else if (record.head !== undefined || record.removed !== last || width !== record.bad.length ||
+        (width > 0 && record.root !== record.good.length) || (width === 0 && record.root !== undefined) ||
+        [...record.good, ...record.bad].join(',') !== input.join(',') || record.added.join(',') !== output.slice(input.length).join(',')) {
+        samplingInvalid(where, `${where} contradicts the original word or its added columns`);
+    }
+}
+
+type StoredSplit = Pick<BlockExpansionRecord, 'good' | 'bad' | 'added' | 'width' | 'head' | 'root' | 'activeRow' | 'removed' | 'result'> & {
+    readonly copies: string | bigint;
+};
+
+// A saved output may suppress all-zero bottom rows. Compare the recorded
+// columns at their original height without re-running the expansion.
+function matchesBmsOutput(columns: readonly string[], result: string, height: number): boolean {
+    const visible = result.match(/\([^()]*\)/g) ?? [];
+    if (visible.join('') !== result || visible.length !== columns.length) return false;
+    const rows = bmsRows(result);
+    if (rows > height || height > 16) return false;
+    const padding = Array<string>(height - rows).fill('0');
+    let lastNonzero = rows === 0;
+    for (const [i, token] of visible.entries()) {
+        const values = token === '()' ? [] : token.slice(1, -1).split(',');
+        if (values.length !== rows || '(' + [...values, ...padding].join(',') + ')' !== columns[i]) return false;
+        if (values[rows - 1] !== '0') lastNonzero = true;
+    }
+    return lastNonzero;
+}
+
+/** Structural checks shared by run records and saved samples. */
+export function validateBlockRecord(
+    record: StoredSplit,
+    system: SystemId,
+    source: string,
+    index: string,
+    rule: string,
+    where: string,
+): void {
+    if (!samplingRuleRegistered(system, rule)) samplingInvalid(where, where + ' carries an unrelated rule');
+    if (system === '0-y' || system === '1-y' || system === 'w-y') {
+        validateYBlock(record, system, source, index, where);
+        return;
+    }
+    if (system !== 'prss' && system !== 'pss' && system !== 'bms') {
+        samplingInvalid(where, where + ' cannot carry a block');
+    }
+    if ((record.root !== undefined && record.root > record.good.length) ||
+        (record.bad.length > 0 && record.root !== record.good.length)) {
+        samplingInvalid(where + '.root', where + ' root disagrees with its retained prefix');
+    }
+    const height = bmsRows(source);
+    if (system === 'bms' && rule !== 'bms/fundamental-sequence@' + (height >= 2 ? '2' : '1')) {
+        samplingInvalid(where + '.rule', where + ' rule disagrees with the input matrix height');
+    }
+    if (system === 'bms' && record.activeRow !== undefined && record.activeRow >= height) {
+        samplingInvalid(where + '.activeRow', where + ' activeRow points outside the input matrix');
     }
     const copies = BigInt(record.copies);
-    if (BigInt(record.added.length) !== BigInt(record.bad.length) * copies) {
-        samplingInvalid(`${where}.copies`, `${where}.added has ${record.added.length} columns, but ${record.bad.length} bad columns times ${copies} copies`, {
-            expected: record.bad.length * Number(copies),
-            value: record.copies,
-        });
+    if (copies !== (record.bad.length ? BigInt(index) + 1n : 0n) || BigInt(record.added.length) !== BigInt(record.bad.length) * copies) {
+        samplingInvalid(where + '.copies', where + ' copies disagree with the selected index or added columns');
     }
-    if (system === 'bms' || system === 'pss' || system === 'prss') {
-        const joiner = system === 'prss' ? ',' : '';
-        const expected = [...record.good, ...record.added].join(joiner);
-        if (record.result !== expected) {
-            samplingInvalid(`${where}.result`, `${where}.result must equal retained good columns followed by the added copies`, {
-                expected,
-                value: record.result,
-            });
-        }
+    const original = system === 'prss' ? source.split(',') : source.match(/\([^()]*\)/g) ?? [];
+    const removed = original.pop();
+    const prefix = [...record.good, ...record.bad];
+    if ((record.removed !== undefined && record.removed !== removed) || prefix.length !== original.length ||
+        prefix.some((column, i) => column !== original[i])) {
+        samplingInvalid(where, where + ' contradicts its source columns');
     }
+    const columns = [...record.good, ...record.added];
+    const valid = system === 'bms' ? matchesBmsOutput(columns, record.result, height)
+        : record.result === (columns.join(system === 'prss' ? ',' : '') || '0');
+    if (!valid) samplingInvalid(where + '.result', where + ' result contradicts its good and added columns');
 }
 
 /** Parses and strictly validates a saved fundamental-sequence sampling record. */
@@ -2477,6 +2535,7 @@ export function parseSamplingRecord(value: unknown): SamplingRecord {
     if (raw.entries.length === 0 && stop === undefined) {
         samplingInvalid('entries', 'a sampling record needs at least one entry or a recorded stop');
     }
+    let firstRule: string | undefined;
     const entries: SamplingEntryRecord[] = raw.entries.map((item, offset) => {
         const where = `entries[${offset}]`;
         const entry = samplingObject(item, where);
@@ -2489,25 +2548,40 @@ export function parseSamplingRecord(value: unknown): SamplingRecord {
             });
         }
         if (system === 'bms') {
-            const expectedRule = `bms/fundamental-sequence@${bmsRows(term) >= 2 ? 2 : 1}`;
+            const expectedRule = `bms/fundamental-sequence@${bmsRows(source) >= 2 ? 2 : 1}`;
             if (rule !== expectedRule) {
-                samplingInvalid(`${where}.rule`, `${where}.rule must match the ${bmsRows(term)}-row matrix height`, {
+                samplingInvalid(`${where}.rule`, `${where}.rule must match the ${bmsRows(source)}-row input matrix height`, {
                     expected: expectedRule,
                     value: rule,
                 });
             }
         }
+        firstRule ??= rule;
+        if (rule !== firstRule) {
+            samplingInvalid(where + '.rule', 'one sampling record fixes one rule setting; got ' + firstRule + ', ' + rule, {
+                expected: firstRule,
+                value: rule,
+            });
+        }
         const bms = entry.bms === undefined ? undefined : parseBmsRecord(entry.bms, `${where}.bms`, term);
         const y = entry.y === undefined ? undefined : parseYRecord(entry.y, `${where}.y`, term);
         const block = entry.block === undefined ? undefined : parseBlockRecord(entry.block, `${where}.block`, term, system);
         if (block !== undefined) {
-            validateBlockRecord(block, term, system, `${where}.block`);
+            validateBlockRecord(block, system, source, index, rule, where + '.block');
         }
         if (bms !== undefined) {
-            validateBlockRecord(bms, term, system, `${where}.bms`);
+            if (system !== 'bms') samplingInvalid(where, 'a BMS snapshot requires the bms system');
+            validateBlockRecord(bms, system, source, index, rule, where + '.bms');
         }
         if (y !== undefined) {
-            validateBlockRecord(y, term, system, `${where}.y`);
+            if (system !== '0-y') samplingInvalid(where, 'a Y tape requires the 0-y system');
+            validateYBlock(y, system, source, index, where + '.y');
+            if (block && (block.removed !== y.removed || block.activeRow !== y.activeRow || block.head !== y.head ||
+                (['good', 'bad', 'added', 'candidates'] as const).some(
+                    (key) => JSON.stringify(block[key]) !== JSON.stringify(y[key] ?? []),
+                ))) {
+                samplingInvalid(where, where + ' carries conflicting y and block records');
+            }
         }
         return {
             index,
@@ -2518,13 +2592,10 @@ export function parseSamplingRecord(value: unknown): SamplingRecord {
             ...(block === undefined ? {} : { block }),
         };
     });
-    const rules = [...new Set(entries.map((entry) => entry.rule))];
-    if (rules.length > 1) {
-        const position = entries.findIndex((entry) => entry.rule !== rules[0]);
-        samplingInvalid(`entries[${position}].rule`, `one sampling record fixes one rule setting; got ${rules.join(', ')}`, {
-            expected: rules[0],
-            value: entries[position]?.rule,
-        });
+    for (const [offset, entry] of entries.entries()) {
+        if (entry.block?.rule !== undefined && entry.block.rule !== entry.rule) {
+            samplingInvalid('entries[' + offset + '].block.rule', 'the block rule contradicts its sampling entry');
+        }
     }
     return {
         schema: 1,

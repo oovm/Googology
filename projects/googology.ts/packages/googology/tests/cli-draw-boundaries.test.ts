@@ -27,9 +27,7 @@ function run(args: readonly string[], cwd = repoRoot) {
 }
 
 function tempDir(t: { after: (fn: () => void) => void }): string {
-    const local = 'E:\\vmz 全栈开发\\.acceptance\\_tmp';
-    const base = existsSync(local) ? local : tmpdir();
-    const dir = mkdtempSync(path.join(base, 'googology-cli-draw-'));
+    const dir = mkdtempSync(path.join(tmpdir(), 'googology-cli-draw-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     return dir;
 }
@@ -202,6 +200,55 @@ test('R2 block drawing binds the record to system, term, selected step and outpu
     const legacyResult = run(['draw', term, '--kind', 'block', '--record', legacyPath]);
     assert.equal(legacyResult.status, 2);
     assert.match(legacyResult.stderr, /legacy field alias/);
+});
+
+test('Generated cells align with the output after saving and reloading either record format', (t) => {
+    const dir = tempDir(t);
+    for (const [source, index, expected, start] of [
+        [notation.zeroY.parse('1,2,5,3'), 1n, ['2', '5'], 3],
+        [notation.zeroY.parse('1,3,5'), 2n, ['4', '6', '7', '9'], 2],
+        [notation.zeroY.parse('1,3'), 1n, ['2'], 1],
+        [notation.prss.parse('1'), 1n, [], 0],
+        [notation.bms.parse('(0,0)(1,1)'), 1n, ['0', '1'], 0],
+        [notation.zeroY.parse('1,3,5'), 0n, [], 2],
+        [notation.zeroY.parse('1,2,1'), 2n, [], 2],
+        [notation.oneY.parse('1,3,5'), 1n, ['4', '7'], 2],
+        [notation.omegaY.parse('1,4,16'), 1n, ['15', '57'], 2],
+    ] as const) {
+        const args = ['draw', source.system + ':' + source.text, '--kind', 'block', '--index', String(index)];
+        const direct = run(args);
+        assert.equal(direct.status, 0, direct.stderr);
+        const cells = new Map([...direct.stdout.matchAll(/<text id="([^"]+)"[^>]* x="([^"]+)"[^>]*>([^<]+)</g)]
+            .map(([, id, x, value]) => [id, { x, value }] as const));
+        assert.equal(cells.has('block-row-1'), expected.length > 0);
+        expected.forEach((value, i) => {
+            const suffix = source.system === 'bms' ? '-r0' : '';
+            const cell = cells.get('block-copy-' + i + suffix);
+            assert.equal(cell?.value, value);
+            assert.deepEqual(cell, cells.get('block-output-' + (start + i) + suffix));
+        });
+        const saved = operations.toRunRecord(operations.run(source, { op: 'fs', indices: [index] }));
+        const samples = operations.toSamplingRecord(source.fundamentalSequence().sample({ indices: [index] }));
+        for (const record of [saved, samples]) {
+            const replay = run([...args, '--record', writeJson(path.join(dir, 'record.json'), record)]);
+            assert.equal(replay.status, 0, replay.stderr);
+            assert.equal(replay.stdout, direct.stdout);
+        }
+    }
+});
+
+test('a changed Y tape conflicts with the second copy in a stored record', (t) => {
+    const dir = tempDir(t);
+    const source = notation.zeroY.parse('1,3,5');
+    const saved = operations.toRunRecord(operations.run(source, { op: 'fs', indices: [2n] }));
+    const step = saved.steps[0]!;
+    const wrong = { ...saved, steps: [{ ...step, y: { ...step.y, head: '(8)' } }] };
+    const replay = run(['draw', '0-y:1,3,5', '--kind', 'block', '--record', writeJson(path.join(dir, 'wrong.json'), wrong)]);
+    assert.equal(replay.status, 2);
+    assert.match(replay.stderr, /conflicting y and block/);
+    const sampling = operations.toSamplingRecord(source.fundamentalSequence().sample({ indices: [2n] }));
+    const entry = sampling.entries[0]!;
+    assert.throws(() => operations.parseSamplingRecord({ ...sampling, entries: [{ ...entry, block: { ...entry.block, head: '(8)' } }] }), /tape inconsistent/);
 });
 
 test('R3 a sampling record fixes one rule setting across its entries', (t) => {

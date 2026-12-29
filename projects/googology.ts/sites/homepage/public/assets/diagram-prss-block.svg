@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="416" height="260" viewBox="0 0 416 260">
-  <rect id="background" data-role="background" x="0" y="0" width="416" height="260" fill="#ffffff"/>
-  <text id="block-row-0" data-role="tick" x="18" y="34" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#6a7683">input</text>
-  <text id="block-row-1" data-role="tick" x="18" y="110" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#6a7683">copy</text>
-  <text id="block-row-2" data-role="tick" x="18" y="186" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#6a7683">output</text>
-  <text id="block-input-0" data-role="node" x="122" y="50" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#15191f">1</text>
-  <text id="block-input-1" data-role="node" x="198" y="50" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#15191f">2</text>
-  <line id="block-changed-1" data-role="edge" x1="170" y1="24" x2="226" y2="24" stroke="#0d7490" stroke-width="1.4"/>
-  <text id="block-input-2" data-role="node" x="274" y="50" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#15191f">3</text>
-  <line id="block-changed-2" data-role="edge" x1="246" y1="24" x2="302" y2="24" stroke="#0d7490" stroke-width="1.4"/>
-  <text id="block-input-3" data-role="node" x="350" y="50" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#6a7683">3</text>
-  <line id="block-removed-3" data-role="label" x1="322" y1="46" x2="378" y2="46" stroke="#b91c1c" stroke-width="1.4"/>
-  <text id="block-copy-group-0" data-role="label" x="198" y="105" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="middle" fill="#6a7683">k=0</text>
-  <text id="block-copy-0" data-role="node" x="198" y="126" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#15191f">2</text>
-  <text id="block-copy-1" data-role="node" x="274" y="126" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#15191f">3</text>
-  <text id="block-output-0" data-role="node" x="122" y="202" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#15191f">1</text>
-  <text id="block-output-1" data-role="node" x="198" y="202" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#15191f">2</text>
-  <text id="block-output-2" data-role="node" x="274" y="202" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="middle" fill="#15191f">3</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="332" height="214" viewBox="0 0 332 214">
+  <rect id="background" data-role="background" x="0" y="0" width="332" height="214" fill="#ffffff"/>
+  <text id="block-row-0" data-role="tick" x="16" y="38" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#6a7683">input</text>
+  <text id="block-row-1" data-role="tick" x="16" y="114" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#6a7683">copy</text>
+  <text id="block-row-2" data-role="tick" x="16" y="190" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" text-anchor="start" fill="#6a7683">output</text>
+  <text id="block-input-0" data-role="node" x="110" y="40" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" text-anchor="middle" fill="#15191f">1</text>
+  <text id="block-input-1" data-role="node" x="170" y="40" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" text-anchor="middle" fill="#15191f">2</text>
+  <line id="block-changed-1" data-role="edge" x1="152" y1="14" x2="200" y2="14" stroke="#6a7683" stroke-width="1.6"/>
+  <text id="block-input-2" data-role="node" x="230" y="40" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" text-anchor="middle" fill="#15191f">3</text>
+  <line id="block-changed-2" data-role="edge" x1="200" y1="14" x2="248" y2="14" stroke="#6a7683" stroke-width="1.6"/>
+  <text id="block-input-3" data-role="node" x="290" y="40" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" text-anchor="middle" fill="#6a7683">3</text>
+  <line id="block-removed-3" data-role="label" x1="274" y1="32.3" x2="306" y2="32.3" stroke="#6a7683" stroke-width="1.6"/>
+  <text id="block-copy-group-0" data-role="label" x="200" y="89" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" text-anchor="middle" fill="#6a7683">k=0</text>
+  <text id="block-copy-0" data-role="node" x="170" y="116" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" text-anchor="middle" fill="#15191f">2</text>
+  <text id="block-copy-1" data-role="node" x="230" y="116" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" text-anchor="middle" fill="#15191f">3</text>
+  <text id="block-output-0" data-role="node" x="110" y="192" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" text-anchor="middle" fill="#15191f">1</text>
+  <text id="block-output-1" data-role="node" x="170" y="192" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" text-anchor="middle" fill="#15191f">2</text>
+  <text id="block-output-2" data-role="node" x="230" y="192" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="22" text-anchor="middle" fill="#15191f">3</text>
 </svg>

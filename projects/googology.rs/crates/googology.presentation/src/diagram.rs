@@ -94,8 +94,6 @@ impl From<GogError> for DiagramError {
 }
 
 const FONT_FAMILY: &str = "ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif";
-const ACCENT: Color = Color::rgb(13, 116, 144);
-const LAST: Color = Color::rgb(185, 28, 28);
 const PAPER: Color = Color::rgb(255, 255, 255);
 
 /// 单个山图中绘制的最大列数。
@@ -1581,7 +1579,6 @@ fn push_sparse_abyss_edge(
 // 块展开图（只读记录，不执行展开）
 // -------------------------------------------------------------------------
 
-#[allow(clippy::too_many_arguments)]
 fn parse_tuple_components(token: &str) -> Option<Vec<String>> {
     let trimmed = token.trim();
     let inner = trimmed.strip_prefix('(')?.strip_suffix(')')?;
@@ -1591,7 +1588,76 @@ fn parse_tuple_components(token: &str) -> Option<Vec<String>> {
     Some(inner.split(',').map(|part| part.trim().to_string()).collect())
 }
 
-#[allow(clippy::too_many_arguments)]
+// A 0-Y tape column lists its read-back values top first. The empty
+// column denotes the implicit unit. This is a projection, not a new step.
+fn zero_y_digit(column: &str) -> std::result::Result<String, DiagramError> {
+    let invalid = || DiagramError::invalid_option("record", "invalid 0-y tape column");
+    let digits = parse_tuple_components(column).ok_or_else(invalid)?;
+    if digits.iter().any(|digit| !matches!(digit.parse::<u64>(), Ok(1..))) {
+        return Err(invalid());
+    }
+    Ok(digits.into_iter().next().unwrap_or_else(|| "1".into()))
+}
+
+struct BlockRows {
+    original: Vec<String>,
+    start: usize,
+    width: usize,
+    generated: Vec<String>,
+    pending: Option<String>,
+}
+
+fn y_block_rows(
+    system: SystemId,
+    input: Option<&str>,
+    record: &DiagramBlock,
+    output: &[String],
+) -> std::result::Result<BlockRows, DiagramError> {
+    let invalid = |reason| DiagramError::invalid_option("record", reason);
+    let source = input.ok_or_else(|| invalid("a Y block requires the original word"))?;
+    let original = split_columns(source);
+    let start = original.len().checked_sub(1).ok_or_else(|| invalid("missing Y input tail"))?;
+    let kept = &original[..start];
+    let result = if record.result == "0" { &[][..] } else { output };
+    let generated = result.strip_prefix(kept).ok_or_else(|| invalid("the Y result contradicts the retained input"))?;
+    let width = record.width.ok_or_else(|| invalid("missing Y block width"))?;
+    if (width as u128) * u128::from(record.copies) != generated.len() as u128 {
+        return Err(invalid("the Y width and copy count contradict the output length"));
+    }
+    let pending = if system == SystemId::ZeroY && record.copies > 0 {
+        // Only the LAST round is split into good, bad, head and added.
+        // Its good part can already include earlier generated rounds.
+        let head = record.head.as_ref().ok_or_else(|| invalid("missing 0-y head"))?;
+        if record.good.is_empty()
+            || record.root != Some(record.good.len() - 1)
+            || width != record.bad.len() + 1
+            || width != record.added.len() + 1
+        {
+            return Err(invalid("the 0-y root or last-round width contradicts the tape"));
+        }
+        let tape = record.good.iter().chain(&record.bad).chain([head]).chain(&record.added);
+        let values = tape.map(|col| zero_y_digit(col)).collect::<std::result::Result<Vec<_>, _>>()?;
+        if values != result {
+            return Err(invalid("the 0-y tape contradicts its result"));
+        }
+        Some(zero_y_digit(record.removed.as_deref().ok_or_else(|| invalid("missing pending 0-y tail"))?)?)
+    }
+    else {
+        if record.head.is_some()
+            || record.removed.as_ref() != original.last()
+            || width != record.bad.len()
+            || record.root != (width > 0).then_some(record.good.len())
+            || record.good.iter().chain(&record.bad).ne(kept)
+            || record.added != generated
+            || (width == 0 && record.copies != 0)
+        {
+            return Err(invalid("the Y block contradicts its input, generated columns or removed tail"));
+        }
+        None
+    };
+    Ok(BlockRows { original, start, width, generated: generated.to_vec(), pending })
+}
+
 fn block_figure(
     system: SystemId,
     version: &str,
@@ -1601,41 +1667,73 @@ fn block_figure(
     let label_text = input.unwrap_or("").to_string();
     let normalized = record.result.clone();
     let matrix_system = matches!(system, SystemId::Bms | SystemId::Pss);
-
-    let mut original: Vec<String> = record.good.iter().chain(record.bad.iter()).cloned().collect();
-    if let Some(removed) = &record.removed {
-        original.extend(split_columns(removed));
-    }
-    else if let Some(text) = input {
-        let supplied = split_columns(text);
-        if supplied.len() > original.len() && supplied.starts_with(&original) {
-            original = supplied;
+    if let Some(rule) = &record.rule {
+        if !sampling_rule_allowed(system, rule) {
+            return Err(DiagramError::invalid_option("record.rule", "the block rule belongs to another system or version"));
         }
     }
+
+    let final_tokens = split_columns(&normalized);
+    let y_word = matches!(system, SystemId::ZeroY | SystemId::OneY | SystemId::OmegaY);
     let good_len = record.good.len();
     let bad_len = record.bad.len();
-    let copy_width = if bad_len == 0 { 1 } else { bad_len };
-    let max_added = 12usize;
-    let max_final = 12usize;
+    let BlockRows { original, start, width: copy_width, generated, pending } = if y_word {
+        y_block_rows(system, input, record, &final_tokens)?
+    }
+    else {
+        let mut original: Vec<String> = record.good.iter().chain(&record.bad).cloned().collect();
+        if let Some(text) = input {
+            let supplied = split_columns(text);
+            if supplied.len() != original.len() + 1
+                || !supplied.starts_with(&original)
+                || record.removed.as_ref().is_some_and(|removed| Some(removed) != supplied.last())
+            {
+                return Err(DiagramError::invalid_option("input", "the block split contradicts its original term"));
+            }
+            original = supplied;
+        }
+        else if let Some(removed) = &record.removed {
+            original.push(removed.clone());
+        }
+        if !record.added.is_empty() || record.copies == 0 {
+            let copied = record.good.iter().chain(&record.added);
+            let valid = if system == SystemId::Bms {
+                let height = original.first().and_then(|col| parse_tuple_components(col)).map_or(0, |rows| rows.len());
+                let parts = copied.map(|col| parse_tuple_components(col)).collect::<Option<Vec<_>>>();
+                parts.is_some_and(|columns| {
+                    let retained =
+                        columns.iter().filter_map(|col| col.iter().rposition(|v| v != "0")).max().map_or(0, |r| r + 1);
+                    columns.len() == final_tokens.len()
+                        && columns.iter().zip(&final_tokens).all(|(col, result)| {
+                            col.len() == height && retained <= height && format!("({})", col[..retained].join(",")) == *result
+                        })
+                })
+            }
+            else if record.result == "0" {
+                record.good.is_empty() && record.added.is_empty()
+            }
+            else {
+                copied.eq(&final_tokens)
+            };
+            if !valid || bad_len as u128 * u128::from(record.copies) != record.added.len() as u128 {
+                return Err(DiagramError::invalid_option("record", "the copies contradict the recorded result"));
+            }
+        }
+        BlockRows { original, start: good_len, width: bad_len.max(1), generated: record.added.clone(), pending: None }
+    };
     let max_columns = 16usize;
-    let missing_added = record.added.is_empty() && record.copies > 0;
-    let copy_tokens: Vec<String> = record.added.iter().take(max_added).cloned().collect();
-    let final_tokens = split_columns(&normalized);
-    let final_shown = final_tokens.len().min(max_final);
-    let display_columns =
-        original.len().max(good_len + copy_tokens.len()).max(final_tokens.len().min(max_final)).clamp(1, max_columns);
-    let truncated = original.len() > display_columns
-        || record.added.len() > max_added
-        || final_tokens.len() > max_final
-        || good_len + copy_tokens.len() > display_columns;
-
+    let pending_column = start + generated.len();
+    let total_columns = original.len().max(pending_column + usize::from(pending.is_some())).max(final_tokens.len());
+    let display_columns = total_columns.clamp(1, max_columns);
+    let truncated = total_columns > display_columns;
+    let missing_added = generated.is_empty() && record.copies > 0;
     let input_shown = &original[..original.len().min(display_columns)];
-    let copy_shown = &copy_tokens[..copy_tokens.len().min(display_columns.saturating_sub(good_len))];
-    let output_shown = &final_tokens[..final_shown.min(display_columns)];
+    let copy_shown = &generated[..generated.len().min(display_columns.saturating_sub(start))];
+    let output_shown = &final_tokens[..final_tokens.len().min(display_columns)];
 
     let component_rows = |token: &str| -> Vec<String> {
         if matrix_system {
-            parse_tuple_components(token).unwrap_or_else(|| vec![token.to_string()])
+            parse_tuple_components(token).filter(|rows| !rows.is_empty()).unwrap_or_else(|| vec![token.to_string()])
         }
         else {
             vec![token.to_string()]
@@ -1655,27 +1753,62 @@ fn block_figure(
         1
     };
 
-    let size = 16.0;
-    let delta_size = 12.0;
-    let line_height = 24.0;
+    let size = 22.0;
+    let delta_size = 15.0;
+    let line_height = 30.0;
     let row_pad_top = 36.0;
-    let tape_pad_bottom = 16.0;
-    let tape_height = row_pad_top + matrix_height as f64 * line_height + tape_pad_bottom;
-    let top_margin = 14.0;
-    let row_top = [top_margin, top_margin + tape_height, top_margin + 2.0 * tape_height];
+    let tape_height = row_pad_top + matrix_height as f64 * line_height + 10.0;
+    let has_copy = !generated.is_empty() || missing_added;
+    let top_margin = 4.0;
+    let row_top = [top_margin, top_margin + tape_height, top_margin + if has_copy { 2.0 } else { 1.0 } * tape_height];
+    let atomic_y = |tape: usize| row_top[tape] + row_pad_top + matrix_height.saturating_sub(1) as f64 * line_height / 2.0;
+    // Reserve space on the right of the actual cell, including long deltas.
+    let mut deltas = Vec::new();
+    let mut inset = vec![0.0f64; display_columns];
+    if matrix_system {
+        for (offset, token) in copy_shown.iter().enumerate().skip(copy_width) {
+            let column = start + offset;
+            let Some(template) = record.bad.get(offset % copy_width).and_then(|value| parse_tuple_components(value))
+            else {
+                continue;
+            };
+            let Some(actual) = parse_tuple_components(token)
+            else {
+                continue;
+            };
+            for (row, (before, after)) in template.iter().zip(&actual).enumerate() {
+                let (Ok(a), Ok(b)) = (before.parse::<i64>(), after.parse::<i64>())
+                else {
+                    continue;
+                };
+                let change = i128::from(b) - i128::from(a);
+                if change != 0 {
+                    let text = format!("{change:+}");
+                    let dx = text_width(after, size) * 0.54 + 4.0;
+                    inset[column] = inset[column].max(dx + text_width(&text, delta_size) * 1.12 + 7.0);
+                    deltas.push((column, row, text, dx));
+                }
+            }
+        }
+    }
     let column_width = (0..display_columns)
         .map(|column| {
-            let mut widest = 76.0f64;
+            let mut widest = (if matrix_system { 76.0f64 } else { 60.0f64 }).max(2.0 * inset[column]);
             let mut consider = |token: &str| {
                 let rows = component_rows(token);
                 let inside = rows.iter().map(|part| text_width(part, size)).fold(0.0f64, f64::max);
-                widest = widest.max(inside + if matrix_system { 44.0 } else { 36.0 });
+                widest = widest.max(inside * 1.08 + 26.0);
             };
             if let Some(token) = input_shown.get(column) {
                 consider(token);
             }
-            if column >= good_len {
-                if let Some(token) = copy_shown.get(column - good_len) {
+            if column == pending_column {
+                if let Some(token) = &pending {
+                    consider(token);
+                }
+            }
+            if column >= start {
+                if let Some(token) = copy_shown.get(column - start) {
                     consider(token);
                 }
             }
@@ -1685,36 +1818,33 @@ fn block_figure(
             widest
         })
         .collect::<Vec<_>>();
-    let left = 84.0;
-    let right = 28.0;
+    let left = 80.0;
+    let right = 12.0;
     let width = left + column_width.iter().sum::<f64>() + right;
-    let height = top_margin + 3.0 * tape_height + 18.0;
+    let height = row_top[2] + row_pad_top + matrix_height.saturating_sub(1) as f64 * line_height + 22.0;
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
     for (row, name) in ["input", "copy", "output"].iter().enumerate() {
-        let mut node = label(
-            &format!("block-row-{row}"),
-            18.0,
-            row_top[row] + 20.0,
-            (*name).to_string(),
-            12.0,
-            ABYSS_MUTED,
-            TextAnchor::Start,
-            SemanticRole::Tick,
-        );
-        if let NodeKind::Text { style, .. } = &mut node.kind {
-            style.font_weight = Some(400);
+        if row != 1 || has_copy {
+            scene.push(label(
+                &format!("block-row-{row}"),
+                16.0,
+                atomic_y(row) - 2.0,
+                *name,
+                16.0,
+                ABYSS_MUTED,
+                TextAnchor::Start,
+                SemanticRole::Tick,
+            ));
         }
-        scene.push(node);
     }
     let column_x = |column: usize| left + column_width[..column].iter().sum::<f64>() + column_width[column] / 2.0;
     let cell_y = |tape: usize, row: usize| row_top[tape] + row_pad_top + row as f64 * line_height;
-    let atomic_y = |tape: usize| row_top[tape] + row_pad_top + (matrix_height.saturating_sub(1)) as f64 * line_height / 2.0;
 
     let mut drawn = 0usize;
     for (column, token) in input_shown.iter().enumerate() {
-        let removed = column >= good_len + bad_len;
-        let changed = column >= good_len && column < good_len + bad_len;
+        let removed = if y_word { pending.is_none() && column == start } else { column >= good_len + bad_len };
+        let changed = if pending.is_some() { column == start } else { column >= good_len && column < good_len + bad_len };
         let x = column_x(column);
         let color = if removed { ABYSS_MUTED } else { ABYSS_INK };
         if matrix_system {
@@ -1746,27 +1876,29 @@ fn block_figure(
             ));
             drawn += 1;
         }
-        if changed {
-            let half = column_width[column] / 2.0 - 10.0;
+        if changed && has_copy {
+            let half = column_width[column] / 2.0;
+            let first = if pending.is_some() { start } else { good_len };
+            let end = if pending.is_some() { start + 1 } else { good_len + bad_len };
+            let y = row_top[0] + 10.0;
             scene.push(line(
                 &format!("block-changed-{column}"),
-                Point::new(x - half, row_top[0] + 10.0),
-                Point::new(x + half, row_top[0] + 10.0),
-                ACCENT,
-                1.4,
+                Point::new(x - half + if column == first { 12.0 } else { 0.0 }, y),
+                Point::new(x + half - if column + 1 == end { 12.0 } else { 0.0 }, y),
+                ABYSS_MUTED,
+                1.6,
                 None,
                 SemanticRole::Edge,
             ));
         }
         if removed {
-            let half = column_width[column] / 2.0 - 10.0;
-            let y = if matrix_system { row_top[0] + row_pad_top - 8.0 } else { atomic_y(0) - 4.0 };
+            let half = column_width[column] / 2.0 - 14.0;
             scene.push(line(
                 &format!("block-removed-{column}"),
-                Point::new(x - half, y),
-                Point::new(x + half, y),
-                LAST,
-                1.4,
+                Point::new(x - half, cell_y(0, 0) - size * 0.35),
+                Point::new(x + half, cell_y(0, matrix_height - 1) - size * 0.35),
+                ABYSS_MUTED,
+                1.6,
                 None,
                 SemanticRole::Label,
             ));
@@ -1774,15 +1906,15 @@ fn block_figure(
     }
 
     for (offset, token) in copy_shown.iter().enumerate() {
-        let column = good_len + offset;
+        let column = start + offset;
         if copy_width > 0 && offset % copy_width == 0 {
-            let copy = offset / copy_width;
+            let copy = offset / copy_width + usize::from(y_word);
             scene.push(label(
                 &format!("block-copy-group-{copy}"),
-                column_x(column),
-                row_top[1] + 15.0,
+                (column_x(column) + column_x((column + copy_width - 1).min(display_columns - 1))) / 2.0,
+                row_top[1] + 9.0,
                 format!("k={copy}"),
-                12.0,
+                14.0,
                 ABYSS_MUTED,
                 TextAnchor::Middle,
                 SemanticRole::Label,
@@ -1820,45 +1952,34 @@ fn block_figure(
         }
     }
 
-    if matrix_system {
-        for (offset, token) in copy_shown.iter().enumerate() {
-            let copy = offset / copy_width;
-            let template_index = offset % copy_width;
-            if copy == 0 || template_index >= record.bad.len() {
-                continue;
-            }
-            let column = good_len + offset;
-            let Some(template) = record.bad.get(template_index).and_then(|value| parse_tuple_components(value))
-            else {
-                continue;
-            };
-            let Some(actual) = parse_tuple_components(token)
-            else {
-                continue;
-            };
-            for row in 0..template.len().min(actual.len()) {
-                let (Ok(before), Ok(after)) = (template[row].trim().parse::<i64>(), actual[row].trim().parse::<i64>())
-                else {
-                    continue;
-                };
-                let change = after - before;
-                if change == 0 {
-                    continue;
-                }
-                let text = if change > 0 { format!("+{change}") } else { change.to_string() };
-                let part_width = text_width(&actual[row], size);
-                scene.push(label(
-                    &format!("block-delta-{column}-{row}"),
-                    column_x(column) + part_width / 2.0 + 5.0,
-                    cell_y(1, row),
-                    text,
-                    delta_size,
-                    LAST,
-                    TextAnchor::Start,
-                    SemanticRole::Label,
-                ));
-            }
-        }
+    if let Some(tail) = pending.filter(|_| pending_column < display_columns) {
+        let x = column_x(pending_column);
+        let y = atomic_y(1);
+        let half = text_width(&tail, size) / 2.0 + 6.0;
+        scene.push(label("block-pending", x, y, tail, size, ABYSS_MUTED, TextAnchor::Middle, SemanticRole::Node));
+        scene.push(line(
+            "block-removed-pending",
+            Point::new(x - half, y - 6.0),
+            Point::new(x + half, y - 6.0),
+            ABYSS_MUTED,
+            1.6,
+            None,
+            SemanticRole::Label,
+        ));
+        drawn += 1;
+    }
+
+    for (column, row, text, dx) in deltas {
+        scene.push(label(
+            &format!("block-delta-{column}-{row}"),
+            column_x(column) + dx,
+            cell_y(1, row) - 5.0,
+            text,
+            delta_size,
+            ABYSS_MUTED,
+            TextAnchor::Start,
+            SemanticRole::Label,
+        ));
     }
 
     for (column, token) in output_shown.iter().enumerate() {
@@ -1917,7 +2038,7 @@ fn block_figure(
     if truncated {
         stop_message.push(format!(
             "the block record has {} appended columns and {} result tokens; the figure shows at most {max_columns} columns",
-            record.added.len(),
+            generated.len(),
             final_tokens.len()
         ));
     }
@@ -1934,7 +2055,7 @@ fn block_figure(
         normalized,
         nodes: drawn,
         edges: 0,
-        drawn: DiagramRange { from: 0, to: 0, count: display_columns as u32 },
+        drawn: DiagramRange { from: 0, to: display_columns.saturating_sub(1) as u64, count: display_columns as u32 },
         truncated: stopped,
         stop: stopped.then(|| DiagramStop {
             code: "diagram/truncated".to_string(),
@@ -3269,8 +3390,8 @@ mod tests {
     fn zero_y_block_marks_candidate_relation_and_tape_moments() {
         let record = DiagramBlock {
             root: Some(1),
-            active_row: Some(1),
-            width: Some(1),
+            active_row: Some(0),
+            width: Some(2),
             good: vec!["()".to_string(), "(2)".to_string()],
             bad: vec!["(5,3,2)".to_string()],
             copies: 1,
@@ -3290,12 +3411,18 @@ mod tests {
         assert_eq!(text_of(svg_line(&report.svg, "block-row-0")), "input");
         assert_eq!(text_of(svg_line(&report.svg, "block-row-1")), "copy");
         assert_eq!(text_of(svg_line(&report.svg, "block-row-2")), "output");
-        assert_eq!(text_of(svg_line(&report.svg, "block-input-2")), "(5,3,2)");
-        assert_eq!(text_of(svg_line(&report.svg, "block-input-3")), "(3)");
-        assert_eq!(text_of(svg_line(&report.svg, "block-copy-0")), "(5,3,2)");
-        assert_eq!(text_of(svg_line(&report.svg, "block-output-4")), "5");
-        assert!(report.svg.contains("block-changed-2"));
-        assert!(report.svg.contains("block-removed-3"));
+        for (column, value) in ["1", "2", "5", "3"].iter().enumerate() {
+            assert_eq!(text_of(svg_line(&report.svg, &format!("block-input-{column}"))), *value);
+        }
+        for (offset, value) in ["2", "5"].iter().enumerate() {
+            let copied = svg_line(&report.svg, &format!("block-copy-{offset}"));
+            let output = svg_line(&report.svg, &format!("block-output-{}", 3 + offset));
+            assert_eq!(text_of(copied), *value);
+            assert_eq!(attr(copied, "x"), attr(output, "x"));
+        }
+        assert_eq!(text_of(svg_line(&report.svg, "block-pending")), "3");
+        assert!(report.svg.contains("block-removed-pending"));
+        assert!(!report.svg.contains("block-removed-3"));
         assert!(!report.svg.contains("greater than target"));
         assert!(!report.svg.contains("smaller than target"));
         assert!(!report.svg.contains("before the last copy"));

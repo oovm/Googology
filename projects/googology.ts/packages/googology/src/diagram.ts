@@ -412,8 +412,8 @@ export function expansion(
 /**
  * Draws a recorded block expansion (`DiagramBlock` from a fundamental-sequence
  * report, a sample entry or a run step). The figure reads the record only; it
- * never re-executes the expansion, and skipped equal candidates stay rejected
- * dashed markers without a parent edge.
+ * never re-executes the expansion. Pass the original word as input for Y
+ * systems. A 0-Y pending tail is removed after the final growth round.
  */
 export function block(system: SystemId, input: string | undefined, record: DiagramBlock): Figure {
     return new RenderedFigure(service.diagramBlock(system, input, record));

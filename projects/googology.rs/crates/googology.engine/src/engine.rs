@@ -1553,8 +1553,8 @@ impl Engine {
                         reasoning,
                         reason: None,
                         bms: None,
+                        block: record.is_none().then(|| zero_y_deletion(value, &result)),
                         y: record,
-                        block: None,
                     }),
                     Ok((y::FsOutcome::NotApplicable(reason), _)) => Ok(FsReport {
                         status: "not-applicable",
@@ -2436,6 +2436,19 @@ fn block_event<T: serde::Serialize>(record: T, rule: &str) -> serde_json::Value 
     value
 }
 
+// No growth was selected (index zero or a successor). The driver still
+// removed the pending tail; record that event without inventing a Y root.
+fn zero_y_deletion(source: &y::ZeroY, result: &y::ZeroY) -> googology_presentation::diagram::DiagramBlock {
+    googology_presentation::diagram::DiagramBlock {
+        width: Some(0),
+        good: result.entries.iter().map(u64::to_string).collect(),
+        removed: source.entries.last().map(u64::to_string),
+        result: result.display(),
+        rule: Some("0-y/fundamental-sequence@1".into()),
+        ..Default::default()
+    }
+}
+
 fn one_y_block(record: one_y::ExpansionRecord) -> googology_presentation::diagram::DiagramBlock {
     googology_presentation::diagram::DiagramBlock {
         root: record.root,
@@ -2738,6 +2751,13 @@ impl Program for FsProgram {
                     });
                     if let Some(record) = record {
                         event["y"] = serde_json::to_value(record).unwrap_or(serde_json::Value::Null);
+                    }
+                    else {
+                        let mut deletion = block_event(zero_y_deletion(value, &next), "0-y/fundamental-sequence@1");
+                        if let Some(fields) = deletion.as_object_mut() {
+                            fields.retain(|_, value| !value.is_null());
+                        }
+                        event["block"] = deletion;
                     }
                     Ok(Outcome::Advanced { event, next: Value::ZeroY(next) })
                 }

@@ -10,6 +10,7 @@
 
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -46,6 +47,7 @@ import {
     toDerivationTraceRecord,
     toExpansionTraceRecord,
     toSamplingRecord,
+    validateBlockRecord,
 } from './terms.js';
 import type { Basis, CompareResult, ComparisonKind, DiagramKind, ExpansionMode, GrowthResult, SystemId } from './types.js';
 
@@ -1436,6 +1438,7 @@ function blockRecordConsistency(
     term: Term,
     stepText: string,
     rule: string,
+    index: string,
     where: string,
 ): void {
     if (record.rule !== undefined && record.rule !== rule) {
@@ -1448,38 +1451,7 @@ function blockRecordConsistency(
             params: { field: `${where}.result`, expected: stepText, value: record.result },
         });
     }
-    if (record.root !== undefined && record.root > record.good.length) {
-        throw new GoogologyError('diagram/invalid-option', `the ${where} root points past its retained prefix`, {
-            params: { field: `${where}.root`, value: record.root },
-        });
-    }
-    if (term.system === 'bms' && record.activeRow !== undefined) {
-        const column = /\(([^()]*)\)/.exec(stepText);
-        const rows = column === null ? 0 : column[1].split(',').length;
-        if (record.activeRow >= rows) {
-            throw new GoogologyError('diagram/invalid-option', `the ${where} activeRow points outside the matrix`, {
-                params: { field: `${where}.activeRow`, value: record.activeRow },
-            });
-        }
-    }
-    if (BigInt(record.added.length) !== BigInt(record.bad.length) * record.copies) {
-        throw new GoogologyError('diagram/invalid-option', `the ${where} copies disagree with its added columns`, {
-            params: {
-                field: `${where}.copies`,
-                expected: record.bad.length,
-                value: record.copies.toString(),
-            },
-        });
-    }
-    if (term.system === 'bms' || term.system === 'pss' || term.system === 'prss') {
-        const joiner = term.system === 'prss' ? ',' : '';
-        const expected = [...record.good, ...record.added].join(joiner);
-        if (record.result !== expected) {
-            throw new GoogologyError('diagram/invalid-option', `the ${where} result contradicts its good and added columns`, {
-                params: { field: `${where}.result`, expected, value: record.result },
-            });
-        }
-    }
+    validateBlockRecord(record, term.system, term.text, index, rule, where);
 }
 
 function blockFromRunRecord(
@@ -1565,7 +1537,7 @@ function blockFromRunRecord(
             if (primary === undefined) primary = step.block;
         } else if (term.system === '0-y' || term.system === '1-y' || term.system === 'w-y') {
             primary = step.block ?? step.y;
-            if (step.block !== undefined && step.y !== undefined && step.block !== step.y) {
+            if (step.block !== undefined && step.y !== undefined && !isDeepStrictEqual(step.block, step.y)) {
                 throw new GoogologyError('diagram/invalid-option', `the run record ${where} carries conflicting y and block records`, {
                     params: { field: where },
                 });
@@ -1614,7 +1586,7 @@ function blockFromRunRecord(
         });
     }
     const record = diagramBlockFromRecord(chosen.raw, where, []);
-    blockRecordConsistency({ ...record, rule: record.rule ?? chosen.rule }, term, chosen.output, chosen.rule, where);
+    blockRecordConsistency({ ...record, rule: record.rule ?? chosen.rule }, term, chosen.output, chosen.rule, String(chosen.step.input), where);
     return { ...record, rule: record.rule ?? chosen.rule };
 }
 
@@ -1674,7 +1646,7 @@ function blockFromSamplingRecord(
         });
     }
     const record = diagramBlockFromRecord(chosen.raw, where, []);
-    blockRecordConsistency({ ...record, rule: record.rule ?? chosen.entry.rule }, term, chosen.entry.term, chosen.entry.rule, where);
+    blockRecordConsistency({ ...record, rule: record.rule ?? chosen.entry.rule }, term, chosen.entry.term, chosen.entry.rule, chosen.entry.index, where);
     return { ...record, rule: record.rule ?? chosen.entry.rule };
 }
 

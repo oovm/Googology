@@ -173,7 +173,7 @@
                         columns, delta <code>(1,1,0)</code> and ascension cells; the
                         ordinal interpretation of that ancestor chain stays open.
                     </p>
-                    <img src="/research/bms-three-row-lifting/computed.svg" width="796" height="404" loading="lazy" decoding="async" alt="Rule-derived block diagram from the engine record at index 2: aligned input, copy and output rows. The removed input column is struck out; three copies follow, with +1 labels beside the elevated columns, and the output row gives the resulting matrix." />
+                    <img src="/research/bms-three-row-lifting/computed.svg" width="776" height="394" loading="lazy" decoding="async" alt="Rule-derived block diagram from the engine record at index 2: aligned input, copy and output rows. The removed input column is struck out; three copies follow, with +1 and +2 beside the changed cells in the second and third groups, and the output row gives the resulting matrix." />
                     <p class="note">
                         Rule-derived finite figure:
                         <a href="/research/bms-three-row-lifting/computed.svg" rel="noopener">computed.svg</a> and its saved
@@ -416,10 +416,10 @@
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-prss-block.svg" width="416" height="260" loading="lazy" decoding="async" alt="Block expansion view of the prss word 1,2,3,3 in three aligned rows. Input shows 1, 2, 3 with the copy columns underlined and a struck-out fourth 3. The copy row shows 2 and 3 under copy index k=0; output is 1, 2, 3." />
+                    <img src="/assets/diagram-prss-block.svg" width="332" height="214" loading="lazy" decoding="async" alt="Block expansion view of the prss word 1,2,3,3 in three aligned rows. Input shows 1, 2, 3 with a bar above the copy columns and a struck-out fourth 3. The copy row shows 2 and 3 under copy index k=0; output is 1, 2, 3." />
                     <p class="note">
                         <b>Recorded block expansion.</b> Input, copy and output are
-                        aligned in three rows. The input row separates good, changed and removed columns. Copy groups are numbered by mathematical index <code>k=0,1,2</code>; only actual per-row changes receive a <code>+Δ</code> label.
+                        aligned in three rows. The bar marks the pair <code>2,3</code>. At index 0 the pair is kept once; the crossed-out final 3 is removed.
                     </p>
                 </div>
             </div>
