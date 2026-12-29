@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.NonlinearMass
+public import GoogologyProofs.PFR.BinaryFeedback
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -20,5 +20,9 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.feedbackPrecision` determines the exact number of stable bits.
 `Googology.PFR.sharpReadout` detects deleted factors congruent to one up to the optimal precision.
 `Googology.PFR.actualNonlinearMass` weighs all factors without reordering the rewrite.
+`Googology.PFR.terminalExists` locates a long linear block inside the second round.
+`Googology.PFR.oddCriterion` characterizes odd outputs for arbitrary positive inputs.
+`Googology.PFR.thirdNotPow` rules out every power of two as the third output.
+`Googology.PFR.binaryFeedback` classifies all feedback inputs producing a power of two.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
