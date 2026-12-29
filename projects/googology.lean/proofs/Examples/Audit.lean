@@ -199,7 +199,30 @@ private def pfrTargets : Array Lean.Name := #[
   ``Googology.PFR.doubleIff,
   ``Googology.PFR.doubleMilestones,
   ``Googology.PFR.wideIff,
-  ``Googology.PFR.lossIff
+  ``Googology.PFR.lossIff,
+  ``Googology.PFR.startBase,
+  ``Googology.PFR.secondResidues,
+  ``Googology.PFR.residue1024,
+  ``Googology.PFR.exact17,
+  ``Googology.PFR.restProduct,
+  ``Googology.PFR.restResidues,
+  ``Googology.PFR.restPrimes,
+  ``Googology.PFR.primeBudget,
+  ``Googology.PFR.prefixBudget,
+  ``Googology.PFR.nonlinearStep,
+  ``Googology.PFR.gainAtPrime,
+  ``Googology.PFR.linearExponent,
+  ``Googology.PFR.linearBound,
+  ``Googology.PFR.tailCut,
+  ``Googology.PFR.prefixWide,
+  ``Googology.PFR.stepThreshold,
+  ``Googology.PFR.cutAtHeight,
+  ``Googology.PFR.roundCut,
+  ``Googology.PFR.trimmedMilestones,
+  ``Googology.PFR.smallTail,
+  ``Googology.PFR.run204,
+  ``Googology.PFR.tailPressure,
+  ``Googology.PFR.secondCut
 ]
 
 private def firstTargets : Array Lean.Name := #[
