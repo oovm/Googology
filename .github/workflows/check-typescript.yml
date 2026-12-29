@@ -159,25 +159,29 @@ jobs:
               ['2', '2'],
           ]);
           assert.deepEqual(nodeMulti.summary.parentRows?.map((line) => line[1]), [null, 0, 1]);
-          const prssEntry = prss.parse('1,2,3,3').fundamentalSequence().sample({ take: 1 }).entries[0];
+          const prssSource = prss.parse('1,2,3,3');
+          const prssEntry = prssSource.fundamentalSequence().sample({ take: 1 }).entries[0];
           assert.ok(prssEntry?.block, 'the prss sample carries its block record');
-          const nodeRealBlock = block('prss', prssEntry.term.text, prssEntry.block);
+          assert.equal(prssEntry.term.text, '1,2,3');
+          const nodeRealBlock = block('prss', prssSource.text, prssEntry.block);
+          assert.match(nodeRealBlock.svg, /id="block-input-3"[^>]*>3</);
+          assert.match(nodeRealBlock.svg, /id="block-copy-0"[^>]*>2</);
+          assert.match(nodeRealBlock.svg, /id="block-copy-1"[^>]*>3</);
           assert.match(nodeRealBlock.svg, /id="block-output-2"[^>]*>3</);
-          assert.doesNotMatch(nodeRealBlock.svg, /final read-back/);
+          assert.doesNotMatch(nodeRealBlock.svg, /id="block-output-3"/);
+          assert.throws(() => block('prss', prssEntry.term.text, prssEntry.block),
+              (error) => error.code === 'diagram/invalid-option' && error.params?.option === 'input');
 
-          const syntheticSampling = {
-              source: cnf.parse('ω^2'),
-              ruleset: 'cnf@1',
-              entries: [
-                  { index: 2n, term: cnf.parse('ω'), ruleset: 'cnf@1' },
-                  { index: exact, term: cnf.parse('ω·2'), ruleset: 'cnf@1' },
-              ],
-              truncated: false,
+          const samples = cnf.parse('ω^2').fundamentalSequence().sample({ indices: [2n, exact] });
+          const expectedTerms = ['ω·3', 'ω·9007199254740994'];
+          const expectedRules = ['cnf/fundamental-sequence@1', 'cnf/fundamental-sequence@1'];
+          assert.deepEqual(samples.entries.map((entry) => entry.term.text), expectedTerms);
+          const nodeExpansion = expansion({
+              ...samples,
               stop: { code: 'budget/exhausted', message: 'stopped after the drawn samples', atIndex: exact },
-              toTex: () => '',
-          };
-          const nodeExpansion = expansion(syntheticSampling);
+          });
           assert.deepEqual(nodeExpansion.summary.steps.slice(0, 2).map((step) => step.index), [2n, exact]);
+          assert.deepEqual(nodeExpansion.summary.steps.slice(0, 2).map((step) => step.rule), expectedRules);
           assert.equal(nodeExpansion.summary.steps.at(-1)?.status, 'budget-exhausted');
           assert.equal(nodeExpansion.summary.truncated, false);
           assert.equal(nodeExpansion.summary.stop?.code, 'budget/exhausted');
@@ -216,13 +220,14 @@ jobs:
           assert.equal(wasmMulti.svg, nodeMulti.svg);
           const wasmExpansion = await wasm.diagramExpansion({
               system: 'cnf',
-              samples: ['ω', 'ω·2'],
+              samples: expectedTerms,
               source: 'ω^2',
               indices: [2n, exact],
-              rules: [],
+              rules: expectedRules,
               stop: { code: 'budget/exhausted', message: 'stopped after the drawn samples', at_index: exact },
           });
-          assert.deepEqual(wasmExpansion.summary.steps.slice(0, 2).map((step) => step.index), [2n, exact]);
+          assert.deepEqual(wasmExpansion.summary.steps.slice(0, 2), nodeExpansion.summary.steps.slice(0, 2));
+          assert.equal(wasmExpansion.summary.steps.at(-1)?.index, exact);
           assert.equal(wasmExpansion.summary.steps.at(-1)?.status, 'budget-exhausted');
           assert.equal(wasmExpansion.summary.truncated, false);
           assert.equal(wasmExpansion.svg, nodeExpansion.svg);
@@ -236,6 +241,8 @@ jobs:
           });
           assert.equal(wasmReduction.summary.stop?.code, 'operation/aborted');
           assert.equal(wasmReduction.svg, nodeReduction.svg);
+          const wasmRealBlock = await wasm.diagramBlock({ system: 'prss', input: prssSource.text, record: prssEntry.block });
+          assert.equal(wasmRealBlock.svg, nodeRealBlock.svg);
           const blockRecord = {
               root: 1,
               activeRow: 0,
