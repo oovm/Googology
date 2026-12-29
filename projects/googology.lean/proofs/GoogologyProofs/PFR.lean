@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.BinaryFeedback
+public import GoogologyProofs.PFR.BinaryLoss
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -24,5 +24,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.oddCriterion` characterizes odd outputs for arbitrary positive inputs.
 `Googology.PFR.thirdNotPow` rules out every power of two as the third output.
 `Googology.PFR.binaryFeedback` classifies all feedback inputs producing a power of two.
+`Googology.PFR.returnTop` restricts the largest prime two rounds before a power of two.
+`Googology.PFR.fourthBinaryIff` characterizes a binary fourth output from the second.
+`Googology.PFR.binaryEarlyLoss` shows that a binary output certifies a prior strict loss.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
