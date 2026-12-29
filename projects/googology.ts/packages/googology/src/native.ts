@@ -56,6 +56,7 @@ export interface NativeBinding {
     convert(request: ConvertRequest): WireConvertReport;
     tex(request: TexRequest): string;
     diagram_abyss(request: AbyssRequest): WireDiagramReport;
+    diagram_mountain(request: AbyssRequest): WireDiagramReport;
     diagram_expansion(request: ExpansionRequest): WireDiagramReport;
     diagram_reduction(request: ReductionRequest): WireDiagramReport;
     diagram_block(request: BlockRequest): WireDiagramReport;

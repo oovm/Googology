@@ -292,15 +292,17 @@ export function drive(system: SystemId, term: string, request: DriveRequest): Wi
     );
 }
 
-/** Renders an abyss figure from one term; both views share the same rule layer. */
+/** The two directions share one request shape and the same rule layer. */
 export function diagramAbyss(
     system: SystemId,
     term: string,
     view?: AbyssView,
     track?: number,
+    kind: 'abyss' | 'mountain' = 'abyss',
 ): WireDiagramReport {
+    const method = kind === 'mountain' ? 'diagram_mountain' : 'diagram_abyss';
     return invoke<WireDiagramReport>(() =>
-        binding('diagram_abyss').diagram_abyss({
+        binding(method)[method]({
             system,
             term,
             ...(view === undefined ? {} : { view }),

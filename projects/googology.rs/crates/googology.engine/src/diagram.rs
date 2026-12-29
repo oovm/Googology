@@ -4,7 +4,7 @@ use crate::systems;
 pub use googology_presentation::diagram::{
     AbyssDifferenceEndpoint, AbyssDifferenceEndpoints, AbyssDifferenceLeg, AbyssLaneCell, AbyssLaneRow, AbyssLanes,
     AbyssSummary, AbyssTrackedLeg, AbyssView, BlockCandidate, DiagramAscendedCell, DiagramBlock, DiagramRange, DiagramReport,
-    DiagramStep, DiagramStop, DiagramSummary,
+    DiagramStep, DiagramStop, DiagramSummary, LayerDirection,
 };
 use googology_types::{error::Result, system::SystemId};
 
@@ -22,6 +22,17 @@ pub fn parse_abyss_view(raw: &str) -> Result<AbyssView> {
 
 /// 绘制某个记法系统的深渊图。
 pub fn abyss(system: SystemId, term: &str, view: Option<AbyssView>, track: Option<i64>) -> Result<DiagramReport> {
+    layered(system, term, view, track, LayerDirection::Abyss)
+}
+
+/// 原词在下的山脉图与原词在上的深渊图共用一套结构。
+pub fn layered(
+    system: SystemId,
+    term: &str,
+    view: Option<AbyssView>,
+    track: Option<i64>,
+    direction: LayerDirection,
+) -> Result<DiagramReport> {
     let track = match track {
         None => None,
         Some(value) => Some(usize::try_from(value).map_err(|_| {
@@ -31,7 +42,7 @@ pub fn abyss(system: SystemId, term: &str, view: Option<AbyssView>, track: Optio
             )
         })?),
     };
-    Ok(googology_presentation::diagram::abyss_with(system, term, view, track)?)
+    Ok(googology_presentation::diagram::layered(system, term, view, track, direction)?)
 }
 
 /// 绘制记录下来的基本列取样；`indices` 是每个取样条目携带的原观察指标。

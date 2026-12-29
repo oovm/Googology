@@ -113,7 +113,8 @@ fn the_abyss_figure_covers_multiple_rows() {
     assert_eq!(report.summary.nodes, 6);
     assert_eq!(report.summary.edges, 4);
     assert_eq!(report.summary.active_row, Some(1));
-    assert!(report.svg.contains("active row 1"));
+    let mark = report.svg.lines().find(|line| line.contains("id=\"abyss-active-row\"")).unwrap();
+    assert!(mark.contains("y1=\"126\"") && mark.contains("y2=\"142\""));
     let rule_ids: Vec<_> = report.summary.rules.iter().map(|rule| rule.id.as_str()).collect();
     assert!(rule_ids.contains(&"bms/syntax@2"));
     assert!(rule_ids.contains(&"bms/fundamental-sequence@2"));

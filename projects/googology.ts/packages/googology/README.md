@@ -85,20 +85,24 @@ it were complete.
 Figures live on a subpath and consume facts the caller already holds:
 
 ```ts
-import { bms, cnf } from '@sxo/googology';
-import { abyss, expansion, reduction } from '@sxo/googology/diagram';
+import { bms, cnf } from '@sxo/googology/notation';
+import { abyss, mountain, expansion, reduction } from '@sxo/googology/diagram';
 
 const matrix = bms.parse('(0)(1)(2)(1)');
 const ridge = abyss(matrix);
+const peak = mountain(matrix);
 const samples = expansion(cnf.parse('ω^2').fundamentalSequence().sample({ take: 4 }));
 const steps = reduction(cnf.parse('ω^2').reduction({ take: 4 }));
 
 ridge.toSvg();
+peak.toSvg();
 samples.toSvg();
 steps.toSvg();
 ```
 
-`abyss` accepts terms from `bms` (single or multi-row), `pss`, `prss`, `0-y`, `1-y` and `w-y`. Every system uses the compact depth-row abyss layout: numbers themselves are nodes, original column positions and depth rows are kept, and a vertical leg plus a diagonal leg connect a child to its parent. `abyss(term, { view, track })` switches the BMS/0-Y matrix/numbers readings in place or highlights a visible column's parent chain; on the other systems `view` is rejected. The drawing window is bounded (32 columns, 24 slices) and reports both true totals and `truncated`, marking a cutoff as a display window rather than the real end. `expansion` accepts a sample record or a plain array and draws supplied samples with their original indices, including wide or non-contiguous ones; `reduction` draws recorded steps and stop markers; `block(system, input, record)` draws a supplied block-expansion record without re-running it in three aligned rows (input, copy, output), marking changed/removed input columns and non-zero delta at the affected copy cells, and never calls a nonzero delta verbatim. None of them re-runs an expansion, so a script can filter, check or save the records first. Each figure exposes `toSvg()` and a readable `summary` with the ruleset, drawn range, stop and truncation state. A computation stop (`not-applicable`, `budget-exhausted`, `cancelled` or `resource-limit`) keeps `truncated` false and uses its own stop code; if display clipping happens too, the computation stop and its code are preserved and the clipping note is appended. SVG output still goes through Boost Plotter; its scene types are not public.
+`gog draw` defaults to `abyss`. Use `--kind mountain` for the original word at the bottom. `abyss(term, options)` and `mountain(term, options)` share cell addresses, colours, views and tracking. For ω-Y, `summary.abyss.lanes.rows` keeps `index` (DFS address) separate from `label` (for example `ω×2+1`).
+
+`abyss` and `mountain` accept terms from `bms` (single or multi-row), `pss`, `prss`, `0-y`, `1-y` and `w-y`. Both directions use the same compact layout: numbers themselves are nodes, original column positions and depth rows are kept, and a vertical leg plus a diagonal leg connect a child to its parent. `abyss(term, { view, track })` switches the BMS/0-Y matrix/numbers readings in place or highlights a visible column's parent chain; on the other systems `view` is rejected. The drawing window is bounded (32 columns, 24 slices) and reports both true totals and `truncated`, marking a cutoff as a display window rather than the real end. `expansion` accepts a sample record or a plain array and draws supplied samples with their original indices, including wide or non-contiguous ones; `reduction` draws recorded steps and stop markers; `block(system, input, record)` draws a supplied block-expansion record without re-running it in three aligned rows (input, copy, output), marking changed/removed input columns and non-zero delta at the affected copy cells, and never calls a nonzero delta verbatim. None of them re-runs an expansion, so a script can filter, check or save the records first. Each figure exposes `toSvg()` and a readable `summary` with the ruleset, drawn range, stop and truncation state. A computation stop (`not-applicable`, `budget-exhausted`, `cancelled` or `resource-limit`) keeps `truncated` false and uses its own stop code; if display clipping happens too, the computation stop and its code are preserved and the clipping note is appended. SVG output still goes through Boost Plotter; its scene types are not public.
 
 `ExpansionTrace.toTex()` and `Sampling.toTex()` align a whole derivation into
 one fragment. TeX is mathematical content only; KaTeX or MathJax is the host's

@@ -57,7 +57,12 @@ assert.deepEqual(pssAbyss.summary.parentRows.filter((cell) => cell.column === 2)
 await same('diagram_abyss', { system: 'prss', term: '1,2,3,3' }, 'diagramAbyss');
 await same('diagram_abyss', { system: '0-y', term: '1,3,5' }, 'diagramAbyss');
 await same('diagram_abyss', { system: '1-y', term: '1,4,16' }, 'diagramAbyss');
-await same('diagram_abyss', { system: 'w-y', term: '1,4,16' }, 'diagramAbyss');
+const contours = { system: 'w-y', term: '1,6,30,155,575,1046,867', track: 6n };
+const down = await same('diagram_abyss', contours, 'diagramAbyss');
+const up = await same('diagram_mountain', contours, 'diagramMountain');
+assert.equal(up.summary.kind, 'mountain');
+assert.equal(up.summary.abyss.lanes.rows[5].label, 'ω');
+assert.deepEqual(up.summary.abyss, down.summary.abyss);
 for (const [system, result] of [['1-y', '1,4,15,54'], ['w-y', '1,4,15,57,230,1011']]) {
     const expanded = await same('fs', { system, term: '1,4,16', index: 2n, budget: 1_000_000n });
     assert.equal(expanded.result, result);

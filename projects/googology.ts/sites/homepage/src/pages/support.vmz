@@ -52,7 +52,7 @@
                         <td class="mono">ordinal-order @1; notation-order @2</td>
                         <td>Yes, height-one @1; multi-row @2</td>
                         <td class="mono">partial: zero rows and canonical primitive sequences</td>
-                        <td class="mono">abyss (single/multi-row), expansion, block</td>
+                        <td class="mono">abyss / mountain (single/multi-row), expansion, block</td>
                     </tr>
                     <tr>
                         <td class="mono">veblen</td>
@@ -106,7 +106,7 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, proper-parent columns</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">abyss, expansion, block</td>
+                        <td class="mono">abyss / mountain, expansion, block</td>
                     </tr>
                     <tr>
                         <td class="mono">prss</td>
@@ -115,7 +115,7 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, nearest-parent rule</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">abyss, expansion, block</td>
+                        <td class="mono">abyss / mountain, expansion, block</td>
                     </tr>
                     <tr>
                         <td class="mono">0-y</td>
@@ -124,7 +124,7 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, non-empty words</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">abyss, expansion, block</td>
+                        <td class="mono">abyss / mountain, expansion, block</td>
                     </tr>
                     <tr>
                         <td class="mono">1-y</td>
@@ -133,7 +133,7 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, non-empty words</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">abyss, expansion, block</td>
+                        <td class="mono">abyss / mountain, expansion, block</td>
                     </tr>
                     <tr>
                         <td class="mono">w-y</td>
@@ -142,7 +142,7 @@
                         <td class="mono">notation-order</td>
                         <td>Yes, non-empty words</td>
                         <td class="mono">unavailable</td>
-                        <td class="mono">abyss, expansion, block</td>
+                        <td class="mono">abyss / mountain, expansion, block</td>
                     </tr>
                 </tbody>
             </table>
@@ -183,7 +183,7 @@
             </p>
             <p class="note">
                 Figure families are available per system exactly as the frozen
-                ledger records: abyss for <code>bms</code>, <code>pss</code>,
+                ledger records: abyss (default) and mountain for <code>bms</code>, <code>pss</code>,
                 <code>prss</code>, <code>0-y</code>, <code>1-y</code> and
                 <code>w-y</code>; expansion figures for every system with a
                 fundamental sequence; recorded step chains for

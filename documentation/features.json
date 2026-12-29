@@ -1,6 +1,6 @@
 {
     "schema": "googology-features/1",
-    "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Systems that ship a shared behaviour corpus point at it with `corpus`; the fixtures tests replay every corpus on the Rust engine, the Node addon, the WASM module and the TypeScript SDK. `diagrams` records the explicit availability of abyss, expansion and recorded block figures per system; an unavailable entry is an API-level diagram/unsupported refusal, not a guessed shape. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
+    "description": "Frozen feature coverage ledger. Every entry is a product capability with a live execution entry in the Rust registry and at least one executed sample and one executed rejection. Systems that ship a shared behaviour corpus point at it with `corpus`; the fixtures tests replay every corpus on the Rust engine, the Node addon, the WASM module and the TypeScript SDK. `diagrams` records the explicit availability of abyss, mountain, expansion and recorded block figures per system; an unavailable entry is an API-level diagram/unsupported refusal, not a guessed shape. Research results, proof work trees and planned systems never appear here; they live in documentation/lean and documentation/research.md. The Rust test googology/tests/features.rs and the TypeScript test packages/googology/tests/features.test.ts both replay this file against the live registry.",
     "registry": {
         "systems": 13,
         "rules": 93,
@@ -12,19 +12,19 @@
         "note": "The Cargo git pin is the WAE dev commit that freezes the object edge semantics (field paths, array indices, dictionary keys, undefined versus null) shared by the Node-API and WASM bindings; it builds on the v0.0.8 tag recorded for the npm build tool, and the publish workflow must use at least that tool version."
     },
     "diagrams": {
-        "nat": { "abyss": "unavailable", "expansion": "unavailable", "block": "unavailable" },
-        "cnf": { "abyss": "unavailable", "expansion": "supported", "block": "unavailable" },
-        "veblen": { "abyss": "unavailable", "expansion": "supported", "block": "unavailable" },
-        "bms": { "abyss": "supported", "expansion": "supported", "block": "supported" },
-        "bocf": { "abyss": "unavailable", "expansion": "partial", "block": "unavailable" },
-        "mocf": { "abyss": "unavailable", "expansion": "partial", "block": "unavailable" },
-        "hydra": { "abyss": "unavailable", "expansion": "supported", "block": "unavailable" },
-        "goodstein": { "abyss": "unavailable", "expansion": "partial", "block": "unavailable" },
-        "pss": { "abyss": "supported", "expansion": "partial", "block": "supported" },
-        "prss": { "abyss": "supported", "expansion": "supported", "block": "supported" },
-        "0-y": { "abyss": "supported", "expansion": "partial", "block": "supported" },
-        "1-y": { "abyss": "supported", "expansion": "partial", "block": "supported" },
-        "w-y": { "abyss": "supported", "expansion": "partial", "block": "supported" }
+        "nat": { "abyss": "unavailable", "mountain": "unavailable", "expansion": "unavailable", "block": "unavailable" },
+        "cnf": { "abyss": "unavailable", "mountain": "unavailable", "expansion": "supported", "block": "unavailable" },
+        "veblen": { "abyss": "unavailable", "mountain": "unavailable", "expansion": "supported", "block": "unavailable" },
+        "bms": { "abyss": "supported", "mountain": "supported", "expansion": "supported", "block": "supported" },
+        "bocf": { "abyss": "unavailable", "mountain": "unavailable", "expansion": "partial", "block": "unavailable" },
+        "mocf": { "abyss": "unavailable", "mountain": "unavailable", "expansion": "partial", "block": "unavailable" },
+        "hydra": { "abyss": "unavailable", "mountain": "unavailable", "expansion": "supported", "block": "unavailable" },
+        "goodstein": { "abyss": "unavailable", "mountain": "unavailable", "expansion": "partial", "block": "unavailable" },
+        "pss": { "abyss": "supported", "mountain": "supported", "expansion": "partial", "block": "supported" },
+        "prss": { "abyss": "supported", "mountain": "supported", "expansion": "supported", "block": "supported" },
+        "0-y": { "abyss": "supported", "mountain": "supported", "expansion": "partial", "block": "supported" },
+        "1-y": { "abyss": "supported", "mountain": "supported", "expansion": "partial", "block": "supported" },
+        "w-y": { "abyss": "supported", "mountain": "supported", "expansion": "partial", "block": "supported" }
     },
     "systems": [
         {
@@ -91,6 +91,7 @@
                 "expand": "unavailable",
                 "continue": "executable",
                 "abyss": "unavailable",
+                "mountain": "unavailable",
                 "block": "unavailable",
                 "rank": "executable",
                 "bridge": "executable"
@@ -180,6 +181,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "unavailable",
+                "mountain": "unavailable",
                 "block": "unavailable",
                 "rank": "executable",
                 "bridge": "executable"
@@ -255,6 +257,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "unavailable",
+                "mountain": "unavailable",
                 "block": "unavailable",
                 "rank": "executable",
                 "bridge": "executable"
@@ -341,6 +344,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "unavailable",
+                "mountain": "unavailable",
                 "block": "unavailable",
                 "rank": "executable",
                 "bridge": "executable"
@@ -419,6 +423,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "unavailable",
+                "mountain": "unavailable",
                 "block": "unavailable",
                 "rank": "executable",
                 "bridge": "executable"
@@ -510,6 +515,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "unavailable",
+                "mountain": "unavailable",
                 "block": "unavailable",
                 "rank": "executable",
                 "bridge": "executable"
@@ -587,6 +593,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "unavailable",
+                "mountain": "unavailable",
                 "block": "unavailable",
                 "rank": "executable",
                 "bridge": "executable"
@@ -691,6 +698,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "executable",
+                "mountain": "executable",
                 "block": "executable",
                 "rank": "partial",
                 "bridge": "executable"
@@ -768,6 +776,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "executable",
+                "mountain": "executable",
                 "block": "executable",
                 "rank": "unavailable",
                 "bridge": "image"
@@ -866,6 +875,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "executable",
+                "mountain": "executable",
                 "block": "executable",
                 "rank": "partial",
                 "bridge": "executable"
@@ -946,6 +956,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "executable",
+                "mountain": "executable",
                 "block": "executable",
                 "rank": "unavailable",
                 "bridge": "unavailable"
@@ -1034,6 +1045,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "executable",
+                "mountain": "executable",
                 "block": "executable",
                 "rank": "unavailable",
                 "bridge": "unavailable"
@@ -1123,6 +1135,7 @@
                 "expand": "executable",
                 "continue": "executable",
                 "abyss": "executable",
+                "mountain": "executable",
                 "block": "executable",
                 "rank": "unavailable",
                 "bridge": "unavailable"

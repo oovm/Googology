@@ -375,6 +375,8 @@ pub struct AbyssLaneRow {
     pub index: usize,
     /// 行种类：`layer`、`slice` 或 `row`。
     pub kind: String,
+    /// 图上行标。ω-Y 使用分支坐标，index 仍是切片地址。
+    pub label: String,
     /// 该行可见的数字格。
     pub cells: Vec<AbyssLaneCell>,
 }
@@ -423,9 +425,55 @@ pub struct AbyssSummary {
     pub legs: usize,
 }
 
+/// The mathematical row and column addresses never depend on the drawing direction.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LayerDirection {
+    /// The original word is at the top (default).
+    Abyss,
+    /// The original word is at the bottom.
+    Mountain,
+}
+
+impl LayerDirection {
+    fn kind(self) -> &'static str {
+        match self {
+            Self::Abyss => "abyss",
+            Self::Mountain => "mountain",
+        }
+    }
+}
+
+/// Mirror the attachment points and the gaps, but keep the glyphs upright.
+struct LayerAxis {
+    direction: LayerDirection,
+    height: f64,
+    first: f64,
+    pitch: f64,
+    font: f64,
+}
+
+impl LayerAxis {
+    fn project(&self, y: f64) -> f64 {
+        match self.direction {
+            LayerDirection::Abyss => y,
+            LayerDirection::Mountain => self.height - y,
+        }
+    }
+
+    fn at(&self, row: usize, offset: f64) -> f64 {
+        self.project(self.first + row as f64 * self.pitch + offset)
+    }
+
+    fn baseline(&self, row: usize) -> f64 {
+        // Centre the upright glyph between its reflected attachment points.
+        let offset = if self.direction == LayerDirection::Mountain { self.font - 7.5 } else { 0.0 };
+        self.at(row, 0.0) + offset
+    }
+}
+
 /// 渲染某个记法系统的默认深渊图视图。
 ///
-/// 0-Y 默认数值视图，BMS 默认矩阵原序；`track` 缺省追踪末列。
+/// 0-Y 默认数值视图，BMS 默认矩阵原序；缺省不指定追踪列。
 pub fn abyss(system: SystemId, term: &str) -> std::result::Result<DiagramReport, DiagramError> {
     abyss_with(system, term, None, None)
 }
@@ -440,8 +488,24 @@ pub fn abyss_with(
     view: Option<AbyssView>,
     track: Option<usize>,
 ) -> std::result::Result<DiagramReport, DiagramError> {
+    layered(system, term, view, track, LayerDirection::Abyss)
+}
+
+/// 原词在下，按同一组坐标向上读差。
+pub fn mountain(system: SystemId, term: &str) -> std::result::Result<DiagramReport, DiagramError> {
+    layered(system, term, None, None, LayerDirection::Mountain)
+}
+
+/// 两个方向共用取数、父关系与追踪逻辑。
+pub fn layered(
+    system: SystemId,
+    term: &str,
+    view: Option<AbyssView>,
+    track: Option<usize>,
+    direction: LayerDirection,
+) -> std::result::Result<DiagramReport, DiagramError> {
     match system {
-        SystemId::ZeroY | SystemId::Bms => abyss_figure(system, term, view, track),
+        SystemId::ZeroY | SystemId::Bms => abyss_figure(system, term, view, track, direction),
         SystemId::Pss | SystemId::Prss | SystemId::OneY | SystemId::OmegaY => {
             if view.is_some() {
                 return Err(DiagramError::invalid_option(
@@ -450,10 +514,10 @@ pub fn abyss_with(
                 ));
             }
             match system {
-                SystemId::Pss => pss_abyss(term, track),
-                SystemId::Prss => prss_abyss(term, track),
-                SystemId::OneY => one_y_abyss(term, track),
-                SystemId::OmegaY => omega_y_abyss(term, track),
+                SystemId::Pss => pss_abyss(term, track, direction),
+                SystemId::Prss => prss_abyss(term, track, direction),
+                SystemId::OneY => one_y_abyss(term, track, direction),
+                SystemId::OmegaY => omega_y_abyss(term, track, direction),
                 _ => unreachable!("the outer match restricts lane systems"),
             }
         }
@@ -469,6 +533,7 @@ fn abyss_figure(
     term: &str,
     view: Option<AbyssView>,
     track: Option<usize>,
+    direction: LayerDirection,
 ) -> std::result::Result<DiagramReport, DiagramError> {
     let declared_columns = split_columns(term).len();
     if declared_columns > MAX_ABYSS_COLUMNS {
@@ -509,7 +574,7 @@ fn abyss_figure(
         let mut scene = DisplayScene::new(Size::new(width, height));
         scene.push(background(width, height));
         let summary = DiagramSummary {
-            kind: "abyss",
+            kind: direction.kind(),
             mode: None,
             system: system.as_str().to_string(),
             ruleset,
@@ -628,21 +693,23 @@ fn abyss_figure(
     let width = margin_left + (columns - 1) as f64 * step + margin_right;
     let height = top_baseline + (row_slots - 1) as f64 * pitch + bottom_pad;
     let column_x = |column: usize| margin_left + column as f64 * step;
-    let baseline = |row: usize| top_baseline + row as f64 * pitch;
-    let attach = |row: usize| baseline(row) + 8.0;
-    let elbow = |row: usize| baseline(row + 1) - font;
+    let axis = LayerAxis { direction, height, first: top_baseline, pitch, font };
+    let baseline = |row| axis.baseline(row);
+    let attach = |row| axis.at(row, 8.0);
+    let elbow = |row| axis.at(row + 1, -font);
 
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
     if let Some(row) = active_row {
-        scene.push(label(
+        // Mark the row in its own gutter; a corner caption can cover a cell.
+        let y = baseline(row as usize);
+        scene.push(line(
             "abyss-active-row",
-            width - 20.0,
-            26.0,
-            format!("active row {row}"),
-            12.0,
+            Point::new(label_x + 8.0, y - 19.0),
+            Point::new(label_x + 8.0, y - 3.0),
             ABYSS_MUTED,
-            TextAnchor::End,
+            3.0,
+            None,
             SemanticRole::Label,
         ));
     }
@@ -731,7 +798,7 @@ fn abyss_figure(
         .map(|column| (0..structure.depths).map(|row| structure.parents[row][column].map(|parent| parent as u32)).collect())
         .collect();
     let summary = DiagramSummary {
-        kind: "abyss",
+        kind: direction.kind(),
         mode: None,
         system: system.as_str().to_string(),
         ruleset,
@@ -1049,13 +1116,14 @@ fn chain_rules(system: SystemId, steps: &[DiagramStep], mode: ChainMode) -> Vec<
 // 山图
 // -------------------------------------------------------------------------
 
-fn pss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
+fn pss_abyss(term: &str, track: Option<usize>, direction: LayerDirection) -> std::result::Result<DiagramReport, DiagramError> {
     let parsed = pss::parse(term).map_err(GogError::from)?;
     let normalized = parsed.display();
     let table = pss::parent_table(&parsed);
     let rows = (0..2usize)
         .map(|row| LaneRowData {
             index: row,
+            coord: Vec::new(),
             kind: "row",
             cells: parsed
                 .columns
@@ -1071,6 +1139,8 @@ fn pss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramRep
         })
         .collect();
     sparse_abyss(SparseAbyssInput {
+        direction,
+        foot: None,
         system: SystemId::Pss.as_str(),
         version: pss::VERSION,
         input: term.to_string(),
@@ -1082,7 +1152,7 @@ fn pss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramRep
     })
 }
 
-fn prss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
+fn prss_abyss(term: &str, track: Option<usize>, direction: LayerDirection) -> std::result::Result<DiagramReport, DiagramError> {
     let parsed = prss::parse(term).map_err(GogError::from)?;
     let normalized = parsed.display();
     let cells = parsed
@@ -1097,12 +1167,14 @@ fn prss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramRe
         })
         .collect();
     sparse_abyss(SparseAbyssInput {
+        direction,
+        foot: None,
         system: SystemId::Prss.as_str(),
         version: prss::VERSION,
         input: term.to_string(),
         normalized,
         total_rows: 1,
-        rows: vec![LaneRowData { index: 0, kind: "row", cells }],
+        rows: vec![LaneRowData { index: 0, coord: Vec::new(), kind: "row", cells }],
         requested_track: track,
         rules: vec![notation_rule("prss/syntax@1"), notation_rule("prss/order@1")],
     })
@@ -1119,11 +1191,14 @@ struct LaneCellData {
 /// 稀疏原位置深渊图的一行。
 struct LaneRowData {
     index: usize,
+    coord: Vec<isize>,
     kind: &'static str,
     cells: Vec<LaneCellData>,
 }
 
 struct SparseAbyssInput {
+    direction: LayerDirection,
+    foot: Option<omega_y::OmegaYOrigin>,
     system: &'static str,
     version: &'static str,
     input: String,
@@ -1134,7 +1209,11 @@ struct SparseAbyssInput {
     rules: Vec<RuleReference>,
 }
 
-fn one_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
+fn one_y_abyss(
+    term: &str,
+    track: Option<usize>,
+    direction: LayerDirection,
+) -> std::result::Result<DiagramReport, DiagramError> {
     let view = one_y::mountain_view(term).map_err(GogError::from)?;
     let rows = view
         .layers
@@ -1142,6 +1221,7 @@ fn one_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramR
         .enumerate()
         .map(|(index, layer)| LaneRowData {
             index,
+            coord: Vec::new(),
             kind: "layer",
             cells: layer
                 .iter()
@@ -1170,6 +1250,8 @@ fn one_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramR
         })
         .collect();
     sparse_abyss(SparseAbyssInput {
+        direction,
+        foot: None,
         system: SystemId::OneY.as_str(),
         version: one_y::VERSION,
         input: term.to_string(),
@@ -1181,14 +1263,51 @@ fn one_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramR
     })
 }
 
-fn omega_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramReport, DiagramError> {
+/// Read the nested branch address, never the DFS index. Coordinate 0 is
+/// horizontal. Incrementing dimension d resets the lower digits and adds
+/// ω^(d−1). The picture starts at 1: 1 + ω = ω, not ω + 1.
+fn omega_row_label(coord: &[isize]) -> String {
+    let units = coord.get(1).copied().unwrap_or(0);
+    let mut terms = Vec::new();
+    for (dimension, &count) in coord.iter().enumerate().skip(2).rev() {
+        if count == 0 {
+            continue;
+        }
+        let mut term = String::from("ω");
+        if dimension > 2 {
+            for digit in (dimension - 1).to_string().bytes() {
+                term.push(['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'][(digit - b'0') as usize]);
+            }
+        }
+        if count != 1 {
+            term.push('×');
+            term.push_str(&count.to_string());
+        }
+        terms.push(term);
+    }
+    if terms.is_empty() {
+        return (units + 1).to_string();
+    }
+    if units > 0 {
+        terms.push(units.to_string());
+    }
+    terms.join("+")
+}
+
+fn omega_y_abyss(
+    term: &str,
+    track: Option<usize>,
+    direction: LayerDirection,
+) -> std::result::Result<DiagramReport, DiagramError> {
     let view = omega_y::mountain_view(term).map_err(GogError::from)?;
+    let foot = view.bad_root;
     let rows = view
         .slices
         .iter()
         .enumerate()
         .map(|(index, slice)| LaneRowData {
             index,
+            coord: slice.coord.clone(),
             kind: "slice",
             cells: slice
                 .leaves
@@ -1218,6 +1337,8 @@ fn omega_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<Diagra
         })
         .collect();
     sparse_abyss(SparseAbyssInput {
+        direction,
+        foot,
         system: SystemId::OmegaY.as_str(),
         version: omega_y::VERSION,
         input: term.to_string(),
@@ -1229,9 +1350,58 @@ fn omega_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<Diagra
     })
 }
 
+// Each coloured band starts on a row containing the foot of the final
+// column's highest difference. The band includes the foot and its same-row
+// descendants. A higher row with no foot continues along the minuend legs.
+// This is a reading aid, not a classification of the ordinal of the word.
+const OMEGA_BANDS: [Color; 6] = [
+    Color::rgb(105, 51, 162),
+    Color::rgb(0, 121, 174),
+    Color::rgb(8, 120, 71),
+    Color::rgb(83, 126, 20),
+    Color::rgb(176, 100, 6),
+    Color::rgb(180, 38, 40),
+];
+
+fn omega_bands(lanes: &AbyssLanes, foot: &omega_y::OmegaYOrigin) -> Vec<Vec<Option<Color>>> {
+    let mut bands = vec![vec![None; lanes.columns]; lanes.rows.len()];
+    let mut next = 0;
+    for (row, lane) in lanes.rows.iter().enumerate().take(foot.slice + 1) {
+        if let Some(root) = lane.cells.iter().find(|cell| cell.position == foot.position) {
+            let color = OMEGA_BANDS[next % OMEGA_BANDS.len()];
+            next += 1;
+            for cell in &lane.cells {
+                if cell.column == root.column || cell.parent.is_some_and(|p| bands[row][p].is_some()) {
+                    bands[row][cell.column] = Some(color);
+                }
+            }
+        }
+        else {
+            for cell in &lane.cells {
+                if let Some(diff) = &cell.difference {
+                    let source = &diff.minuend;
+                    bands[row][cell.column] = source.column.and_then(|column| bands[source.slice][column]);
+                }
+            }
+        }
+    }
+    bands
+}
+
 /// Y 系列用真实差值两端连线；没有差分的 PSS、PrSS 单独画同层父边。
 fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, DiagramError> {
-    let SparseAbyssInput { system, version, input: term, normalized, total_rows, rows, requested_track, rules } = input;
+    let SparseAbyssInput {
+        direction,
+        foot,
+        system,
+        version,
+        input: term,
+        normalized,
+        total_rows,
+        rows,
+        requested_track,
+        rules,
+    } = input;
     let visible_rows = rows.len().min(MAX_MOUNTAIN_LAYERS);
     let row_truncated = total_rows > visible_rows;
     let rows = &rows[..visible_rows];
@@ -1307,7 +1477,8 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
             }
             cells.push(AbyssLaneCell { position: cell.position, column, value: cell.value.clone(), parent, difference });
         }
-        lanes.rows.push(AbyssLaneRow { index: row.index, kind: row.kind.to_string(), cells });
+        let label = if system == "w-y" { omega_row_label(&row.coord) } else { row.index.to_string() };
+        lanes.rows.push(AbyssLaneRow { index: row.index, kind: row.kind.to_string(), label, cells });
     }
     // A 1-Y result can be one position left of the minuend. Track the actual
     // input column and both sources, never a coincident result in that column.
@@ -1354,34 +1525,63 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
         })
         .collect();
 
+    let omega = system == "w-y";
+    let bands = foot.as_ref().map(|root| omega_bands(&lanes, root));
+    let band = |row: usize, col: usize| bands.as_ref().and_then(|b| b[row][col]);
+    let boundary = |row: usize| {
+        let coord = &rows[row].coord;
+        coord.len() > 2 && coord[1] == 0 && coord[2..].iter().any(|&digit| digit != 0)
+    };
     let compact = drawn_columns <= 12;
-    let font = if compact { 28.0 } else { 26.0 };
-    let label_size = 18.0;
+    let (font, base_step, base_pitch): (f64, f64, f64) = match (compact, omega) {
+        (true, true) => (29.0, 105.0, 100.0),
+        (true, false) => (28.0, 87.0, 98.0),
+        (false, _) => (26.0, 73.0, 118.0),
+    };
+    let label_size = if omega { 23.0 } else { 18.0 };
     let bold_width = 1.08;
     let widest_number = lanes
         .rows
         .iter()
         .flat_map(|lane| lane.cells.iter().map(|cell| text_width(&cell.value, font) * bold_width))
         .fold(0.0f64, f64::max);
-    let widest_label =
-        lanes.rows.iter().map(|lane| text_width(&lane.index.to_string(), label_size) * bold_width).fold(0.0f64, f64::max);
-    let base_step: f64 = if compact { 87.0 } else { 73.0 };
+    let widest_label = lanes.rows.iter().map(|lane| text_width(&lane.label, label_size) * bold_width).fold(0.0f64, f64::max);
     let step = base_step.max(widest_number + 24.0);
     let label_x = 16.0 + widest_label;
     let margin_left = label_x + 22.0 + widest_number / 2.0;
     let margin_right = widest_number / 2.0 + 24.0;
     let top_baseline = if compact { 47.0 } else { 46.0 };
     let deepest_rail = edge_levels.iter().flat_map(|levels| levels.values().copied()).max().unwrap_or(0);
-    let base_pitch: f64 = if compact { 98.0 } else { 118.0 };
     let pitch = base_pitch.max(56.0 + deepest_rail as f64 * 10.0 + 22.0);
     let bottom_pad: f64 = (19.0 + deepest_rail as f64 * 10.0 + 14.0).max(if compact { 28.0 } else { 29.0 });
     let width = margin_left + drawn_columns.saturating_sub(1) as f64 * step + margin_right;
     let height = top_baseline + visible_rows.saturating_sub(1) as f64 * pitch + bottom_pad;
     let column_x = |column: usize| margin_left + column as f64 * step;
-    let baseline = |row: usize| top_baseline + row as f64 * pitch;
+    let axis = LayerAxis { direction, height, first: top_baseline, pitch, font };
+    let baseline = |row| axis.baseline(row);
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
-    let line_width = if compact { 2.1 } else { 1.8 };
+    for row in (1..visible_rows).filter(|&row| boundary(row)) {
+        let y = axis.at(row, -(pitch + font - 8.0) / 2.0);
+        scene.push(line(
+            &format!("abyss-boundary-{row}"),
+            Point::new(18.0, y),
+            Point::new(width - 18.0, y),
+            Color::rgb(162, 213, 233),
+            1.6,
+            None,
+            SemanticRole::Background,
+        ));
+    }
+    let line_width = if omega {
+        2.45
+    }
+    else if compact {
+        2.1
+    }
+    else {
+        1.8
+    };
     let tracked_width = 3.0;
     // Draw the selected pair last, including its shared vertical stem.
     for highlight in [false, true] {
@@ -1390,23 +1590,29 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
             for (&child, &level) in levels {
                 if (Some(child) == tracked) == highlight {
                     let parent = visible_parents[row][child].expect("each rail has a parent");
-                    push_sparse_abyss_edge(&mut scene, &column_x, &baseline, row, child, parent, level, color, stroke);
+                    push_sparse_abyss_edge(&mut scene, &column_x, &axis, row, child, parent, level, color, stroke);
                 }
             }
         }
         for leg in difference_legs.iter().filter(|leg| follows(leg) == highlight) {
-            // Descend in the empty source column. Only the gap immediately
-            // above the result is available for the diagonal, even across slices.
-            let tip = Point::new(column_x(leg.column), baseline(leg.depth) - font);
+            // Keep the diagonal in the gap next to the result, even across slices.
+            // New ordinal groups can leave the coloured branch at a limit.
+            let color = if highlight || (boundary(leg.depth) && band(leg.depth, leg.column).is_none()) {
+                color
+            }
+            else {
+                leg.minuend.column.and_then(|c| band(leg.minuend.slice, c)).unwrap_or(color)
+            };
+            let tip = Point::new(column_x(leg.column), axis.at(leg.depth, -font));
             for (side, source) in [("minuend", &leg.minuend), ("subtrahend", &leg.subtrahend)] {
                 let Some(column) = source.column
                 else {
                     continue;
                 };
                 let x = column_x(column);
-                let mut path = PathData::new().move_to(Point::new(x, baseline(source.slice) + 8.0));
+                let mut path = PathData::new().move_to(Point::new(x, axis.at(source.slice, 8.0)));
                 if source.slice + 1 < leg.depth && column != leg.column {
-                    path = path.line_to(Point::new(x, baseline(leg.depth - 1) + 8.0));
+                    path = path.line_to(Point::new(x, axis.at(leg.depth - 1, 8.0)));
                 }
                 scene.push(
                     SceneNode::new(NodeKind::Path { path: path.line_to(tip), style: ShapeStyle::stroked(color, stroke) })
@@ -1421,9 +1627,9 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
             &format!("abyss-depth-{row}"),
             label_x,
             baseline(row) - if compact { 4.0 } else { 3.0 },
-            lane.index.to_string(),
+            &lane.label,
             label_size,
-            ABYSS_MUTED,
+            if omega { ABYSS_INK } else { ABYSS_MUTED },
             TextAnchor::End,
             SemanticRole::Tick,
         );
@@ -1436,7 +1642,7 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
     for (row, lane) in lanes.rows.iter().enumerate() {
         for cell in &lane.cells {
             let highlighted = tracked_lookup.contains(&(row, cell.column));
-            let color = if highlighted { ABYSS_RED } else { ABYSS_INK };
+            let color = if highlighted { ABYSS_RED } else { band(row, cell.column).unwrap_or(ABYSS_INK) };
             let mut node = label(
                 &format!("abyss-cell-{row}-{}", cell.column),
                 column_x(cell.column),
@@ -1457,7 +1663,7 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
         scene.push(label(
             "abyss-truncated",
             width - 18.0,
-            24.0,
+            if direction == LayerDirection::Abyss { 13.0 } else { height - 4.0 },
             "truncated",
             11.0,
             ABYSS_MUTED,
@@ -1510,7 +1716,7 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
         at_index: Some(if column_truncated { drawn_columns as u64 } else { visible_rows as u64 }),
     });
     let summary = DiagramSummary {
-        kind: "abyss",
+        kind: direction.kind(),
         mode: None,
         system: system.to_string(),
         ruleset: format!("{system}@{version}"),
@@ -1551,7 +1757,7 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
 fn push_sparse_abyss_edge(
     scene: &mut DisplayScene,
     column_x: &impl Fn(usize) -> f64,
-    baseline: &impl Fn(usize) -> f64,
+    axis: &LayerAxis,
     row: usize,
     child: usize,
     parent: usize,
@@ -1561,8 +1767,8 @@ fn push_sparse_abyss_edge(
 ) {
     let child_x = column_x(child);
     let parent_x = column_x(parent);
-    let attach = baseline(row) + 9.0;
-    let rail = baseline(row) + 19.0 + level as f64 * 10.0;
+    let attach = axis.at(row, 9.0);
+    let rail = axis.at(row, 19.0 + level as f64 * 10.0);
     let path = PathData::new()
         .move_to(Point::new(child_x, attach))
         .line_to(Point::new(child_x, rail))
@@ -3326,12 +3532,80 @@ mod tests {
     }
 
     #[test]
+    fn omega_rows_use_branch_coordinates_and_preserve_the_coloured_difference_groups() {
+        let term = "1,6,30,155,575,1046,867";
+        let down = abyss(SystemId::OmegaY, term).unwrap();
+        let up = mountain(SystemId::OmegaY, term).unwrap();
+        let labels = [
+            "1", "2", "3", "4", "5", "ω", "ω+1", "ω+2", "ω×2", "ω×2+1", "ω×3", "ω²", "ω²+1", "ω²+ω", "ω²×2", "ω³", "ω³+1",
+            "ω³+ω", "ω⁴",
+        ];
+        for report in [&down, &up] {
+            let rows = &report.summary.abyss.as_ref().unwrap().lanes.as_ref().unwrap().rows;
+            assert_eq!(rows.len(), labels.len());
+            for (index, expected) in labels.iter().enumerate() {
+                assert_eq!(rows[index].index, index);
+                assert_eq!(rows[index].label, *expected);
+                assert_eq!(text_of(svg_line(&report.svg, &format!("abyss-depth-{index}"))), *expected);
+            }
+            // The reference changes colour within a row: 13 and 47 are distinct branches.
+            for (column, ink, edge) in [(5, "#15191f", "#15191f"), (6, "#537e14", "#087847")] {
+                assert_eq!(attr(svg_line(&report.svg, &format!("abyss-cell-5-{column}")), "fill"), ink);
+                for side in ["minuend", "subtrahend"] {
+                    assert_eq!(attr(svg_line(&report.svg, &format!("abyss-difference-5-{column}-{side}")), "stroke"), edge);
+                }
+            }
+            assert!(svg_line(&report.svg, "abyss-boundary-5").contains("#a2d5e9"));
+        }
+        let short = abyss(SystemId::OmegaY, "1,4,16").unwrap();
+        assert_eq!(text_of(svg_line(&short.svg, "abyss-depth-3")), "ω");
+        assert_eq!(text_of(svg_line(&short.svg, "abyss-depth-5")), "ω×2");
+    }
+
+    #[test]
+    fn mountain_preserves_addresses_and_reflects_every_segment_including_cross_slice_bends() {
+        for (system, term) in [
+            (SystemId::OmegaY, "1,6,30,155,575,1046,867"),
+            (SystemId::OneY, "1,2,1,3"),
+            (SystemId::ZeroY, ABYSS_FIFTEEN),
+            (SystemId::Bms, ABYSS_EIGHT),
+            (SystemId::Pss, "(0,0)(1,1)(2,1)"),
+            (SystemId::Prss, "1,2,3,2"),
+        ] {
+            let down = abyss_with(system, term, None, Some(1)).unwrap();
+            let up = layered(system, term, None, Some(1), LayerDirection::Mountain).unwrap();
+            assert_eq!(up.summary.kind, "mountain");
+            assert_eq!(serde_json::to_value(&up.summary.abyss).unwrap(), serde_json::to_value(&down.summary.abyss).unwrap());
+            let height: f64 = attr(down.svg.lines().next().unwrap(), "height").parse().unwrap();
+            let paths = svg_lines(&down.svg, "<path");
+            assert!(!paths.is_empty());
+            assert_eq!(paths.len(), svg_lines(&up.svg, "<path").len());
+            for path in paths {
+                let reverse = svg_line(&up.svg, attr(path, "id"));
+                let coords = |line: &str| {
+                    attr(line, "d")
+                        .split_whitespace()
+                        .map(|s| s.trim_start_matches(['M', 'L']).parse::<f64>().unwrap())
+                        .collect::<Vec<_>>()
+                };
+                let original = coords(path);
+                let reflected = coords(reverse);
+                assert_eq!(original.len(), reflected.len());
+                for (i, (a, b)) in original.iter().zip(reflected).enumerate() {
+                    let expected = if i % 2 == 0 { *a } else { height - a };
+                    assert!((expected - b).abs() < 0.001, "{system:?} {path} {reverse}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn omega_y_seven_column_difference_legs_keep_their_real_endpoints() {
         let report = abyss(SystemId::OmegaY, "1,6,30,155,575,1046,867").unwrap();
         assert_eq!(report.summary.nodes, 60);
         assert_eq!(report.summary.edges, 28);
         let figure = report.summary.abyss.as_ref().unwrap();
-        assert_eq!(figure.tracked, None, "the default figure is black and white");
+        assert_eq!(figure.tracked, None, "the default figure has no tracking override");
         assert_eq!(svg_lines(&report.svg, "stroke=\"#bc351d\"").len(), 0);
         let lanes = figure.lanes.as_ref().unwrap();
         assert_eq!(lanes.rows.len(), 19);
@@ -3816,11 +4090,14 @@ mod tests {
         let rows: Vec<LaneRowData> = (0..26)
             .map(|row| LaneRowData {
                 index: row,
+                coord: Vec::new(),
                 kind: "layer",
                 cells: vec![LaneCellData { position: 0, value: format!("v{row}"), parent_position: None, difference: None }],
             })
             .collect();
         let report = sparse_abyss(SparseAbyssInput {
+            direction: LayerDirection::Abyss,
+            foot: None,
             system: "1-y",
             version: "1",
             input: "1".to_string(),

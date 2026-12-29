@@ -8,6 +8,7 @@ import {
     diagramBlock,
     diagramExpansion,
     diagramAbyss,
+    diagramMountain,
     diagramReduction,
     drive,
     fs,
@@ -62,6 +63,11 @@ try {
         throw new Error(`1-y abyss came back malformed: ${JSON.stringify(oneY.summary.cells)}`);
     }
     const wy = await diagramAbyss({ system: 'w-y', term: '1,4,16' });
+    const mountain = await diagramMountain({ system: 'w-y', term: '1,4,16' });
+    if (mountain.summary.kind !== 'mountain' || mountain.summary.abyss.lanes.rows[3].label !== 'ω' ||
+        !mountain.svg.includes('>ω²</text>') || !wy.svg.includes('>ω×2</text>') || mountain.svg === wy.svg) {
+        throw new Error('the two orientations lost the ω-Y contour labels or used the same layout');
+    }
     const wyColumn = wy.summary.cells
         .filter((cell) => cell.column === 2)
         .sort((a, b) => a.row - b.row)

@@ -44,6 +44,7 @@ export interface WasmBinding {
     convert(request: ConvertRequest): WireConvertReport;
     tex(request: TexRequest): string;
     diagram_abyss(request: AbyssRequest): WireDiagramReport;
+    diagram_mountain(request: AbyssRequest): WireDiagramReport;
     diagram_expansion(request: ExpansionRequest): WireDiagramReport;
     diagram_reduction(request: ReductionRequest): WireDiagramReport;
     diagram_block(request: BlockRequest): WireDiagramReport;
@@ -66,6 +67,7 @@ export function drive(request: WireDriveRequest): Promise<WireDriveReport>;
 export function convert(request: ConvertRequest): Promise<WireConvertReport>;
 export function tex(request: TexRequest): Promise<string>;
 export function diagramAbyss(request: AbyssRequest): Promise<WireDiagramReport>;
+export function diagramMountain(request: AbyssRequest): Promise<WireDiagramReport>;
 export function diagramExpansion(request: ExpansionRequest): Promise<WireDiagramReport>;
 export function diagramReduction(request: ReductionRequest): Promise<WireDiagramReport>;
 export function diagramBlock(request: BlockRequest): Promise<WireDiagramReport>;

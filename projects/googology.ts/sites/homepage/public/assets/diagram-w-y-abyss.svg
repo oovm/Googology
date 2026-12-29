@@ -1,40 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="280.7552" height="668" viewBox="0 0 280.7552 668">
-  <rect id="background" data-role="background" x="0" y="0" width="280.7552" height="668" fill="#ffffff"/>
-  <path id="abyss-difference-1-1-minuend" data-role="edge" d="M152.8208 55 L152.8208 117" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-1-1-subtrahend" data-role="edge" d="M65.8208 55 L152.8208 117" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-1-2-minuend" data-role="edge" d="M239.8208 55 L239.8208 117" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-1-2-subtrahend" data-role="edge" d="M152.8208 55 L239.8208 117" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-2-2-minuend" data-role="edge" d="M239.8208 153 L239.8208 215" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-2-2-subtrahend" data-role="edge" d="M152.8208 153 L239.8208 215" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-3-1-minuend" data-role="edge" d="M152.8208 153 L152.8208 313" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-3-1-subtrahend" data-role="edge" d="M65.8208 55 L65.8208 251 L152.8208 313" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-3-2-minuend" data-role="edge" d="M239.8208 251 L239.8208 313" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-3-2-subtrahend" data-role="edge" d="M152.8208 153 L152.8208 251 L239.8208 313" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-4-2-minuend" data-role="edge" d="M239.8208 349 L239.8208 411" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-4-2-subtrahend" data-role="edge" d="M152.8208 349 L239.8208 411" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-5-2-minuend" data-role="edge" d="M239.8208 447 L239.8208 509" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-5-2-subtrahend" data-role="edge" d="M152.8208 349 L152.8208 447 L239.8208 509" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-6-1-minuend" data-role="edge" d="M152.8208 349 L152.8208 607" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-6-1-subtrahend" data-role="edge" d="M65.8208 55 L65.8208 545 L152.8208 607" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-6-2-minuend" data-role="edge" d="M239.8208 545 L239.8208 607" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <path id="abyss-difference-6-2-subtrahend" data-role="edge" d="M65.8208 55 L65.8208 545 L239.8208 607" fill="none" stroke="#15191f" stroke-width="2.1"/>
-  <text id="abyss-depth-0" data-role="tick" x="26.8864" y="43" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">0</text>
-  <text id="abyss-depth-1" data-role="tick" x="26.8864" y="141" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">1</text>
-  <text id="abyss-depth-2" data-role="tick" x="26.8864" y="239" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">2</text>
-  <text id="abyss-depth-3" data-role="tick" x="26.8864" y="337" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">3</text>
-  <text id="abyss-depth-4" data-role="tick" x="26.8864" y="435" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">4</text>
-  <text id="abyss-depth-5" data-role="tick" x="26.8864" y="533" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">5</text>
-  <text id="abyss-depth-6" data-role="tick" x="26.8864" y="631" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" text-anchor="end" fill="#6a7683">6</text>
-  <text id="abyss-cell-0-0" data-role="node" x="65.8208" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">1</text>
-  <text id="abyss-cell-0-1" data-role="node" x="152.8208" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">4</text>
-  <text id="abyss-cell-0-2" data-role="node" x="239.8208" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">16</text>
-  <text id="abyss-cell-1-1" data-role="node" x="152.8208" y="145" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">3</text>
-  <text id="abyss-cell-1-2" data-role="node" x="239.8208" y="145" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">12</text>
-  <text id="abyss-cell-2-2" data-role="node" x="239.8208" y="243" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">9</text>
-  <text id="abyss-cell-3-1" data-role="node" x="152.8208" y="341" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">2</text>
-  <text id="abyss-cell-3-2" data-role="node" x="239.8208" y="341" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">6</text>
-  <text id="abyss-cell-4-2" data-role="node" x="239.8208" y="439" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">4</text>
-  <text id="abyss-cell-5-2" data-role="node" x="239.8208" y="537" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">2</text>
-  <text id="abyss-cell-6-1" data-role="node" x="152.8208" y="635" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">1</text>
-  <text id="abyss-cell-6-2" data-role="node" x="239.8208" y="635" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400" text-anchor="middle" fill="#15191f">1</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="366.6944" height="680" viewBox="0 0 366.6944 680">
+  <rect id="background" data-role="background" x="0" y="0" width="366.6944" height="680" fill="#ffffff"/>
+  <line id="abyss-boundary-3" data-role="background" x1="18" y1="286.5" x2="348.6944" y2="286.5" stroke="#a2d5e9" stroke-width="1.6"/>
+  <line id="abyss-boundary-5" data-role="background" x1="18" y1="486.5" x2="348.6944" y2="486.5" stroke="#a2d5e9" stroke-width="1.6"/>
+  <line id="abyss-boundary-6" data-role="background" x1="18" y1="586.5" x2="348.6944" y2="586.5" stroke="#a2d5e9" stroke-width="1.6"/>
+  <path id="abyss-difference-1-1-minuend" data-role="edge" d="M220.1552 55 L220.1552 118" fill="none" stroke="#6933a2" stroke-width="2.45"/>
+  <path id="abyss-difference-1-1-subtrahend" data-role="edge" d="M115.1552 55 L220.1552 118" fill="none" stroke="#6933a2" stroke-width="2.45"/>
+  <path id="abyss-difference-1-2-minuend" data-role="edge" d="M325.1552 55 L325.1552 118" fill="none" stroke="#6933a2" stroke-width="2.45"/>
+  <path id="abyss-difference-1-2-subtrahend" data-role="edge" d="M220.1552 55 L325.1552 118" fill="none" stroke="#6933a2" stroke-width="2.45"/>
+  <path id="abyss-difference-2-2-minuend" data-role="edge" d="M325.1552 155 L325.1552 218" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-2-2-subtrahend" data-role="edge" d="M220.1552 155 L325.1552 218" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-3-1-minuend" data-role="edge" d="M220.1552 155 L220.1552 318" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-3-1-subtrahend" data-role="edge" d="M115.1552 55 L115.1552 255 L220.1552 318" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-3-2-minuend" data-role="edge" d="M325.1552 255 L325.1552 318" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-3-2-subtrahend" data-role="edge" d="M220.1552 155 L220.1552 255 L325.1552 318" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-4-2-minuend" data-role="edge" d="M325.1552 355 L325.1552 418" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-4-2-subtrahend" data-role="edge" d="M220.1552 355 L325.1552 418" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-5-2-minuend" data-role="edge" d="M325.1552 455 L325.1552 518" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-5-2-subtrahend" data-role="edge" d="M220.1552 355 L220.1552 455 L325.1552 518" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-6-1-minuend" data-role="edge" d="M220.1552 355 L220.1552 618" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-6-1-subtrahend" data-role="edge" d="M115.1552 55 L115.1552 555 L220.1552 618" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-6-2-minuend" data-role="edge" d="M325.1552 555 L325.1552 618" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <path id="abyss-difference-6-2-subtrahend" data-role="edge" d="M115.1552 55 L115.1552 555 L325.1552 618" fill="none" stroke="#15191f" stroke-width="2.45"/>
+  <text id="abyss-depth-0" data-role="tick" x="75.616" y="43" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="23" font-weight="700" text-anchor="end" fill="#15191f">1</text>
+  <text id="abyss-depth-1" data-role="tick" x="75.616" y="143" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="23" font-weight="700" text-anchor="end" fill="#15191f">2</text>
+  <text id="abyss-depth-2" data-role="tick" x="75.616" y="243" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="23" font-weight="700" text-anchor="end" fill="#15191f">3</text>
+  <text id="abyss-depth-3" data-role="tick" x="75.616" y="343" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="23" font-weight="700" text-anchor="end" fill="#15191f">ω</text>
+  <text id="abyss-depth-4" data-role="tick" x="75.616" y="443" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="23" font-weight="700" text-anchor="end" fill="#15191f">ω+1</text>
+  <text id="abyss-depth-5" data-role="tick" x="75.616" y="543" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="23" font-weight="700" text-anchor="end" fill="#15191f">ω×2</text>
+  <text id="abyss-depth-6" data-role="tick" x="75.616" y="643" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="23" font-weight="700" text-anchor="end" fill="#15191f">ω²</text>
+  <text id="abyss-cell-0-0" data-role="node" x="115.1552" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#6933a2">1</text>
+  <text id="abyss-cell-0-1" data-role="node" x="220.1552" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#6933a2">4</text>
+  <text id="abyss-cell-0-2" data-role="node" x="325.1552" y="47" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#6933a2">16</text>
+  <text id="abyss-cell-1-1" data-role="node" x="220.1552" y="147" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#15191f">3</text>
+  <text id="abyss-cell-1-2" data-role="node" x="325.1552" y="147" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#15191f">12</text>
+  <text id="abyss-cell-2-2" data-role="node" x="325.1552" y="247" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#15191f">9</text>
+  <text id="abyss-cell-3-1" data-role="node" x="220.1552" y="347" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#15191f">2</text>
+  <text id="abyss-cell-3-2" data-role="node" x="325.1552" y="347" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#15191f">6</text>
+  <text id="abyss-cell-4-2" data-role="node" x="325.1552" y="447" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#15191f">4</text>
+  <text id="abyss-cell-5-2" data-role="node" x="325.1552" y="547" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#15191f">2</text>
+  <text id="abyss-cell-6-1" data-role="node" x="220.1552" y="647" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#15191f">1</text>
+  <text id="abyss-cell-6-2" data-role="node" x="325.1552" y="647" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="29" font-weight="400" text-anchor="middle" fill="#15191f">1</text>
 </svg>

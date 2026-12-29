@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="310" height="271" viewBox="0 0 310 271">
   <rect id="background" data-role="background" x="0" y="0" width="310" height="271" fill="#ffffff"/>
-  <text id="abyss-active-row" data-role="label" x="290" y="26" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" text-anchor="end" fill="#6a7683">active row 1</text>
+  <line id="abyss-active-row" data-role="label" x1="50" y1="126" x2="50" y2="142" stroke="#6a7683" stroke-width="3"/>
   <path id="abyss-leg-0-1" data-role="edge" d="M178 55 L178 117 L91 55" fill="none" stroke="#15191f" stroke-width="2.1"/>
   <path id="abyss-leg-0-2" data-role="edge" d="M265 55 L265 117 L178 55" fill="none" stroke="#15191f" stroke-width="2.1"/>
   <path id="abyss-leg-1-1" data-role="edge" d="M178 153 L178 215 L91 153" fill="none" stroke="#15191f" stroke-width="2.1"/>

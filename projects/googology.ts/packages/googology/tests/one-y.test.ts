@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { abyss } from '../src/diagram.js';
+import { abyss, mountain } from '../src/diagram.js';
 import { GoogologyError, omegaY, oneY } from '../src/notation.js';
 import * as service from '../src/service.js';
 
@@ -156,14 +156,25 @@ test('1-y and w-y mountain figures expose the official construction and contour 
     assert.doesNotMatch(omega.svg, /dim-1 contour slices|top to bottom|each row is a lane/);
 });
 
-test('the CLI accepts the 1-y and w-y operands and removes the old mountain kind', () => {
+test('CLI defaults to abyss and accepts a mountain with the same ω-Y slice addresses', () => {
     const root = repositoryRoot();
     const cli = path.join(root, 'projects', 'googology.ts', 'packages', 'googology', 'dist', 'cli.js');
-    const legacy = spawnSync(process.execPath, [cli, 'draw', '--kind', 'mountain', '--system', '1-y', '1,4,16'], {
-        encoding: 'utf8',
-    });
-    assert.notEqual(legacy.status, 0);
-    assert.match(`${legacy.stdout}${legacy.stderr}`, /unknown figure kind/);
+    const draw = (args: string[]) => {
+        const result = spawnSync(process.execPath, [cli, '--json', 'draw', 'w-y:1,4,16', ...args], { encoding: 'utf8' });
+        assert.equal(result.status, 0, result.stderr);
+        return JSON.parse(result.stdout);
+    };
+    const down = draw([]);
+    const up = draw(['--kind', 'mountain']);
+    assert.equal(down.kind, 'abyss');
+    assert.equal(up.kind, 'mountain');
+    assert.deepEqual(up.abyss, down.abyss);
+    assert.equal(up.abyss.lanes.rows[3].label, 'ω');
+    assert.equal(up.abyss.lanes.rows[6].label, 'ω²');
+    const term = omegaY.parse('1,4,16');
+    assert.deepEqual(mountain(term, { track: 2 }).summary.abyss, abyss(term, { track: 2 }).summary.abyss);
+    const invalid = spawnSync(process.execPath, [cli, 'draw', '--kind', 'mountain', '--index', '1', 'w-y:1,4,16'], { encoding: 'utf8' });
+    assert.notEqual(invalid.status, 0);
     for (const [system, result] of [
         ['1-y', '1,4,15,54'],
         ['w-y', '1,4,15,57,230,1011'],

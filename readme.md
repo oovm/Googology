@@ -115,7 +115,7 @@ generated `pkg/` directory is a build artifact.
 
 ```ts
 import { bms, cnf, compare, fgh, hardy, sgh, veblen } from '@sxo/googology';
-import { abyss, expansion, reduction } from '@sxo/googology/diagram';
+import { abyss, mountain, expansion, reduction } from '@sxo/googology/diagram';
 import { parseSamplingRecord, toSamplingRecord } from '@sxo/googology/operations';
 
 const a = cnf.parse('ω^2 + 3');
@@ -137,7 +137,8 @@ const samplingRecord = toSamplingRecord(sampling);
 expansion(parseSamplingRecord(JSON.parse(JSON.stringify(samplingRecord)))).toSvg();
 
 const plain = b.fundamentalSequence().take(4); // still a normal array
-const ridge = abyss(bms.parse('(0)(1)(2)(1)')); // toSvg() draws it
+const ridge = abyss(bms.parse('(0)(1)(2)(1)')); // original word at the top
+const peak = mountain(bms.parse('(0)(1)(2)(1)')); // same addresses, word at the bottom
 const chain = reduction(b.reduction({ take: 4 }));
 expansion(sampling).toSvg();
 expansion(plain).toSvg();
@@ -186,6 +187,8 @@ pnpm gog sgh cnf:"ω" --index 2
 # G_ω(2) = 3
 
 pnpm gog draw bms:"(0)(1)(2)(1)" --kind abyss --out abyss.svg --json
+pnpm gog draw w-y:1,6,30,155,575,1046,867 --out omega-abyss.svg
+pnpm gog draw w-y:1,6,30,155,575,1046,867 --kind mountain --out omega-mountain.svg
 pnpm gog draw cnf:"ω^2" --kind expansion --mode fundamental-sequence --take 4 --out samples.svg
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --out chain.svg
 pnpm gog draw cnf:"ω^2" --kind expansion --mode continuous --take 4 --trace-out expansion-trace.json --out chain.svg --json

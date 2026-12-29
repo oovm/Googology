@@ -174,6 +174,8 @@ pub struct WireAbyssLaneRow {
     pub index: u32,
     /// 行种类：`layer`、`slice` 或 `row`。
     pub kind: String,
+    /// 显示行标，独立于切片地址。
+    pub label: String,
     /// 该行可见的数字格。
     pub cells: Vec<WireAbyssLaneCell>,
 }
@@ -312,6 +314,7 @@ impl TryFrom<&EngineAbyssSummary> for WireAbyssSummary {
                         Ok(WireAbyssLaneRow {
                             index: count_of(row.index, "abyss.lanes.rows[].index")?,
                             kind: row.kind.clone(),
+                            label: row.label.clone(),
                             cells: row
                                 .cells
                                 .iter()
@@ -508,7 +511,7 @@ impl TryFrom<WireDiagramStop> for EngineDiagramStop {
 #[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct WireDiagramSummary {
-    /// 图族：`mountain` 或 `expansion`。
+    /// 图族：`abyss`、`mountain`、`expansion` 或 `block`。
     pub kind: String,
     /// 展开读数，当该图形是一次展开时。
     pub mode: Option<String>,

@@ -6,6 +6,9 @@
  * separate from expansion support; planned rows have no engine yet.
  */
 
+import type { DiagramKind } from './types.js';
+export type { DiagramKind } from './types.js';
+
 /** One operation shown in the matrix. */
 export type CapabilityOperation = 'parse' | 'compare' | 'expand' | 'trace' | 'step' | 'diagram' | 'tex' | 'convert';
 
@@ -18,27 +21,24 @@ export interface CapabilityCell {
     readonly note?: string;
 }
 
-/** Figure families shown beside the operation matrix. */
-export type DiagramKind = 'abyss' | 'expansion' | 'block';
-
 /** Availability of one figure family for one notation system. */
 export type DiagramAvailability = 'supported' | 'partial' | 'unavailable';
 
 /** Explicit figure-family availability; missing entries mean all unavailable. */
 export const DIAGRAM_AVAILABILITY: Readonly<Record<string, Readonly<Record<DiagramKind, DiagramAvailability>>>> = {
-    nat: { abyss: 'unavailable', expansion: 'unavailable', block: 'unavailable' },
-    cnf: { abyss: 'unavailable', expansion: 'supported', block: 'unavailable' },
-    veblen: { abyss: 'unavailable', expansion: 'supported', block: 'unavailable' },
-    bms: { abyss: 'supported', expansion: 'supported', block: 'supported' },
-    bocf: { abyss: 'unavailable', expansion: 'partial', block: 'unavailable' },
-    mocf: { abyss: 'unavailable', expansion: 'partial', block: 'unavailable' },
-    hydra: { abyss: 'unavailable', expansion: 'supported', block: 'unavailable' },
-    goodstein: { abyss: 'unavailable', expansion: 'partial', block: 'unavailable' },
-    pss: { abyss: 'supported', expansion: 'partial', block: 'supported' },
-    prss: { abyss: 'supported', expansion: 'supported', block: 'supported' },
-    '0-y': { abyss: 'supported', expansion: 'partial', block: 'supported' },
-    '1-y': { abyss: 'supported', expansion: 'partial', block: 'supported' },
-    'w-y': { abyss: 'supported', expansion: 'partial', block: 'supported' },
+    nat: { abyss: 'unavailable', mountain: 'unavailable', expansion: 'unavailable', block: 'unavailable' },
+    cnf: { abyss: 'unavailable', mountain: 'unavailable', expansion: 'supported', block: 'unavailable' },
+    veblen: { abyss: 'unavailable', mountain: 'unavailable', expansion: 'supported', block: 'unavailable' },
+    bms: { abyss: 'supported', mountain: 'supported', expansion: 'supported', block: 'supported' },
+    bocf: { abyss: 'unavailable', mountain: 'unavailable', expansion: 'partial', block: 'unavailable' },
+    mocf: { abyss: 'unavailable', mountain: 'unavailable', expansion: 'partial', block: 'unavailable' },
+    hydra: { abyss: 'unavailable', mountain: 'unavailable', expansion: 'supported', block: 'unavailable' },
+    goodstein: { abyss: 'unavailable', mountain: 'unavailable', expansion: 'partial', block: 'unavailable' },
+    pss: { abyss: 'supported', mountain: 'supported', expansion: 'partial', block: 'supported' },
+    prss: { abyss: 'supported', mountain: 'supported', expansion: 'supported', block: 'supported' },
+    '0-y': { abyss: 'supported', mountain: 'supported', expansion: 'partial', block: 'supported' },
+    '1-y': { abyss: 'supported', mountain: 'supported', expansion: 'partial', block: 'supported' },
+    'w-y': { abyss: 'supported', mountain: 'supported', expansion: 'partial', block: 'supported' },
 };
 
 /** One notation row. */

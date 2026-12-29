@@ -350,7 +350,8 @@
                 The Rust core decides the parent references, the expansion records
                 and the rules used. The figure layer only maps those facts to stable
                 node, edge and label ids, and Boost Plotter emits the SVG. The SDK
-                draws the same figures with <code>abyss(matrix)</code>,
+                draws the same figures with <code>abyss(matrix)</code> (default, down),
+                <code>mountain(matrix)</code> (up),
                 <code>expansion(samples)</code>, <code>reduction(trace)</code> and
                 <code>block(system, input, record)</code>;
                 none of them re-runs an expansion. Animation is not part of this
@@ -397,17 +398,16 @@
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-w-y-abyss.svg" width="281" height="668" loading="lazy" decoding="async" alt="Abyss view of the w-y word 1,4,16 in seven depth rows numbered 0 to 6. Row 0 holds 1, 4 and 16; row 1 holds 3 and 12; row 2 holds 9; row 3 holds 2 and 6; rows 4 and 5 hold 4 and 2; row 6 holds two 1s, all at their original columns." />
+                    <img src="/assets/diagram-w-y-abyss.svg" width="367" height="680" loading="lazy" decoding="async" alt="The ω-Y word 1,4,16. Rows 1, 2 and 3 precede ω, ω+1, ω×2 and ω². The two 1s at ω² keep their original columns." />
                     <p class="note">
-                        <b>w-y abyss.</b> The seven <code>dim-1</code> contour slices
-                        become seven depth rows in reference DFS order; row numbers
-                        are slice positions, not ordinal labels. Follow both legs
-                        up from each difference to its sources, even across slices.
+                        <b>ω-Y abyss.</b> The fourth row is ω: 3 − 1 = 2 and 9 − 3 = 6.
+                        The labels come from branch coordinates. Each pair of legs
+                        connects a difference to its two sources.
                     </p>
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-bms-multi-row-abyss.svg" width="310" height="271" loading="lazy" decoding="async" alt="Abyss view of the two-row BM4 matrix (0,0)(1,1)(2,2). Two depth rows each show 0, 1 and 2 with parent legs inside their own row; the active row is marked at the top." />
+                    <img src="/assets/diagram-bms-multi-row-abyss.svg" width="310" height="271" loading="lazy" decoding="async" alt="Abyss view of the two-row BM4 matrix (0,0)(1,1)(2,2). Two depth rows each show 0, 1 and 2 with parent legs inside their own row; a short bar marks the active row beside its number." />
                     <p class="note">
                         <b>Multi-row BM4 abyss.</b> Each matrix row keeps its own
                         depth row and parent chains, not a flattened height-one
@@ -424,6 +424,17 @@
                 </div>
             </div>
 
+            <details class="contours">
+                <summary>ω-Y · Seven columns from 1 to ω⁴</summary>
+                <p>Follow 66 − 19 = 47 at ω, then 23 − 6 = 17 and 7 − 6 = 1 at ω×3. Blue lines separate limit rows.</p>
+                <input id="omega-up" type="checkbox" />
+                <label for="omega-up">Show mountain ↑ instead of abyss ↓</label>
+                <div class="contour-chart">
+                    <img class="contour-down" src="/assets/diagram-w-y-seven-abyss.svg" width="850" height="1880" loading="lazy" alt="The word 1, 6, 30, 155, 575, 1046, 867 at the top, with differences descending through ω and ω×3 to ω⁴." />
+                    <img class="contour-up" src="/assets/diagram-w-y-seven-mountain.svg" width="850" height="1880" loading="lazy" alt="The same seven columns with the word at the bottom and differences ascending to ω⁴." />
+                </div>
+            </details>
+
             <div class="figure">
                 <img src="/assets/diagram-truncated-samples.svg" width="1296" height="250" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared when 12 samples are requested. Eight samples at indices 0 to 7 are drawn, and a small bottom-right note reports that the remaining 4 are clipped." />
                 <p class="note">
@@ -431,7 +442,7 @@
                 </p>
             </div>
 
-<pre><code>$ pnpm gog draw "(0)(1)(2)(1)" --system bms --kind abyss --out abyss.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode fundamental-sequence --take 4 --out samples.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode continuous --take 4 --out chain.svg --json<br />$ pnpm gog draw "1,4,16" --system 1-y --kind abyss --out one-y.svg --json<br />$ pnpm gog draw "1,4,16" --system w-y --kind abyss --out w-y.svg --json<br />$ pnpm gog draw "(0,0)(1,1)(2,2)" --system bms --kind abyss --out bms-multi-row.svg --json<br />$ pnpm gog draw "1,2,3,3" --system prss --kind block --record prss-block-record.json --out prss-block.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --take 12 --budget 100000 --out truncated.svg --json</code></pre>
+<pre><code>$ pnpm gog draw "(0)(1)(2)(1)" --system bms --kind abyss --out abyss.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode fundamental-sequence --take 4 --out samples.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --mode continuous --take 4 --out chain.svg --json<br />$ pnpm gog draw "1,4,16" --system 1-y --kind abyss --out one-y.svg --json<br />$ pnpm gog draw "1,4,16" --system w-y --out w-y.svg --json<br />$ pnpm gog draw w-y:1,6,30,155,575,1046,867 --kind mountain --out mountain.svg<br />$ pnpm gog draw "(0,0)(1,1)(2,2)" --system bms --kind abyss --out bms-multi-row.svg --json<br />$ pnpm gog draw "1,2,3,3" --system prss --kind block --record prss-block-record.json --out prss-block.svg --json<br />$ pnpm gog draw "ω^2" --system cnf --kind expansion --take 12 --budget 100000 --out truncated.svg --json</code></pre>
             <p class="note">
                 The machine-readable summary reports the system and ruleset, the
                 drawn range, <code>truncated</code>, <code>stop</code> and every
@@ -446,6 +457,8 @@
                 <a href="/assets/diagram-continuous.svg" rel="noopener">continuous</a> ·
                 <a href="/assets/diagram-one-y-abyss.svg" rel="noopener">1-y abyss</a> ·
                 <a href="/assets/diagram-w-y-abyss.svg" rel="noopener">w-y abyss</a> ·
+                <a href="/assets/diagram-w-y-seven-abyss.svg" rel="noopener">seven-column abyss</a> ·
+                <a href="/assets/diagram-w-y-seven-mountain.svg" rel="noopener">seven-column mountain</a> ·
                 <a href="/assets/diagram-bms-multi-row-abyss.svg" rel="noopener">multi-row BM4</a> ·
                 <a href="/assets/diagram-prss-block.svg" rel="noopener">prss block</a> ·
                 <a href="/assets/diagram-truncated-samples.svg" rel="noopener">truncated samples</a>.
@@ -952,6 +965,36 @@
     border: 1px solid rgba(21, 25, 31, 0.08);
     border-radius: 12px;
     background: #ffffff;
+}
+
+.contours {
+    margin: 24px 0;
+}
+
+.contours summary, .contours label {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.contour-chart {
+    overflow-x: auto;
+    margin-top: 14px;
+    background: #fff;
+}
+
+.contour-chart img {
+    display: block;
+    width: 850px;
+    max-width: none;
+    margin: 0 auto;
+}
+
+.contour-chart .contour-up, #omega-up:checked ~ .contour-chart .contour-down {
+    display: none;
+}
+
+#omega-up:checked ~ .contour-chart .contour-up {
+    display: block;
 }
 
 .figure-grid {

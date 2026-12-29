@@ -111,7 +111,8 @@ test('a multi-row BM4 mountain has one lane per row and per-row parents', () => 
     ]);
     assert.deepEqual(figure.summary.parentRows?.map((line) => line[1]), [null, 0, 1]);
     assert.match(figure.svg, /abyss-cell-1-2/);
-    assert.match(figure.svg, /active row 1/);
+    assert.match(figure.svg, /id="abyss-active-row"/);
+    assert.doesNotMatch(figure.svg, /active row [0-9]/);
 });
 
 test('a multi-row BM4 sample and block figure carry the actual @2 fundamental-sequence rule', () => {

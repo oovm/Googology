@@ -294,10 +294,20 @@ pub fn tex(request: JsValue) -> Result<String, JsValue> {
 /// 由一个记法项渲染深渊图。
 #[wasm_bindgen]
 pub fn diagram_abyss(request: JsValue) -> Result<JsValue, JsValue> {
+    draw_layers(request, diagram::LayerDirection::Abyss)
+}
+
+/// 由同一记法项渲染山脉图。
+#[wasm_bindgen]
+pub fn diagram_mountain(request: JsValue) -> Result<JsValue, JsValue> {
+    draw_layers(request, diagram::LayerDirection::Mountain)
+}
+
+fn draw_layers(request: JsValue, direction: diagram::LayerDirection) -> Result<JsValue, JsValue> {
     let request = AbyssRequest::from_wasm(request).map_err(|error| argument_error(error.message()))?;
     let system = request_system(&request.system)?;
     let view = request.view.as_deref().map(diagram::parse_abyss_view).transpose().map_err(fail)?;
-    let report = diagram::abyss(system, &request.term, view, request.track).map_err(fail)?;
+    let report = diagram::layered(system, &request.term, view, request.track, direction).map_err(fail)?;
     to_wasm(WireDiagramReport::try_from(&report).map_err(internal_error)?)
 }
 

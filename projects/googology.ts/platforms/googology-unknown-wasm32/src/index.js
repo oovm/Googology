@@ -122,6 +122,12 @@ export async function diagramAbyss(request) {
     return api.diagram_abyss(request);
 }
 
+/** Renders the same term with the original word at the bottom. */
+export async function diagramMountain(request) {
+    const api = await loadGoogologyWasm();
+    return api.diagram_mountain(request);
+}
+
 /** Renders already-computed expansion samples. */
 export async function diagramExpansion(request) {
     const api = await loadGoogologyWasm();

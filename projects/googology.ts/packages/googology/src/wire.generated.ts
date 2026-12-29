@@ -104,6 +104,7 @@ export interface WireAbyssLaneCell {
 export interface WireAbyssLaneRow {
     index: number
     kind: string
+    label: string
     cells: Array<WireAbyssLaneCell>
 }
 

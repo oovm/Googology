@@ -114,6 +114,7 @@ function mapAbyssLanes(source: WireAbyssLanes): AbyssLanes {
         rows: source.rows.map(
             (row): AbyssLaneRow => ({
                 index: row.index,
+                label: row.label,
                 kind: row.kind as AbyssLaneRow['kind'],
                 cells: row.cells.map(
                     (cell): AbyssLaneCell => ({
@@ -266,11 +267,11 @@ class RenderedFigure implements Figure {
 
 const ABYSS_SYSTEMS: readonly SystemId[] = ['bms', 'pss', 'prss', '0-y', '1-y', 'w-y'];
 
-/** Options accepted by `abyss`. */
+/** Options shared by `abyss` and `mountain`. */
 export interface AbyssOptions {
     /** `numbers` for value differences or `matrix` for sequence levels; defaults by system. */
     readonly view?: AbyssView;
-    /** Column whose parent chain is highlighted; defaults to the last column. */
+    /** Column whose parent chain is highlighted; omitted for normal colours. */
     readonly track?: number;
 }
 
@@ -286,12 +287,21 @@ export interface AbyssOptions {
  * systems because they have one abyss reading.
  */
 export function abyss(term: AnyTerm, options: AbyssOptions = {}): Figure {
+    return layered('abyss', term, options);
+}
+
+/** Draws the original term at the bottom. Addresses and tracking stay in source order. */
+export function mountain(term: AnyTerm, options: AbyssOptions = {}): Figure {
+    return layered('mountain', term, options);
+}
+
+function layered(kind: 'abyss' | 'mountain', term: AnyTerm, options: AbyssOptions): Figure {
     if (!isTerm(term) || !ABYSS_SYSTEMS.includes(term.system)) {
-        throw new GoogologyError('diagram/unsupported', 'an abyss figure requires a term parsed by bms, pss, prss, 0-y, 1-y or w-y', {
+        throw new GoogologyError('diagram/unsupported', 'a layered figure requires a term parsed by bms, pss, prss, 0-y, 1-y or w-y', {
             params: { expected: ABYSS_SYSTEMS.join(',') },
         });
     }
-    return new RenderedFigure(service.diagramAbyss(term.system, term.text, options.view, options.track));
+    return new RenderedFigure(service.diagramAbyss(term.system, term.text, options.view, options.track, kind));
 }
 
 function isSampling(value: unknown): value is Sampling<OrdinalTerm> {

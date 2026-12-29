@@ -194,9 +194,19 @@ fn growth_resume(request: WireGrowthResumeRequest) -> Result<WireGrowthReport> {
 /// 由一个记法项渲染深渊图。
 #[function]
 fn diagram_abyss(request: AbyssRequest) -> Result<WireDiagramReport> {
+    draw_layers(request, diagram::LayerDirection::Abyss)
+}
+
+/// 由同一记法项渲染山脉图。
+#[function]
+fn diagram_mountain(request: AbyssRequest) -> Result<WireDiagramReport> {
+    draw_layers(request, diagram::LayerDirection::Mountain)
+}
+
+fn draw_layers(request: AbyssRequest, direction: diagram::LayerDirection) -> Result<WireDiagramReport> {
     let system = request_system(&request.system)?;
     let view = request.view.as_deref().map(diagram::parse_abyss_view).transpose().map_err(fail)?;
-    diagram::abyss(system, &request.term, view, request.track)
+    diagram::layered(system, &request.term, view, request.track, direction)
         .map_err(fail)
         .and_then(|report| WireDiagramReport::try_from(&report).map_err(internal_error))
 }
@@ -315,6 +325,7 @@ register_module![
     convert,
     tex,
     diagram_abyss,
+    diagram_mountain,
     diagram_expansion,
     diagram_block,
     diagram_reduction

@@ -282,12 +282,12 @@ pub struct TexRequest {
     pub term: String,
 }
 
-/// `diagram_abyss` 请求。
+/// `diagram_abyss` 和 `diagram_mountain` 共用的请求。
 #[cfg_attr(feature = "native", wae::object)]
 #[cfg_attr(feature = "wasm", wae_wasm::wasm_object)]
 #[derive(Debug, Deserialize)]
 pub struct AbyssRequest {
-    /// 记法系统 id；缺省为 `bms`。当前深渊图定义在 `bms`、`0-y`、`1-y`、`w-y`。
+    /// 记法系统 id；缺省为 `bms`。支持 `bms`、`pss`、`prss`、`0-y`、`1-y`、`w-y`。
     #[serde(default = "default_abyss_system")]
     pub system: String,
     /// 该项的文本。
@@ -295,7 +295,7 @@ pub struct AbyssRequest {
     /// 视图：`numbers` 数值或 `matrix` 阶数；缺省时 0-y 取数值、bms 取矩阵。
     #[serde(default)]
     pub view: Option<String>,
-    /// 红色追踪列；缺省为末列。
+    /// 红色追踪列；缺省不追踪。
     #[serde(default)]
     pub track: Option<i64>,
 }

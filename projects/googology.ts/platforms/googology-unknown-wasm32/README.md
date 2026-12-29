@@ -21,12 +21,13 @@ pack a package without exactly one `*_bg.wasm`. A packed tarball therefore loads
 in an empty project with `loadGoogologyWasm({ module_or_path: bytes })`.
 
 ```ts
-import { parse, fs, tex, diagramAbyss } from '@sxo/googology-unknown-wasm32';
+import { parse, fs, tex, diagramAbyss, diagramMountain } from '@sxo/googology-unknown-wasm32';
 
 const term = await parse({ system: 'cnf', term: 'omega^2 + omega' });
 const step = await fs({ system: 'cnf', term: 'omega^2 + omega', index: 0n });
 const formula = await tex({ system: 'cnf', term: 'omega^2 + omega' });
 const figure = await diagramAbyss({ system: 'bms', term: '(0)(1)(2)' });
+const peak = await diagramMountain({ system: 'w-y', term: '1,4,16' }); // 1, 2, 3, ω, ω+1, ω×2, ω²
 ```
 
 The package owns only browser transport and initialization. Notation rules,

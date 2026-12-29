@@ -220,6 +220,10 @@
 
 **基本列。** 按官方 `StudyAndExpandSequence` 移植嵌套山脉构造、差分行计算、坐标定位、坏根、 `findHighestWithPositionBelow` 与 Mt.Fuji 逐次复制；末项为 1 时直接删除末项，空词返回 `rule/not-applicable`。显式 `legBasedAscension=true` 变体按官方脚本的 `isAscending` 分支使用 `findHighestWithPosition`、`left_leg` 与 `sumCoord` 查找升支块的坏根，并与默认设置各自产生自己的记录规则版本；两套设置的结果分别按官方参考程序对拍，当前固定样例集合中两者输出相同，但分支判定与规则身份不同。`index` 超过 100000 返回 `w-y/too-large`；结果超过 100000 项或整数溢出报告 `w-y/too-large` / `w-y/expansion-failed`。1-Y 与 ω-Y 必须保持独立：`1,4` 指标 2 分别得 `1,3,9` 与 `1,3,10`，`1,4,16` 指标 1 分别得 `1,4,15` 与 `1,4,15,57`，指标 2 分别得 `1,4,15,54` 与 `1,4,15,57,230,1011`。
 
+**行标。** 画图按嵌套分支的坐标标层，切片的 DFS 序号只用于定位。按参考程序的 `incrementCoord`，升至维度 d 会清零低位、把该位加一。跳过第 0 位横坐标后，第 d 位表示 ω 的 d−1 次幂的系数。原词从 1 起，有限段为 1、2、3…，跨入极限层时 1+ω=ω。例：`1,4,16` 的七行是 1、2、3、ω、ω+1、ω×2、ω²；`1,6,30,155,575,1046,867` 的第六行才是 ω。浅蓝线分隔极限层。这些标签描述分支地址，不给原词赋序数值。
+
+**分组。** 以末列最高项左腿的落点为界，沿其所在列逐层给同层后代分组；缺少该列时沿被减数继承。跨极限层离组的腿回到黑色。颜色用于读图，显式追踪优先。深渊图原词在上，山脉图原词在下；两者共用列、行标、父边和差值地址。
+
 **推导记录与图示。** 深渊图按参考程序的 DFS 顺序把每个 `dim=1` 轮廓切片画成一条深度行，差值的两条实线按真实端点连接来源，跨片腿沿来源列下行、到结果上方才折向结果；同片父表保留在摘要，不叠画横括号。山脉视图构造上限 4096 个节点，超限在继续分配前返回 `w-y/too-large`（`1,4294967297` 即受此保护）。该图是官方嵌套山脉的只读切片视图，不声称是一维普通山脉。每次展开同时记录结构化块（作用行、根、坏区宽、保留前缀、坏区、副本数、删除末项、新增项与结果串），块记录图将新增列对齐到保留前缀（含坏部）之后，只消费记录并在摘要中保留实际规则版本；`block` 对 `w-y` 可用，默认与显式变体分别把规则写为 `w-y/fundamental-sequence@1` 和 `@2`。
 
 规则：`w-y/syntax@1`、`w-y/order@1`、`w-y/fundamental-sequence@1`、`w-y/fundamental-sequence@2`、`w-y/normalize@1`。
@@ -307,7 +311,7 @@
 
 图形展示引擎已经判定的事实，不引入额外的数学规则。
 
-- 图种按体系明确登记：深渊图（`abyss`）覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y` 与 `w-y`；展开图覆盖所有具有基本列的体系（`bocf`/`mocf` 仅共尾 ω 部分）；记录驱动的块展开图覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y` 与 `w-y`。`hydra` 的规则斩首和 `goodstein` 的规则步进按记录绘制步进链（`mode=steps`、边标签 `#n`、规则只取实际步骤记录），不会生成基本列指标或猜测形状；`goodstein` 没有基本列展开图，其他不支持的组合在 API 与 CLI 返回 `diagram/unsupported`。能力账本 `features.json`、`gog support` 与官网支持页列出同一份可用性。
+- 图种按体系明确登记：默认深渊图（`abyss`）和山脉图（`mountain`）覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y` 与 `w-y`；展开图覆盖所有具有基本列的体系（`bocf`/`mocf` 仅共尾 ω 部分）；记录驱动的块展开图覆盖 `bms`、`pss`、`prss`、`0-y`、`1-y` 与 `w-y`。`hydra` 的规则斩首和 `goodstein` 的规则步进按记录绘制步进链（`mode=steps`、边标签 `#n`、规则只取实际步骤记录），不会生成基本列指标或猜测形状；`goodstein` 没有基本列展开图，其他不支持的组合在 API 与 CLI 返回 `diagram/unsupported`。能力账本 `features.json`、`gog support` 与官网支持页列出同一份可用性。
 - 推导记录以 `schema: 1` 保存（`DerivationTraceRecord`）；轨迹本身由 `hydra.battle` / `goodstein.sequence` 产生，`gog trace --out <path>` 写出格式化 JSON。记录只接受 `goodstein`/`hydra`、匹配已安装版本的 `ruleset`、非空步骤、从 1 连续递增的步号、首步前项等于起点且相邻步前后项衔接、`text === result`、`status === expanded` 以及对应的 `*/step@1` 规则身份，`finished` 必须与 `reason` 一致；不插入伪造停止步。`diagram.reduction`、Rust 展示层与 `gog draw --trace` 先做同一套结构/链式校验再仅消费记录绘图，不重新推导；缺字段、断链、跳号、混规则、非展开状态或篡改字段均返回 `diagram/invalid-option`。
 - 连续展开记录以 `schema: 1` 保存（`ExpansionTraceRecord`），`gog draw --kind expansion --mode continuous --trace-out <path>` 写出格式化 JSON。记录锁定已安装体系与 `ruleset`（拒绝无基本列的 `nat`/`goodstein`）、非空源项、非空步骤、全链一致的规范十进制 `u64` 观察下标，以及首步等于源项、后续首尾衔接的链式关系；`expanded` 步必须带非空结果和已注册的该体系基本列规则，停止状态只能位于末步且不得携带结果或规则。`diagram.reduction`、Rust 展示层与 `gog draw --trace` 先做结构、链式与规则身份校验，再仅消费记录绘图，不重算下一步；不得把记录中的观察下标化为 `number`，也不把预算耗尽、取消或资源上限解释为数学停机。
 - 基本列取样记录以 `schema: 1` 保存（`SamplingRecord`），`gog draw --kind expansion --mode fundamental-sequence --sampling-out <path>` 写出格式化 JSON。`gog draw --sampling` 与 `diagram.expansion(record)` 先校验结构与规则身份，再仅消费记录绘制取样图，不调用 `sample()` 或基本列重算；记录保留非连续/重复/大整数指标、各条规则 ID、`bms`/`y`/`block` 快照、停止状态与 `truncated` 标记。缺字段、错误体系或规则、非法下标/停止码与篡改快照返回 `diagram/invalid-option`。

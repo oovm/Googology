@@ -19,7 +19,7 @@ import { createCli, type CommandContext, type ParsedOptions } from '@wae/command
 import { CAPABILITY_OPERATIONS, capabilityRows } from './capabilities.js';
 import { CATALOG, CATALOG_LAYERS } from './catalog.js';
 import type { NotationFamily, NotationScheme } from './catalog.js';
-import { abyss, block, expansion, reduction } from './diagram.js';
+import { abyss, block, expansion, mountain, reduction } from './diagram.js';
 import type { AbyssView, DiagramBlock } from './types.js';
 import { EXAMPLE_IDS, exampleArtifacts, isExampleId, runExample } from './examples.js';
 import type { ExampleResult } from './examples.js';
@@ -277,13 +277,13 @@ function scaleOf(kind: ComparisonKind | undefined): RankScale {
     return 'fast-growing';
 }
 
-function diagramKindOption(options: ParsedOptions, ctx: CommandContext): DiagramKind {
-    const raw = requiredOption(options, ctx, 'kind');
+function diagramKindOption(options: ParsedOptions): DiagramKind {
+    const raw = optionText(options, 'kind') ?? 'abyss';
     const normalized = raw.trim().toLowerCase().replace(/_/g, '-');
-    if (normalized === 'abyss') return 'abyss';
+    if (normalized === 'abyss' || normalized === 'mountain') return normalized;
     if (normalized === 'expansion') return 'expansion';
     if (normalized === 'block') return 'block';
-    throw new GoogologyError('cli/invalid-option', `unknown figure kind \`${raw}\`; use abyss, expansion or block`);
+    throw new GoogologyError('cli/invalid-option', `unknown figure kind \`${raw}\`; use abyss, mountain, expansion or block`);
 }
 
 function expansionModeOption(options: ParsedOptions): ExpansionMode {
@@ -967,9 +967,10 @@ cli.command('draw', 'cli.cmd.draw')
                 options,
                 0,
                 ctx,
-                'gog draw <term> --kind abyss|expansion|block [--system <id>] [--view numbers|matrix] [--track <n>] [--mode fundamental-sequence|continuous] [--steps <n>] [--trace <path>] [--trace-out <path>] [--take <n>] [--indices <i,j,...>] [--index <n>] [--budget <n>] [--record <path>] [--out <path>] [--json]',
+                'gog draw <term> [--kind abyss|mountain|expansion|block] [--system <id>] [--view numbers|matrix] [--track <n>] [--mode fundamental-sequence|continuous] [--steps <n>] [--trace <path>] [--trace-out <path>] [--take <n>] [--indices <i,j,...>] [--index <n>] [--budget <n>] [--record <path>] [--out <path>] [--json]',
             );
-            const kind = diagramKindOption(options, ctx);
+            const kind = diagramKindOption(options);
+            const layers = kind === 'abyss' || kind === 'mountain';
             const mode = expansionModeOption(options);
             const take = integerOption(options, 'take', 4);
             const index = indexOption(options, 'index', 0n);
@@ -1113,7 +1114,7 @@ cli.command('draw', 'cli.cmd.draw')
                 throw new GoogologyError('diagram/invalid-option', '`--take` must be at least 1');
             }
             if (
-                kind === 'abyss' &&
+                layers &&
                 (indices !== undefined ||
                     optionText(options, 'index') !== undefined ||
                     optionText(options, 'mode') !== undefined ||
@@ -1128,10 +1129,10 @@ cli.command('draw', 'cli.cmd.draw')
                 throw new GoogologyError('diagram/invalid-option', '`--indices` and `--mode` apply only to `--kind expansion`');
             }
             if (
-                kind !== 'abyss' &&
+                !layers &&
                 (optionText(options, 'view') !== undefined || optionText(options, 'track') !== undefined)
             ) {
-                throw new GoogologyError('diagram/invalid-option', '`--view` and `--track` apply only to `--kind abyss`');
+                throw new GoogologyError('diagram/invalid-option', '`--view` and `--track` apply only to `--kind abyss` or `--kind mountain`');
             }
             if (indices !== undefined && mode === 'continuous') {
                 throw new GoogologyError('diagram/invalid-option', '`--indices` applies only to fundamental-sequence sampling; continuous expansion uses one `--index`');
@@ -1227,8 +1228,8 @@ cli.command('draw', 'cli.cmd.draw')
             let continuousTrace: ExpansionTrace | undefined;
             let sampled: Sampling<OrdinalTerm> | undefined;
             const figure =
-                kind === 'abyss'
-                    ? drawAbyss(parsed, options)
+                layers
+                    ? drawLayers(kind, parsed, options)
                     : kind === 'block'
                       ? await drawBlock(parsed, options, index, budget, legBasedAscension, optionText(options, 'index') !== undefined)
                       : samplingRecord !== undefined
@@ -1303,9 +1304,10 @@ function trackOption(options: ParsedOptions): number | undefined {
     return value;
 }
 
-function drawAbyss(term: Term, options: ParsedOptions) {
+function drawLayers(kind: 'abyss' | 'mountain', term: Term, options: ParsedOptions) {
     const view = optionText(options, 'view') as AbyssView | undefined;
-    return abyss(term, { view, track: trackOption(options) });
+    const draw = kind === 'mountain' ? mountain : abyss;
+    return draw(term, { view, track: trackOption(options) });
 }
 
 function recordInteger(raw: unknown, where: string, legacy: string[]): number | undefined {
@@ -1926,11 +1928,11 @@ function figureMark(status: string | undefined): string {
 
 function renderSupport(ctx: CommandContext): void {
     const rows = capabilityRows();
-    const head = ['id', 'batch', ...CAPABILITY_OPERATIONS.map((operation) => operation.id), 'abyss', 'expansion-figure', 'block'];
+    const head = ['id', 'batch', ...CAPABILITY_OPERATIONS.map((operation) => operation.id), 'abyss', 'mountain', 'expansion-figure', 'block'];
     ctx.stdout(head.join('\t'));
     for (const row of rows) {
         const cells = CAPABILITY_OPERATIONS.map((operation) => statusMark(row.operations[operation.id].status));
-        const figures = [row.figures?.abyss, row.figures?.expansion, row.figures?.block].map(figureMark);
+        const figures = [row.figures?.abyss, row.figures?.mountain, row.figures?.expansion, row.figures?.block].map(figureMark);
         ctx.stdout([row.id, row.batch, ...cells, ...figures].join('\t'));
     }
     ctx.stdout('');
@@ -1939,7 +1941,7 @@ function renderSupport(ctx: CommandContext): void {
         ctx.stdout(`  version: ${row.version}`);
         ctx.stdout(`  scope: ${row.scope}`);
         if (row.figures !== undefined) {
-            ctx.stdout(`  figures: abyss=${row.figures.abyss}, expansion=${row.figures.expansion}, block=${row.figures.block}`);
+            ctx.stdout(`  figures: abyss=${row.figures.abyss}, mountain=${row.figures.mountain}, expansion=${row.figures.expansion}, block=${row.figures.block}`);
         }
         if (row.source !== undefined) {
             ctx.stdout(`  source: ${row.source}`);

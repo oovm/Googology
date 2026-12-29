@@ -131,6 +131,8 @@ pub struct OmegaYMountainView {
     pub normalized: String,
     /// 最外层维度。
     pub dimension: usize,
+    /// 末列最高叶的左腿端点，供分组着色使用；不执行展开。
+    pub bad_root: Option<OmegaYOrigin>,
     /// 全部一维切片。
     pub slices: Vec<OmegaYSlice>,
 }
@@ -171,6 +173,7 @@ pub fn mountain_view_with_limit(text: &str, max_nodes: usize) -> Result<OmegaYMo
             coord: source.coord.clone(),
         })
     };
+    let bad_root = arena.get_bad_root(mountain)?.map(|id| resolve("bad root", id)).transpose()?;
     let mut resolved: Vec<Vec<Option<OmegaYDifference>>> =
         raw_origins.iter().map(|row| row.iter().map(|_| None).collect()).collect();
     for (slice_index, origins) in raw_origins.iter().enumerate() {
@@ -188,7 +191,7 @@ pub fn mountain_view_with_limit(text: &str, max_nodes: usize) -> Result<OmegaYMo
             leaf.difference = difference;
         }
     }
-    Ok(OmegaYMountainView { normalized: term.display(), dimension, slices })
+    Ok(OmegaYMountainView { normalized: term.display(), dimension, bad_root, slices })
 }
 
 fn collect_slices(

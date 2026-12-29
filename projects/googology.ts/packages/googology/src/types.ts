@@ -241,7 +241,7 @@ export interface ReductionOptions {
 }
 
 /** Figure families implemented by the current build. */
-export type DiagramKind = 'abyss' | 'expansion' | 'block';
+export type DiagramKind = 'abyss' | 'mountain' | 'expansion' | 'block';
 
 /** How an expansion figure reads its edges. */
 export type ExpansionMode = 'fundamental-sequence' | 'continuous' | 'steps';
@@ -406,7 +406,10 @@ export interface AbyssLaneCell {
 
 /** One layer/slice row in a sparse-position abyss figure. */
 export interface AbyssLaneRow {
+    /** Stable layer or DFS slice address, independent of display direction. */
     readonly index: number;
+    /** Visible row label, for example ω×2+1 on a w-y contour. */
+    readonly label: string;
     readonly kind: 'layer' | 'slice' | 'row';
     readonly cells: readonly AbyssLaneCell[];
 }
@@ -466,7 +469,7 @@ export interface DiagramSummary {
     readonly activeRow?: number;
     /** Structured block record, for a block figure. */
     readonly block?: DiagramBlock;
-    /** Structured abyss summary, for an abyss figure. */
+    /** Shared addresses for both abyss and mountain figures. */
     readonly abyss?: AbyssSummary;
 }
 
