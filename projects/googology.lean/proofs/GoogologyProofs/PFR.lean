@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.Records
+public import GoogologyProofs.PFR.NonlinearMass
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -12,5 +12,13 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.secondCriterion` reduces the middle branch to height seven.
 `Googology.PFR.reducedFinal` gives an equivalent prefix test for the last round.
 `Googology.PFR.secondRecords` forces a distinct prime of exponent one at every crossed height.
+`Googology.PFR.secondIntervals` tests the middle branch in the original order.
+`Googology.PFR.restPair` certifies the first feedback residues at 257 and 65537.
+`Googology.PFR.secondChain` bounds each pair of consecutive crossed heights.
+`Googology.PFR.actualSecondCut` recovers the linear tail length modulo 32 from its prefix.
+`Googology.PFR.prefixBound` bounds the cofactor after removing any linear divisor.
+`Googology.PFR.feedbackPrecision` determines the exact number of stable bits.
+`Googology.PFR.sharpReadout` detects deleted factors congruent to one up to the optimal precision.
+`Googology.PFR.actualNonlinearMass` weighs all factors without reordering the rewrite.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
