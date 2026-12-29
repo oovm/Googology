@@ -2727,7 +2727,7 @@ impl Program for FsProgram {
                     }
                     (omega_y::FsOutcome::NotApplicable(reason), _) => Ok(Outcome::NotApplicable(reason)),
                 }
-            },
+            }
             Value::ZeroY(value) => match y::expand_recorded(value, index, budget, trace)? {
                 (y::FsOutcome::Expanded(next), record) => {
                     let mut event = serde_json::json!({

@@ -150,13 +150,9 @@ fn rules(system: SystemId) -> Vec<RuleReference> {
         }
         SystemId::ZeroY => &["0-y/syntax@1", "0-y/order@1", "0-y/fundamental-sequence@1", "0-y/normalize@1"],
         SystemId::OneY => &["1-y/syntax@1", "1-y/order@1", "1-y/fundamental-sequence@1", "1-y/normalize@1"],
-        SystemId::OmegaY => &[
-            "w-y/syntax@1",
-            "w-y/order@1",
-            "w-y/fundamental-sequence@1",
-            "w-y/fundamental-sequence@2",
-            "w-y/normalize@1",
-        ],
+        SystemId::OmegaY => {
+            &["w-y/syntax@1", "w-y/order@1", "w-y/fundamental-sequence@1", "w-y/fundamental-sequence@2", "w-y/normalize@1"]
+        }
     };
     ids.iter().map(|id| reference(id)).collect()
 }

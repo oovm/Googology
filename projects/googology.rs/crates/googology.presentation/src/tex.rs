@@ -207,10 +207,7 @@ mod tests {
     #[test]
     fn renders_matrices_and_finite_integers() {
         assert_eq!(render(SystemId::Bms, "(0)(1)(2)").unwrap(), "\\begin{pmatrix}0 & 1 & 2\\end{pmatrix}");
-        assert_eq!(
-            render(SystemId::Bms, "(0,0)(1,1)(2,1)").unwrap(),
-            "\\begin{pmatrix}0 & 1 & 2 \\\\ 0 & 1 & 1\\end{pmatrix}"
-        );
+        assert_eq!(render(SystemId::Bms, "(0,0)(1,1)(2,1)").unwrap(), "\\begin{pmatrix}0 & 1 & 2 \\\\ 0 & 1 & 1\\end{pmatrix}");
         assert_eq!(render(SystemId::Bms, "0").unwrap(), "0");
         assert_eq!(render(SystemId::Nat, "0042").unwrap(), "42");
     }

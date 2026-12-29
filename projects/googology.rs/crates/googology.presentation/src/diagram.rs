@@ -651,9 +651,9 @@ fn abyss_figure(
 
     let line_width = if compact { 2.1 } else { 1.8 };
     let tracked_width = 3.0;
-    for depth in 0..structure.depths {
-        for column in 0..columns {
-            let Some(parent) = structure.parents[depth][column]
+    for (depth, parents) in structure.parents.iter().take(structure.depths).enumerate() {
+        for (column, parent) in parents.iter().copied().enumerate().take(columns) {
+            let Some(parent) = parent
             else {
                 continue;
             };
@@ -664,8 +664,8 @@ fn abyss_figure(
         }
     }
     if let Some(column) = tracked {
-        for depth in 0..structure.depths {
-            if let Some(parent) = structure.parents[depth][column] {
+        for (depth, parents) in structure.parents.iter().take(structure.depths).enumerate() {
+            if let Some(parent) = parents.get(column).copied().flatten() {
                 push_abyss_leg(&mut scene, &column_x, &attach, &elbow, depth, column, parent, ABYSS_RED, tracked_width);
             }
         }
@@ -2147,10 +2147,16 @@ fn samples_figure(
         TextAnchor::Middle,
         SemanticRole::Node,
     ));
-    let first = 48.0;
+    let first = 48.0_f64;
     let last = width - 48.0;
+    let sample_limit = (width / slots as f64 - 22.0).clamp(82.0, 140.0);
+    let fitted_samples: Vec<String> = drawn_samples.iter().map(|text| fit_text(text, sample_limit, 14.0)).collect();
+    let widest_sample = fitted_samples.iter().map(|text| text_width(text, 14.0)).fold(0.0_f64, f64::max);
+    let side_margin = (widest_sample / 2.0 + 8.0).max(48.0);
+    let first = first.max(side_margin);
+    let last = last.min(width - side_margin);
     let child_y = 168.0;
-    for (offset, text) in drawn_samples.iter().enumerate() {
+    for (offset, fitted) in fitted_samples.iter().enumerate() {
         let center = child_center(offset, slots, first, last);
         let index = index_of(offset);
         scene.push(line(
@@ -2177,7 +2183,7 @@ fn samples_figure(
             &format!("sample-{offset}"),
             center,
             child_y,
-            fit_text(text, (width / slots as f64 - 22.0).clamp(82.0, 140.0), 14.0),
+            fitted.clone(),
             14.0,
             ABYSS_INK,
             TextAnchor::Middle,
@@ -2916,6 +2922,25 @@ mod tests {
     }
 
     #[test]
+    fn wide_sample_labels_keep_their_full_estimated_width_inside_the_canvas() {
+        let inputs = vec!["ω·9007199254740994".to_string(), "ω·3".to_string(), "ω·3".to_string()];
+        let report = samples(
+            SystemId::Cnf,
+            googology_ordinal::cnf::VERSION,
+            Some("ω^2"),
+            &inputs,
+            &[9_007_199_254_740_993, 2, 2],
+            None,
+            &[],
+        )
+        .unwrap();
+        let line = report.svg.lines().find(|line| line.contains("id=\"sample-0\"")).unwrap();
+        let x: f64 = line.split("x=\"").nth(1).unwrap().split('"').next().unwrap().parse().unwrap();
+        let text = line.split_once('>').unwrap().1.split("</text>").next().unwrap();
+        assert!(x >= text_width(text, 14.0) / 2.0 + 6.0, "sample-0 starts outside the left margin: x={x}, text={text}");
+    }
+
+    #[test]
     fn a_cancelled_stop_is_distinct_from_budget_and_truncation() {
         let stop = DiagramStop {
             code: "operation/aborted".to_string(),
@@ -3495,8 +3520,8 @@ mod tests {
             assert_eq!(numbers.row_slots, matrix.row_slots);
             assert_eq!(numbers.tracked, matrix.tracked);
             assert_eq!(numbers.structure.parents, matrix.structure.parents);
-            for row in 0..matrix.cells.len() {
-                for column in 0..matrix.cells[row].len() {
+            for (row, cells) in matrix.cells.iter().enumerate() {
+                for column in 0..cells.len() {
                     let number = svg_line(numbers_svg, &format!("abyss-cell-{row}-{column}"));
                     let level = svg_line(matrix_svg, &format!("abyss-cell-{row}-{column}"));
                     for key in ["x", "y", "font-size", "text-anchor"] {
