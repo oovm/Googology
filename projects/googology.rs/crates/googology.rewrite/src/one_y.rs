@@ -83,6 +83,31 @@ pub struct OneYCellView {
     pub position: isize,
     /// 同一层中的父单元下标；无父时为 `null`。
     pub parent: Option<usize>,
+    /// 差值单元的上下两层来源地址；底层普通单元为空。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub difference: Option<OneYDifference>,
+}
+
+/// 1-Y 山脉中的一个单元稳定地址。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OneYOrigin {
+    /// 自底向上的层号。
+    pub layer: usize,
+    /// 该层单元下标。
+    pub cell: usize,
+    /// 单元接缝坐标。
+    pub position: isize,
+    /// 单元值。
+    pub value: u64,
+}
+
+/// 1-Y 差值单元的两个真实来源单元。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OneYDifference {
+    /// 被减数（较大的一端）。
+    pub minuend: OneYOrigin,
+    /// 减数（较小的一端）。
+    pub subtrahend: OneYOrigin,
 }
 
 /// 1-Y 山脉视图：自底向上的各层单元。
@@ -103,10 +128,20 @@ pub fn mountain_view(text: &str) -> std::result::Result<OneYMountainView, OneYEr
         .map(|layer| {
             layer
                 .iter()
-                .map(|cell| OneYCellView {
-                    value: cell.value,
-                    position: cell.position,
-                    parent: (cell.parent >= 0).then_some(cell.parent as usize),
+                .map(|cell| {
+                    let resolve = |slot: (usize, usize)| -> OneYOrigin {
+                        let source = &mountain[slot.0][slot.1];
+                        OneYOrigin { layer: slot.0, cell: slot.1, position: source.position, value: source.value }
+                    };
+                    OneYCellView {
+                        value: cell.value,
+                        position: cell.position,
+                        parent: (cell.parent >= 0).then_some(cell.parent as usize),
+                        difference: cell.origin.map(|(child_layer, child_index, parent_index)| OneYDifference {
+                            minuend: resolve((child_layer, child_index)),
+                            subtrahend: resolve((child_layer, parent_index)),
+                        }),
+                    }
                 })
                 .collect()
         })
@@ -200,11 +235,13 @@ struct Cell {
     position: isize,
     parent: isize,
     forced: bool,
+    /// For a difference cell, `(source_layer, child_index, parent_index)` in the layer below.
+    origin: Option<(usize, usize, usize)>,
 }
 
 impl Cell {
     fn plain(value: u64, position: isize) -> Self {
-        Self { value, position, parent: -1, forced: false }
+        Self { value, position, parent: -1, forced: false, origin: None }
     }
 }
 
@@ -294,7 +331,7 @@ fn calc_mountain(entries: &[(u64, isize, bool)]) -> Mountain {
         entries
             .iter()
             .enumerate()
-            .map(|(i, &(value, parent, forced))| Cell { value, position: i as isize, parent, forced })
+            .map(|(i, &(value, parent, forced))| Cell { value, position: i as isize, parent, forced, origin: None })
             .collect(),
     ];
     loop {
@@ -367,10 +404,13 @@ fn calc_mountain(entries: &[(u64, isize, bool)]) -> Mountain {
             cell.parent = *parent;
         }
         let mut next = Vec::new();
-        for cell in mountain[current].iter() {
+        for (child_index, cell) in mountain[current].iter().enumerate() {
             if cell.parent != -1 {
-                let parent = mountain[current][cell.parent as usize];
-                next.push(Cell::plain(cell.value - parent.value, cell.position - 1));
+                let parent_index = cell.parent as usize;
+                let parent = mountain[current][parent_index];
+                let mut next_cell = Cell::plain(cell.value - parent.value, cell.position - 1);
+                next_cell.origin = Some((current, child_index, parent_index));
+                next.push(next_cell);
             }
         }
         if !has_next {
@@ -718,7 +758,13 @@ fn expand_mountain(mountain: &Mountain, index: u64, _stringify: bool) -> Result<
                     if idx < row.len() && row[idx].position == parent_position { idx as isize } else { -1 }
                 };
                 let value = if parent_index == -1 { new_diagonal_value(j, i)? } else { u64::MAX };
-                result[ku].push(Cell { value, position: j + width_shift * i - k, parent: parent_index, forced: source.forced });
+                result[ku].push(Cell {
+                    value,
+                    position: j + width_shift * i - k,
+                    parent: parent_index,
+                    forced: source.forced,
+                    origin: None,
+                });
             }
         }
     }
@@ -779,10 +825,7 @@ pub fn expand(term: &OneY, index: u64) -> Result<OneYExpansion, OneYError> {
 }
 
 /// 展开并返回与算法同源的块记录。
-pub fn expand_with_record(
-    term: &OneY,
-    index: u64,
-) -> Result<(OneYExpansion, Option<ExpansionRecord>), OneYError> {
+pub fn expand_with_record(term: &OneY, index: u64) -> Result<(OneYExpansion, Option<ExpansionRecord>), OneYError> {
     if term.entries.is_empty() {
         return Err(OneYError::ExpansionFailed { reason: "empty word has no fundamental sequence".to_string() });
     }
@@ -814,8 +857,8 @@ pub fn expand_with_record(
     if entries.is_empty() {
         return Err(OneYError::ExpansionFailed { reason: "empty expansion".to_string() });
     }
-    let root = usize::try_from(root_seam)
-        .map_err(|_| OneYError::ExpansionFailed { reason: "negative bad root seam".to_string() })?;
+    let root =
+        usize::try_from(root_seam).map_err(|_| OneYError::ExpansionFailed { reason: "negative bad root seam".to_string() })?;
     let kept = term.entries.len() - 1;
     if root > kept || entries.len() < kept || entries[..kept] != term.entries[..kept] {
         return Err(OneYError::ExpansionFailed { reason: "expansion no longer extends the kept prefix".to_string() });
@@ -876,6 +919,13 @@ mod tests {
         // The middle seam is missing: the second leaf keeps its original position 2,
         // it must not be compressed to 1.
         assert_eq!(layer1, vec![(1, 0, None), (2, 2, None)]);
+        assert!(view.layers[0].iter().all(|cell| cell.difference.is_none()));
+        let origin0 = view.layers[1][0].difference.as_ref().unwrap();
+        assert_eq!((origin0.minuend.layer, origin0.minuend.cell, origin0.minuend.value), (0, 1, 2));
+        assert_eq!((origin0.subtrahend.layer, origin0.subtrahend.cell, origin0.subtrahend.value), (0, 0, 1));
+        let origin1 = view.layers[1][1].difference.as_ref().unwrap();
+        assert_eq!((origin1.minuend.cell, origin1.minuend.value, origin1.minuend.position), (3, 3, 3));
+        assert_eq!((origin1.subtrahend.cell, origin1.subtrahend.value, origin1.subtrahend.position), (2, 1, 2));
     }
 
     #[test]
@@ -884,7 +934,8 @@ mod tests {
         let mut budget = Budget::new(128);
         let mut trace = Vec::new();
         let (outcome, record) = expand_recorded(&term, 1, &mut budget, &mut trace).unwrap();
-        let FsOutcome::Expanded(result) = outcome else {
+        let FsOutcome::Expanded(result) = outcome
+        else {
             panic!("expected expanded 1-Y result");
         };
         assert_eq!(result.display(), "1,3,4,7");
@@ -905,7 +956,8 @@ mod tests {
         let mut budget = Budget::new(128);
         let mut trace = Vec::new();
         let (outcome, record) = expand_recorded(&term, 0, &mut budget, &mut trace).unwrap();
-        let FsOutcome::Expanded(result) = outcome else {
+        let FsOutcome::Expanded(result) = outcome
+        else {
             panic!("expected expanded 1-Y successor");
         };
         assert_eq!(result.display(), "1,2");

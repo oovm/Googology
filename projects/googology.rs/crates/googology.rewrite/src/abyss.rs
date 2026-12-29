@@ -508,21 +508,43 @@ pub fn verify_abyss(abyss: &Abyss) -> std::result::Result<(), AbyssMismatch> {
             abyss.matrix.clone().unwrap_or_else(|| "none".to_string()),
         ));
     }
-    for depth in 0..expected.depths {
-        for column in 0..expected.columns {
-            let want = expected.levels[depth][column].to_string();
-            let have = abyss.levels.get(depth).and_then(|row| row.get(column)).map(u64::to_string);
-            if have.as_deref() != Some(want.as_str()) {
-                return Err(AbyssMismatch::cell(depth, column, "level", want, have.unwrap_or_else(|| "none".to_string())));
+    if abyss.levels.len() != expected.levels.len() {
+        return Err(AbyssMismatch::field("level-rows", expected.levels.len().to_string(), abyss.levels.len().to_string()));
+    }
+    if abyss.parents.len() != expected.parents.len() {
+        return Err(AbyssMismatch::field("parent-rows", expected.parents.len().to_string(), abyss.parents.len().to_string()));
+    }
+    for (depth, (want_row, have_row)) in expected.levels.iter().zip(&abyss.levels).enumerate() {
+        if want_row.len() != have_row.len() {
+            return Err(AbyssMismatch {
+                depth: Some(depth),
+                column: None,
+                field: "level-columns".to_string(),
+                expected: want_row.len().to_string(),
+                found: have_row.len().to_string(),
+            });
+        }
+        for (column, (want, have)) in want_row.iter().zip(have_row).enumerate() {
+            let want = want.to_string();
+            let have = have.to_string();
+            if have != want {
+                return Err(AbyssMismatch::cell(depth, column, "level", want, have));
             }
         }
     }
-    for depth in 0..expected.depths {
-        for column in 0..expected.columns {
-            let want = expected.parents[depth][column];
-            let have = abyss.parents.get(depth).and_then(|row| row.get(column)).copied().flatten();
+    for (depth, (want_row, have_row)) in expected.parents.iter().zip(&abyss.parents).enumerate() {
+        if want_row.len() != have_row.len() {
+            return Err(AbyssMismatch {
+                depth: Some(depth),
+                column: None,
+                field: "parent-columns".to_string(),
+                expected: want_row.len().to_string(),
+                found: have_row.len().to_string(),
+            });
+        }
+        for (column, (want, have)) in want_row.iter().zip(have_row).enumerate() {
             if have != want {
-                return Err(AbyssMismatch::cell(depth, column, "parent", option_text(want), option_text(have)));
+                return Err(AbyssMismatch::cell(depth, column, "parent", option_text(*want), option_text(*have)));
             }
         }
     }

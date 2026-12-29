@@ -21,6 +21,7 @@ import type {
 } from './terms.js';
 import { isTerm, parseExpansionTraceRecord, parseSamplingRecord, validateDerivationTrace } from './terms.js';
 import type {
+    AbyssDifferenceEndpoint,
     AbyssLaneCell,
     AbyssLaneRow,
     AbyssLanes,
@@ -89,6 +90,22 @@ function mapAbyssNumber(source: WireAbyssNumber): AbyssNumber {
     return { row: source.row, column: source.column, value: source.value };
 }
 
+function mapAbyssDifferenceEndpoint(source: {
+    slice: number;
+    leaf: number;
+    position: number;
+    column?: number;
+    value: string;
+}): AbyssDifferenceEndpoint {
+    return {
+        slice: source.slice,
+        leaf: source.leaf,
+        position: source.position,
+        ...(source.column === undefined ? {} : { column: source.column }),
+        value: source.value,
+    };
+}
+
 function mapAbyssLanes(source: WireAbyssLanes): AbyssLanes {
     return {
         columns: source.columns,
@@ -104,6 +121,14 @@ function mapAbyssLanes(source: WireAbyssLanes): AbyssLanes {
                         column: cell.column,
                         value: cell.value,
                         ...(cell.parent === undefined ? {} : { parent: cell.parent }),
+                        ...(cell.difference === undefined
+                            ? {}
+                            : {
+                                  difference: {
+                                      minuend: mapAbyssDifferenceEndpoint(cell.difference.minuend),
+                                      subtrahend: mapAbyssDifferenceEndpoint(cell.difference.subtrahend),
+                                  },
+                              }),
                     }),
                 ),
             }),
@@ -158,6 +183,17 @@ function mapAbyss(source: WireAbyssSummary): AbyssSummary {
             row: cell.row,
             column: cell.column,
         })),
+        ...(source.differenceLegs.length === 0
+            ? {}
+            : {
+                  differenceLegs: source.differenceLegs.map((leg) => ({
+                      depth: leg.depth,
+                      column: leg.column,
+                      value: leg.value,
+                      minuend: mapAbyssDifferenceEndpoint(leg.minuend),
+                      subtrahend: mapAbyssDifferenceEndpoint(leg.subtrahend),
+                  })),
+              }),
         drawnNumbers: source.drawnNumbers,
         matrixCells: source.matrixCells,
         legs: source.legs,
@@ -316,13 +352,7 @@ function renderExpansion(
 }
 
 function sampleRules(entries: readonly { readonly rule?: string }[]): readonly string[] {
-    const rules: string[] = [];
-    for (const entry of entries) {
-        if (entry.rule !== undefined && !rules.includes(entry.rule)) {
-            rules.push(entry.rule);
-        }
-    }
-    return rules;
+    return entries.map((entry) => entry.rule ?? '');
 }
 
 /**

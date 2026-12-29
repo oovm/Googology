@@ -2388,6 +2388,60 @@ function parseSamplingStop(raw: unknown, where: string): SamplingStopRecord | un
     };
 }
 
+/** Number of entries in one BM4 column; one-row primitive matrices count as one row. */
+function bmsRows(text: string): number {
+    const column = /\(([^()]*)\)/.exec(text);
+    if (column === null || column[1].trim().length === 0) {
+        return 0;
+    }
+    return column[1].split(',').length;
+}
+
+function validateBlockRecord(
+    record: {
+        readonly root?: number;
+        readonly activeRow?: number;
+        readonly width?: number;
+        readonly good: readonly string[];
+        readonly bad: readonly string[];
+        readonly copies: string;
+        readonly added: readonly string[];
+        readonly result: string;
+    },
+    term: string,
+    system: SystemId,
+    where: string,
+): void {
+    if (record.root !== undefined && record.root > record.good.length) {
+        samplingInvalid(`${where}.root`, `${where}.root points past the retained prefix ${record.good.length}`, {
+            expected: `<= ${record.good.length}`,
+            value: record.root,
+        });
+    }
+    if (system === 'bms' && record.activeRow !== undefined && record.activeRow >= bmsRows(term)) {
+        samplingInvalid(`${where}.activeRow`, `${where}.activeRow points outside the ${bmsRows(term)}-row matrix`, {
+            value: record.activeRow,
+        });
+    }
+    const copies = BigInt(record.copies);
+    if (BigInt(record.added.length) !== BigInt(record.bad.length) * copies) {
+        samplingInvalid(`${where}.copies`, `${where}.added has ${record.added.length} columns, but ${record.bad.length} bad columns times ${copies} copies`, {
+            expected: record.bad.length * Number(copies),
+            value: record.copies,
+        });
+    }
+    if (system === 'bms' || system === 'pss' || system === 'prss') {
+        const joiner = system === 'prss' ? ',' : '';
+        const expected = [...record.good, ...record.added].join(joiner);
+        if (record.result !== expected) {
+            samplingInvalid(`${where}.result`, `${where}.result must equal retained good columns followed by the added copies`, {
+                expected,
+                value: record.result,
+            });
+        }
+    }
+}
+
 /** Parses and strictly validates a saved fundamental-sequence sampling record. */
 export function parseSamplingRecord(value: unknown): SamplingRecord {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -2434,9 +2488,27 @@ export function parseSamplingRecord(value: unknown): SamplingRecord {
                 value: rule,
             });
         }
+        if (system === 'bms') {
+            const expectedRule = `bms/fundamental-sequence@${bmsRows(term) >= 2 ? 2 : 1}`;
+            if (rule !== expectedRule) {
+                samplingInvalid(`${where}.rule`, `${where}.rule must match the ${bmsRows(term)}-row matrix height`, {
+                    expected: expectedRule,
+                    value: rule,
+                });
+            }
+        }
         const bms = entry.bms === undefined ? undefined : parseBmsRecord(entry.bms, `${where}.bms`, term);
         const y = entry.y === undefined ? undefined : parseYRecord(entry.y, `${where}.y`, term);
         const block = entry.block === undefined ? undefined : parseBlockRecord(entry.block, `${where}.block`, term, system);
+        if (block !== undefined) {
+            validateBlockRecord(block, term, system, `${where}.block`);
+        }
+        if (bms !== undefined) {
+            validateBlockRecord(bms, term, system, `${where}.bms`);
+        }
+        if (y !== undefined) {
+            validateBlockRecord(y, term, system, `${where}.y`);
+        }
         return {
             index,
             term,
@@ -2446,6 +2518,14 @@ export function parseSamplingRecord(value: unknown): SamplingRecord {
             ...(block === undefined ? {} : { block }),
         };
     });
+    const rules = [...new Set(entries.map((entry) => entry.rule))];
+    if (rules.length > 1) {
+        const position = entries.findIndex((entry) => entry.rule !== rules[0]);
+        samplingInvalid(`entries[${position}].rule`, `one sampling record fixes one rule setting; got ${rules.join(', ')}`, {
+            expected: rules[0],
+            value: entries[position]?.rule,
+        });
+    }
     return {
         schema: 1,
         system,
@@ -2714,7 +2794,10 @@ function mapBlock(value: WireBlockEvent | undefined): BlockExpansion | undefined
         removed: value.removed,
         added: [...value.added],
         delta: [...(value.delta ?? [])],
-        ascended: (value.ascended ?? []).map((cell) => ({ column: cell.column, row: cell.row })),
+        ascended: normalizeAscended(
+            value.ascended as unknown as WireBmsEvent['ascended'],
+            root === undefined ? 0 : Number(root),
+        ),
         result: value.result,
         candidates: [...(value.candidates ?? [])],
     };
@@ -2869,15 +2952,18 @@ class SequenceImpl<T extends OrdinalTerm> implements FundamentalSequence<T> {
                       budget,
                       legBasedAscension,
                   });
-        const entries: SampleEntry<T>[] = (report?.steps ?? []).map((step, position) => ({
-            index: requested[position] ?? BigInt(step.offset),
-            term: this.make(this.ruleset, step.to),
-            ruleset: this.ruleset,
-            rule: step.rule,
-            bms: mapBms(step.event?.bms as WireBmsEvent | undefined),
-            y: mapY(step.event?.y as WireYEvent | undefined),
-            block: mapBlock((step.event?.block ?? step.event?.y) as WireBlockEvent | undefined),
-        }));
+        const entries: SampleEntry<T>[] = (report?.steps ?? []).map((step, position) => {
+            const eventBlock = mapBlock((step.event?.block ?? step.event?.bms ?? step.event?.y) as WireBlockEvent | undefined);
+            return {
+                index: requested[position] ?? BigInt(step.offset),
+                term: this.make(this.ruleset, step.to),
+                ruleset: this.ruleset,
+                rule: step.rule,
+                bms: mapBms(step.event?.bms as WireBmsEvent | undefined),
+                y: mapY(step.event?.y as WireYEvent | undefined),
+                block: eventBlock === undefined || eventBlock.rule !== undefined ? eventBlock : { ...eventBlock, rule: step.rule },
+            };
+        });
         const stop = report !== undefined && report.status !== 'completed' ? driveStop(report) : undefined;
         return new SamplingImpl(this.source, this.ruleset, entries, entries.length < requested.length, stop);
     }

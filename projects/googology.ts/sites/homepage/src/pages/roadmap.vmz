@@ -24,7 +24,7 @@
 
         <section class="section">
             <h2>Gate 2 · cross-system usable</h2>
-            <p class="status"><span class="mark mark--done">DONE</span> Thirteen executable systems, 90 rules and 21 bridges; every ordered pair among the eight bridged systems is covered.</p>
+            <p class="status"><span class="mark mark--done">DONE</span> Thirteen executable systems, 93 rules and 23 bridges; every ordered pair among the eight bridged systems is covered.</p>
             <ul>
                 <li><span class="mark mark--done">DONE</span> Every bridge has a declared domain and a named preserved relation: <code>nat</code>–<code>cnf</code>, <code>nat</code>–<code>bms</code>, <code>cnf</code>–<code>bms</code>, <code>cnf</code>–<code>veblen</code>, <code>cnf</code>–<code>bocf</code>, <code>cnf</code>–<code>mocf</code>, <code>veblen</code>–<code>bocf</code>, <code>veblen</code>–<code>mocf</code>, <code>cnf</code>–<code>hydra</code>, <code>cnf</code>–<code>goodstein</code>, plus the conversion-only <code>pss-to-bocf</code>.</li>
                 <li><span class="mark mark--done">DONE</span> Cross-system <code>cmp</code> and <code>conv</code> over those bridges, including multi-edge paths that report the full bridge chain.</li>
@@ -40,8 +40,8 @@
             <ul>
                 <li><span class="mark mark--done">DONE</span> New systems arrive only with versioned rules and reference samples.</li>
                 <li><span class="mark mark--done">DONE</span> A new system supplies its own representation, normalization, expansion rules, capability declaration and necessary bridges.</li>
-                <li><span class="mark mark--done">DONE</span> Recorded derivation step chains are wired: <code>DerivationTrace</code> records the ruleset and each step's input, result, rule and status; <code>diagram.reduction(trace)</code> accepts derivation traces; and <code>gog draw ... --kind expansion --steps &lt;n&gt;</code> draws bounded Goodstein sequences or Hydra battles in <code>mode=steps</code> with <code>#n</code> step labels and no fabricated fundamental-sequence indices or step-limit stop markers.</li>
-                <li><span class="mark mark--done">DONE</span> The homepage keeps implemented rules and external research claims separate; the rule table lists all 73 rule ids.</li>
+                <li><span class="mark mark--done">DONE</span> Recorded derivation step chains are wired: <code>DerivationTrace</code> records the ruleset and each step input, result, rule and status; <code>diagram.reduction(trace)</code> accepts derivation traces; and <code>gog draw ... --kind expansion --steps N</code> with a positive step count draws bounded Goodstein sequences or Hydra battles in <code>mode=steps</code> with <code>#n</code> step labels and no fabricated fundamental-sequence indices or step-limit stop markers.</li>
+                <li><span class="mark mark--done">DONE</span> The homepage keeps implemented rules and external research claims separate; the rule table lists all 93 rule ids.</li>
             </ul>
             <p class="note">
                 Extension 1: <code>hydra</code>, Kirby–Paris hydras below ε₀, with
@@ -52,7 +52,7 @@
                 section 5.3 expansion and a conversion-only Buchholz translation.
                 Extension 4: <code>0-y</code>, 0-Y numeric words, with the
                 block-copy instruction rebuilt from the BM4 tape and no ordinal
-                Extension 5: <code>prss</code>, independent primitive sequences with
+                value. Extension 5: <code>prss</code>, independent primitive sequences with
                 their own block record. Extension 6: <code>1-y</code> and
                 <code>w-y</code>, official finite numerical expansions with
                 separate rule ids, error codes, recorded block figures and abyss

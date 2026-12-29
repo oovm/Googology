@@ -190,7 +190,8 @@
                 <code>hydra</code> chops and <code>goodstein</code> steps using
                 <code>mode=steps</code> and <code>#n</code> labels; recorded block
                 figures for <code>bms</code>,
-                <code>pss</code>, <code>prss</code> and <code>0-y</code>. Any
+                <code>pss</code>, <code>prss</code>, <code>0-y</code>, <code>1-y</code> and
+                <code>w-y</code>. Any
                 other pair returns <code>diagram/unsupported</code>. Step-limit
                 figures do not draw a terminal stop marker. Expansion
                 figures draw rule stops, budget exhaustion, cancellation and range

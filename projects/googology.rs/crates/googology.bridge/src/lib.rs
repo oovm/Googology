@@ -602,12 +602,15 @@ pub fn bms_to_cnf(value: &bms::Matrix) -> std::result::Result<Cnf, BridgeError> 
     })
 }
 
-/// 逆桥所能产生的最长原始序列。
+/// 逆桥所能产生的最长原始序列（BM4 高度一矩阵）。
 pub const MAX_PRSS_COLUMNS: usize = 100_000;
+
+/// PrSS 目标项的列数上限；与 `prss::parse` 的输入域保持一致。
+pub const MAX_PRSS_TERM_COLUMNS: usize = 4096;
 
 /// 将 ε₀ 以下的 Cantor 范式项转换为其规范原始序列。
 pub fn cnf_to_bms(value: &Cnf) -> std::result::Result<bms::Matrix, BridgeError> {
-    let values = cnf_to_prss_values(value)?;
+    let values = cnf_to_prss_values(value, MAX_PRSS_COLUMNS)?;
     if values.is_empty() {
         return Ok(bms::Matrix::zero());
     }
@@ -620,7 +623,7 @@ pub fn cnf_to_bms(value: &Cnf) -> std::result::Result<bms::Matrix, BridgeError> 
     })
 }
 
-fn cnf_to_prss_values(value: &Cnf) -> std::result::Result<Vec<i64>, BridgeError> {
+fn cnf_to_prss_values(value: &Cnf, limit: usize) -> std::result::Result<Vec<i64>, BridgeError> {
     let mut values = Vec::new();
     for term in &value.terms {
         let block = if term.exp.is_zero() {
@@ -628,16 +631,14 @@ fn cnf_to_prss_values(value: &Cnf) -> std::result::Result<Vec<i64>, BridgeError>
         }
         else {
             let mut block = vec![0i64];
-            block.extend(cnf_to_prss_values(&term.exp)?.into_iter().map(|value| value + 1));
+            block.extend(cnf_to_prss_values(&term.exp, limit)?.into_iter().map(|value| value + 1));
             block
         };
         let count = usize::try_from(term.coeff)
             .map_err(|_| BridgeError::out_of_domain("the Cantor coefficient does not fit the platform index size"))?;
         let added = block.len().saturating_mul(count);
-        if values.len().saturating_add(added) > MAX_PRSS_COLUMNS {
-            return Err(BridgeError::out_of_domain(format!(
-                "the inverse primitive sequence exceeds the {MAX_PRSS_COLUMNS}-column limit"
-            )));
+        if values.len().saturating_add(added) > limit {
+            return Err(BridgeError::out_of_domain(format!("the inverse primitive sequence exceeds the {limit}-column limit")));
         }
         for _ in 0..count {
             values.extend(block.iter().copied());
@@ -696,7 +697,7 @@ pub fn prss_to_cnf(value: &prss::Prss) -> std::result::Result<Cnf, BridgeError> 
 
 /// 将 ε₀ 以下的 Cantor 范式项转换为规范原始序列词。
 pub fn cnf_to_prss(value: &Cnf) -> std::result::Result<prss::Prss, BridgeError> {
-    let values = cnf_to_prss_values(value)?;
+    let values = cnf_to_prss_values(value, MAX_PRSS_TERM_COLUMNS)?;
     if values.is_empty() {
         return Ok(prss::Prss::zero());
     }
@@ -1365,6 +1366,19 @@ mod tests {
         assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
         assert!(error.message.contains("canonical"), "{}", error.message);
         assert!(error.message.contains("1,2"), "{}", error.message);
+    }
+
+    #[test]
+    fn prss_bridge_enforces_the_target_column_limit_before_building() {
+        let at_limit = cnf_to_prss(&Cnf::finite(4096)).unwrap();
+        assert_eq!(at_limit.entries.len(), 4096);
+        let above = GogError::from(cnf_to_prss(&Cnf::finite(4097)).unwrap_err());
+        assert_eq!(above.code, ErrorCode::BridgeOutOfDomain);
+        assert!(above.message.contains("4096-column limit"), "{}", above.message);
+        let omega_times = googology_ordinal::cnf::parse("ω·2049").unwrap();
+        let error = GogError::from(cnf_to_prss(&omega_times).unwrap_err());
+        assert_eq!(error.code, ErrorCode::BridgeOutOfDomain);
+        assert!(error.message.contains("4096-column limit"), "{}", error.message);
     }
 
     #[test]

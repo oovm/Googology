@@ -103,6 +103,8 @@ test('legBasedAscension is rejected outside w-y and the official variant corpus 
         ['1,1,2,4,5,4', 1n, '1,1,2,4,5,3,5,6'],
         ['1,4,16,18,17,16,18', 1n, '1,4,16,18,17,16,17,21,37,55,72,88'],
     ];
+    // Independent sources checked so far agree on this corpus; no differing value
+    // has been found yet, so this test reports the shared-value range only.
     for (const [text, index, expected] of corpus) {
         const base = omegaY.parse(text);
         assert.equal(base.fundamentalSequence().at(index).text, expected, `${text}[${index}] default`);

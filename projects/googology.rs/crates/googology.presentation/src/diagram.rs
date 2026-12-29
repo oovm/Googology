@@ -314,6 +314,46 @@ pub struct AbyssTrackedLeg {
     pub difference: Option<String>,
 }
 
+/// 差值端点在山脉中的稳定地址。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AbyssDifferenceEndpoint {
+    /// 切片/层号。
+    pub slice: usize,
+    /// 切片/层内叶或单元下标。
+    pub leaf: usize,
+    /// 原始横向位置。
+    pub position: isize,
+    /// 对齐后的显示列号；端点不在显示窗口内时为空。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub column: Option<usize>,
+    /// 十进制数值文本。
+    pub value: String,
+}
+
+/// 一个差值单元的两个真实来源端点。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AbyssDifferenceEndpoints {
+    /// 被减数（较大的一端）。
+    pub minuend: AbyssDifferenceEndpoint,
+    /// 减数（较小的一端）。
+    pub subtrahend: AbyssDifferenceEndpoint,
+}
+
+/// 一条跨层/跨片作差来源腿：结果单元与两端。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AbyssDifferenceLeg {
+    /// 结果所在深度行。
+    pub depth: usize,
+    /// 结果所在显示列。
+    pub column: usize,
+    /// 结果值。
+    pub value: String,
+    /// 被减数端点。
+    pub minuend: AbyssDifferenceEndpoint,
+    /// 减数端点。
+    pub subtrahend: AbyssDifferenceEndpoint,
+}
+
 /// 深渊图中一个带原始位置的行条目。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct AbyssLaneCell {
@@ -325,6 +365,9 @@ pub struct AbyssLaneCell {
     pub value: String,
     /// 同一行内的父列显示地址；无父项或父项在显示窗口外时为空。
     pub parent: Option<usize>,
+    /// 差值单元的两个真实来源端点；普通数字为空。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub difference: Option<AbyssDifferenceEndpoints>,
 }
 
 /// 深渊图中的一个层/切片行。
@@ -371,6 +414,9 @@ pub struct AbyssSummary {
     pub tracked_legs: Vec<AbyssTrackedLeg>,
     /// 被红色强化的数字格 `(行, 列)`。
     pub tracked_cells: Vec<(usize, usize)>,
+    /// 图中所有差值单元的真实两端来源腿。
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub difference_legs: Vec<AbyssDifferenceLeg>,
     /// 当前视图实际绘制的数字个数。
     pub drawn_numbers: usize,
     /// 有效矩阵格数。
@@ -426,6 +472,13 @@ fn abyss_figure(
     view: Option<AbyssView>,
     track: Option<usize>,
 ) -> std::result::Result<DiagramReport, DiagramError> {
+    let declared_columns = split_columns(term).len();
+    if declared_columns > MAX_ABYSS_COLUMNS {
+        return Err(DiagramError::invalid_option(
+            "columns",
+            format!("the abyss figure draws at most {MAX_ABYSS_COLUMNS} columns; the term has {declared_columns}"),
+        ));
+    }
     let mut budget = Budget::new(1_000_000);
     let structure = abyss::from_system(system, term, &mut budget)?;
     if structure.columns > MAX_ABYSS_COLUMNS {
@@ -486,6 +539,7 @@ fn abyss_figure(
                 tracked: None,
                 tracked_legs: Vec::new(),
                 tracked_cells: Vec::new(),
+                difference_legs: Vec::new(),
                 drawn_numbers: 0,
                 matrix_cells: 0,
                 legs: 0,
@@ -518,12 +572,14 @@ fn abyss_figure(
         _ => {}
     }
 
-    let tracked = {
-        let column = track.unwrap_or(columns - 1);
-        if column >= columns {
-            return Err(DiagramError::invalid_option("track", format!("track column {column} is outside 0..{columns}")));
+    let tracked = match track {
+        Some(column) => {
+            if column >= columns {
+                return Err(DiagramError::invalid_option("track", format!("track column {column} is outside 0..{columns}")));
+            }
+            Some(column)
         }
-        Some(column)
+        None => None,
     };
 
     let row_slots = if structure.depths == 0 { 1 } else { structure.depths + 1 };
@@ -705,6 +761,7 @@ fn abyss_figure(
             tracked,
             tracked_legs,
             tracked_cells,
+            difference_legs: Vec::new(),
             drawn_numbers,
             matrix_cells,
             legs,
@@ -766,10 +823,7 @@ pub fn block(
     input: Option<&str>,
     record: &DiagramBlock,
 ) -> std::result::Result<DiagramReport, DiagramError> {
-    if !matches!(
-        system,
-        SystemId::Bms | SystemId::Pss | SystemId::Prss | SystemId::ZeroY | SystemId::OneY | SystemId::OmegaY
-    ) {
+    if !matches!(system, SystemId::Bms | SystemId::Pss | SystemId::Prss | SystemId::ZeroY | SystemId::OneY | SystemId::OmegaY) {
         return Err(DiagramError::unsupported(
             system.as_str(),
             "the block expansion figure is declared for bms, pss, prss, 0-y, 1-y and w-y records",
@@ -815,9 +869,7 @@ pub fn reduction(
                     Some(other) => {
                         return Err(DiagramError::invalid_option(
                             format!("steps[{position}].rule"),
-                            format!(
-                                "unknown Hydra chain rule `{other}`; use hydra/fundamental-sequence@1 or hydra/step@1"
-                            ),
+                            format!("unknown Hydra chain rule `{other}`; use hydra/fundamental-sequence@1 or hydra/step@1"),
                         ));
                     }
                 }
@@ -855,7 +907,8 @@ fn validate_continuous_chain(source: &str, steps: &[DiagramStep]) -> std::result
             ));
         }
         if step.status == "expanded" {
-            let Some(result) = step.result.as_deref() else {
+            let Some(result) = step.result.as_deref()
+            else {
                 return Err(DiagramError::invalid_option(
                     format!("steps[{position}].result"),
                     "an expanded step must carry a result",
@@ -875,10 +928,7 @@ fn validate_continuous_chain(source: &str, steps: &[DiagramStep]) -> std::result
 
 fn validate_step_chain(system: SystemId, source: &str, steps: &[DiagramStep]) -> std::result::Result<(), DiagramError> {
     if steps.is_empty() {
-        return Err(DiagramError::invalid_option(
-            "steps",
-            "a step chain must contain at least one recorded step",
-        ));
+        return Err(DiagramError::invalid_option("steps", "a step chain must contain at least one recorded step"));
     }
     let expected_rule = match system {
         SystemId::Goodstein => "goodstein/step@1",
@@ -901,10 +951,7 @@ fn validate_step_chain(system: SystemId, source: &str, steps: &[DiagramStep]) ->
         }
         let where_from = format!("steps[{position}].from");
         if step.from != previous {
-            return Err(DiagramError::invalid_option(
-                where_from,
-                "the step input must continue the previous recorded term",
-            ));
+            return Err(DiagramError::invalid_option(where_from, "the step input must continue the previous recorded term"));
         }
         let where_status = format!("steps[{position}].status");
         if step.status != "expanded" {
@@ -913,7 +960,8 @@ fn validate_step_chain(system: SystemId, source: &str, steps: &[DiagramStep]) ->
                 "a step chain only accepts expanded steps; stop information belongs to the trace reason",
             ));
         }
-        let Some(result) = step.result.as_deref() else {
+        let Some(result) = step.result.as_deref()
+        else {
             return Err(DiagramError::invalid_option(
                 format!("steps[{position}].result"),
                 "an expanded step must carry a result",
@@ -962,10 +1010,7 @@ fn chain_rules(system: SystemId, steps: &[DiagramStep], mode: ChainMode) -> Vec<
     let mut rules = match mode {
         ChainMode::Continuous => expansion_rules(system),
         ChainMode::Steps => {
-            let syntax = expansion_rules(system)
-                .into_iter()
-                .next()
-                .unwrap_or_else(|| notation_rule("unknown/syntax@1"));
+            let syntax = expansion_rules(system).into_iter().next().unwrap_or_else(|| notation_rule("unknown/syntax@1"));
             vec![syntax]
         }
     };
@@ -989,7 +1034,8 @@ fn chain_rules(system: SystemId, steps: &[DiagramStep], mode: ChainMode) -> Vec<
                 rules.push(notation_rule(rule));
             }
         }
-    } else {
+    }
+    else {
         for step in steps {
             if let Some(rule) = step.rule.as_deref() {
                 if !rules.iter().any(|reference| reference.id == rule) {
@@ -1021,6 +1067,7 @@ fn pss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramRep
                     position: column as isize,
                     value: value[row].to_string(),
                     parent_position: table[row][column].map(|parent| parent as isize),
+                    difference: None,
                 })
                 .collect(),
         })
@@ -1048,6 +1095,7 @@ fn prss_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramRe
             position: column as isize,
             value: value.to_string(),
             parent_position: parsed.parent(column).map(|parent| parent as isize),
+            difference: None,
         })
         .collect();
     sparse_abyss(SparseAbyssInput {
@@ -1067,6 +1115,7 @@ struct LaneCellData {
     position: isize,
     value: String,
     parent_position: Option<isize>,
+    difference: Option<AbyssDifferenceEndpoints>,
 }
 
 /// 稀疏原位置深渊图的一行。
@@ -1102,6 +1151,22 @@ fn one_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<DiagramR
                     position: cell.position,
                     value: cell.value.to_string(),
                     parent_position: cell.parent.map(|parent| layer[parent].position),
+                    difference: cell.difference.as_ref().map(|difference| AbyssDifferenceEndpoints {
+                        minuend: AbyssDifferenceEndpoint {
+                            slice: difference.minuend.layer,
+                            leaf: difference.minuend.cell,
+                            position: difference.minuend.position,
+                            column: None,
+                            value: difference.minuend.value.to_string(),
+                        },
+                        subtrahend: AbyssDifferenceEndpoint {
+                            slice: difference.subtrahend.layer,
+                            leaf: difference.subtrahend.cell,
+                            position: difference.subtrahend.position,
+                            column: None,
+                            value: difference.subtrahend.value.to_string(),
+                        },
+                    }),
                 })
                 .collect(),
         })
@@ -1134,6 +1199,22 @@ fn omega_y_abyss(term: &str, track: Option<usize>) -> std::result::Result<Diagra
                     position: leaf.position,
                     value: leaf.value.to_string(),
                     parent_position: leaf.parent.map(|parent| slice.leaves[parent].position),
+                    difference: leaf.difference.as_ref().map(|difference| AbyssDifferenceEndpoints {
+                        minuend: AbyssDifferenceEndpoint {
+                            slice: difference.minuend.slice,
+                            leaf: difference.minuend.leaf,
+                            position: difference.minuend.position,
+                            column: None,
+                            value: difference.minuend.value.to_string(),
+                        },
+                        subtrahend: AbyssDifferenceEndpoint {
+                            slice: difference.subtrahend.slice,
+                            leaf: difference.subtrahend.leaf,
+                            position: difference.subtrahend.position,
+                            column: None,
+                            value: difference.subtrahend.value.to_string(),
+                        },
+                    }),
                 })
                 .collect(),
         })
@@ -1177,7 +1258,6 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
             ));
         }
         Some(column) => Some(column),
-        None if !column_truncated => span.checked_sub(1),
         None => None,
     };
 
@@ -1185,9 +1265,12 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
     let mut dense_cells = vec![vec![String::new(); drawn_columns]; visible_rows];
     let mut visible_parents: Vec<Vec<Option<usize>>> = vec![vec![None; drawn_columns]; visible_rows];
     let mut tracked_legs = Vec::new();
+    let mut difference_legs = Vec::new();
     let mut tracked_cell_set = std::collections::BTreeSet::new();
     let mut nodes = 0usize;
     let mut edges = 0usize;
+    let endpoint_column =
+        |slice: usize, position: isize| -> Option<usize> { if slice < visible_rows { column_of(position) } else { None } };
     for (visible_row, row) in rows.iter().enumerate() {
         let mut cells = Vec::new();
         for cell in &row.cells {
@@ -1207,21 +1290,78 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
                     tracked_legs.push(AbyssTrackedLeg { depth: row.index, child: column, parent, difference: None });
                 }
             }
-            cells.push(AbyssLaneCell { position: cell.position, column, value: cell.value.clone(), parent });
+            let difference = cell.difference.as_ref().map(|difference| {
+                let resolve = |endpoint: &AbyssDifferenceEndpoint| AbyssDifferenceEndpoint {
+                    column: endpoint_column(endpoint.slice, endpoint.position),
+                    ..endpoint.clone()
+                };
+                AbyssDifferenceEndpoints { minuend: resolve(&difference.minuend), subtrahend: resolve(&difference.subtrahend) }
+            });
+            if let Some(difference) = &difference {
+                difference_legs.push(AbyssDifferenceLeg {
+                    depth: visible_row,
+                    column,
+                    value: cell.value.clone(),
+                    minuend: difference.minuend.clone(),
+                    subtrahend: difference.subtrahend.clone(),
+                });
+            }
+            cells.push(AbyssLaneCell { position: cell.position, column, value: cell.value.clone(), parent, difference });
         }
         lanes.rows.push(AbyssLaneRow { index: row.index, kind: row.kind.to_string(), cells });
     }
     let tracked_cells: Vec<(usize, usize)> = tracked_cell_set.into_iter().collect();
+    let edge_levels: Vec<std::collections::BTreeMap<usize, usize>> = lanes
+        .rows
+        .iter()
+        .map(|lane| {
+            let mut edges: Vec<(usize, usize)> =
+                lane.cells.iter().filter_map(|cell| cell.parent.map(|parent| (cell.column, parent))).collect();
+            edges.sort_by_key(|&(child, parent)| {
+                let (start, end) = (child.min(parent), child.max(parent));
+                (std::cmp::Reverse(end - start), start, end, child)
+            });
+            let mut rails: Vec<Vec<(usize, usize)>> = Vec::new();
+            let mut levels = std::collections::BTreeMap::new();
+            for (child, parent) in edges {
+                let (start, end) = (child.min(parent), child.max(parent));
+                let level = (0..=rails.len())
+                    .find(|&level| {
+                        level == rails.len()
+                            || rails[level].iter().all(|&(used_start, used_end)| end < used_start || start > used_end)
+                    })
+                    .expect("an empty new level is always available");
+                if level == rails.len() {
+                    rails.push(Vec::new());
+                }
+                rails[level].push((start, end));
+                levels.insert(child, level);
+            }
+            levels
+        })
+        .collect();
 
     let compact = drawn_columns <= 12;
     let font = if compact { 28.0 } else { 26.0 };
-    let step = if compact { 87.0 } else { 73.0 };
-    let margin_left = if compact { 91.0 } else { 84.0 };
-    let margin_right = 45.0;
+    let label_size = 18.0;
+    let bold_width = 1.08;
+    let widest_number = lanes
+        .rows
+        .iter()
+        .flat_map(|lane| lane.cells.iter().map(|cell| text_width(&cell.value, font) * bold_width))
+        .fold(0.0f64, f64::max);
+    let widest_label =
+        lanes.rows.iter().map(|lane| text_width(&lane.index.to_string(), label_size) * bold_width).fold(0.0f64, f64::max);
+    let base_step: f64 = if compact { 87.0 } else { 73.0 };
+    let step = base_step.max(widest_number + 24.0);
+    let label_x = 16.0 + widest_label;
+    let margin_left = label_x + 22.0 + widest_number / 2.0;
+    let margin_right = widest_number / 2.0 + 24.0;
     let top_baseline = if compact { 47.0 } else { 46.0 };
-    let pitch = if compact { 98.0 } else { 118.0 };
-    let bottom_pad = if compact { 28.0 } else { 29.0 };
-    let label_x = if compact { 42.0 } else { 35.0 };
+    let deepest_rail = edge_levels.iter().flat_map(|levels| levels.values().copied()).max().unwrap_or(0);
+    let base_pitch: f64 = if compact { 98.0 } else { 118.0 };
+    let pitch = base_pitch.max(56.0 + deepest_rail as f64 * 10.0 + 22.0);
+    let bottom_pad: f64 = (19.0 + deepest_rail as f64 * 10.0 + 14.0).max(if compact { 28.0 } else { 29.0 });
     let width = margin_left + drawn_columns.saturating_sub(1) as f64 * step + margin_right;
     let height = top_baseline + visible_rows.saturating_sub(1) as f64 * pitch + bottom_pad;
     let column_x = |column: usize| margin_left + column as f64 * step;
@@ -1239,19 +1379,67 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
             if Some(cell.column) == tracked {
                 continue;
             }
-            push_sparse_abyss_edge(&mut scene, &column_x, &baseline, row, cell.column, parent, ABYSS_INK, line_width);
+            let level = edge_levels[row].get(&cell.column).copied().unwrap_or(0);
+            push_sparse_abyss_edge(&mut scene, &column_x, &baseline, row, cell.column, parent, level, ABYSS_INK, line_width);
         }
     }
     if let Some(column) = tracked {
         for (row, lane) in lanes.rows.iter().enumerate() {
             if let Some(cell) = lane.cells.iter().find(|cell| cell.column == column) {
                 if let Some(parent) = cell.parent {
-                    push_sparse_abyss_edge(&mut scene, &column_x, &baseline, row, column, parent, ABYSS_RED, tracked_width);
+                    let level = edge_levels[row].get(&column).copied().unwrap_or(0);
+                    push_sparse_abyss_edge(
+                        &mut scene,
+                        &column_x,
+                        &baseline,
+                        row,
+                        column,
+                        parent,
+                        level,
+                        ABYSS_RED,
+                        tracked_width,
+                    );
                 }
             }
         }
     }
-    let label_size = 18.0;
+    for leg in &difference_legs {
+        for (side, endpoint) in [("minuend", &leg.minuend), ("subtrahend", &leg.subtrahend)] {
+            let Some(endpoint_column) = endpoint.column
+            else {
+                continue;
+            };
+            if endpoint.slice >= lanes.rows.len() || (endpoint.slice == leg.depth && endpoint_column == leg.column) {
+                continue;
+            }
+            let gap = font * 0.78;
+            let result_x = column_x(leg.column);
+            let result_y = baseline(leg.depth);
+            let endpoint_x = column_x(endpoint_column);
+            let endpoint_y = baseline(endpoint.slice);
+            let (from, to) = if endpoint.slice == leg.depth {
+                (Point::new(result_x, result_y - gap), Point::new(endpoint_x, endpoint_y - gap))
+            }
+            else if endpoint.slice < leg.depth {
+                (Point::new(result_x, result_y - gap), Point::new(endpoint_x, endpoint_y + gap))
+            }
+            else {
+                (Point::new(result_x, result_y + gap), Point::new(endpoint_x, endpoint_y - gap))
+            };
+            let tracked_leg = Some(leg.column) == tracked || Some(endpoint_column) == tracked;
+            let color = if tracked_leg { ABYSS_RED } else { ABYSS_INK };
+            let width = if tracked_leg { 2.4 } else { 1.3 };
+            scene.push(line(
+                &format!("abyss-difference-{}-{}-{side}", leg.depth, leg.column),
+                from,
+                to,
+                color,
+                width,
+                Some([4.0, 3.0]),
+                SemanticRole::Edge,
+            ));
+        }
+    }
     for (row, lane) in lanes.rows.iter().enumerate() {
         let mut node = label(
             &format!("abyss-depth-{row}"),
@@ -1264,7 +1452,7 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
             SemanticRole::Tick,
         );
         if let NodeKind::Text { style, .. } = &mut node.kind {
-            style.font_weight = Some(400);
+            style.font_weight = Some(700);
         }
         scene.push(node);
     }
@@ -1374,6 +1562,7 @@ fn sparse_abyss(input: SparseAbyssInput) -> std::result::Result<DiagramReport, D
             tracked,
             tracked_legs,
             tracked_cells,
+            difference_legs,
             drawn_numbers: nodes,
             matrix_cells: 0,
             legs: edges,
@@ -1390,13 +1579,14 @@ fn push_sparse_abyss_edge(
     row: usize,
     child: usize,
     parent: usize,
+    level: usize,
     color: Color,
     width: f64,
 ) {
     let child_x = column_x(child);
     let parent_x = column_x(parent);
     let attach = baseline(row) + 9.0;
-    let rail = baseline(row) + 19.0;
+    let rail = baseline(row) + 19.0 + level as f64 * 10.0;
     let path = PathData::new()
         .move_to(Point::new(child_x, attach))
         .line_to(Point::new(child_x, rail))
@@ -1414,6 +1604,16 @@ fn push_sparse_abyss_edge(
 // -------------------------------------------------------------------------
 
 #[allow(clippy::too_many_arguments)]
+fn parse_tuple_components(token: &str) -> Option<Vec<String>> {
+    let trimmed = token.trim();
+    let inner = trimmed.strip_prefix('(')?.strip_suffix(')')?;
+    if inner.trim().is_empty() {
+        return Some(Vec::new());
+    }
+    Some(inner.split(',').map(|part| part.trim().to_string()).collect())
+}
+
+#[allow(clippy::too_many_arguments)]
 fn block_figure(
     system: SystemId,
     version: &str,
@@ -1422,6 +1622,7 @@ fn block_figure(
 ) -> std::result::Result<DiagramReport, DiagramError> {
     let label_text = input.unwrap_or("").to_string();
     let normalized = record.result.clone();
+    let matrix_system = matches!(system, SystemId::Bms | SystemId::Pss);
 
     let mut original: Vec<String> = record.good.iter().chain(record.bad.iter()).cloned().collect();
     if let Some(removed) = &record.removed {
@@ -1437,58 +1638,88 @@ fn block_figure(
     let bad_len = record.bad.len();
     let copy_width = if bad_len == 0 { 1 } else { bad_len };
     let max_added = 12usize;
-    let added_total =
-        if record.added.is_empty() { record.bad.len().saturating_mul(record.copies as usize) } else { record.added.len() };
-    let copy_tokens: Vec<String> = if record.added.is_empty() {
-        (0..record.copies as usize).flat_map(|_| record.bad.iter().cloned()).take(max_added).collect()
-    }
-    else {
-        record.added.iter().take(max_added).cloned().collect()
-    };
-    let final_tokens = split_columns(&normalized);
     let max_final = 12usize;
+    let max_columns = 16usize;
+    let missing_added = record.added.is_empty() && record.copies > 0;
+    let copy_tokens: Vec<String> = record.added.iter().take(max_added).cloned().collect();
+    let final_tokens = split_columns(&normalized);
     let final_shown = final_tokens.len().min(max_final);
-    let display_columns = original.len().max(good_len + copy_tokens.len()).max(final_tokens.len().min(max_final)).clamp(1, 16);
+    let display_columns =
+        original.len().max(good_len + copy_tokens.len()).max(final_tokens.len().min(max_final)).clamp(1, max_columns);
     let truncated = original.len() > display_columns
-        || added_total > max_added
+        || record.added.len() > max_added
         || final_tokens.len() > max_final
         || good_len + copy_tokens.len() > display_columns;
 
     let input_shown = &original[..original.len().min(display_columns)];
     let copy_shown = &copy_tokens[..copy_tokens.len().min(display_columns.saturating_sub(good_len))];
     let output_shown = &final_tokens[..final_shown.min(display_columns)];
-    let size = 14.0;
+
+    let component_rows = |token: &str| -> Vec<String> {
+        if matrix_system {
+            parse_tuple_components(token).unwrap_or_else(|| vec![token.to_string()])
+        }
+        else {
+            vec![token.to_string()]
+        }
+    };
+    let matrix_height = if matrix_system {
+        input_shown
+            .iter()
+            .chain(copy_shown.iter())
+            .chain(output_shown.iter())
+            .map(|token| component_rows(token).len())
+            .max()
+            .unwrap_or(1)
+            .max(1)
+    }
+    else {
+        1
+    };
+
+    let size = 16.0;
+    let delta_size = 12.0;
+    let line_height = 24.0;
+    let row_pad_top = 36.0;
+    let tape_pad_bottom = 16.0;
+    let tape_height = row_pad_top + matrix_height as f64 * line_height + tape_pad_bottom;
+    let top_margin = 14.0;
+    let row_top = [top_margin, top_margin + tape_height, top_margin + 2.0 * tape_height];
     let column_width = (0..display_columns)
         .map(|column| {
             let mut widest = 76.0f64;
+            let mut consider = |token: &str| {
+                let rows = component_rows(token);
+                let inside = rows.iter().map(|part| text_width(part, size)).fold(0.0f64, f64::max);
+                widest = widest.max(inside + if matrix_system { 44.0 } else { 36.0 });
+            };
             if let Some(token) = input_shown.get(column) {
-                widest = widest.max(text_width(token, size) + 26.0);
+                consider(token);
             }
             if column >= good_len {
                 if let Some(token) = copy_shown.get(column - good_len) {
-                    widest = widest.max(text_width(token, size) + 26.0);
+                    consider(token);
                 }
             }
             if let Some(token) = output_shown.get(column) {
-                widest = widest.max(text_width(token, size) + 26.0);
+                consider(token);
             }
             widest
         })
         .collect::<Vec<_>>();
-    let left = 82.0;
-    let right = 26.0;
+    let left = 84.0;
+    let right = 28.0;
     let width = left + column_width.iter().sum::<f64>() + right;
-    let height = 250.0;
-    let row_y = [58.0, 140.0, 222.0];
+    let height = top_margin + 3.0 * tape_height + 18.0;
     let mut scene = DisplayScene::new(Size::new(width, height));
     scene.push(background(width, height));
     for (row, name) in ["input", "copy", "output"].iter().enumerate() {
         let mut node = label(
             &format!("block-row-{row}"),
             18.0,
-            row_y[row] - 4.0,
+            row_top[row] + 20.0,
             (*name).to_string(),
-            11.0,
+            12.0,
             ABYSS_MUTED,
             TextAnchor::Start,
             SemanticRole::Tick,
@@ -1498,32 +1729,51 @@ fn block_figure(
         }
         scene.push(node);
     }
-    let column_x = |column: usize| left + column_width.iter().take(column).sum::<f64>() + column_width[column] / 2.0;
+    let column_x = |column: usize| left + column_width[..column].iter().sum::<f64>() + column_width[column] / 2.0;
+    let cell_y = |tape: usize, row: usize| row_top[tape] + row_pad_top + row as f64 * line_height;
+    let atomic_y = |tape: usize| row_top[tape] + row_pad_top + (matrix_height.saturating_sub(1)) as f64 * line_height / 2.0;
 
-    // Input row: unchanged prefix, copy template, and removed tail are kept on one tape.
     let mut drawn = 0usize;
     for (column, token) in input_shown.iter().enumerate() {
         let removed = column >= good_len + bad_len;
         let changed = column >= good_len && column < good_len + bad_len;
         let x = column_x(column);
         let color = if removed { ABYSS_MUTED } else { ABYSS_INK };
-        scene.push(label(
-            &format!("block-input-{column}"),
-            x,
-            row_y[0],
-            fit_text(token, column_width[column] - 12.0, size),
-            size,
-            color,
-            TextAnchor::Middle,
-            SemanticRole::Node,
-        ));
-        drawn += 1;
-        let half = text_width(token, size).min(column_width[column] - 12.0) / 2.0 + 3.0;
+        if matrix_system {
+            let parts = component_rows(token);
+            for (row, part) in parts.iter().enumerate() {
+                scene.push(label(
+                    &format!("block-input-{column}-r{row}"),
+                    x,
+                    cell_y(0, row),
+                    fit_text(part, column_width[column] - 16.0, size),
+                    size,
+                    color,
+                    TextAnchor::Middle,
+                    SemanticRole::Node,
+                ));
+                drawn += 1;
+            }
+        }
+        else {
+            scene.push(label(
+                &format!("block-input-{column}"),
+                x,
+                atomic_y(0),
+                fit_text(token, column_width[column] - 16.0, size),
+                size,
+                color,
+                TextAnchor::Middle,
+                SemanticRole::Node,
+            ));
+            drawn += 1;
+        }
         if changed {
+            let half = column_width[column] / 2.0 - 10.0;
             scene.push(line(
                 &format!("block-changed-{column}"),
-                Point::new(x - half, row_y[0] + 8.0),
-                Point::new(x + half, row_y[0] + 8.0),
+                Point::new(x - half, row_top[0] + 10.0),
+                Point::new(x + half, row_top[0] + 10.0),
                 ACCENT,
                 1.4,
                 None,
@@ -1531,10 +1781,12 @@ fn block_figure(
             ));
         }
         if removed {
+            let half = column_width[column] / 2.0 - 10.0;
+            let y = if matrix_system { row_top[0] + row_pad_top - 8.0 } else { atomic_y(0) - 4.0 };
             scene.push(line(
                 &format!("block-removed-{column}"),
-                Point::new(x - half, row_y[0] - 4.0),
-                Point::new(x + half, row_y[0] - 4.0),
+                Point::new(x - half, y),
+                Point::new(x + half, y),
                 LAST,
                 1.4,
                 None,
@@ -1543,81 +1795,131 @@ fn block_figure(
         }
     }
 
-    // Copy row: appended copies only; each group is labelled by its ordinal and no removed tail is mixed in.
     for (offset, token) in copy_shown.iter().enumerate() {
         let column = good_len + offset;
         if copy_width > 0 && offset % copy_width == 0 {
-            let group = offset / copy_width + 1;
+            let copy = offset / copy_width;
             scene.push(label(
-                &format!("block-copy-group-{group}"),
+                &format!("block-copy-group-{copy}"),
                 column_x(column),
-                row_y[1] - 30.0,
-                group.to_string(),
-                10.0,
+                row_top[1] + 15.0,
+                format!("k={copy}"),
+                12.0,
                 ABYSS_MUTED,
                 TextAnchor::Middle,
                 SemanticRole::Label,
             ));
         }
-        scene.push(label(
-            &format!("block-copy-{offset}"),
-            column_x(column),
-            row_y[1],
-            fit_text(token, column_width[column] - 12.0, size),
-            size,
-            ABYSS_INK,
-            TextAnchor::Middle,
-            SemanticRole::Node,
-        ));
-        drawn += 1;
-    }
-    // Lift deltas sit next to the exact cells recorded as ascended; zero or unrecorded rows stay unmarked.
-    for cell in &record.ascended {
-        let Some(delta) = record.delta.get(cell.row as usize)
+        let x = column_x(column);
+        if matrix_system {
+            let parts = component_rows(token);
+            for (row, part) in parts.iter().enumerate() {
+                scene.push(label(
+                    &format!("block-copy-{offset}-r{row}"),
+                    x,
+                    cell_y(1, row),
+                    fit_text(part, column_width[column] - 16.0, size),
+                    size,
+                    ABYSS_INK,
+                    TextAnchor::Middle,
+                    SemanticRole::Node,
+                ));
+                drawn += 1;
+            }
+        }
         else {
-            continue;
-        };
-        let column = cell.column as usize;
-        if delta.trim() == "0" || column < good_len {
-            continue;
+            scene.push(label(
+                &format!("block-copy-{offset}"),
+                x,
+                atomic_y(1),
+                fit_text(token, column_width[column] - 16.0, size),
+                size,
+                ABYSS_INK,
+                TextAnchor::Middle,
+                SemanticRole::Node,
+            ));
+            drawn += 1;
         }
-        let offset = column - good_len;
-        if offset >= copy_tokens.len() || column >= display_columns {
-            continue;
-        }
-        let token = &copy_tokens[offset];
-        let x = column_x(column) + text_width(token, size).min(column_width[column] - 12.0) / 2.0 + 5.0;
-        scene.push(label(
-            &format!("block-delta-{}-{}", cell.column, cell.row),
-            x,
-            row_y[1] - 12.0,
-            format!("+{delta}"),
-            11.0,
-            LAST,
-            TextAnchor::Start,
-            SemanticRole::Label,
-        ));
     }
 
-    // Output row: final result aligned under the same columns; removed columns are not shown here.
-    for (column, token) in output_shown.iter().enumerate() {
-        scene.push(label(
-            &format!("block-output-{column}"),
-            column_x(column),
-            row_y[2],
-            fit_text(token, column_width[column] - 12.0, size),
-            size,
-            ABYSS_INK,
-            TextAnchor::Middle,
-            SemanticRole::Node,
-        ));
-        drawn += 1;
+    if matrix_system {
+        for (offset, token) in copy_shown.iter().enumerate() {
+            let copy = offset / copy_width;
+            let template_index = offset % copy_width;
+            if copy == 0 || template_index >= record.bad.len() {
+                continue;
+            }
+            let column = good_len + offset;
+            let Some(template) = record.bad.get(template_index).and_then(|value| parse_tuple_components(value))
+            else {
+                continue;
+            };
+            let Some(actual) = parse_tuple_components(token)
+            else {
+                continue;
+            };
+            for row in 0..template.len().min(actual.len()) {
+                let (Ok(before), Ok(after)) = (template[row].trim().parse::<i64>(), actual[row].trim().parse::<i64>())
+                else {
+                    continue;
+                };
+                let change = after - before;
+                if change == 0 {
+                    continue;
+                }
+                let text = if change > 0 { format!("+{change}") } else { change.to_string() };
+                let part_width = text_width(&actual[row], size);
+                scene.push(label(
+                    &format!("block-delta-{column}-{row}"),
+                    column_x(column) + part_width / 2.0 + 5.0,
+                    cell_y(1, row),
+                    text,
+                    delta_size,
+                    LAST,
+                    TextAnchor::Start,
+                    SemanticRole::Label,
+                ));
+            }
+        }
     }
-    if truncated {
+
+    for (column, token) in output_shown.iter().enumerate() {
+        let x = column_x(column);
+        if matrix_system {
+            let parts = component_rows(token);
+            for (row, part) in parts.iter().enumerate() {
+                scene.push(label(
+                    &format!("block-output-{column}-r{row}"),
+                    x,
+                    cell_y(2, row),
+                    fit_text(part, column_width[column] - 16.0, size),
+                    size,
+                    ABYSS_INK,
+                    TextAnchor::Middle,
+                    SemanticRole::Node,
+                ));
+                drawn += 1;
+            }
+        }
+        else {
+            scene.push(label(
+                &format!("block-output-{column}"),
+                x,
+                atomic_y(2),
+                fit_text(token, column_width[column] - 16.0, size),
+                size,
+                ABYSS_INK,
+                TextAnchor::Middle,
+                SemanticRole::Node,
+            ));
+            drawn += 1;
+        }
+    }
+    if truncated || missing_added {
         scene.push(label(
             "block-truncated",
             width - 18.0,
-            24.0,
+            20.0,
             "…".to_string(),
             12.0,
             ABYSS_MUTED,
@@ -1633,6 +1935,18 @@ fn block_figure(
         }
         rules.insert(0, notation_rule(rule));
     }
+    let mut stop_message = Vec::new();
+    if truncated {
+        stop_message.push(format!(
+            "the block record has {} appended columns and {} result tokens; the figure shows at most {max_columns} columns",
+            record.added.len(),
+            final_tokens.len()
+        ));
+    }
+    if missing_added {
+        stop_message.push("the record declares copies but carries no appended columns; no copy cells are invented".to_string());
+    }
+    let stopped = truncated || missing_added;
     let summary = DiagramSummary {
         kind: "block",
         mode: Some("block"),
@@ -1642,15 +1956,11 @@ fn block_figure(
         normalized,
         nodes: drawn,
         edges: 0,
-        drawn: DiagramRange { from: 0, to: 0, count: 0 },
-        truncated,
-        stop: truncated.then(|| DiagramStop {
+        drawn: DiagramRange { from: 0, to: 0, count: display_columns as u32 },
+        truncated: stopped,
+        stop: stopped.then(|| DiagramStop {
             code: "diagram/truncated".to_string(),
-            message: format!(
-                "the block record has {} appended columns and {} result tokens; the figure clips long rows",
-                record.added.len(),
-                final_tokens.len()
-            ),
+            message: stop_message.join("; "),
             at_index: Some(display_columns as u64),
         }),
         rules,
@@ -1736,6 +2046,24 @@ fn samples_figure(
             return Err(DiagramError::invalid_option(
                 format!("rules[{position}]"),
                 format!("`{rule}` is not a registered {} fundamental-sequence rule", system.as_str()),
+            ));
+        }
+    }
+    if !request_rules.is_empty() && request_rules.len() != samples.len() && request_rules.len() != 1 {
+        return Err(DiagramError::invalid_option(
+            "rules",
+            format!(
+                "the sample rules must be one setting or match the {} recorded samples, but {} were supplied",
+                samples.len(),
+                request_rules.len()
+            ),
+        ));
+    }
+    if let Some(first) = request_rules.first() {
+        if let Some((position, rule)) = request_rules.iter().enumerate().find(|(_, rule)| *rule != first) {
+            return Err(DiagramError::invalid_option(
+                format!("rules[{position}]"),
+                format!("one sampling record fixes one rule setting; got `{first}` and `{rule}`"),
             ));
         }
     }
@@ -2162,7 +2490,13 @@ fn resolve_expansion_rules(
                 notation_rule(&format!("bms/order@{version}")),
             ];
         }
-        return provided.iter().map(|id| notation_rule(id)).collect();
+        let mut rules = Vec::new();
+        for id in provided {
+            if !rules.iter().any(|rule: &RuleReference| rule.id == *id) {
+                rules.push(notation_rule(id));
+            }
+        }
+        return rules;
     }
     match system {
         SystemId::Bms => {
@@ -2353,14 +2687,13 @@ mod tests {
     #[test]
     fn sample_inputs_reject_empty_source_mismatched_indices_and_unknown_rules() {
         let sample = vec!["ω".to_string()];
-        let empty_source = samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some(""), &sample, &[0], None, &[])
-            .unwrap_err();
+        let empty_source =
+            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some(""), &sample, &[0], None, &[]).unwrap_err();
         assert_eq!(empty_source.code(), "diagram/invalid-option");
         assert_eq!(empty_source.params()["option"], serde_json::json!("source"));
 
         let mismatched =
-            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &sample, &[0, 1], None, &[])
-                .unwrap_err();
+            samples(SystemId::Cnf, googology_ordinal::cnf::VERSION, Some("ω^2"), &sample, &[0, 1], None, &[]).unwrap_err();
         assert_eq!(mismatched.code(), "diagram/invalid-option");
         assert_eq!(mismatched.params()["option"], serde_json::json!("indices"));
 
@@ -2401,16 +2734,9 @@ mod tests {
         .unwrap();
         assert_eq!(bms.summary.steps[0].rule.as_deref(), Some("bms/fundamental-sequence@2"));
 
-        let omega_y = samples(
-            SystemId::OmegaY,
-            "1",
-            Some("1,2,4,5,4"),
-            &sample,
-            &[0],
-            None,
-            &["w-y/fundamental-sequence@2".to_string()],
-        )
-        .unwrap();
+        let omega_y =
+            samples(SystemId::OmegaY, "1", Some("1,2,4,5,4"), &sample, &[0], None, &["w-y/fundamental-sequence@2".to_string()])
+                .unwrap();
         assert_eq!(omega_y.summary.steps[0].rule.as_deref(), Some("w-y/fundamental-sequence@2"));
     }
 
@@ -2686,16 +3012,12 @@ mod tests {
         assert_eq!(empty.params()["option"], serde_json::json!("steps"));
 
         let wrong_source = vec![step(0, "ω", Some("1"), "expanded")];
-        let error = GogError::from(
-            reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &wrong_source).unwrap_err(),
-        );
+        let error =
+            GogError::from(reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &wrong_source).unwrap_err());
         assert_eq!(error.code(), "diagram/invalid-option");
         assert_eq!(error.params()["option"], serde_json::json!("steps[0].from"));
 
-        let broken = vec![
-            step(0, "ω^2", Some("ω"), "expanded"),
-            step(0, "ω + 1", Some("1"), "expanded"),
-        ];
+        let broken = vec![step(0, "ω^2", Some("ω"), "expanded"), step(0, "ω + 1", Some("1"), "expanded")];
         let error = GogError::from(reduction(SystemId::Cnf, googology_ordinal::cnf::VERSION, "ω^2", &broken).unwrap_err());
         assert_eq!(error.code(), "diagram/invalid-option");
         assert_eq!(error.params()["option"], serde_json::json!("steps[1].from"));
@@ -2880,6 +3202,42 @@ mod tests {
     }
 
     #[test]
+    fn omega_y_seven_column_difference_legs_keep_their_real_endpoints() {
+        let report = abyss(SystemId::OmegaY, "1,6,30,155,575,1046,867").unwrap();
+        assert_eq!(report.summary.nodes, 60);
+        assert_eq!(report.summary.edges, 28);
+        let figure = report.summary.abyss.as_ref().unwrap();
+        assert_eq!(figure.tracked, None, "the default figure is black and white");
+        assert_eq!(svg_lines(&report.svg, "stroke=\"#bc351d\"").len(), 0);
+        let lanes = figure.lanes.as_ref().unwrap();
+        assert_eq!(lanes.rows.len(), 19);
+        assert_eq!(figure.difference_legs.len(), 53);
+        let r5: Vec<_> = figure.difference_legs.iter().filter(|leg| leg.depth == 5).collect();
+        assert_eq!(r5.len(), 6);
+        let values: Vec<_> = r5.iter().map(|leg| leg.value.as_str()).collect();
+        assert_eq!(values, vec!["4", "14", "63", "30", "13", "47"]);
+        let leg47 = r5[5];
+        assert_eq!(leg47.column, 6);
+        assert_eq!(
+            (leg47.minuend.slice, leg47.minuend.leaf, leg47.minuend.column, leg47.minuend.value.as_str()),
+            (3, 3, Some(6), "66")
+        );
+        assert_eq!(
+            (leg47.subtrahend.slice, leg47.subtrahend.leaf, leg47.subtrahend.column, leg47.subtrahend.value.as_str()),
+            (2, 0, Some(2), "19")
+        );
+        assert!(report.svg.contains("id=\"abyss-difference-5-6-minuend\""));
+        assert!(report.svg.contains("id=\"abyss-difference-5-6-subtrahend\""));
+        let r8: Vec<_> = figure.difference_legs.iter().filter(|leg| leg.depth == 8).collect();
+        assert_eq!(r8.iter().map(|leg| leg.value.as_str()).collect::<Vec<_>>(), vec!["6", "29", "2", "5", "13"]);
+        let r10: Vec<_> = figure.difference_legs.iter().filter(|leg| leg.depth == 10).collect();
+        assert_eq!(r10.iter().map(|leg| leg.value.as_str()).collect::<Vec<_>>(), vec!["17", "1"]);
+        let tracked = abyss_with(SystemId::OmegaY, "1,6,30,155,575,1046,867", None, Some(6)).unwrap();
+        assert!(tracked.svg.contains("stroke=\"#bc351d\""));
+        assert_eq!(tracked.summary.abyss.as_ref().unwrap().tracked, Some(6));
+    }
+
+    #[test]
     fn wide_one_y_levels_are_kept_as_decimal_strings() {
         let report = abyss(SystemId::OneY, "1,4294967297").unwrap();
         assert_eq!(report.summary.cells.len(), 2);
@@ -2957,8 +3315,10 @@ mod tests {
         assert!(ids.contains(&"bms/fundamental-sequence@2"));
         assert!(ids.contains(&"bms/order@2"));
         assert!(!ids.contains(&"bms/order@1"));
-        assert_eq!(text_of(svg_line(&report.svg, "block-delta-1-0")), "+1");
-        assert!(!report.svg.contains("block-delta-1-1"));
+        assert_eq!(text_of(svg_line(&report.svg, "block-delta-2-0")), "+1");
+        assert!(!report.svg.contains("block-delta-2-1"));
+        assert!(svg_line(&report.svg, "block-input-0-r1").contains(">0<"));
+        assert!(svg_line(&report.svg, "block-copy-2-r0").contains(">3<"));
         assert!(!report.svg.contains("rule: bms/fundamental-sequence@2"));
         assert!(!report.svg.contains("Delta per row"));
     }
@@ -3029,7 +3389,13 @@ mod tests {
 
     #[test]
     fn abyss_fixed_cases_keep_their_counts_and_last_column_parents() {
-        let report = abyss(SystemId::ZeroY, ABYSS_FIFTEEN).unwrap();
+        let plain = abyss(SystemId::ZeroY, ABYSS_FIFTEEN).unwrap();
+        let plain_figure = plain.summary.abyss.as_ref().unwrap();
+        assert_eq!(plain_figure.tracked, None);
+        assert!(plain_figure.tracked_legs.is_empty());
+        assert_eq!(svg_lines(&plain.svg, "stroke=\"#bc351d\"").len(), 0);
+        let report = abyss_with(SystemId::ZeroY, ABYSS_FIFTEEN, None, Some(14)).unwrap();
+        let report_bms = abyss_with(SystemId::Bms, ABYSS_EIGHT, None, Some(7)).unwrap();
         assert_eq!(report.summary.kind, "abyss");
         assert_eq!(report.summary.system, "0-y");
         assert_eq!(report.summary.ruleset, "0-y@1");
@@ -3069,7 +3435,7 @@ mod tests {
         assert_eq!(attr(svg_line(&report.svg, "abyss-cell-3-13"), "fill"), "#6a7683");
         assert_eq!(attr(svg_line(&report.svg, "abyss-cell-3-13"), "font-weight"), "400");
 
-        let report = abyss(SystemId::Bms, ABYSS_EIGHT).unwrap();
+        let report = report_bms;
         assert_eq!(report.summary.kind, "abyss");
         assert_eq!(report.summary.system, "bms");
         assert_eq!(report.summary.ruleset, "bms@2");
@@ -3151,7 +3517,7 @@ mod tests {
 
     #[test]
     fn abyss_tracking_marks_the_last_parent_chain() {
-        let report = abyss_with(SystemId::Bms, ABYSS_EIGHT, Some(AbyssView::Numbers), None).unwrap();
+        let report = abyss_with(SystemId::Bms, ABYSS_EIGHT, Some(AbyssView::Numbers), Some(7)).unwrap();
         let figure = report.summary.abyss.as_ref().unwrap();
         assert_eq!(figure.view, AbyssView::Numbers);
         assert_eq!(figure.tracked, Some(7));
@@ -3166,7 +3532,7 @@ mod tests {
         assert_eq!(paths, vec!["M700 55 L700 117 L352 55", "M700 153 L700 215 L352 153", "M700 251 L700 313 L352 251"]);
         assert!(red_edges.iter().all(|line| attr(line, "stroke-width") == "3"));
 
-        let matrix = abyss_with(SystemId::Bms, ABYSS_EIGHT, Some(AbyssView::Matrix), None).unwrap();
+        let matrix = abyss_with(SystemId::Bms, ABYSS_EIGHT, Some(AbyssView::Matrix), Some(7)).unwrap();
         assert_eq!(matrix.summary.abyss.as_ref().unwrap().tracked_cells.len(), 6);
         assert_eq!(svg_lines(&matrix.svg, "fill=\"#bc351d\"").len(), 6);
         let red_edges = svg_lines(&matrix.svg, "stroke=\"#bc351d\"");
@@ -3174,7 +3540,7 @@ mod tests {
         let paths: Vec<_> = red_edges.iter().map(|line| attr(line, "d")).collect();
         assert_eq!(paths, vec!["M700 55 L700 117 L352 55", "M700 153 L700 215 L352 153", "M700 251 L700 313 L352 251"]);
 
-        let numbers = abyss_with(SystemId::ZeroY, ABYSS_FIFTEEN, Some(AbyssView::Numbers), None).unwrap();
+        let numbers = abyss_with(SystemId::ZeroY, ABYSS_FIFTEEN, Some(AbyssView::Numbers), Some(14)).unwrap();
         let figure = numbers.summary.abyss.as_ref().unwrap();
         assert_eq!(figure.tracked_legs.len(), 1);
         assert_eq!(figure.tracked_legs[0].difference.as_deref(), Some("1"));
@@ -3183,7 +3549,7 @@ mod tests {
         assert_eq!(svg_lines(&numbers.svg, "stroke=\"#bc351d\"").len(), 1);
         assert_eq!(attr(svg_line(&numbers.svg, "abyss-leg-0-14"), "d"), "M1106 54 L1106 138 L522 54");
 
-        let matrix = abyss_with(SystemId::ZeroY, ABYSS_FIFTEEN, Some(AbyssView::Matrix), None).unwrap();
+        let matrix = abyss_with(SystemId::ZeroY, ABYSS_FIFTEEN, Some(AbyssView::Matrix), Some(14)).unwrap();
         let figure = matrix.summary.abyss.as_ref().unwrap();
         assert!(figure.tracked_legs.iter().all(|leg| leg.difference.is_none()));
         assert_eq!(figure.tracked_cells.len(), 2);
@@ -3193,7 +3559,7 @@ mod tests {
 
     #[test]
     fn abyss_minimal_and_all_ones_words_keep_their_own_shapes() {
-        let report = abyss(SystemId::ZeroY, "1,2").unwrap();
+        let report = abyss_with(SystemId::ZeroY, "1,2", None, Some(1)).unwrap();
         let figure = report.summary.abyss.as_ref().unwrap();
         assert_eq!(figure.view, AbyssView::Numbers);
         assert_eq!(figure.cells, vec![vec!["1", "2"], vec!["1", "1"]]);
@@ -3208,7 +3574,7 @@ mod tests {
         assert_eq!(svg_lines(&report.svg, "data-role=\"edge\"").len(), 1);
         assert_eq!(text_of(svg_line(&report.svg, "abyss-depth-1")), "1");
 
-        let matrix = abyss_with(SystemId::ZeroY, "1,2", Some(AbyssView::Matrix), None).unwrap();
+        let matrix = abyss_with(SystemId::ZeroY, "1,2", Some(AbyssView::Matrix), Some(1)).unwrap();
         let figure = matrix.summary.abyss.as_ref().unwrap();
         assert_eq!(figure.view, AbyssView::Matrix);
         assert_eq!(figure.cells, vec![vec!["0", "1"]]);
@@ -3283,7 +3649,13 @@ mod tests {
         assert_eq!(figure.tracked_legs.len(), 1);
         assert_eq!(figure.tracked_legs[0].parent, 2);
         assert!(report.svg.contains("id=\"abyss-leg-0-3\""));
-        assert!(svg_lines(&report.svg, "stroke=\"#bc351d\"").len() == 1);
+        assert!(report.svg.contains("id=\"abyss-difference-1-2-minuend\""));
+        assert_eq!(figure.difference_legs.len(), 2);
+        let tracked_difference =
+            figure.difference_legs.iter().find(|leg| leg.depth == 1 && leg.column == 2).expect("the visible difference cell");
+        assert_eq!(tracked_difference.minuend.column, Some(3));
+        assert_eq!(tracked_difference.subtrahend.column, Some(2));
+        assert_eq!(svg_lines(&report.svg, "stroke=\"#bc351d\"").len(), 2);
         assert!(!report.svg.contains("boundary-last"));
         let error = GogError::from(abyss_with(SystemId::OneY, "1,2,1,3", None, Some(99)).unwrap_err());
         assert_eq!(error.code, ErrorCode::DiagramInvalidOption);
@@ -3296,7 +3668,7 @@ mod tests {
             .map(|row| LaneRowData {
                 index: row,
                 kind: "layer",
-                cells: vec![LaneCellData { position: 0, value: format!("v{row}"), parent_position: None }],
+                cells: vec![LaneCellData { position: 0, value: format!("v{row}"), parent_position: None, difference: None }],
             })
             .collect();
         let report = sparse_abyss(SparseAbyssInput {
@@ -3383,12 +3755,16 @@ mod tests {
         assert_eq!(report.summary.kind, "block");
         assert_eq!(report.summary.active_row, Some(1));
         assert!(report.summary.rules.iter().any(|rule| rule.id == "bms/fundamental-sequence@2"));
-        assert_eq!(text_of(svg_line(&report.svg, "block-delta-1-0")), "+1");
+        assert_eq!(text_of(svg_line(&report.svg, "block-delta-2-0")), "+1");
+        assert!(!report.svg.contains("block-delta-2-1"));
+        assert!(report.svg.contains("block-copy-group-0"));
         assert!(report.svg.contains("block-copy-group-1"));
         assert!(report.svg.contains("block-copy-group-2"));
-        assert!(report.svg.contains("block-copy-group-3"));
-        assert_eq!(text_of(svg_line(&report.svg, "block-input-2")), "(2,2)");
-        assert_eq!(text_of(svg_line(&report.svg, "block-output-3")), "(3,1)");
+        assert_eq!(text_of(svg_line(&report.svg, "block-copy-group-1")), "k=1");
+        assert_eq!(text_of(svg_line(&report.svg, "block-input-2-r0")), "2");
+        assert_eq!(text_of(svg_line(&report.svg, "block-input-2-r1")), "2");
+        assert_eq!(text_of(svg_line(&report.svg, "block-output-3-r0")), "3");
+        assert_eq!(text_of(svg_line(&report.svg, "block-output-3-r1")), "1");
         assert!(report.svg.contains("block-removed-2"));
         assert!(!report.svg.contains("bms/fundamental-sequence@2"));
         assert!(!report.svg.contains("copy 0"));
@@ -3397,5 +3773,75 @@ mod tests {
         assert!(!report.svg.contains("copied verbatim"));
         assert!(!report.svg.contains("removed tail:"));
         assert!(!report.svg.contains("final read-back:"));
+    }
+
+    #[test]
+    fn pss_block_marks_each_second_copy_change_and_does_not_invent_missing_columns() {
+        let record = DiagramBlock {
+            root: Some(0),
+            good: vec![],
+            bad: vec!["(0,0)".to_string(), "(1,1)".to_string()],
+            copies: 2,
+            width: Some(2),
+            head: None,
+            removed: None,
+            added: vec!["(0,0)".to_string(), "(1,1)".to_string(), "(2,0)".to_string(), "(3,1)".to_string()],
+            delta: vec!["2".to_string(), "0".to_string()],
+            result: "(0,0)(1,1)(2,0)(3,1)".to_string(),
+            active_row: Some(0),
+            candidates: Vec::new(),
+            rule: Some("pss/fundamental-sequence@1".to_string()),
+            ascended: vec![],
+        };
+        let report = block(SystemId::Pss, "1", Some("(0,0)(1,1)(2,1)"), &record).unwrap();
+        assert_eq!(text_of(svg_line(&report.svg, "block-delta-2-0")), "+2");
+        assert_eq!(text_of(svg_line(&report.svg, "block-delta-3-0")), "+2");
+        assert!(!report.svg.contains("block-delta-2-1"));
+        assert!(!report.svg.contains("block-delta-3-1"));
+        assert_eq!(text_of(svg_line(&report.svg, "block-copy-group-0")), "k=0");
+        assert_eq!(text_of(svg_line(&report.svg, "block-copy-group-1")), "k=1");
+        let mut missing = record.clone();
+        missing.added.clear();
+        missing.copies = 2;
+        let report = block(SystemId::Pss, "1", Some("(0,0)(1,1)(2,1)"), &missing).unwrap();
+        assert!(report.summary.truncated);
+        assert!(report.summary.stop.as_ref().unwrap().message.contains("no copy cells are invented"));
+        assert!(!report.svg.contains("block-copy-0-r0"));
+    }
+
+    #[test]
+    fn prss_keeps_independent_parents_and_splits_nested_rails() {
+        let report = abyss(SystemId::Prss, "1,2,3,2").unwrap();
+        let figure = report.summary.abyss.as_ref().unwrap();
+        assert!(figure.difference_legs.is_empty());
+        let lanes = figure.lanes.as_ref().unwrap();
+        let cell = |column: usize| lanes.rows[0].cells.iter().find(|cell| cell.column == column).unwrap();
+        assert_eq!(cell(1).parent, Some(0));
+        assert_eq!(cell(2).parent, Some(1));
+        assert_eq!(cell(3).parent, Some(0));
+        let one = attr(svg_line(&report.svg, "abyss-leg-0-1"), "d");
+        let two = attr(svg_line(&report.svg, "abyss-leg-0-2"), "d");
+        let three = attr(svg_line(&report.svg, "abyss-leg-0-3"), "d");
+        assert_ne!(one, two);
+        assert_ne!(two, three);
+        assert_ne!(one, three);
+    }
+
+    #[test]
+    fn r6_wide_integers_do_not_overlap_or_leave_the_canvas() {
+        let report = abyss(SystemId::OneY, "1,1000001,1000002").unwrap();
+        let width: f64 = attr(report.svg.lines().next().unwrap(), "width").parse().unwrap();
+        let x = |id: &str| attr(svg_line(&report.svg, id), "x").parse::<f64>().unwrap();
+        let text = |id: &str| text_of(svg_line(&report.svg, id)).to_string();
+        let half = |value: &str| text_width(value, 28.0) * 1.08 / 2.0;
+        let cells = [text("abyss-cell-0-0"), text("abyss-cell-0-1"), text("abyss-cell-0-2")];
+        let centers = [x("abyss-cell-0-0"), x("abyss-cell-0-1"), x("abyss-cell-0-2")];
+        for pair in 0..2 {
+            assert!(centers[pair + 1] - centers[pair] >= half(&cells[pair]) + half(&cells[pair + 1]) + 8.0);
+        }
+        assert!(centers[2] + half(&cells[2]) + 8.0 <= width);
+        let label = text("abyss-depth-0");
+        let label_right = x("abyss-depth-0") + text_width(&label, 18.0) * 1.08;
+        assert!(centers[0] - half(&cells[0]) - label_right >= 16.0);
     }
 }

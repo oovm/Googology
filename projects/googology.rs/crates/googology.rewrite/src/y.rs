@@ -494,6 +494,14 @@ fn grow_step(tape: &[Column], budget: &mut Budget) -> Result<(Vec<Column>, Optio
 fn levels(tape: &[Column]) -> Result<Vec<Vec<u64>>> {
     let count = tape.len();
     let tallest = tape.iter().map(Column::height).max().unwrap_or(0);
+    let grid_rows = tallest.saturating_add(1);
+    let rectangle =
+        count.checked_mul(grid_rows).ok_or_else(|| too_large("the reconstructed read-back grid size overflows usize"))?;
+    if rectangle > MAX_CELLS {
+        return Err(too_large(format!(
+            "the reconstructed read-back grid needs {count} columns x {grid_rows} rows = {rectangle} cells, exceeding {MAX_CELLS}"
+        )));
+    }
     let mut by_height: Vec<Vec<usize>> = vec![Vec::new(); tallest + 1];
     for (index, column) in tape.iter().enumerate() {
         by_height[column.height()].push(index);

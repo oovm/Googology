@@ -368,6 +368,31 @@ export interface AbyssStructure {
     readonly parents: readonly AbyssParent[];
 }
 
+/** Stable address of one endpoint in a mountain layer or slice. */
+export interface AbyssDifferenceEndpoint {
+    readonly slice: number;
+    readonly leaf: number;
+    readonly position: number;
+    /** Display column; absent when the endpoint lies outside the shown window. */
+    readonly column?: number;
+    readonly value: string;
+}
+
+/** The two real source endpoints of one difference cell. */
+export interface AbyssDifferenceEndpoints {
+    readonly minuend: AbyssDifferenceEndpoint;
+    readonly subtrahend: AbyssDifferenceEndpoint;
+}
+
+/** One cross-layer/cross-slice difference leg in an abyss figure. */
+export interface AbyssDifferenceLeg {
+    readonly depth: number;
+    readonly column: number;
+    readonly value: string;
+    readonly minuend: AbyssDifferenceEndpoint;
+    readonly subtrahend: AbyssDifferenceEndpoint;
+}
+
 /** One cell in a sparse original-position row. */
 export interface AbyssLaneCell {
     readonly position: number;
@@ -375,6 +400,8 @@ export interface AbyssLaneCell {
     readonly value: string;
     /** Parent column within the same row; absent when there is no parent. */
     readonly parent?: number;
+    /** Real source endpoints when this cell is a difference; absent for ordinary cells. */
+    readonly difference?: AbyssDifferenceEndpoints;
 }
 
 /** One layer/slice row in a sparse-position abyss figure. */
@@ -404,6 +431,8 @@ export interface AbyssSummary {
     readonly tracked?: number;
     readonly trackedLegs: readonly AbyssTrackedLeg[];
     readonly trackedCells: readonly AbyssCellRef[];
+    /** Every difference cell's real source legs; absent when the figure has no differences. */
+    readonly differenceLegs?: readonly AbyssDifferenceLeg[];
     readonly drawnNumbers: number;
     readonly matrixCells: number;
     readonly legs: number;

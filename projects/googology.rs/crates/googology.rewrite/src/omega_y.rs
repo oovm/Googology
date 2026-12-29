@@ -6,7 +6,7 @@
 //! 共享引用、父边改写与自底向上补值；对外只提供有限自然数指标的基本列展开与
 //! 有限的块/山脉视图，不附带序数解释、桥或良基性声明。
 
-use std::cmp::Ordering;
+use std::{cmp::Ordering, collections::HashMap};
 
 use serde::Serialize;
 
@@ -76,6 +76,30 @@ impl From<OmegaYError> for GogError {
     }
 }
 
+/// 山脉中一个叶节点的稳定地址：切片序号与切片内叶下标。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OmegaYOrigin {
+    /// 切片序号（按 DFS 顺序）。
+    pub slice: usize,
+    /// 该切片叶数组内的下标。
+    pub leaf: usize,
+    /// 叶节点横向位置。
+    pub position: isize,
+    /// 叶节点值。
+    pub value: u64,
+    /// 叶节点局部坐标。
+    pub coord: Vec<isize>,
+}
+
+/// 一个差值叶的两个真实来源端点。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OmegaYDifference {
+    /// 被减数（较大的一端）。
+    pub minuend: OmegaYOrigin,
+    /// 减数（较小的一端）。
+    pub subtrahend: OmegaYOrigin,
+}
+
 /// ω-Y 规范山脉中一个一维切片的只读叶节点。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct OmegaYSliceLeaf {
@@ -85,6 +109,10 @@ pub struct OmegaYSliceLeaf {
     pub position: isize,
     /// 同一一维切片内的父下标。
     pub parent: Option<usize>,
+    /// 叶节点局部坐标。
+    pub coord: Vec<isize>,
+    /// 差值叶的左右来源端点；普通叶为空。
+    pub difference: Option<OmegaYDifference>,
 }
 
 /// ω-Y 规范山脉中一个 dim=1 的切片。
@@ -126,17 +154,58 @@ pub fn mountain_view_with_limit(text: &str, max_nodes: usize) -> Result<OmegaYMo
     let mountain = arena.parse_mountain(&elems)?;
     let dimension = arena.dim(mountain);
     let mut slices = Vec::new();
-    collect_slices(&arena, mountain, &mut slices)?;
+    let mut addresses: HashMap<usize, (usize, usize)> = HashMap::new();
+    let mut raw_origins: Vec<Vec<Option<(usize, usize)>>> = Vec::new();
+    collect_slices(&arena, mountain, &mut slices, &mut addresses, &mut raw_origins)?;
+    let resolve = |name: &str, node: usize| -> Result<OmegaYOrigin> {
+        let Some(&slot) = addresses.get(&node)
+        else {
+            return failed(&format!("difference {name} source node {node} is not in any slice"));
+        };
+        let source = &slices[slot.0].leaves[slot.1];
+        Ok(OmegaYOrigin {
+            slice: slot.0,
+            leaf: slot.1,
+            position: source.position,
+            value: source.value,
+            coord: source.coord.clone(),
+        })
+    };
+    let mut resolved: Vec<Vec<Option<OmegaYDifference>>> =
+        raw_origins.iter().map(|row| row.iter().map(|_| None).collect()).collect();
+    for (slice_index, origins) in raw_origins.iter().enumerate() {
+        for (leaf_index, origin) in origins.iter().enumerate() {
+            if let Some((subtrahend, minuend)) = *origin {
+                resolved[slice_index][leaf_index] = Some(OmegaYDifference {
+                    minuend: resolve("minuend", minuend)?,
+                    subtrahend: resolve("subtrahend", subtrahend)?,
+                });
+            }
+        }
+    }
+    for (slice, differences) in slices.iter_mut().zip(resolved) {
+        for (leaf, difference) in slice.leaves.iter_mut().zip(differences) {
+            leaf.difference = difference;
+        }
+    }
     Ok(OmegaYMountainView { normalized: term.display(), dimension, slices })
 }
 
-fn collect_slices(arena: &Arena, node: usize, out: &mut Vec<OmegaYSlice>) -> Result<()> {
+fn collect_slices(
+    arena: &Arena,
+    node: usize,
+    out: &mut Vec<OmegaYSlice>,
+    addresses: &mut HashMap<usize, (usize, usize)>,
+    raw_origins: &mut Vec<Vec<Option<(usize, usize)>>>,
+) -> Result<()> {
     match &arena.nodes[node].kind {
         NodeKind::Leaf(_) => failed("leaf encountered before a dim-1 slice"),
         NodeKind::Branch(branch) => {
             if branch.dim == 1 {
+                let slice_index = out.len();
                 let mut leaves = Vec::with_capacity(branch.children.len());
-                for &child in &branch.children {
+                let mut origins = Vec::with_capacity(branch.children.len());
+                for (leaf_index, &child) in branch.children.iter().enumerate() {
                     let leaf = arena.leaf(child)?;
                     leaves.push(OmegaYSliceLeaf {
                         value: leaf
@@ -144,13 +213,18 @@ fn collect_slices(arena: &Arena, node: usize, out: &mut Vec<OmegaYSlice>) -> Res
                             .ok_or_else(|| OmegaYError::ExpansionFailed { reason: "unresolved value".to_string() })?,
                         position: leaf.position,
                         parent: (leaf.parent_index >= 0).then_some(leaf.parent_index as usize),
+                        coord: leaf.coord.clone(),
+                        difference: None,
                     });
+                    origins.push(leaf.difference_from);
+                    addresses.insert(child, (slice_index, leaf_index));
                 }
                 out.push(OmegaYSlice { coord: branch.coord.clone(), leaves });
+                raw_origins.push(origins);
             }
             else {
                 for &child in &branch.children {
-                    collect_slices(arena, child, out)?;
+                    collect_slices(arena, child, out, addresses, raw_origins)?;
                 }
             }
             Ok(())
@@ -358,6 +432,8 @@ struct LeafNode {
     forced_parent: bool,
     left_leg: Option<Coord>,
     right_leg: Option<Coord>,
+    /// For a difference leaf, the arena ids `(subtrahend, minuend)` whose values were subtracted.
+    difference_from: Option<(usize, usize)>,
 }
 
 #[derive(Debug, Clone)]
@@ -561,6 +637,7 @@ impl Arena {
                 forced_parent: first.forced_parent,
                 left_leg: None,
                 right_leg: None,
+                difference_from: None,
             })?;
             return self.push_branch(1, coord_offset.to_vec(), vec![leaf]);
         }
@@ -584,6 +661,7 @@ impl Arena {
                 forced_parent: elem.forced_parent,
                 left_leg: None,
                 right_leg: None,
+                difference_from: None,
             })?;
             leaves.push(leaf);
         }
@@ -729,6 +807,7 @@ impl Arena {
                     forced_parent: true,
                     left_leg: Some(self.coord(right_legs[piu]).to_vec()),
                     right_leg: Some(self.coord(right_legs[i]).to_vec()),
+                    difference_from: Some((right_legs[piu], right_legs[i])),
                 })?;
                 r_leaves.push(leaf);
             }
@@ -1219,6 +1298,7 @@ impl Arena {
                             forced_parent: self.leaf(source_node)?.forced_parent,
                             left_leg: left_leg_coord,
                             right_leg: right_leg_coord,
+                            difference_from: None,
                         })?;
                         if let Some(children) = self.children_mut(dest_sub) {
                             children.push(new_leaf);
@@ -1450,6 +1530,7 @@ impl Arena {
                             forced_parent: self.leaf(node_in_source)?.forced_parent,
                             left_leg: left_leg_coord,
                             right_leg: right_leg_coord,
+                            difference_from: None,
                         })?;
                         if let Some(children) = self.children_mut(dest_sub) {
                             children.push(new_leaf);
@@ -1732,7 +1813,8 @@ mod tests {
         let mut budget = Budget::new(128);
         let mut trace = Vec::new();
         let (outcome, record) = expand_recorded(&term, 1, &mut budget, &mut trace).unwrap();
-        let FsOutcome::Expanded(result) = outcome else {
+        let FsOutcome::Expanded(result) = outcome
+        else {
             panic!("expected expanded w-y result");
         };
         assert_eq!(result.display(), "1,4,15,57");
@@ -1753,7 +1835,8 @@ mod tests {
         let mut budget = Budget::new(128);
         let mut trace = Vec::new();
         let (outcome, record) = expand_recorded(&term, 0, &mut budget, &mut trace).unwrap();
-        let FsOutcome::Expanded(result) = outcome else {
+        let FsOutcome::Expanded(result) = outcome
+        else {
             panic!("expected expanded w-y successor");
         };
         assert_eq!(result.display(), "1,2");
@@ -1784,7 +1867,8 @@ mod tests {
             let mut budget = Budget::new(1024);
             let mut trace = Vec::new();
             let (outcome, record) = expand_recorded_with(&term, index, &mut budget, &mut trace, true).unwrap();
-            let FsOutcome::Expanded(result) = outcome else {
+            let FsOutcome::Expanded(result) = outcome
+            else {
                 panic!("expected expanded variant for {text}[{index}]");
             };
             assert_eq!(result.display(), expected, "{text}[{index}] ascension=true");
@@ -1795,16 +1879,13 @@ mod tests {
                 "{text}[{index}] uses the explicit rule version"
             );
             let mut default_trace = Vec::new();
-            let (default_outcome, _) =
-                expand_recorded_with(&term, index, &mut budget, &mut default_trace, false).unwrap();
-            let FsOutcome::Expanded(default_result) = default_outcome else {
+            let (default_outcome, _) = expand_recorded_with(&term, index, &mut budget, &mut default_trace, false).unwrap();
+            let FsOutcome::Expanded(default_result) = default_outcome
+            else {
                 panic!("expected default expansion for {text}[{index}]");
             };
             assert_eq!(default_result.display(), expected, "{text}[{index}] ascension=false");
-            assert_eq!(
-                default_trace.last().map(|step| step.rule.as_str()),
-                Some("w-y/fundamental-sequence@1"),
-            );
+            assert_eq!(default_trace.last().map(|step| step.rule.as_str()), Some("w-y/fundamental-sequence@1"),);
         }
     }
 
@@ -1866,6 +1947,72 @@ mod tests {
                 vec![(1, 4, None)],
             ],
         );
+    }
+
+    #[test]
+    fn seven_column_difference_origins_are_real_stable_addresses() {
+        let view = mountain_view("1,6,30,155,575,1046,867").unwrap();
+        assert_eq!(view.slices.len(), 19);
+        let total_leaves: usize = view.slices.iter().map(|slice| slice.leaves.len()).sum();
+        assert_eq!(total_leaves, 60);
+        let mut differences = 0usize;
+        let mut cross_endpoint = 0usize;
+        let mut rows_with_cross = std::collections::BTreeMap::new();
+        for (row, slice) in view.slices.iter().enumerate() {
+            for leaf in &slice.leaves {
+                let Some(difference) = leaf.difference.as_ref()
+                else {
+                    assert_eq!(row, 0, "only the original slice has ordinary leaves in this word");
+                    continue;
+                };
+                let minuend = &difference.minuend;
+                let subtrahend = &difference.subtrahend;
+                assert_eq!(leaf.value, minuend.value - subtrahend.value, "r{row} value");
+                assert_eq!(leaf.position, minuend.position, "r{row} keeps the minuend position");
+                for origin in [minuend, subtrahend] {
+                    let source = &view.slices[origin.slice].leaves[origin.leaf];
+                    assert_eq!(origin.value, source.value, "r{row} origin value");
+                    assert_eq!(origin.position, source.position, "r{row} origin position");
+                    assert_eq!(origin.coord, source.coord, "r{row} origin coord");
+                }
+                if row <= 10 {
+                    differences += 1;
+                    if minuend.slice != subtrahend.slice {
+                        cross_endpoint += 1;
+                        *rows_with_cross.entry(row).or_insert(0usize) += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(differences, 39, "r0-r10 differences");
+        assert_eq!(cross_endpoint, 13, "r0-r10 cross-slice endpoint differences");
+        assert_eq!(rows_with_cross.get(&5), Some(&6));
+        assert_eq!(rows_with_cross.get(&8), Some(&5));
+        assert_eq!(rows_with_cross.get(&10), Some(&2));
+        let expected_r5 = [
+            ("4", 1, 0, 5, 0, 0, 1, 0),
+            ("14", 2, 0, 19, 1, 0, 5, 1),
+            ("63", 3, 0, 82, 2, 0, 19, 2),
+            ("30", 4, 0, 112, 3, 0, 82, 3),
+            ("13", 3, 2, 32, 2, 0, 19, 2),
+            ("47", 3, 3, 66, 2, 0, 19, 2),
+        ];
+        for (leaf, (value, min_slice, min_leaf, min_value, sub_slice, sub_leaf, sub_value, sub_pos)) in
+            view.slices[5].leaves.iter().zip(expected_r5)
+        {
+            let difference = leaf.difference.as_ref().unwrap();
+            assert_eq!(leaf.value.to_string(), value);
+            assert_eq!(
+                (difference.minuend.slice, difference.minuend.leaf, difference.minuend.value),
+                (min_slice, min_leaf, min_value)
+            );
+            assert_eq!(
+                (difference.subtrahend.slice, difference.subtrahend.leaf, difference.subtrahend.value),
+                (sub_slice, sub_leaf, sub_value)
+            );
+            assert_eq!(difference.subtrahend.position, sub_pos);
+        }
+        assert_eq!(view.slices[10].leaves.iter().map(|leaf| leaf.value).collect::<Vec<_>>(), vec![17, 1]);
     }
 
     #[test]

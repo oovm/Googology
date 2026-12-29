@@ -44,21 +44,49 @@ try {
     });
     // The whole figure family crosses the HTTP-loaded WASM boundary with the
     // same shapes as the Node addon: small, multi-row, wide-index, stop and block.
+    const at = (summary, column, row) =>
+        summary.cells.find((cell) => cell.column === column && cell.row === row)?.value;
+    const parentAt = (summary, column, row) =>
+        summary.parentRows.find((cell) => cell.column === column && cell.row === row)?.parent;
     const oneY = await diagramAbyss({ system: '1-y', term: '1,4,16' });
     if (
         oneY.summary.system !== '1-y' ||
-        new Set(oneY.summary.cells.map((cell) => cell.column)).size !== 3 ||
         oneY.summary.cells.length !== 9 ||
-        oneY.summary.cells.filter((cell) => cell.value !== '').length !== 6
+        at(oneY.summary, 0, 2) !== '9' ||
+        at(oneY.summary, 1, 1) !== '12' ||
+        at(oneY.summary, 2, 0) !== '16' ||
+        parentAt(oneY.summary, 1, 1) !== 0 ||
+        !oneY.svg.includes('id="abyss-cell-2-0"') ||
+        !oneY.svg.includes('>9</text>')
     ) {
         throw new Error(`1-y abyss came back malformed: ${JSON.stringify(oneY.summary.cells)}`);
     }
     const wy = await diagramAbyss({ system: 'w-y', term: '1,4,16' });
-    if (wy.summary.system !== 'w-y' || wy.summary.cells.length === 0) {
+    const wyColumn = wy.summary.cells
+        .filter((cell) => cell.column === 2)
+        .sort((a, b) => a.row - b.row)
+        .map((cell) => cell.value)
+        .join(',');
+    if (
+        wy.summary.system !== 'w-y' ||
+        wyColumn !== '16,12,9,6,4,2,1' ||
+        parentAt(wy.summary, 2, 3) !== 1 ||
+        !wy.svg.includes('id="abyss-cell-3-2"') ||
+        !wy.svg.includes('>6</text>')
+    ) {
         throw new Error(`w-y abyss came back malformed: ${JSON.stringify(wy.summary.cells)}`);
     }
     const multi = await diagramAbyss({ system: 'bms', term: '(0,0)(1,1)(2,2)' });
-    if (multi.summary.cells.length !== 6 || multi.summary.parentRows.length !== 6 || !multi.svg.includes('cell-r1-c2')) {
+    if (
+        multi.summary.cells.length !== 6 ||
+        at(multi.summary, 0, 1) !== '0' ||
+        at(multi.summary, 1, 1) !== '1' ||
+        at(multi.summary, 2, 1) !== '2' ||
+        parentAt(multi.summary, 1, 0) !== 0 ||
+        parentAt(multi.summary, 2, 0) !== 1 ||
+        !/id="abyss-cell-1-2"[^>]*>2<\/text>/.test(multi.svg) ||
+        !multi.svg.includes('id="abyss-leg-0-2"')
+    ) {
         throw new Error('multi-row BM4 abyss is missing a row lane or parent cell');
     }
     const sampled = await diagramExpansion({
@@ -108,8 +136,19 @@ try {
             ascended: [],
         },
     });
-    if (blockFigure.summary.kind !== 'block' || blockFigure.summary.edges !== 2) {
-        throw new Error('block figure did not keep the accepted edge and read-back');
+    if (
+        blockFigure.summary.kind !== 'block' ||
+        blockFigure.summary.edges !== 0 ||
+        !blockFigure.svg.includes('>k=0</text>') ||
+        !blockFigure.svg.includes('>k=1</text>') ||
+        !/id="block-copy-1"[^>]*>3<\/text>/.test(blockFigure.svg) ||
+        !/id="block-copy-3"[^>]*>3<\/text>/.test(blockFigure.svg) ||
+        !/id="block-output-0"[^>]*>1<\/text>/.test(blockFigure.svg) ||
+        !/id="block-output-2"[^>]*>3<\/text>/.test(blockFigure.svg) ||
+        !/id="block-output-4"[^>]*>3<\/text>/.test(blockFigure.svg) ||
+        blockFigure.svg.includes('block-delta-')
+    ) {
+        throw new Error('block figure lost the real copy or output columns, or invented a delta');
     }
     status.textContent = `wasm http contract ok ${String(observed.index)} (${edgeResult.length} edge cases, diagrams ok)`;
     status.dataset.status = 'ok';

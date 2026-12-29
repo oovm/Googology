@@ -206,6 +206,16 @@ fn tampered_third_parent_is_rejected_with_its_address() {
     assert_eq!(report.params["depth"], serde_json::json!("2"));
     assert_eq!(report.params["column"], serde_json::json!("7"));
 
+    // 把末列误接到更近的 c5 而不是 c3，同样按列地址定位失败。
+    let mut tampered = good.clone();
+    tampered.parents[2][7] = Some(5);
+    let mismatch = abyss::verify_abyss(&tampered).unwrap_err();
+    assert_eq!(mismatch.depth, Some(2));
+    assert_eq!(mismatch.column, Some(7));
+    assert_eq!(mismatch.field, "parent");
+    assert_eq!(mismatch.expected, "3");
+    assert_eq!(mismatch.found, "5");
+
     // 篡改差格同样会按地址定位失败。
     let mut tampered_value = good.clone();
     tampered_value.values.as_mut().unwrap()[3][7].value = "2".to_string();
@@ -213,6 +223,44 @@ fn tampered_third_parent_is_rejected_with_its_address() {
     assert_eq!(mismatch.depth, Some(3));
     assert_eq!(mismatch.column, Some(7));
     assert_eq!(mismatch.field, "value");
+}
+
+#[test]
+fn missing_rows_columns_and_none_parents_stay_distinct() {
+    let fixture = fixture();
+    let term = case(&fixture, "eight-columns")["term"].as_str().unwrap();
+    let good = abyss::from_bms(term).unwrap();
+
+    let mut short_parent = good.clone();
+    short_parent.parents[0].pop();
+    let mismatch = abyss::verify_abyss(&short_parent).unwrap_err();
+    assert_eq!(mismatch.depth, Some(0));
+    assert_eq!(mismatch.column, None);
+    assert_eq!(mismatch.field, "parent-columns");
+    assert_eq!(mismatch.expected, "8");
+    assert_eq!(mismatch.found, "7");
+
+    let mut missing_parent_row = good.clone();
+    missing_parent_row.parents.pop();
+    let mismatch = abyss::verify_abyss(&missing_parent_row).unwrap_err();
+    assert_eq!(mismatch.depth, None);
+    assert_eq!(mismatch.field, "parent-rows");
+
+    let mut short_level = good.clone();
+    short_level.levels[1].pop();
+    let mismatch = abyss::verify_abyss(&short_level).unwrap_err();
+    assert_eq!(mismatch.depth, Some(1));
+    assert_eq!(mismatch.column, None);
+    assert_eq!(mismatch.field, "level-columns");
+
+    let mut changed_none = good;
+    changed_none.parents[2][3] = Some(1);
+    let mismatch = abyss::verify_abyss(&changed_none).unwrap_err();
+    assert_eq!(mismatch.depth, Some(2));
+    assert_eq!(mismatch.column, Some(3));
+    assert_eq!(mismatch.field, "parent");
+    assert_eq!(mismatch.expected, "none");
+    assert_eq!(mismatch.found, "1");
 }
 
 #[test]

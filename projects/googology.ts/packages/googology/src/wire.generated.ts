@@ -72,11 +72,33 @@ export interface WireAbyssCellRef {
     column: number
 }
 
+export interface WireAbyssDifferenceEndpoint {
+    slice: number
+    leaf: number
+    position: number
+    column?: number
+    value: string
+}
+
+export interface WireAbyssDifferenceEndpoints {
+    minuend: WireAbyssDifferenceEndpoint
+    subtrahend: WireAbyssDifferenceEndpoint
+}
+
+export interface WireAbyssDifferenceLeg {
+    depth: number
+    column: number
+    value: string
+    minuend: WireAbyssDifferenceEndpoint
+    subtrahend: WireAbyssDifferenceEndpoint
+}
+
 export interface WireAbyssLaneCell {
     position: number
     column: number
     value: string
     parent?: number
+    difference?: WireAbyssDifferenceEndpoints
 }
 
 export interface WireAbyssLaneRow {
@@ -124,6 +146,7 @@ export interface WireAbyssSummary {
     tracked?: number
     trackedLegs: Array<WireAbyssTrackedLeg>
     trackedCells: Array<WireAbyssCellRef>
+    differenceLegs: Array<WireAbyssDifferenceLeg>
     drawnNumbers: number
     matrixCells: number
     legs: number

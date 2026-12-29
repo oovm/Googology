@@ -31,15 +31,15 @@
                     <span class="showcase__code">bms@1 · abyss</span>
                 </div>
                 <div class="showcase__canvas">
-                    <img src="/assets/diagram-abyss.svg" width="397" height="173" decoding="async" alt="Abyss view of the BM4 height-one matrix (0)(1)(2)(1). Numbers 0, 1, 2 and 1 stand at their original columns; parent legs run from column 1 to 0 and from column 2 to 1, while the red leg traces the tracked last column back to column 0." />
+                    <img src="/assets/diagram-abyss.svg" width="397" height="173" decoding="async" alt="Abyss view of the BM4 height-one matrix (0)(1)(2)(1). Numbers 0, 1, 2 and 1 stand at their original columns; parent legs run from column 1 to 0 and from column 2 to 1, while a dark parent leg returns the last column to column 0; color is reserved for an explicit --track request." />
                 </div>
                 <div class="showcase__caption">
-                    <p><b>Abyss view.</b> Numbers stay in their original columns. A vertical leg drops to the next depth, and the red leg traces the last column back to its parent.</p>
+                    <p><b>Abyss view.</b> Numbers stay in their original columns. Parent legs join each value to its parent at the same depth; the default reading is black and white, and only an explicit --track highlights one column in red.</p>
                 </div>
                 <div class="showcase__stats" aria-label="Build scope">
                     <div><b>13</b><span>notation systems</span></div>
-                    <div><b>90</b><span>registered rules</span></div>
-                    <div><b>21</b><span>named bridges</span></div>
+                    <div><b>93</b><span>registered rules</span></div>
+                    <div><b>23</b><span>named bridges</span></div>
                 </div>
             </aside>
         </section>
@@ -125,7 +125,7 @@
                     <span class="code-shell__lights" aria-hidden="true"><i></i><i></i><i></i></span>
                     <span>TypeScript · SDK + figures</span>
                 </div>
-<pre><code>import { bms, cnf, compare } from '@sxo/googology';<br />import { abyss, expansion, reduction } from '@sxo/googology/diagram';<br /><br />const term = cnf.parse('omega^2 + omega');<br />const a = cnf.parse('ω^2 + 3');<br />const b = cnf.parse('ω^3');<br />cnf.compare(a, b); // 'less'<br />compare(a, b); // decided, undetermined or budget_exhausted<br /><br />term.toString(); // canonical text<br />term.toTex(); // TeX fragment, no $...$<br />term.toJSON(); // system, ruleset and text<br /><br />const sampling = term.fundamentalSequence().sample({ take: 4 });<br />sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));<br />const plain = term.fundamentalSequence().take(4); // still a normal array<br /><br />const ridge = abyss(bms.parse('(0)(1)(2)(1)'));<br />ridge.toSvg();<br />expansion(sampling).toSvg();<br />expansion(plain).toSvg();<br />reduction(b.reduction({ take: 4 })).toSvg();</code></pre>
+<pre><code>import { bms, cnf } from '@sxo/googology/notation';<br />import { compare } from '@sxo/googology/operations';<br />import { abyss, expansion, reduction } from '@sxo/googology/diagram';<br /><br />const term = cnf.parse('omega^2 + omega');<br />const a = cnf.parse('ω^2 + 3');<br />const b = cnf.parse('ω^3');<br />cnf.compare(a, b); // 'less'<br />compare(a, b); // decided, undetermined or budget_exhausted<br /><br />term.toString(); // canonical text<br />term.toTex(); // TeX fragment, no $...$<br />term.toJSON(); // system, ruleset and text<br /><br />const sampling = term.fundamentalSequence().sample({ take: 4 });<br />sampling.entries.map(({ index, term }) => ({ index, tex: term.toTex() }));<br />const plain = term.fundamentalSequence().take(4); // still a normal array<br /><br />const ridge = abyss(bms.parse('(0)(1)(2)(1)'));<br />ridge.toSvg();<br />expansion(sampling).toSvg();<br />expansion(plain).toSvg();<br />reduction(b.reduction({ take: 4 })).toSvg();</code></pre>
             </div>
             <p class="note">
                 The first lines compare and typeset terms inside one system. The
@@ -173,7 +173,7 @@
                         columns, delta <code>(1,1,0)</code> and ascension cells; the
                         ordinal interpretation of that ancestor chain stays open.
                     </p>
-                    <img src="/research/bms-three-row-lifting/computed.svg" width="836" height="250" loading="lazy" decoding="async" alt="Rule-derived block diagram from the engine record at index 2: aligned input, copy and output rows. The removed input column is struck out; three copies follow, with +1 labels beside the elevated columns, and the output row gives the resulting matrix." />
+                    <img src="/research/bms-three-row-lifting/computed.svg" width="796" height="404" loading="lazy" decoding="async" alt="Rule-derived block diagram from the engine record at index 2: aligned input, copy and output rows. The removed input column is struck out; three copies follow, with +1 labels beside the elevated columns, and the output row gives the resulting matrix." />
                     <p class="note">
                         Rule-derived finite figure:
                         <a href="/research/bms-three-row-lifting/computed.svg" rel="noopener">computed.svg</a> and its saved
@@ -299,7 +299,7 @@
             </p>
             <div class="figure-grid">
                 <div class="figure">
-                    <img src="/examples/bms-single-step/abyss.svg" width="310" height="173" loading="lazy" decoding="async" alt="Abyss view of the matrix (0)(1)(2). Numbers 0, 1 and 2 stand at their original columns; the red line marks the tracked last column and its parent leg back to 1." />
+                    <img src="/examples/bms-single-step/abyss.svg" width="310" height="173" loading="lazy" decoding="async" alt="Abyss view of the matrix (0)(1)(2). Numbers 0, 1 and 2 stand at their original columns; the default black parent leg joins column 2 back to column 1; color is used only with an explicit tracked column." />
                     <p class="note">
                         <b>Abyss view.</b> Numbers themselves are the nodes; each
                         vertical leg drops to the next depth and the diagonal leg
@@ -358,11 +358,11 @@
             </p>
 
             <div class="figure">
-                <img src="/assets/diagram-abyss.svg" width="397" height="173" loading="lazy" decoding="async" alt="Abyss view of the BM4 height-one matrix (0)(1)(2)(1). Numbers 0, 1, 2 and 1 stand at their original columns; parent legs run from column 1 to 0 and from column 2 to 1, while the red leg traces the tracked last column back to column 0." />
+                <img src="/assets/diagram-abyss.svg" width="397" height="173" loading="lazy" decoding="async" alt="Abyss view of the BM4 height-one matrix (0)(1)(2)(1). Numbers 0, 1, 2 and 1 stand at their original columns; parent legs run from column 1 to 0 and from column 2 to 1, while a dark parent leg returns the last column to column 0; color is reserved for an explicit --track request." />
                 <p class="note">
                     <b>Abyss view.</b> Numbers are the nodes: a vertical leg drops to
                     the next depth and a diagonal leg climbs back to the parent. The
-                    last column is tracked in red from <code>1</code> back to <code>0</code>.
+                    default reading is black and white; passing an explicit tracked column is what turns its chain red.
                 </p>
             </div>
 
@@ -390,17 +390,14 @@
             <h3>More systems and one recorded block</h3>
             <div class="figure-grid">
                 <div class="figure">
-                    <img src="/assets/diagram-one-y-abyss.svg" width="310" height="271" loading="lazy" decoding="async" alt="Abyss view of the 1-y word 1,4,16 in three depth rows: 1, 4 and 16 at their original columns; 3 and 12 with 3 under 4 and 12 under 16; and 9 under 3. Horizontal and vertical legs join each value to its parent at the same depth." />
+                    <img src="/assets/diagram-one-y-abyss.svg" width="281" height="286" loading="lazy" decoding="async" alt="Abyss view of the 1-y word 1,4,16 in three depth rows at their original columns: row 0 has 1, 4, 16 at columns 0, 1, 2; row 1 has 3 at column 0 and 12 at column 1, leaving column 2 blank; row 2 has 9 at column 0. Horizontal and vertical legs join each value to its parent at the same depth." />
                     <p class="note">
-                        <b>1-y abyss.</b> Three depth rows hold the official
-                        construction of <code>1,4,16</code>. Missing positions are
-                        left blank, never compressed, and each layer keeps its own
-                        parent legs.
+                        <b>1-y abyss.</b> Three depth rows hold the construction of <code>1,4,16</code> at fixed original columns: row 0 is <code>1, 4, 16</code>; row 1 is <code>3, 12</code> at columns 0–1; row 2 is <code>9</code> at column 0. The blank slot at column 2 of row 1 is kept, never compressed.
                     </p>
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-w-y-abyss.svg" width="310" height="663" loading="lazy" decoding="async" alt="Abyss view of the w-y word 1,4,16 in seven depth rows numbered 0 to 6. Row 0 holds 1, 4 and 16; row 1 holds 3 and 12; row 2 holds 9; row 3 holds 2 and 6; rows 4 and 5 hold 4 and 2; row 6 holds two 1s, all at their original columns." />
+                    <img src="/assets/diagram-w-y-abyss.svg" width="281" height="678" loading="lazy" decoding="async" alt="Abyss view of the w-y word 1,4,16 in seven depth rows numbered 0 to 6. Row 0 holds 1, 4 and 16; row 1 holds 3 and 12; row 2 holds 9; row 3 holds 2 and 6; rows 4 and 5 hold 4 and 2; row 6 holds two 1s, all at their original columns." />
                     <p class="note">
                         <b>w-y abyss.</b> The seven <code>dim-1</code> contour slices
                         become seven depth rows in reference DFS order; row numbers
@@ -419,12 +416,10 @@
                 </div>
 
                 <div class="figure">
-                    <img src="/assets/diagram-prss-block.svg" width="412" height="250" loading="lazy" decoding="async" alt="Block expansion view of the prss word 1,2,3,3 in three aligned rows. Input shows 1, 2, 3 with the copy columns underlined and a struck-out fourth 3. The copy row shows 2 and 3 under copy group 1; output is 1, 2, 3." />
+                    <img src="/assets/diagram-prss-block.svg" width="416" height="260" loading="lazy" decoding="async" alt="Block expansion view of the prss word 1,2,3,3 in three aligned rows. Input shows 1, 2, 3 with the copy columns underlined and a struck-out fourth 3. The copy row shows 2 and 3 under copy index k=0; output is 1, 2, 3." />
                     <p class="note">
                         <b>Recorded block expansion.</b> Input, copy and output are
-                        aligned in three rows. The input row separates good, changed
-                        and removed columns; the copy row marks each change group and
-                        only non-zero ascension cells receive a <code>+Δ</code> label.
+                        aligned in three rows. The input row separates good, changed and removed columns. Copy groups are numbered by mathematical index <code>k=0,1,2</code>; only actual per-row changes receive a <code>+Δ</code> label.
                     </p>
                 </div>
             </div>
@@ -432,12 +427,7 @@
             <div class="figure">
                 <img src="/assets/diagram-truncated-samples.svg" width="1296" height="250" loading="lazy" decoding="async" alt="Fundamental-sequence samples of omega squared when 12 samples are requested. Eight samples at indices 0 to 7 are drawn, and a small bottom-right note reports that the remaining 4 are clipped." />
                 <p class="note">
-                    <b>Truncated range, not a computation stop.</b> The requested
-                    12 samples exceed the figure&#39;s eight-sample drawing window, so
-                    <code>truncated</code> is true and the figure appends
-                    <code>… +4 clipped</code>. A rule stop, budget exhaustion,
-                    cancellation or resource limit uses a short red stop label such as
-                    <code>× budget</code> and keeps <code>truncated</code> false.
+                    <b>Truncated range, not a computation stop.</b> The requested 12 samples exceed the figure&#39;s eight-sample drawing window, so <code>truncated</code> is true and the figure appends <code>… +4 clipped</code>. The complete verifiable reading remains in the summary, together with drawn range and remaining count; an explicit full export is used when the whole figure fits the resource limit. A rule stop, budget exhaustion, cancellation or resource rejection is a separate condition and may coexist with a clipped window. Resource rejection returns an explicit error before allocation instead of presenting a partial figure as complete.
                 </p>
             </div>
 
@@ -1134,7 +1124,7 @@ export default class IndexPage {
         return {
             title: "OpenGoogology — an extensible Googology toolbox",
             description:
-                "Thirteen versioned notation systems, 90 registered rules, 21 bridges, and fundamental sequences observed on demand with rule-named reports and figures.",
+                "Thirteen versioned notation systems, 93 registered rules, 23 bridges, and fundamental sequences observed on demand with rule-named reports and figures.",
         };
     }
 }

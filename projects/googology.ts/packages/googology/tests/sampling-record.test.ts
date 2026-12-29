@@ -503,3 +503,22 @@ test('draw --sampling replays a synthetic record and rejects tampering or invali
         assert.match(result.stderr, /diagram\/(invalid-option|unsupported)/, args.join(' '));
     }
 });
+
+test('sampling record rejects mixed omega-Y ascension settings per entry', () => {
+    const base = omegaY.parse('1,2,4,5,4');
+    const defaultRecord = toSamplingRecord(base.fundamentalSequence().sample({ indices: [1n] }));
+    const variantRecord = JSON.parse(
+        JSON.stringify(
+            toSamplingRecord(
+                base.fundamentalSequence({ legBasedAscension: true }).sample({ indices: [1n] }),
+            ),
+        ),
+    ) as Record<string, any>;
+    assert.equal(defaultRecord.entries[0]!.rule, 'w-y/fundamental-sequence@1');
+    assert.equal(variantRecord.entries[0].rule, 'w-y/fundamental-sequence@2');
+    variantRecord.entries.push({ ...defaultRecord.entries[0], index: '2' });
+    assert.throws(
+        () => parseSamplingRecord(variantRecord),
+        /one sampling record fixes one rule setting; got w-y\/fundamental-sequence@2, w-y\/fundamental-sequence@1/,
+    );
+});

@@ -917,7 +917,7 @@ fn a_growth_evaluation_resumes_from_its_state() {
 fn prss_terms_convert_rank_compare_and_drive_growth_on_the_canonical_fragment() {
     let converted = engine().convert(operand("prss", "1,2,3"), SystemId::Cnf).unwrap();
     assert_eq!(converted.status, "converted");
-    assert_eq!(converted.relation.as_deref(), Some("ordinal"));
+    assert_eq!(converted.relation, Some("ordinal"));
     assert_eq!(converted.result.as_ref().unwrap().normalized, "ω^ω");
     assert_eq!(converted.bridge.as_ref().unwrap().id, "prss-to-cnf");
 
