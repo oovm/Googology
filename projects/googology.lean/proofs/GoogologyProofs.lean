@@ -1,5 +1,6 @@
 import GoogologyProofs.Framework
 import GoogologyProofs.BM4
+import GoogologyProofs.PFR
 import GoogologyProofs.Y.Lift
 import GoogologyProofs.Y.Native
 import GoogologyProofs.Y.NativeExact

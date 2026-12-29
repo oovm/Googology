@@ -31,7 +31,18 @@ jobs:
       - name: Build ordinal proofs and check examples
         working-directory: projects/googology.lean/proofs
         run: |
-          lake exe cache get Mathlib.SetTheory.Ordinal.Rank Mathlib.SetTheory.Ordinal.Veblen Mathlib.SetTheory.Cardinal.Regular Mathlib.Computability.RE Mathlib.Logic.Godel.GodelBetaFunction Mathlib.Tactic.DeriveCountable
+          lake exe cache get \
+            Mathlib.SetTheory.Ordinal.Rank \
+            Mathlib.SetTheory.Ordinal.Veblen \
+            Mathlib.SetTheory.Cardinal.Regular \
+            Mathlib.Computability.RE \
+            Mathlib.Logic.Godel.GodelBetaFunction \
+            Mathlib.Tactic.DeriveCountable \
+            Mathlib.Data.Nat.Factorization.Basic \
+            Mathlib.Data.Finsupp.WellFounded \
+            Mathlib.Data.Nat.Hyperoperation \
+            Mathlib.Data.Nat.Log \
+            Mathlib.Data.Nat.ModEq
           lake build
           lake env lean Examples/CountdownRank.lean
           lake env lean Examples/Audit.lean

@@ -27,7 +27,17 @@ lake env lean examples/Countdown.lean
 
 ```sh
 cd proofs
-lake exe cache get Mathlib.SetTheory.Ordinal.Rank Mathlib.SetTheory.Ordinal.Veblen Mathlib.SetTheory.Cardinal.Regular Mathlib.Computability.RE Mathlib.Tactic.DeriveCountable
+lake exe cache get \
+  Mathlib.SetTheory.Ordinal.Rank \
+  Mathlib.SetTheory.Ordinal.Veblen \
+  Mathlib.SetTheory.Cardinal.Regular \
+  Mathlib.Computability.RE \
+  Mathlib.Tactic.DeriveCountable \
+  Mathlib.Data.Nat.Factorization.Basic \
+  Mathlib.Data.Finsupp.WellFounded \
+  Mathlib.Data.Nat.Hyperoperation \
+  Mathlib.Data.Nat.Log \
+  Mathlib.Data.Nat.ModEq
 lake build
 lake env lean Examples/CountdownRank.lean
 lake env lean Examples/Audit.lean
@@ -40,7 +50,10 @@ lake env lean Examples/Audit.lean
 | `Googology.Framework` | 核心包根目录 | 虚拟机、下降证明、模拟、调用、展开与覆盖 |
 | `Googology` | 核心包根目录 | 核心框架和各记号系统示例 |
 | `GoogologyProofs.Framework` | `proofs` | 核心框架、序数排名和精确标定 |
+| [`GoogologyProofs.PFR`](../../projects/googology.lean/proofs/GoogologyProofs/PFR.lean) | `proofs` | 三盒递推的终止性、反馈界与条件判据 |
 | `GoogologyProofs` | `proofs` | 证明框架和各体系定理，包括矩阵与 Y 数列片段 |
+
+在 `proofs` 下运行 `lake build GoogologyProofs.PFR`，可单独构建 Prime-Factor Feedback Rewriting。`Googology.PFR.Question` 定义了比较命题 `graham 64 < F 52969`，目前尚未证明。
 
 [公理审计程序](../../projects/googology.lean/proofs/Examples/Audit.lean) 自动检查选定声明直接或间接依赖的公理。若发现 `propext`、`Classical.choice`、`Quot.sound` 之外的公理（包括 `sorryAx`），检查失败。新增主要定理时须把声明名加入审计数组。
 
