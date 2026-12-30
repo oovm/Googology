@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.SecondTernary
+public import GoogologyProofs.PFR.SecondPathOrders
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -59,5 +59,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.secondTransport` applies this construction to the second round under ClosureSeparation.
 `Googology.PFR.translatedCenter` computes all translated orders from a maximizing subset.
 `Googology.PFR.secondTernary` preserves every nonlargest ternary cut after translation by six.
+`Googology.PFR.allSlotOrders` bounds the ternary order of every path loss.
+`Googology.PFR.fullTernary` removes the exception at the largest ternary cut.
+`Googology.PFR.secondPathOrders` collects the unconditional path bounds at the seed.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
