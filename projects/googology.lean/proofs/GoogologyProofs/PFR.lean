@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.FourthEscape
+public import GoogologyProofs.PFR.OrbitPrimes
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -40,5 +40,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.generatedLargePrime` applies the separation estimate to arbitrary generated inputs.
 `Googology.PFR.secondLargePrime` gives a prime above 257 under the explicit smooth separation estimate.
 `Googology.PFR.fourthNotBinary` excludes both fourth-round alternatives under the same estimate.
+`Googology.PFR.supportTransfer` pulls a prime support bound back by six exponentials under VariableSeparation.
+`Googology.PFR.orbitPrime` relates the prime threshold to the remaining height at the last eleven.
+`Googology.PFR.allRoundsPrime` gives a prime above the first Graham term in each of the 64 outputs under the same estimate.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
