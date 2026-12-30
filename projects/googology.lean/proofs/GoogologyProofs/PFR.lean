@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.SubproductDistance
+public import GoogologyProofs.PFR.SecondTernary
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -54,5 +54,10 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.splitOrSmall` forces a split with private targets for an oversized set of hits.
 `Googology.PFR.secondRejoining` links both bounds to the second round under ClosureSeparation.
 `Googology.PFR.firstDifference` computes the valuation of the difference of two subproducts.
+`Googology.PFR.conePair` recovers a target order from two adjacent cuts.
+`Googology.PFR.rootDistance` computes the exact difference order at the input.
+`Googology.PFR.secondTransport` applies this construction to the second round under ClosureSeparation.
+`Googology.PFR.translatedCenter` computes all translated orders from a maximizing subset.
+`Googology.PFR.secondTernary` preserves every nonlargest ternary cut after translation by six.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
