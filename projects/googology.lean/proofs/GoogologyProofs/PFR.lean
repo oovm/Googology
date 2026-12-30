@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.OrbitBranching
+public import GoogologyProofs.PFR.SubproductDistance
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -50,5 +50,9 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.secondWinOrFork` yields a second-round win or a large fork under ClosureSeparation.
 `Googology.PFR.orbitComposite` proves compositeness of the 64 outputs under VariableSeparation.
 `Googology.PFR.orbitBranching` constrains sparse closures along the actual orbit under both estimates.
+`Googology.PFR.deletionAlternative` bounds short graphs by the distinct valuations in each layer.
+`Googology.PFR.splitOrSmall` forces a split with private targets for an oversized set of hits.
+`Googology.PFR.secondRejoining` links both bounds to the second round under ClosureSeparation.
+`Googology.PFR.firstDifference` computes the valuation of the difference of two subproducts.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
