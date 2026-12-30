@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.ThreeLogGap
+public import GoogologyProofs.PFR.FourthEscape
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -36,5 +36,9 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.actualParent` ties the last linear block to the counter at its parent.
 `Googology.PFR.fourthOriginIff` adds the four top-five rows and the first parent restriction.
 `Googology.PFR.fourthThreeRowsIff` removes the first row under the explicit three-log estimate.
+`Googology.PFR.actualWindow` reduces smoothness to a nonzero relative error at the last nonlinear hit.
+`Googology.PFR.generatedLargePrime` applies the separation estimate to arbitrary generated inputs.
+`Googology.PFR.secondLargePrime` gives a prime above 257 under the explicit smooth separation estimate.
+`Googology.PFR.fourthNotBinary` excludes both fourth-round alternatives under the same estimate.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
