@@ -783,7 +783,25 @@ private def pfrTargets : Array Lean.Name := #[
   ``Googology.PFR.allSlotOrders,
   ``Googology.PFR.actualTrace,
   ``Googology.PFR.seedRoom,
-  ``Googology.PFR.secondPathOrders
+  ``Googology.PFR.secondPathOrders,
+  ``Googology.PFR.columnDrop,
+  ``Googology.PFR.columnOrders,
+  ``Googology.PFR.columnDistinct,
+  ``Googology.PFR.columnSize,
+  ``Googology.PFR.columnConflict,
+  ``Googology.PFR.packColumns,
+  ``Googology.PFR.selectedColumns,
+  ``Googology.PFR.divideColumns,
+  ``Googology.PFR.trimColumns,
+  ``Googology.PFR.prefixColumns,
+  ``Googology.PFR.columnSumShift,
+  ``Googology.PFR.consecutiveBudget,
+  ``Googology.PFR.blockColumns,
+  ``Googology.PFR.quadraticColumns,
+  ``Googology.PFR.columnScale,
+  ``Googology.PFR.squareMarginColumns,
+  ``Googology.PFR.columnLength,
+  ``Googology.PFR.oldColumnTest
 ]
 
 private def firstTargets : Array Lean.Name := #[

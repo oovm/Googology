@@ -1,5 +1,6 @@
 module
 public import GoogologyProofs.PFR.SecondPathOrders
+public import GoogologyProofs.PFR.PathPacking
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -62,5 +63,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.allSlotOrders` bounds the ternary order of every path loss.
 `Googology.PFR.fullTernary` removes the exception at the largest ternary cut.
 `Googology.PFR.secondPathOrders` collects the unconditional path bounds at the seed.
+`Googology.PFR.consecutiveBudget` bounds adjacent weights by disjoint integer columns.
+`Googology.PFR.squareMarginColumns` sharpens the quadratic margin by trimming prefixes.
+`Googology.PFR.columnLength` converts a normalized weight excess to a length bound.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
