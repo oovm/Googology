@@ -1,6 +1,7 @@
 module
 public import GoogologyProofs.PFR.SecondPathOrders
 public import GoogologyProofs.PFR.PathPacking
+public import GoogologyProofs.PFR.ForkPacking
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -66,5 +67,7 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.consecutiveBudget` bounds adjacent weights by disjoint integer columns.
 `Googology.PFR.squareMarginColumns` sharpens the quadratic margin by trimming prefixes.
 `Googology.PFR.columnLength` converts a normalized weight excess to a length bound.
+`Googology.PFR.privateForkChain` excludes two active rows after a split.
+`Googology.PFR.privateForkBudget` bounds all eligible rows without a common denominator.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
