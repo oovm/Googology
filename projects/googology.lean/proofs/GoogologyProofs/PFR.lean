@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.FourthRefined
+public import GoogologyProofs.PFR.ThreeLogGap
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -32,5 +32,9 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.supportLoss` proves a strict loss under the same support bound.
 `Googology.PFR.fourthRefinedIff` splits the prefix of 257 by the origin of its last fives.
 `Googology.PFR.fifthOffsets` restricts the next output modulo eighteen in the 257 case.
+`Googology.PFR.pairedModels` constructs two inputs with the same exact terminal length and return.
+`Googology.PFR.actualParent` ties the last linear block to the counter at its parent.
+`Googology.PFR.fourthOriginIff` adds the four top-five rows and the first parent restriction.
+`Googology.PFR.fourthThreeRowsIff` removes the first row under the explicit three-log estimate.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
