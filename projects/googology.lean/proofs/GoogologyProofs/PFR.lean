@@ -2,6 +2,7 @@ module
 public import GoogologyProofs.PFR.SecondPathOrders
 public import GoogologyProofs.PFR.PathPacking
 public import GoogologyProofs.PFR.ForkPacking
+public import GoogologyProofs.PFR.ForestWeight
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -69,5 +70,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.columnLength` converts a normalized weight excess to a length bound.
 `Googology.PFR.privateForkChain` excludes two active rows after a split.
 `Googology.PFR.privateForkBudget` bounds all eligible rows without a common denominator.
+`Googology.PFR.forestFloorBounds` relates leaf weights to the number of distinct hits.
+`Googology.PFR.forestRestSpine` transfers the leaf lower bound to one predecessor path.
+`Googology.PFR.forestRestFringe` bounds the contribution of the final level.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
