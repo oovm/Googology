@@ -1,5 +1,8 @@
 # Graham's cube problem: symmetry thresholds
 
+For the unrestricted two-colour upper bound and its separate, memory-intensive
+Lean replay, see [the asymmetric six-cube proof](Eight.md).
+
 Run from the Lean proofs package (`projects/googology.lean/proofs`):
 
 ```sh
