@@ -2,6 +2,8 @@
 
 For the unrestricted two-colour upper bound and its separate, memory-intensive
 Lean replay, see [the asymmetric six-cube proof](Eight.md).
+The [weighted 109-bit estimate](Conditional109.md) still assumes five-cube
+profile bounds.
 
 Run from the Lean proofs package (`projects/googology.lean/proofs`):
 
