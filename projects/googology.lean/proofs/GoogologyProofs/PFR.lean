@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.BinaryLoss
+public import GoogologyProofs.PFR.FourthRefined
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -27,5 +27,10 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.returnTop` restricts the largest prime two rounds before a power of two.
 `Googology.PFR.fourthBinaryIff` characterizes a binary fourth output from the second.
 `Googology.PFR.binaryEarlyLoss` shows that a binary output certifies a prior strict loss.
+`Googology.PFR.slopeCap` bounds the index of slopes supported on primes up to 257.
+`Googology.PFR.returnFilter` gives five terminal congruences for the second output.
+`Googology.PFR.supportLoss` proves a strict loss under the same support bound.
+`Googology.PFR.fourthRefinedIff` splits the prefix of 257 by the origin of its last fives.
+`Googology.PFR.fifthOffsets` restricts the next output modulo eighteen in the 257 case.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
