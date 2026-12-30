@@ -1,5 +1,5 @@
 module
-public import GoogologyProofs.PFR.OrbitPrimes
+public import GoogologyProofs.PFR.OrbitEdges
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -43,5 +43,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.supportTransfer` pulls a prime support bound back by six exponentials under VariableSeparation.
 `Googology.PFR.orbitPrime` relates the prime threshold to the remaining height at the last eleven.
 `Googology.PFR.allRoundsPrime` gives a prime above the first Graham term in each of the 64 outputs under the same estimate.
+`Googology.PFR.initialWideEdge` forces a large predecessor edge or many distinct large factors under SparseSeparation.
+`Googology.PFR.linearLink` characterizes the exceptional maximum using a pair of Fermat primes under VariableSeparation.
+`Googology.PFR.roundsAlternatives` gives the three alternatives in all 64 rounds under both estimates.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
