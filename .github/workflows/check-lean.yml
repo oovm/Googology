@@ -42,8 +42,15 @@ jobs:
             Mathlib.Data.Finsupp.WellFounded \
             Mathlib.Data.Nat.Hyperoperation \
             Mathlib.Data.Nat.Log \
-            Mathlib.Data.Nat.ModEq
+            Mathlib.Data.Nat.ModEq \
+            Mathlib.Basic.Real.Basic \
+            Mathlib.Tactic.Linarith \
+            Mathlib.GroupTheory.Perm.Basic \
+            Mathlib.Algebra.Order.BigOperators.Group.Finset \
+            Mathlib.Logic.Equiv.Fintype
           lake build
+          lake build GoogologyProofs.GrahamCube
+          lake env lean Examples/GrahamCubeAudit.lean
           lake env lean Examples/CountdownRank.lean
           lake env lean Examples/Audit.lean
           git diff --exit-code -- ../lake-manifest.json lake-manifest.json
