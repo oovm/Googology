@@ -7,6 +7,7 @@ public import GoogologyProofs.PFR.HeavySpine
 public import GoogologyProofs.PFR.TernaryBlocks
 public import GoogologyProofs.PFR.PeakDistances
 public import GoogologyProofs.PFR.SevenShift
+public import GoogologyProofs.PFR.RankedHits
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -89,5 +90,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.sevenSeedBand` bounds the interval containing many actual hits.
 `Googology.PFR.sevenSeedRich` controls the odd coefficient via its seven shift.
 `Googology.PFR.cutCarry` preserves the reduced cuts along the selected chain.
+`Googology.PFR.rankedSeed` bounds successive distinct hits given integer separation.
+`Googology.PFR.rankedPrefix` localizes hits in a specified predecessor branch.
+`Googology.PFR.rankSparseRoot` bounds the cofactor outside a sparse root closure.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
