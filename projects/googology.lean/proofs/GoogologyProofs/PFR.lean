@@ -4,6 +4,7 @@ public import GoogologyProofs.PFR.PathPacking
 public import GoogologyProofs.PFR.ForkPacking
 public import GoogologyProofs.PFR.ForestWeight
 public import GoogologyProofs.PFR.HeavySpine
+public import GoogologyProofs.PFR.TernaryBlocks
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -77,5 +78,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.heavyShare` bounds the side forest along a specified prefix.
 `Googology.PFR.heavyComplete` appends a real continuation to the prefix.
 `Googology.PFR.heavyFringeBarrier` limits the remaining levels after the prefix.
+`Googology.PFR.spanReduced` separates ternary blocks by a common divisor.
+`Googology.PFR.spanTwoPeaks` counts high endpoints at distance two.
+`Googology.PFR.spanNoExcess` reduces the count under local denominator bounds.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
