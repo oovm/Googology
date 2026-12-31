@@ -916,7 +916,21 @@ private def pfrTargets : Array Lean.Name := #[
   ``Googology.PFR.spanAnchorSize,
   ``Googology.PFR.spanLengthOffset,
   ``Googology.PFR.spanLengthQuiet,
-  ``Googology.PFR.spanAnchorMiddle
+  ``Googology.PFR.spanAnchorMiddle,
+  ``Googology.PFR.peakCross,
+  ``Googology.PFR.peakSameStart,
+  ``Googology.PFR.peakOrdered,
+  ``Googology.PFR.peakFamily,
+  ``Googology.PFR.peakOverlap,
+  ``Googology.PFR.peakCut,
+  ``Googology.PFR.peakEnds,
+  ``Googology.PFR.peakRank,
+  ``Googology.PFR.peakScale,
+  ``Googology.PFR.peakRankSum,
+  ``Googology.PFR.peakWindow,
+  ``Googology.PFR.peakThree,
+  ``Googology.PFR.peakRootWeight,
+  ``Googology.PFR.peakRoot
 ]
 
 private def firstTargets : Array Lean.Name := #[

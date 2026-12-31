@@ -5,6 +5,7 @@ public import GoogologyProofs.PFR.ForkPacking
 public import GoogologyProofs.PFR.ForestWeight
 public import GoogologyProofs.PFR.HeavySpine
 public import GoogologyProofs.PFR.TernaryBlocks
+public import GoogologyProofs.PFR.PeakDistances
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -81,5 +82,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.spanReduced` separates ternary blocks by a common divisor.
 `Googology.PFR.spanTwoPeaks` counts high endpoints at distance two.
 `Googology.PFR.spanNoExcess` reduces the count under local denominator bounds.
+`Googology.PFR.peakCross` separates intervals even with empty interiors.
+`Googology.PFR.peakWindow` turns ranked interval bounds into a quadratic length test.
+`Googology.PFR.peakRoot` bounds the first prime for a successful window.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
