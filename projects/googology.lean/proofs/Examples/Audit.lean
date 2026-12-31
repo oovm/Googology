@@ -930,7 +930,30 @@ private def pfrTargets : Array Lean.Name := #[
   ``Googology.PFR.peakWindow,
   ``Googology.PFR.peakThree,
   ``Googology.PFR.peakRootWeight,
-  ``Googology.PFR.peakRoot
+  ``Googology.PFR.peakRoot,
+  ``Googology.PFR.peelEvenStep,
+  ``Googology.PFR.peelSingleOddLoss,
+  ``Googology.PFR.sevenShiftRich,
+  ``Googology.PFR.elevenSeven,
+  ``Googology.PFR.elevenEven,
+  ``Googology.PFR.sevenSeedData,
+  ``Googology.PFR.sevenSeedRich,
+  ``Googology.PFR.sevenCutDvd,
+  ``Googology.PFR.sevenCutGcd,
+  ``Googology.PFR.cutShiftRich,
+  ``Googology.PFR.cutShiftScale,
+  ``Googology.PFR.cutSquareResidual,
+  ``Googology.PFR.cutCoreRich,
+  ``Googology.PFR.cutRootSplit,
+  ``Googology.PFR.cutCommonCore,
+  ``Googology.PFR.cutOneLoss,
+  ``Googology.PFR.cutBandRich,
+  ``Googology.PFR.cutBandPeel,
+  ``Googology.PFR.cutBandCount,
+  ``Googology.PFR.cutBandRoom,
+  ``Googology.PFR.sevenSeedBand,
+  ``Googology.PFR.cutCarry,
+  ``Googology.PFR.cutLastLarge
 ]
 
 private def firstTargets : Array Lean.Name := #[
