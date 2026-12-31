@@ -10,6 +10,7 @@
 | 实现正规化、比较、基本列和跨体系转换 | [数学规则与依据](rules.md) |
 | 维护命令行参数、报告和退出码 | [CLI 接口约定](cli.md) |
 | 复现研究样例、区分观测与证明 | [研究记录](research.md) |
+| 葛立恒数的原问题（已结项） | [超立方体染色：论文、Lean 证明与复核数据](graham-cube/README.md) |
 | 对数伪燃烧函数的整数值 | [逐步证明 $f(2)$ 的上下界和 $f(3)>G_{64}$](fusible/logarithmic-fusible-bounds-and-graham.md)、[箭头数分界](fusible/arrow-threshold.md) |
 | 构建证明库、接入新记号、复验序型 | [Lean 开发指南](lean/README.md) |
 | 构建本地证明并检查公理依赖 | [独立复验](lean/checks.md) |

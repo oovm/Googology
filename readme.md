@@ -234,6 +234,7 @@ height-one.
 - [CLI contract](documentation/cli.md)
 - [Rules and provenance](documentation/rules.md)
 - [Research ledger](documentation/research.md)
+- [Graham's hypercube problem — research archive](documentation/graham-cube/README.md)
 - [Notation support matrix](documentation/support.md)
 - [Notation catalog](documentation/catalog.md)
 - [Development](documentation/development.md)
