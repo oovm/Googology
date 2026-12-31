@@ -8,6 +8,7 @@ public import GoogologyProofs.PFR.TernaryBlocks
 public import GoogologyProofs.PFR.PeakDistances
 public import GoogologyProofs.PFR.SevenShift
 public import GoogologyProofs.PFR.RankedHits
+public import GoogologyProofs.PFR.SharedFrontier
 
 /-!
 # Prime-Factor Feedback Rewriting
@@ -93,5 +94,8 @@ The box process, feedback bounds and the strict hyperoperation gap.
 `Googology.PFR.rankedSeed` bounds successive distinct hits given integer separation.
 `Googology.PFR.rankedPrefix` localizes hits in a specified predecessor branch.
 `Googology.PFR.rankSparseRoot` bounds the cofactor outside a sparse root closure.
+`Googology.PFR.frontExponentPack` packs the private powers of all groups on one cut.
+`Googology.PFR.frontTailBound` bounds the radical of an exponent remainder.
+`Googology.PFR.frontSeedBand` localizes actual hits arising from that remainder.
 `Googology.PFR.Question` states the open comparison with Graham's number.
 -/
